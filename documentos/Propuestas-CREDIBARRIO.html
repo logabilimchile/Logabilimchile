@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Propuestas de desarrollo · CREDIBARRIO</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm;
+    @bottom-left { content: "CREDIBARRIO · Propuestas de desarrollo"; font: 8pt 'Segoe UI', Arial, sans-serif; color: #8A93A3; }
+    @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 8pt 'Segoe UI', Arial, sans-serif; color: #8A93A3; } }
+  @page :first { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --tinta: #0B0F1A; --azul: #2F7CF6; --marino: #111184; --suave: #5B6474; --linea: #E3E7EE; --lima: #C9F26B; --fondo: #F4F6FA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; color: var(--tinta); font-size: 9.6pt; line-height: 1.5; }
+  h1, h2, h3 { margin: 0; line-height: 1.2; }
+  p { margin: 0 0 6px; }
+
+  /* Portada */
+  .portada { height: 297mm; padding: 34mm 22mm; background: var(--marino); color: #FFFFFF; position: relative; page-break-after: always; overflow: hidden; }
+  .portada::after { content: ""; position: absolute; right: -60mm; bottom: -60mm; width: 170mm; height: 170mm; border-radius: 50%; background: rgba(47,124,246,.35); }
+  .portada::before { content: ""; position: absolute; right: 30mm; top: -40mm; width: 90mm; height: 90mm; border-radius: 50%; background: rgba(201,242,107,.18); }
+  .marca { font-size: 13pt; font-weight: 800; letter-spacing: 3px; }
+  .portada h1 { margin-top: 48mm; font-size: 34pt; font-weight: 800; letter-spacing: -0.5px; max-width: 150mm; position: relative; z-index: 1; }
+  .portada .sub { margin-top: 8mm; font-size: 13pt; color: #C9CDF5; max-width: 140mm; position: relative; z-index: 1; }
+  .portada .resumen { margin-top: 18mm; display: flex; gap: 6mm; position: relative; z-index: 1; }
+  .portada .resumen div { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 4mm; padding: 4mm 6mm; }
+  .portada .resumen b { display: block; font-size: 20pt; color: var(--lima); }
+  .portada .resumen span { font-size: 9pt; color: #DDE0FA; }
+  .portada .pie-portada { position: absolute; left: 22mm; bottom: 22mm; font-size: 9pt; color: #AEB3EE; z-index: 1; }
+
+  /* Secciones */
+  .seccion { page-break-before: always; }
+  .etiqueta { display: inline-block; padding: 2px 9px; border-radius: 5px; background: var(--lima); font-weight: 700; font-size: 8.5pt; letter-spacing: .5px; text-transform: uppercase; }
+  h2.titulo { margin: 8px 0 4px; font-size: 20pt; font-weight: 800; color: var(--marino); }
+  .bajada { color: var(--suave); font-size: 10pt; margin-bottom: 14px; max-width: 170mm; }
+
+  /* Índice */
+  .indice-tabla { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  .indice-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  .indice-tabla td.n { width: 16mm; font-weight: 800; color: var(--azul); }
+  .indice-tabla td.e { width: 34mm; color: var(--suave); font-size: 8.5pt; }
+  .indice-tabla tr.cab td { background: var(--fondo); font-weight: 800; color: var(--marino); border-bottom: 2px solid var(--marino); }
+
+  /* Tarjetas de propuesta */
+  .prop { border: 1px solid var(--linea); border-left: 5px solid var(--azul); border-radius: 3mm; padding: 9px 12px 8px; margin: 0 0 9px; break-inside: avoid; page-break-inside: avoid; background: #FFFFFF; }
+  .prop .cab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .prop .num { flex: none; min-width: 28px; height: 22px; padding: 0 6px; border-radius: 6px; background: var(--marino); color: #FFFFFF; font-weight: 800; font-size: 9pt; display: inline-flex; align-items: center; justify-content: center; }
+  .prop h3 { font-size: 11.2pt; font-weight: 800; }
+  .prop .imp { margin-top: 4px; font-size: 8.8pt; color: #1F5FD0; }
+  .prop .imp b { color: var(--marino); }
+  .prop .legal { margin-top: 5px; padding: 5px 8px; border-radius: 2mm; background: #FFF6E5; border: 1px solid #F3DCA8; font-size: 8.6pt; color: #6B4A00; }
+  .prop ul { margin: 2px 0 4px 16px; padding: 0; }
+  .prop li { margin-bottom: 2px; }
+  .prop.fuerte { border-left-color: var(--lima); background: #FBFDF4; }
+
+  .caja { border-radius: 3mm; padding: 10px 13px; margin: 0 0 10px; break-inside: avoid; }
+  .caja.gris { background: var(--fondo); border: 1px solid var(--linea); }
+  .caja.negra { background: var(--tinta); color: #FFFFFF; }
+  .caja.negra h3 { color: var(--lima); margin-bottom: 6px; font-size: 11pt; }
+  .caja h3 { font-size: 11pt; margin-bottom: 6px; color: var(--marino); }
+  .caja ol, .caja ul { margin: 0 0 0 18px; padding: 0; }
+  .caja li { margin-bottom: 3px; }
+
+  table.t { width: 100%; border-collapse: collapse; margin: 4px 0 10px; font-size: 9pt; break-inside: avoid; }
+  table.t th { text-align: left; background: var(--marino); color: #FFFFFF; padding: 6px 8px; font-size: 8.8pt; }
+  table.t td { padding: 6px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  table.t tr:nth-child(even) td { background: #FAFBFD; }
+  h3.sub { font-size: 12.5pt; color: var(--marino); margin: 14px 0 7px; }
+  h3.sub:first-child { margin-top: 0; }
+  .nota { font-size: 8.5pt; color: var(--suave); }
+</style>
+</head>
+<body>
+
+<!-- ===================== PORTADA ===================== -->
+<section class="portada">
+  <div class="marca">CREDIBARRIO</div>
+  <h1>Propuestas de desarrollo: fiado, beneficios y red de barrio</h1>
+  <p class="sub">Hoja de ruta para llevar CREDIBARRIO más allá del cuaderno digital: confianza en el fiado, cobro inteligente, beneficios para el buen pagador y una red de almacenes que se potencian entre sí.</p>
+  <div class="resumen">
+    <div><b>30</b><span>propuestas</span></div>
+    <div><b>5</b><span>etapas de desarrollo</span></div>
+    <div><b>1</b><span>programa de puntos de red</span></div>
+  </div>
+  <div class="pie-portada">Documento de trabajo · Noviembre de 2026 · Chile</div>
+</section>
+
+<!-- ===================== ÍNDICE ===================== -->
+<section>
+  <span class="etiqueta">Contenido</span>
+  <h2 class="titulo">Listado de propuestas</h2>
+  <p class="bajada">Todas las propuestas, agrupadas en el orden en que conviene desarrollarlas. Cada etapa deja lista la base para la siguiente: la red de barrio necesita primero almacenes que usen el fiado digital todos los días.</p>
+  <table class="indice-tabla">
+    <tr class="cab"><td colspan="3">Etapa 1 · Base de confianza</td></tr>
+    <tr><td class="n">1</td><td>Firma del cliente en cada fiado (la libreta que nadie discute)</td><td class="e">Confianza</td></tr>
+    <tr><td class="n">10</td><td>Firma con la huella del celular</td><td class="e">Confianza</td></tr>
+    <tr><td class="n">6</td><td>Tarjeta-llavero del cliente (QR)</td><td class="e">Rapidez en caja</td></tr>
+    <tr><td class="n">22</td><td>Funciona sin internet</td><td class="e">Confiabilidad</td></tr>
+    <tr class="cab"><td colspan="3">Etapa 2 · Cobro inteligente</td></tr>
+    <tr><td class="n">2</td><td>Cobro en el día que el cliente recibe su plata</td><td class="e">Cobranza</td></tr>
+    <tr><td class="n">9</td><td>Acuerdo de pago con un toque</td><td class="e">Cobranza</td></tr>
+    <tr><td class="n">11</td><td>«¿Cuánto debo?» por WhatsApp</td><td class="e">Atención</td></tr>
+    <tr><td class="n">8</td><td>Semáforo predictivo de impago</td><td class="e">Riesgo</td></tr>
+    <tr class="cab"><td colspan="3">Etapa 3 · Cupo, familia y beneficios del cliente</td></tr>
+    <tr><td class="n">P</td><td>Programa Puntos CrediBarrio (dentro de cada almacén) y niveles de vecino</td><td class="e">Fidelización</td></tr>
+    <tr><td class="n">3</td><td>Cupo que se gana</td><td class="e">Fidelización</td></tr>
+    <tr><td class="n">4</td><td>«Paga la libreta de tu mamá» (pago a distancia)</td><td class="e">Familia</td></tr>
+    <tr><td class="n">12</td><td>Fiado con reglas que pone la familia</td><td class="e">Familia</td></tr>
+    <tr><td class="n">13</td><td>La canasta fija del barrio</td><td class="e">Suscripción</td></tr>
+    <tr><td class="n">15</td><td>Cuenta colectiva</td><td class="e">Comunidad</td></tr>
+    <tr><td class="n">30</td><td>Panel de fidelización para el dueño</td><td class="e">Gestión</td></tr>
+    <tr class="cab"><td colspan="3">Etapa 4 · La red de barrio («red neuronal del barrio»)</td></tr>
+    <tr><td class="n">R</td><td>Canje de puntos en toda la red y cámara de compensación</td><td class="e">Red</td></tr>
+    <tr><td class="n">7 · 20</td><td>Reputación de buen pagador en la red</td><td class="e">Red</td></tr>
+    <tr><td class="n">17</td><td>Pulso de precios del barrio</td><td class="e">Inteligencia</td></tr>
+    <tr><td class="n">18</td><td>Préstamo de stock entre vecinos</td><td class="e">Red</td></tr>
+    <tr><td class="n">19</td><td>Predicción de demanda</td><td class="e">Inteligencia</td></tr>
+    <tr><td class="n">16</td><td>Compras en conjunto a proveedores</td><td class="e">Ahorro</td></tr>
+    <tr><td class="n">24</td><td>Ofertas relámpago de la red</td><td class="e">Ventas</td></tr>
+    <tr><td class="n">25</td><td>Campañas del barrio</td><td class="e">Comunidad</td></tr>
+    <tr><td class="n">26</td><td>Puntos solidarios</td><td class="e">Comunidad</td></tr>
+    <tr><td class="n">27</td><td>Mapa de la red para el cliente</td><td class="e">Clientes nuevos</td></tr>
+    <tr><td class="n">28</td><td>Estrellas del negocio</td><td class="e">Calidad</td></tr>
+    <tr><td class="n">29</td><td>Garantía de la red para clientes nuevos</td><td class="e">Red</td></tr>
+    <tr class="cab"><td colspan="3">Etapa 5 · Crecimiento y nuevas fuentes de ingreso</td></tr>
+    <tr><td class="n">21</td><td>Informe para pedir crédito</td><td class="e">Financiamiento</td></tr>
+    <tr><td class="n">5</td><td>Fiado por voz en el mesón</td><td class="e">Rapidez en caja</td></tr>
+    <tr><td class="n">M</td><td>Marcas patrocinadoras de puntos</td><td class="e">Ingresos</td></tr>
+    <tr><td class="n">23</td><td>Barrio Plus, la suscripción del vecino</td><td class="e">Ingresos</td></tr>
+    <tr><td class="n">14</td><td>Monedero del barrio (fiado al revés)</td><td class="e">Requiere revisión legal</td></tr>
+    <tr><td class="n">Pay</td><td>Pago desde CREDIBARRIO con proveedor autorizado</td><td class="e">Requiere revisión legal</td></tr>
+  </table>
+  <p class="nota" style="margin-top:8px">La numeración original de cada idea se mantiene para poder referirse a ella. Las ideas 7 y 20 se unieron porque son la misma propuesta. «P», «R», «M» y «Pay» son piezas del programa de puntos y de pagos.</p>
+</section>
+
+<!-- ===================== ETAPA 1 ===================== -->
+<section class="seccion">
+  <span class="etiqueta">Etapa 1</span>
+  <h2 class="titulo">Base de confianza</h2>
+  <p class="bajada">Que el fiado digital sea más confiable que el cuaderno para ambos lados, y que funcione siempre, incluso sin señal.</p>
+
+  <div class="prop fuerte"><div class="cab"><span class="num">1</span><h3>Firma del cliente en cada fiado (la libreta que nadie discute)</h3></div>
+    <p>Cuando se le fía, al cliente le llega un WhatsApp: «Llevaste pan y leche por $2.500 · Total debes $18.400 · ✅ Confirmo». Con un toque queda firmado.</p>
+    <p class="imp"><b>Impacto:</b> se acaban los «yo no llevé eso» y queda un respaldo digital que vale más que el cuaderno. Es la idea recomendada para partir.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">10</span><h3>Firma con la huella del celular</h3></div>
+    <p>El cliente confirma su deuda con la huella o la cara de su propio teléfono, igual que entra a la app del banco.</p>
+    <p class="imp"><b>Impacto:</b> más seguro que el dibujo de la firma actual, sin contraseñas, y le da al acuerdo un peso muy distinto al del cuaderno.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">6</span><h3>Tarjeta-llavero del cliente (QR)</h3></div>
+    <p>Una tarjeta impresa con su código: se escanea en la caja y el fiado queda a su nombre al instante, sin buscar el RUT.</p>
+    <p class="imp"><b>Impacto:</b> ideal para adultos mayores sin smartphone. Se aprovecha el escáner de código de barra que ya tiene el sitio.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">22</span><h3>Funciona sin internet</h3></div>
+    <p>En muchos barrios la señal es mala. La caja y el fiado siguen funcionando sin conexión y se sincronizan cuando vuelve.</p>
+    <p class="imp"><b>Impacto:</b> es lo que hace que un almacenero confíe en el sistema todos los días. La base de datos que ya usa el sitio (Firebase) lo permite.</p></div>
+</section>
+
+<!-- ===================== ETAPA 2 ===================== -->
+<section class="seccion">
+  <span class="etiqueta">Etapa 2</span>
+  <h2 class="titulo">Cobro inteligente</h2>
+  <p class="bajada">Que el fiado se cobre solo, en el mejor momento y con menos roce, y que el dueño vea el riesgo antes de que sea tarde.</p>
+
+  <div class="prop fuerte"><div class="cab"><span class="num">2</span><h3>Cobro en el día que el cliente recibe su plata</h3></div>
+    <p>Al registrarlo, el cliente elige cuándo le pagan: fin de mes, quincena, pensión o un día fijo. El sistema le cobra y le recuerda justo ese día, no cuando el negocio decide.</p>
+    <p class="imp"><b>Impacto:</b> se cobra más y con menos roce.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">9</span><h3>Acuerdo de pago con un toque</h3></div>
+    <p>Si un cliente se atrasa, en vez de la conversación incómoda en el mesón, el sistema le envía una propuesta («¿Te acomoda pagar $5.000 cada viernes?»). El cliente acepta o propone otra, el dueño aprueba y se crean las cuotas nuevas.</p>
+    <p class="imp"><b>Impacto:</b> cobrar sin pasar vergüenza aumenta mucho lo que se recupera.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">11</span><h3>«¿Cuánto debo?» por WhatsApp</h3></div>
+    <p>El cliente le escribe al WhatsApp del almacén y un asistente le responde al instante su saldo, su próxima cuota y cómo pagar.</p>
+    <p class="imp"><b>Impacto:</b> el dueño no tiene que contestar mensajes todo el día. Se aprovecha la conexión de WhatsApp que el proyecto ya tenía preparada.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">8</span><h3>Semáforo predictivo de impago</h3></div>
+    <p>El sistema ve las señales antes de que la deuda se pierda: el cliente fía cada vez más y paga cada vez menos, alarga los días entre pagos o cambia sus horarios. Avisa con tiempo: «Don Juan lleva 3 semanas pagando menos de lo que fía: conviene no subirle el cupo».</p>
+    <p class="imp"><b>Impacto:</b> el dueño deja de enterarse cuando ya es tarde.</p></div>
+</section>
+
+<!-- ===================== ETAPA 3 ===================== -->
+<section class="seccion">
+  <span class="etiqueta">Etapa 3</span>
+  <h2 class="titulo">Cupo, familia y beneficios del cliente</h2>
+  <p class="bajada">Premiar al buen pagador y sumar a la familia del cliente. Aquí nace el programa Puntos CrediBarrio, primero dentro de cada almacén.</p>
+
+  <div class="prop fuerte"><div class="cab"><span class="num">P</span><h3>Programa Puntos CrediBarrio y niveles de vecino</h3></div>
+    <p><b>Los puntos se ganan por ser buen pagador, no por comprar más:</b> premian lo que le sirve al negocio.</p>
+    <ul>
+      <li>Abono pagado a tiempo: 1 punto por cada $100 (1 %).</li>
+      <li>Pago antes del vencimiento: el doble de puntos.</li>
+      <li>Racha de 4 cuotas seguidas al día: bono de 500 puntos.</li>
+      <li>Cumpleaños del cliente: regalo de puntos.</li>
+      <li>Traer a un vecino que paga bien: puntos para los dos.</li>
+    </ul>
+    <p><b>Niveles de vecino</b> (se suben pagando bien): <b>Vecino</b> (el inicio) · <b>Vecino de confianza</b> (más cupo y más días para pagar) · <b>Vecino de oro</b> (puntos dobles, prioridad en pedidos para retirar y el cupo más alto).</p>
+    <p class="imp"><b>En esta etapa:</b> los puntos se ganan y se canjean dentro del mismo almacén, con un reglamento publicado y la aceptación del cliente. El canje en toda la red llega en la etapa 4.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">3</span><h3>Cupo que se gana</h3></div>
+    <p>El cupo sube solo cuando el cliente paga a tiempo (por ejemplo +$5.000 por cada 3 meses al día) y se congela si se atrasa. El cliente ve su avance: «te faltan 2 pagos para subir a $60.000».</p>
+    <p class="imp"><b>Impacto:</b> premia al buen pagador sin que el dueño tenga que decidirlo cada vez.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">4</span><h3>«Paga la libreta de tu mamá» (pago a distancia)</h3></div>
+    <p>Un familiar recibe un enlace y abona la deuda de otro por transferencia, desde cualquier lugar.</p>
+    <p class="imp"><b>Impacto:</b> muchos fiados son de adultos mayores cuyos hijos viven en otra ciudad.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">12</span><h3>Fiado con reglas que pone la familia</h3></div>
+    <p>Quien paga (por ejemplo, el hijo que vive en Santiago) define que el fiado de su mamá sea solo para básicos: pan, leche, remedios, gas, y nada de alcohol ni cigarros. La caja lo respeta sola.</p>
+    <p class="imp"><b>Impacto:</b> protege a la familia y le da confianza a quien paga.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">13</span><h3>La canasta fija del barrio</h3></div>
+    <p>Para el cliente que todos los días lleva lo mismo (pan, leche, el diario), su canasta queda programada y se carga sola a su cuenta. Paga todo junto en su día de pago.</p>
+    <p class="imp"><b>Impacto:</b> una «suscripción» de almacén, algo que hoy solo tienen los supermercados grandes.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">15</span><h3>Cuenta colectiva</h3></div>
+    <p>Un club deportivo, una olla común, una junta de vecinos o un grupo de trabajo tiene una cuenta compartida: varios compran y varios abonan.</p>
+    <p class="imp"><b>Impacto:</b> fiado comunitario, muy propio del barrio.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">30</span><h3>Panel de fidelización para el dueño</h3></div>
+    <p>El dueño ve cuánto invirtió en puntos y cuánto le devolvió esa inversión: «Gastaste $18.000 en puntos este mes; tus clientes pagaron a tiempo $420.000 y tu morosidad bajó del 14 % al 6 %».</p>
+    <p class="imp"><b>Impacto:</b> el programa se justifica con números.</p></div>
+</section>
+
+<!-- ===================== ETAPA 4 ===================== -->
+<section class="seccion">
+  <span class="etiqueta">Etapa 4</span>
+  <h2 class="titulo">La red de barrio («red neuronal del barrio»)</h2>
+  <p class="bajada">Cada almacén aporta datos anónimos y la red completa aprende y le devuelve inteligencia a cada uno. Se parte con reglas y estadísticas, y a medida que crece la red se vuelve más precisa. Es lo que ningún almacén puede lograr solo.</p>
+
+  <div class="prop fuerte"><div class="cab"><span class="num">R</span><h3>Canje de puntos en toda la red y cámara de compensación</h3></div>
+    <p>El cliente canjea sus puntos en cualquier almacén adherido, como los Puntos Copec en la red Pronto. CREDIBARRIO administra el programa con un reglamento único, y los almacenes participan como «comercios adheridos» mediante un contrato de adhesión.</p>
+    <p class="imp"><b>Cómo se evita que alguien pierda:</b> se explica en detalle en la sección «Puntos CrediBarrio en la red» de este documento.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">7 · 20</span><h3>Reputación de buen pagador en la red</h3></div>
+    <p>Un cliente que paga bien en un almacén puede pedir cupo en otro de la red mostrando su historial, y así tener cupo desde el primer día.</p>
+    <p class="imp"><b>Impacto:</b> crea una red entre almacenes y diferencia al sitio de un simple cuaderno digital.</p>
+    <p class="legal"><b>Condiciones:</b> solo reputación <b>positiva</b> y con <b>permiso del cliente</b>, nunca una lista negra de morosos. La ley de datos personales (Ley 19.628 y la nueva Ley 21.719) exige consentimiento claro.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">17</span><h3>Pulso de precios del barrio</h3></div>
+    <p>«Tu arroz está $200 sobre el promedio de tu comuna; tu pan, $100 bajo.» Compara precios de forma anónima, sin revelar a nadie en particular.</p>
+    <p class="imp"><b>Impacto:</b> el dueño pone precios con información y no a ciegas.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">18</span><h3>Préstamo de stock entre vecinos</h3></div>
+    <p>«Se me acabó el gas y es domingo, ¿qué almacén cercano de la red tiene?» Los almacenes se prestan o venden mercadería entre ellos.</p>
+    <p class="imp"><b>Impacto:</b> nadie pierde la venta.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">19</span><h3>Predicción de demanda</h3></div>
+    <p>La red aprende qué se vende más antes de Fiestas Patrias, en las primeras semanas de marzo (útiles escolares), en olas de calor o cuando paga la pensión, y avisa a cada almacén qué y cuánto comprar.</p>
+    <p class="imp"><b>Impacto:</b> menos quiebres de stock en los días que más se vende.</p></div>
+
+  <div class="prop fuerte"><div class="cab"><span class="num">16</span><h3>Compras en conjunto a proveedores</h3></div>
+    <p>Los almacenes cercanos juntan sus pedidos (por ejemplo 40 almacenes de una comuna que piden aceite) y negocian como si fueran un supermercado.</p>
+    <p class="imp"><b>Impacto:</b> la idea de mayor impacto económico. Baja el costo de cada almacén y lo hace competir con las grandes cadenas. También sirve para liquidar la compensación de puntos sin transferir dinero.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">24</span><h3>Ofertas relámpago de la red</h3></div>
+    <p>Un negocio con mercadería por vencer (pan del día, yogures, fruta madura) la publica en la red con descuento o puntos extra, y los vecinos cercanos reciben el aviso.</p>
+    <p class="imp"><b>Impacto:</b> el almacén no bota mercadería y el vecino ahorra.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">25</span><h3>Campañas del barrio</h3></div>
+    <p>Fechas en que toda la red premia junta: «Semana del buen pagador» con puntos triples por pagar al día, «Fiestas Patrias» con canje especial por carne y bebidas, y «Vuelta a clases» con útiles.</p>
+    <p class="imp"><b>Impacto:</b> comunidad y movimiento en todos los almacenes a la vez.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">26</span><h3>Puntos solidarios</h3></div>
+    <p>El cliente puede donar sus puntos a una olla común, a un vecino adulto mayor o a una familia que lo necesite, y cada almacén puede sumar un fondo solidario.</p>
+    <p class="imp"><b>Impacto:</b> le da al programa un sentido de comunidad que ninguna cadena tiene.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">27</span><h3>Mapa de la red para el cliente</h3></div>
+    <p>En su app el cliente ve qué almacenes de la red hay cerca, qué tiene cada uno en canje, sus horarios y las ofertas del día.</p>
+    <p class="imp"><b>Impacto:</b> a los negocios les trae clientes nuevos sin pagar publicidad.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">28</span><h3>Estrellas del negocio</h3></div>
+    <p>Los clientes califican al almacén (atención, precios, trato en el fiado). Los mejor evaluados aparecen primero en el mapa.</p>
+    <p class="imp"><b>Impacto:</b> impulsa a toda la red a mejorar.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">29</span><h3>Garantía de la red para clientes nuevos</h3></div>
+    <p>Un cliente con nivel «Vecino de oro» que se cambia de barrio puede empezar con cupo en un almacén nuevo de la red. La red respalda una parte del primer cupo con un fondo común.</p>
+    <p class="imp"><b>Impacto:</b> el almacén nuevo no arriesga solo y el buen pagador no parte de cero.</p></div>
+</section>
+
+<!-- ===================== ETAPA 5 ===================== -->
+<section class="seccion">
+  <span class="etiqueta">Etapa 5</span>
+  <h2 class="titulo">Crecimiento y nuevas fuentes de ingreso</h2>
+  <p class="bajada">El almacén como negocio que crece, y fuentes de financiamiento para que el programa de beneficios no lo cargue solo el almacenero.</p>
+
+  <div class="prop fuerte"><div class="cab"><span class="num">21</span><h3>Informe para pedir crédito</h3></div>
+    <p>Con las ventas, los cobros y la puntualidad de sus clientes, el sistema arma un informe de «salud del negocio» listo para presentarlo a BancoEstado, Sercotec, Fogape u otros fondos. Conecta con la sección de Cursos y financiamiento del sitio.</p>
+    <p class="imp"><b>Impacto:</b> hoy el almacenero no tiene cómo demostrar que su negocio es sólido; esto se lo da.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">5</span><h3>Fiado por voz en el mesón</h3></div>
+    <p>El cajero dice «anótale a doña Rosa pan y leche» y queda registrado.</p>
+    <p class="imp"><b>Impacto:</b> más rápido que el cuaderno a la hora punta. El sitio ya tiene búsqueda por voz y una IA que se pueden aprovechar.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">M</span><h3>Marcas patrocinadoras de puntos</h3></div>
+    <p>Un distribuidor (por ejemplo una láctea o una bebida) paga los «puntos dobles» de sus productos para aparecer en cientos de almacenes. El almacén entrega el beneficio y la marca lo financia.</p>
+    <p class="imp"><b>Impacto:</b> el programa de puntos deja de ser un costo solo del almacén. Puede ser muy atractivo para las marcas.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">23</span><h3>Barrio Plus, la suscripción del vecino</h3></div>
+    <p>El cliente paga por ejemplo $1.990 al mes y obtiene 5 % de descuento en los productos seleccionados de toda la red, puntos dobles y cupo de fiado ampliado. Lo recaudado se reparte entre los negocios según dónde compraron los suscriptores.</p>
+    <p class="imp"><b>Impacto:</b> como las suscripciones de los supermercados grandes, pero del barrio.</p>
+    <p class="legal"><b>Revisión legal:</b> no debe permitir comprar puntos. Si se cobra dinero que luego se usa en varios comercios, puede acercarse a un medio de pago regulado.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">14</span><h3>Monedero del barrio (fiado al revés)</h3></div>
+    <p>Cuando al cliente le sobra plata, la deja abonada a su favor y la usa después. El almacén gana liquidez por adelantado y el cliente puede recibir un pequeño premio por prepagar.</p>
+    <p class="legal"><b>Revisión legal obligatoria:</b> guardar dinero de clientes para usarlo en distintos comercios puede considerarse un medio de pago con provisión de fondos (Ley 20.950, fiscalizado por la CMF). Dentro de un solo almacén el riesgo es menor; en la red, requiere abogado antes de lanzarse.</p></div>
+
+  <div class="prop"><div class="cab"><span class="num">Pay</span><h3>Pago desde CREDIBARRIO con proveedor autorizado</h3></div>
+    <p>Pagar el fiado con el celular, como Copec Pay. Lo correcto es <b>no guardar el dinero</b>, sino conectar un proveedor ya autorizado (por ejemplo Webpay, Mercado Pago o Khipu) que deposite directo al almacén.</p>
+    <p class="imp"><b>Impacto:</b> el cliente lo vive como «pagar desde CREDIBARRIO», pero los fondos nunca pasan por CREDIBARRIO, que así se mantiene fuera de la regulación financiera.</p></div>
+</section>
+
+<!-- ===================== PUNTOS EN LA RED ===================== -->
+<section class="seccion">
+  <span class="etiqueta">Programa</span>
+  <h2 class="titulo">Puntos CrediBarrio en la red</h2>
+  <p class="bajada">Cómo el cliente canjea sus puntos en cualquier almacén adherido sin que ningún negocio pierda. Es el mismo modelo de Puntos Copec en la red Pronto, adaptado a almacenes independientes.</p>
+
+  <h3 class="sub">Puntos y billetera: dos productos distintos</h3>
+  <table class="t">
+    <tr><th></th><th>Puntos (como Puntos Copec)</th><th>Billetera (como Copec Pay)</th></tr>
+    <tr><td><b>Qué es</b></td><td>Un premio por comprar o pagar bien</td><td>Dinero real que el cliente carga para pagar</td></tr>
+    <tr><td><b>¿El cliente pone plata?</b></td><td>No, se los regalan</td><td>Sí, deposita fondos</td></tr>
+    <tr><td><b>¿Se cambian por efectivo?</b></td><td>No, solo por productos del catálogo</td><td>Es dinero: se gasta como tal</td></tr>
+    <tr><td><b>Regulación</b></td><td>Ley del Consumidor: reglamento claro y aceptado</td><td>Además, regulación financiera (Ley 20.950, CMF)</td></tr>
+    <tr><td><b>Para CREDIBARRIO</b></td><td><b>Se puede hacer ahora</b></td><td>Más adelante, con un proveedor autorizado</td></tr>
+  </table>
+
+  <h3 class="sub">Ejemplo: la cámara de compensación del barrio</h3>
+  <div class="caja gris">
+    <p>Doña Rosa es clienta de <b>Almacén Don Pepe</b>. Paga su fiado a tiempo durante varios meses, $150.000 en total, y junta <b>1.500 puntos</b> (equivalen a $1.500).</p>
+    <ol>
+      <li>Esos puntos los <b>respalda Don Pepe</b>: quedan anotados como un compromiso suyo en la red. No paga nada en ese momento.</li>
+      <li>Doña Rosa canjea 1.150 puntos por un litro de leche en <b>Minimarket La Esquina</b>, también de la red.</li>
+      <li>La Esquina entrega la leche y la registra como una <b>venta normal, a precio completo</b>: emite su boleta, gana su margen de siempre y el stock baja como en cualquier venta. En vez de cobrarle a Doña Rosa, le «cobra» a la red: queda con <b>$1.150 a su favor</b>.</li>
+      <li><b>A fin de mes la red cruza las cuentas.</b> Si clientes de La Esquina también canjearon $800 en Don Pepe, solo se paga la diferencia: Don Pepe le debe $350 a La Esquina. Ese saldo se descuenta de la próxima compra conjunta a proveedores (idea 16), sin transferencias.</li>
+    </ol>
+  </div>
+
+  <table class="t">
+    <tr><th>Quién</th><th>Qué gana</th></tr>
+    <tr><td><b>Doña Rosa</b></td><td>Le premian ser buena pagadora y puede usar sus puntos en todo el barrio.</td></tr>
+    <tr><td><b>Don Pepe</b> (entregó los puntos)</td><td>Pagó $1.150, pero recibió $150.000 a tiempo: le bajó el riesgo de no cobrar, que vale mucho más.</td></tr>
+    <tr><td><b>La Esquina</b> (canjeó)</td><td>Vendió a precio completo y con su margen, y ganó una clienta nueva que conoció su local.</td></tr>
+    <tr><td><b>La red</b></td><td>Más movimiento entre almacenes y una razón para que nuevos negocios se unan.</td></tr>
+  </table>
+
+  <h3 class="sub">Reglas para que no haya pérdidas ni problemas de stock</h3>
+  <table class="t">
+    <tr><th style="width:34%">Regla</th><th>Cómo funciona</th></tr>
+    <tr><td><b>Catálogo de canje de cada negocio</b></td><td>Cada almacén elige qué productos acepta y cuántos por semana (ej. «10 litros de leche y 5 kilos de pan»).</td></tr>
+    <tr><td><b>Reserva con QR</b></td><td>El cliente reserva en la app antes de ir y el producto queda apartado 24 horas.</td></tr>
+    <tr><td><b>Bono de casa</b></td><td>Los puntos valen un 20 % más si se canjean donde se ganaron: libertad para el cliente y un motivo para volver.</td></tr>
+    <tr><td><b>Presupuesto de puntos</b></td><td>Cada negocio fija un tope mensual (ej. $20.000); al alcanzarlo, deja de dar puntos ese mes.</td></tr>
+    <tr><td><b>Puntos solo por pagos reales</b></td><td>Se ganan al confirmarse el pago; si el pago se anula, los puntos se descuentan.</td></tr>
+    <tr><td><b>Vencimiento en 12 meses</b></td><td>Los puntos no usados liberan el compromiso del negocio.</td></tr>
+    <tr><td><b>Límites antifraude</b></td><td>El dueño y su familia no acumulan puntos; hay tope de canje por visita y por día.</td></tr>
+    <tr><td><b>Boleta normal</b></td><td>El canje se registra como venta con medio de pago «Puntos CrediBarrio» (a confirmar con un contador).</td></tr>
+  </table>
+
+  <h3 class="sub">¿Quién financia los puntos?</h3>
+  <div class="caja gris"><ol>
+    <li><b>El negocio que los entrega:</b> es su inversión en clientes que pagan bien.</li>
+    <li><b>Las marcas</b> (propuesta M): financian los puntos dobles de sus productos.</li>
+    <li><b>La suscripción Barrio Plus</b> (propuesta 23).</li>
+  </ol></div>
+
+  <h3 class="sub">Estructura del programa (modelo Copec)</h3>
+  <div class="caja gris"><ol>
+    <li><b>CREDIBARRIO es el dueño y administrador del programa</b>, con un único «Reglamento de Puntos CrediBarrio» válido en toda la red.</li>
+    <li><b>Los almacenes son comercios adheridos</b>: aceptan un contrato de adhesión con las reglas de aporte, catálogo y compensación.</li>
+    <li>El cliente <b>gana puntos en su almacén</b> por pagar a tiempo (y, si se decide, también por compras).</li>
+    <li><b>Canjea en cualquier almacén adherido</b> según el catálogo de cada uno.</li>
+    <li><b>CREDIBARRIO compensa entre almacenes a fin de mes</b>, sin guardar dinero de los clientes.</li>
+  </ol></div>
+</section>
+
+<!-- ===================== LEGAL ===================== -->
+<section class="seccion">
+  <span class="etiqueta">Marco legal</span>
+  <h2 class="titulo">Aspectos legales a considerar</h2>
+  <p class="bajada">Resumen orientativo. No reemplaza la revisión de un abogado y un contador antes del lanzamiento, en especial para la red y cualquier manejo de dinero.</p>
+
+  <table class="t">
+    <tr><th style="width:26%">Tema</th><th>Qué exige</th><th style="width:30%">Cómo se aplica en CREDIBARRIO</th></tr>
+    <tr><td><b>Ley del Consumidor (Ley 19.496)</b></td><td>Reglas del programa claras, publicadas y aceptadas por el cliente. No se pueden cambiar unilateralmente (art. 16 letra a); el silencio del cliente ante un aviso no es aceptación (criterio del SERNAC en el caso CMR Puntos, agosto de 2026).</td><td>Página «Reglamento de Puntos», aceptación con fecha y versión, y respeto de los puntos ya ganados si cambian las reglas.</td></tr>
+    <tr><td><b>Impuestos (SII)</b></td><td>Ganar puntos no es un hecho tributario. Al canjear, quien entrega el producto realiza una venta afecta a IVA (criterio del Oficio SII N° 2729 de 2022 para un caso de canje en comercios).</td><td>Los puntos se muestran en la página y en los informes, no en la boleta. El canje se documenta con boleta normal. Confirmar con contador.</td></tr>
+    <tr><td><b>Medios de pago (Ley 20.950, CMF)</b></td><td>Guardar dinero de clientes para usarlo en distintos comercios puede ser un medio de pago con provisión de fondos, que exige inscripción.</td><td>Los puntos son un premio gratuito, no canjeable por efectivo ni vendible. El Monedero y la billetera quedan sujetos a revisión legal o a un proveedor autorizado.</td></tr>
+    <tr><td><b>Datos personales (Ley 19.628 y Ley 21.719)</b></td><td>Consentimiento claro para tratar y compartir datos. La nueva ley es más exigente y entra en vigencia a fines de 2026.</td><td>Reputación solo positiva y con permiso del cliente. Datos de la red siempre anónimos.</td></tr>
+    <tr><td><b>Cobranza (Ley 19.496)</b></td><td>La cobranza extrajudicial tiene límites (horarios, sin presionar ni informar a terceros).</td><td>Recordatorios cordiales, en horarios razonables y solo al propio cliente.</td></tr>
+  </table>
+  <p class="nota">Fuentes consultadas: SERNAC (oficio a Falabella por CMR Puntos, agosto de 2026, reportado por Bío Bío Chile y El Reporte Diario); SII, Oficio N° 2729 de 2022 (comentado por Transtecnia); CMF y Banco Central, Ley 20.950 y Capítulo III.J.1.3.</p>
+
+  <h3 class="sub">Próximo paso recomendado</h3>
+  <div class="caja negra">
+    <h3>Etapa 1 + Puntos dentro de cada almacén</h3>
+    <ol>
+      <li>Firma del cliente en cada fiado (1).</li>
+      <li>Puntos CrediBarrio dentro de cada almacén, con reglamento publicado y aceptación del cliente.</li>
+      <li>Diseño desde el inicio como programa de red administrado por CREDIBARRIO, listo para el canje en toda la red (etapa 4).</li>
+    </ol>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Nunca se versiona: datos personales y copias de respaldo
+privado/
+node_modules/
+android/

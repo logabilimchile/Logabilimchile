@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "CREDIBARRIO",
+  "short_name": "CREDIBARRIO",
+  "description": "Ventas, fiado, caja e inventario de tu negocio de barrio en un solo lugar.",
+  "lang": "es-CL",
+  "dir": "ltr",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#EEF1F6",
+  "theme_color": "#EEF1F6",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "img/app/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/app/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/app/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Caja", "short_name": "Caja", "url": "/?app=1#perfil-caja", "icons": [{ "src": "img/app/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Clientes", "short_name": "Clientes", "url": "/?app=1#perfil-clientes", "icons": [{ "src": "img/app/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Inventario", "short_name": "Inventario", "url": "/?app=1#perfil-inventario", "icons": [{ "src": "img/app/icono-192.png", "sizes": "192x192" }] }
+  ]
+}

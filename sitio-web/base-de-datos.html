@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EEF1F6">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="robots" content="noindex, nofollow">
+<title>Base de datos · CREDIBARRIO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="js/tema-inicial.js"></script>
+<link rel="stylesheet" href="css/10-bd.css">
+<link rel="stylesheet" href="css/12-esencia.css">
+<link rel="stylesheet" href="css/13-v4.css">
+<link rel="stylesheet" href="css/11-bienvenida.css">
+<link rel="stylesheet" href="css/14-responsive.css">
+<style>
+/* Página interna de administración: no está enlazada desde el sitio */
+/* Colores: los mismos del sitio (css/10-bd.css); aquí el fondo general es el gris suave del sitio */
+:root { --fondo: var(--campo-fondo); }
+:root[data-credi-tema="dark"] { --fondo: var(--D-fondo); }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px 16px 48px; font-family: "Montserrat", "Segoe UI", Arial, sans-serif; background: var(--fondo); color: var(--tinta); }
+.bd { max-width: 1280px; margin: 0 auto; }
+header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+h1 { margin: 0; font-size: clamp(1.3rem, 3vw, 1.9rem); font-weight: 800; letter-spacing: 0.02em; }
+h1 span { color: var(--acento); }
+/* Reloj, equipo y turnos */
+.bd-reloj { margin: 6px 0 0; font-size: .82rem; font-weight: 800; letter-spacing: .04em; }
+.bq-modos { display: flex; gap: 6px; flex-wrap: wrap; }
+.bq-modos button { padding: 6px 10px; font-size: .68rem; }
+.bq-modos button[aria-pressed="true"] { color: #fff; background: var(--marca); border-color: var(--marca); }
+.tn-t { font-size: .85rem; margin: 22px 0 10px; }
+.tn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.tn-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); font-size: .74rem; }
+.tn-card b { font-size: .84rem; }
+.tn-card .estrellas { color: #F59E0B; letter-spacing: 1px; }
+.tn-mi { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); font-size: .76rem; }
+.tn-mi:empty { display: none; }
+.eq-permisos { display: flex; flex-wrap: wrap; gap: 8px 18px; border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; font-size: .7rem; }
+.sin-borrar [data-borrar], .sin-claves #ver-claves { display: none !important; }
+/* Encabezado con el logo del sitio */
+.bd-marca { display: flex; flex-direction: column; gap: 6px; }
+.bd-marca .bd-titulo { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
+.bd-logo { display: block; height: clamp(22px, 3.2vw, 34px); aspect-ratio: 1001 / 161; background-color: var(--tinta); -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; }
+.bd-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bd-acciones .tema button, .bq-barra .tema button { padding: 6px 9px; font-size: .72rem; border: 0; }
+.sub { margin: 6px 0 0; font-size: 0.75rem; color: var(--suave); }
+button { font: inherit; font-size: 0.75rem; padding: 8px 14px; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio-control, 10px); cursor: pointer; }
+button:hover { border-color: var(--acento); }
+.pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.pestanas button[aria-selected="true"] { color: #fff; background: var(--marca); border-color: var(--marca); }
+.pestanas b { margin-left: 6px; }
+/* Propuestas: barra con el botón y el documento a todo el ancho */
+.prop-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.prop-barra .sub { flex: 1 1 320px; }
+#prop-doc { display: block; width: 100%; min-height: 70vh; border: 1px solid var(--linea); border-radius: 12px; background: #FFFFFF; }
+#prop-doc[hidden] { display: none; }
+section { background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; padding: 18px; }
+section[hidden] { display: none; }
+.barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.barra input { font: inherit; font-size: 0.75rem; padding: 8px 12px; min-width: 240px; color: var(--tinta); background: var(--fondo); border: 1px solid var(--linea); border-radius: 10px; }
+.tabla { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--linea); white-space: nowrap; }
+th { font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
+td.id { font-weight: 800; letter-spacing: 0.05em; color: var(--acento); }
+tbody tr:hover { background: var(--fondo); }
+.vacio { padding: 28px 12px; text-align: center; color: var(--suave); white-space: normal; }
+.nota { margin: 14px 0 0; font-size: 0.68rem; line-height: 1.6; color: var(--suave); }
+td.clave { font-weight: 800; letter-spacing: 0.04em; }
+td.sin-clave { color: var(--suave); font-size: 0.66rem; }
+/* Pantalla de acceso: color característico del sitio, logo a la izquierda, acceso a la derecha y dibujo de fondo */
+body:has(.bloqueo:not([hidden])) { padding: 0; }
+.bloqueo { position: relative; overflow: hidden; min-height: 100vh; display: flex; flex-direction: column; padding: 16px clamp(16px, 4vw, 48px) 32px;
+  color: #fff; background: radial-gradient(120% 90% at 15% 10%, color-mix(in srgb, var(--marca) 78%, #fff) 0%, var(--marca) 45%, color-mix(in srgb, var(--marca) 70%, #000) 100%); }
+.bq-barra { position: relative; z-index: 2; display: flex; justify-content: flex-end; gap: 8px; }
+.bloqueo .tema { border-color: rgba(255,255,255,.3); }
+.bloqueo .tema button, .bloqueo .ajustes-btn { color: rgba(255,255,255,.8); }
+.bloqueo .tema button[aria-pressed="true"] { background: #fff; color: var(--marca); }
+.bloqueo .ajustes-btn { border-color: rgba(255,255,255,.3); background: transparent; }
+.bq-ilus { position: absolute; left: 0; bottom: 0; width: min(760px, 58vw); height: min(440px, 50vh); z-index: 0; color: #fff; opacity: .13; pointer-events: none; }
+.bq-ilus svg { width: 100%; height: 100%; }
+.bq-cuerpo { position: relative; z-index: 1; flex: 1; width: min(1100px, 100%); margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; gap: clamp(24px, 5vw, 72px); }
+.bq-marca { display: flex; flex-direction: column; gap: 14px; }
+.bq-marca .saludo { color: rgba(255,255,255,.78); }
+.bq-marca .saludo strong { color: #fff; }
+.bq-marca .saludo.escribiendo::after { background: #fff; }
+.bq-logo { height: clamp(34px, 6vw, 64px); aspect-ratio: 1001 / 161; background-color: #fff; -webkit-mask: var(--logo-marca) left center / 100% 100% no-repeat; mask: var(--logo-marca) left center / 100% 100% no-repeat; }
+.bq-lema { margin: 0; font-size: .8rem; color: rgba(255,255,255,.7); }
+.bloqueo form { justify-self: end; width: min(100%, 400px); display: flex; flex-direction: column; gap: 12px; padding: 28px; color: var(--tinta);
+  background: color-mix(in srgb, var(--papel) 88%, transparent); border: 1px solid rgba(255,255,255,.4); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.bq-t { margin: 0; font-size: 1rem; }
+/* El logo y el saludo quedan arriba y el dibujo abajo a la izquierda, sin taparse */
+@media (min-width: 761px) {
+  .bq-cuerpo { align-items: start; padding-top: clamp(24px, 10vh, 120px); }
+  /* El formulario queda centrado en la mitad derecha (a lo ancho y a lo alto) */
+  .bq-cuerpo { padding-top: 0; }
+  .bq-marca { align-self: start; padding-top: clamp(24px, 10vh, 120px); }
+  .bloqueo form { justify-self: center; align-self: center; }
+  .bq-ilus { left: 1vw; bottom: 8px; width: min(560px, 46vw); height: min(330px, 42vh); }
+}
+@media (max-width: 760px) {
+  .bq-cuerpo { grid-template-columns: 1fr; align-content: center; }
+  .bloqueo form { justify-self: stretch; }
+  .bq-ilus { width: 100%; height: 40vh; right: 0; }
+}
+.bloqueo label { font-size: 0.75rem; font-weight: 500; }
+.bloqueo input { font: inherit; font-size: 0.85rem; padding: 10px 12px; color: var(--tinta); background: var(--fondo); border: 1px solid var(--linea); border-radius: 10px; }
+.bloqueo button[type="submit"] { color: #fff; background: var(--marca); border-color: var(--marca); font-weight: 500; }
+.bloqueo .error { min-height: 1.2em; margin: 0; font-size: 0.72rem; color: #DC2626; }
+[hidden] { display: none !important; }
+/* Botones de acción y formularios de alta */
+.primario { color: #fff; background: var(--marca); border-color: var(--marca); font-weight: 500; }
+.peligro { color: #DC2626; border-color: transparent; background: transparent; padding: 6px 10px; }
+.peligro:hover { border-color: #DC2626; }
+dialog { width: min(640px, calc(100vw - 32px)); padding: 0; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 16px; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+dialog form { display: flex; flex-direction: column; gap: 14px; padding: 22px; }
+dialog h2 { margin: 0; font-size: 1rem; }
+.rejilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rejilla .ancho { grid-column: 1 / -1; }
+.campo { display: flex; flex-direction: column; gap: 6px; font-size: 0.7rem; }
+.campo input, .campo select, .chat-form textarea, .chat-form input, .chat-form select {
+  font: inherit; font-size: 0.78rem; padding: 9px 11px; color: var(--tinta); background: var(--fondo); border: 1px solid var(--linea); border-radius: 10px;
+}
+.acciones { display: flex; justify-content: flex-end; gap: 8px; }
+.msg-error { min-height: 1.2em; margin: 0; font-size: 0.72rem; color: #DC2626; }
+.msg-ok { margin: 0 0 12px; font-size: 0.72rem; color: #16A34A; }
+@media (max-width: 560px) { .rejilla { grid-template-columns: 1fr; } }
+/* Chat de atención */
+.chat { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; }
+.chat-cuentas { display: flex; flex-direction: column; gap: 4px; max-height: 520px; overflow-y: auto; }
+.chat-cuentas button { text-align: left; border-radius: 10px; }
+.chat-cuentas button[aria-pressed="true"] { color: #fff; background: var(--marca); border-color: var(--marca); }
+.chat-cuentas small { display: block; opacity: 0.75; font-size: 0.62rem; }
+.chat-hilo { display: flex; flex-direction: column; gap: 10px; min-height: 260px; max-height: 440px; overflow-y: auto; padding: 14px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px; }
+.chat-msg { max-width: 85%; padding: 10px 12px; background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; }
+.chat-msg.mio { align-self: flex-end; border-color: var(--acento); }
+.chat-msg header { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 0 0 4px; font-size: 0.64rem; color: var(--suave); }
+.chat-msg header b { color: var(--tinta); }
+.chat-msg p { margin: 0; font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-msg .peligro { margin-left: auto; padding: 0 4px; font-size: 0.62rem; }
+.chat-form { display: grid; grid-template-columns: 180px minmax(0, 1fr) auto; gap: 8px; margin-top: 12px; align-items: end; }
+.chat-form textarea { min-height: 44px; resize: vertical; }
+@media (max-width: 760px) { .chat { grid-template-columns: 1fr; } .chat-form { grid-template-columns: 1fr; } .chat-cuentas { max-height: 180px; } }
+/* Buscador global y ficha de cuenta */
+.buscador { margin-bottom: 14px; }
+.buscador input { width: 100%; font: inherit; font-size: 0.8rem; padding: 12px 14px; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 12px; }
+tbody tr[data-ficha] { cursor: pointer; }
+dialog.ancha { width: min(860px, calc(100vw - 32px)); }
+.ficha { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+.ficha-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ficha-datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 18px; margin: 0; padding: 14px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px; }
+.ficha-datos div { min-width: 0; }
+.ficha-datos dt { font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
+.ficha-datos dd { margin: 2px 0 0; font-size: 0.76rem; overflow-wrap: anywhere; }
+.ia-lista { display: flex; flex-direction: column; gap: 10px; }
+.chat-filtros { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.chat-filtros button { padding: 5px 9px; font-size: 0.64rem; }
+.chat-filtros button[aria-pressed="true"] { color: #fff; background: var(--marca); border-color: var(--marca); }
+.chat-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.chat-cuentas .nuevo { font-weight: 800; }
+.chat-cuentas .estado { display: inline-block; margin-left: 4px; padding: 1px 6px; font-size: 0.56rem; border-radius: 999px; border: 1px solid currentColor; }
+.chat-msg.sistema { align-self: center; max-width: none; padding: 4px 10px; font-size: 0.66rem; color: var(--suave); background: transparent; border: 0; }
+.ficha-chats-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+.ficha-chats { display: flex; flex-direction: column; gap: 6px; }
+.ficha-chats button { display: flex; justify-content: space-between; gap: 10px; text-align: left; border-radius: 10px; }
+.ficha-chats button.emerg { color: #fff; background: #DC2626; border-color: #DC2626; }
+.ia-item { display: flex; flex-direction: column; gap: 8px; padding: 14px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 12px; }
+.ia-item p { margin: 0; font-size: 0.78rem; line-height: 1.5; white-space: pre-wrap; }
+.ia-item small { font-size: 0.64rem; color: var(--suave); }
+.ia-item textarea { font: inherit; font-size: 0.78rem; padding: 9px 11px; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
+/* Mensajes de usuarios y emergencias (desde el botón Soporte del perfil) */
+.chat-msg.usuario { align-self: flex-start; background: color-mix(in srgb, var(--acento) 10%, var(--papel)); }
+.chat-msg.emerg { border-color: #DC2626; box-shadow: inset 3px 0 0 #DC2626; }
+.chat-msg .quien { font-size: 0.58rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.chat-cuentas button.emerg { color: #fff; background: #DC2626; border-color: #DC2626; }
+.chat-cuentas button.pendiente::after { content: " ●"; color: #DC2626; }
+.chat-cuentas button.esperando:not(.emerg) { border-color: #F59E0B; box-shadow: inset 3px 0 0 #F59E0B; }
+.chat-cuentas .motivo { display: block; font-weight: 800; font-size: 0.64rem; }
+button.primario[hidden], #chat-tomar[hidden] { display: none; }
+#chat-tomar.emerg { background: #DC2626; border-color: #DC2626; }
+.emergencias { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.emergencias > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 14px; color: #fff; background: #DC2626; border-radius: 12px; animation: latido 1.4s ease-in-out infinite; }
+.emergencias b { font-size: 0.85rem; }
+.emergencias span { flex: 1 1 260px; font-size: 0.76rem; }
+.emergencias button { color: #DC2626; background: #fff; border-color: #fff; }
+.bd-sonido { display: inline-grid; place-items: center; padding: 6px 10px; }
+.bd-sonido svg { width: 20px; height: 20px; }
+.bd-sonido[aria-pressed="true"] { color: var(--suave); }
+/* "Escribiendo…" con puntos en movimiento */
+.chat-escribe { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.72rem; color: var(--suave); }
+.chat-escribe[hidden] { display: none; }
+.chat-escribe b { color: var(--tinta); }
+.chat-escribe.emerg, .chat-escribe.emerg b { color: #DC2626; }
+.escribe-puntos { display: inline-flex; gap: 3px; }
+.escribe-puntos i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: escribe-salto 1.1s infinite ease-in-out; }
+.escribe-puntos i:nth-child(2) { animation-delay: .15s; } .escribe-puntos i:nth-child(3) { animation-delay: .3s; }
+@keyframes escribe-salto { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .escribe-puntos i { animation: none; } }
+@keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); } }
+@media (prefers-reduced-motion: reduce) { .emergencias > div { animation: none; } }
+</style>
+</head>
+<body>
+<!-- Bienvenida: js/bienvenida.js dibuja aquí el corto de 5 s (mago, niño y gato en una nube hacia la ciudad iluminada) -->
+<div class="bienvenida" id="bienvenida" data-lugar="bd" data-sub="Base de datos · Panel de administración" role="img" aria-label="Bienvenido a CREDIBARRIO"></div>
+<script src="js/bienvenida.js"></script>
+<div class="bloqueo" id="bloqueo">
+  <div class="bq-barra"></div>
+  <div class="fondo-ilus bq-ilus" aria-hidden="true">
+    <svg viewBox="0 0 700 420" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 392 C160 384 330 398 480 390 S640 386 690 392"/>
+      <ellipse cx="470" cy="196" rx="86" ry="22"/><path d="M384 196 V250 C384 262 422 272 470 272 C518 272 556 262 556 250 V196"/>
+      <path d="M384 250 V304 C384 316 422 326 470 326 C518 326 556 316 556 304 V250"/>
+      <path d="M384 304 V358 C384 370 422 380 470 380 C518 380 556 370 556 358 V304"/>
+      <path d="M406 224 h10 M406 278 h10 M406 332 h10"/>
+      <path d="M440 174 L470 82 C473 72 482 72 484 82 L506 174"/>
+      <path d="M466 110 l6 -8 l6 8 l-6 8 z"/>
+      <path d="M430 176 C452 186 494 186 516 176"/>
+      <path d="M452 182 C458 210 488 210 494 182"/>
+      <path d="M470 196 v.01"/>
+      <path d="M440 190 C410 196 386 180 380 160 C376 148 384 138 394 140"/>
+      <path d="M380 128 v-26 M368 112 h24 M372 104 l16 16 M388 104 l-16 16"/>
+      <path d="M520 186 C552 182 590 160 604 132"/>
+      <circle cx="612" cy="118" r="16"/><path d="M624 130 L646 152"/>
+      <path d="M130 120 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z"/>
+      <path d="M250 70 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z"/>
+    </svg>
+  </div>
+  <div class="bq-cuerpo">
+  <div class="bq-marca">
+    <p class="saludo" id="bq-saludo" aria-hidden="true"><strong id="bq-t1"></strong><span id="bq-t2"></span><span id="bq-puntos"></span></p>
+    <h1 class="bq-logo"><span class="solo-lector">CREDIBARRIO · Base de datos</span></h1>
+    <p class="bq-lema">Panel de administración del sitio</p>
+  </div>
+  <form id="form-bloqueo" novalidate>
+    <h2 class="bq-t">Iniciar sesión</h2>
+    <div class="bq-modos" role="group" aria-label="Tipo de acceso"><button type="button" data-acceso="admin" aria-pressed="true">Administrador del sitio</button><button type="button" data-acceso="equipo" aria-pressed="false">Miembro del equipo</button></div>
+    <p class="sub" id="bq-ayuda">Acceso restringido. Ingresa la clave de administrador del sitio.</p>
+    <label for="correo-equipo" id="bq-correo-et" hidden>Correo</label>
+    <input type="email" id="correo-equipo" autocomplete="username" hidden>
+    <label for="clave-admin">Clave de acceso</label>
+    <input type="password" id="clave-admin" autocomplete="off" required autofocus>
+    <p class="error" id="error-bloqueo" role="alert"></p>
+    <button type="submit">Entrar</button>
+  </form>
+  </div>
+</div>
+
+<div class="bd" id="bd" hidden>
+  <header>
+    <div>
+      <div class="bd-marca"><span class="bd-titulo">Base de datos</span><h1 class="bd-logo"><span class="solo-lector">CREDIBARRIO · Base de datos</span></h1></div>
+      <p class="bd-reloj" id="bd-reloj" aria-live="off"></p>
+      <p class="sub"><span id="bd-quien"></span> · <span id="actualizado"></span></p>
+    </div>
+    <div class="bd-acciones">
+      
+      <button type="button" id="bd-sonido" class="bd-sonido" aria-pressed="false" title="Silenciar los sonidos"></button>
+      <button type="button" id="ver-claves" aria-pressed="true">Ocultar claves</button>
+      <button type="button" id="recargar">Actualizar</button>
+      <button type="button" id="salir">Bloquear</button>
+    </div>
+  </header>
+
+  <div class="emergencias" id="emergencias" role="alert" hidden></div>
+
+  <div class="bd-kpis" id="bd-kpis" aria-label="Indicadores generales"></div>
+
+  <div class="buscador">
+    <input type="search" id="buscar-global" placeholder="Buscar en negocios y clientes: ID, nombre, RUT, correo, teléfono…" aria-label="Buscar en negocios y clientes">
+    <p class="sub" id="buscar-resumen"></p>
+  </div>
+
+  <div class="pestanas" role="tablist">
+    <button type="button" role="tab" id="tab-negocios" aria-controls="sec-negocios" aria-selected="true">Negocios<b id="n-negocios">0</b></button>
+    <button type="button" role="tab" id="tab-clientes" aria-controls="sec-clientes" aria-selected="false">Clientes<b id="n-clientes">0</b></button>
+    <button type="button" role="tab" id="tab-firmas" aria-controls="sec-firmas" aria-selected="false">Firmas<b id="n-firmas">0</b></button>
+    <button type="button" role="tab" id="tab-chat" aria-controls="sec-chat" aria-selected="false">Chat de atención<b id="n-chat">0</b></button>
+    <button type="button" role="tab" id="tab-blog" aria-controls="sec-blog" aria-selected="false">Blog<b id="n-blog">0</b></button>
+    <button type="button" role="tab" id="tab-turnos" aria-controls="sec-turnos" aria-selected="false">Asistentes de turno<b id="n-turnos">0</b></button>
+    <button type="button" role="tab" id="tab-equipo" aria-controls="sec-equipo" aria-selected="false">Equipo y permisos<b id="n-equipo">0</b></button>
+    <button type="button" role="tab" id="tab-propuestas" aria-controls="sec-propuestas" aria-selected="false" hidden>🔒 Propuestas</button>
+  </div>
+
+  <section id="sec-negocios" role="tabpanel" aria-labelledby="tab-negocios">
+    <div class="barra">
+      <span class="sub">Toca un negocio para ver su ficha y su registro de atención.</span>
+      <span class="acciones"><button type="button" id="csv-negocios" title="Descargar la lista de negocios para abrir en Excel">⭳ Excel (CSV)</button><button type="button" class="primario" id="nuevo-negocio">+ Agregar negocio</button></span>
+    </div>
+    <p class="msg-ok" id="ok-negocios" role="status" hidden></p>
+    <div class="tabla"><table>
+      <thead><tr><th>ID</th><th>Negocio</th><th>RUT negocio</th><th>Rubro</th><th>Dirección</th><th>Comuna</th><th>Tel. negocio</th><th>Administrador de negocio</th><th>RUT administrador</th><th>Correo</th><th>Tel. administrador</th><th>Clave de acceso</th><th>Registrado</th><th></th></tr></thead>
+      <tbody id="cuerpo-negocios"></tbody>
+    </table></div>
+  </section>
+
+  <section id="sec-clientes" role="tabpanel" aria-labelledby="tab-clientes" hidden>
+    <div class="barra">
+      <span class="sub">Toca un cliente para ver su ficha y su registro de atención.</span>
+      <span class="acciones"><button type="button" id="csv-clientes" title="Descargar la lista de clientes para abrir en Excel">⭳ Excel (CSV)</button><button type="button" class="primario" id="nuevo-cliente">+ Agregar cliente</button></span>
+    </div>
+    <p class="msg-ok" id="ok-clientes" role="status" hidden></p>
+    <div class="tabla"><table>
+      <thead><tr><th>ID</th><th>Nombre</th><th>RUT</th><th>Correo</th><th>Teléfono</th><th>Nacimiento</th><th>Negocios (cupo)</th><th>Cuenta en el sitio</th><th>Clave de acceso</th><th>Registrado por el negocio</th><th></th></tr></thead>
+      <tbody id="cuerpo-clientes"></tbody>
+    </table></div>
+  </section>
+
+  <!-- Registro de firmas: contratos de registro y aumentos de cupo de todos los clientes -->
+  <section id="sec-firmas" role="tabpanel" aria-labelledby="tab-firmas" hidden>
+    <div class="barra">
+      <span class="sub" id="fm-resumen"></span>
+      <button type="button" class="primario" id="fm-antiguas" hidden>Registrar firmas de clientes antiguos</button>
+    </div>
+    <p class="msg-ok" id="ok-firmas" role="status" hidden></p>
+    <div class="tabla"><table>
+      <thead><tr><th>Fecha de firma</th><th>Cliente</th><th>ID</th><th>RUT firmante</th><th>Negocio</th><th>Documento</th><th>Cupo</th><th>Modo de firma</th><th>Firma dibujada</th><th>Origen</th><th>Contrato</th></tr></thead>
+      <tbody id="cuerpo-firmas"></tbody>
+    </table></div>
+  </section>
+
+  <section id="sec-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
+    <div class="chat">
+      <div>
+        <input type="search" id="buscar-chat" placeholder="Buscar por cuenta o texto" style="width:100%;margin-bottom:8px;font:inherit;font-size:.72rem;padding:8px 10px;color:var(--tinta);background:var(--fondo);border:1px solid var(--linea);border-radius:10px">
+        <div class="chat-filtros" role="group" aria-label="Filtrar conversaciones">
+          <button type="button" data-filtro="activas" aria-pressed="true">Activas</button><button type="button" data-filtro="emergencias" aria-pressed="false">Emergencias</button>
+          <button type="button" data-filtro="cerradas" aria-pressed="false">Cerradas</button><button type="button" data-filtro="todas" aria-pressed="false">Todas</button>
+        </div>
+        <div class="chat-cuentas" id="chat-cuentas" role="group" aria-label="Conversaciones"></div>
+      </div>
+      <div>
+        <div class="chat-cab">
+          <div><h2 id="chat-titulo" style="margin:0;font-size:.9rem">General (equipo)</h2><p class="sub" id="chat-estado" style="margin:2px 0 0"></p></div>
+          <div class="acciones"><button type="button" class="primario" id="chat-tomar" hidden>Tomar conversación</button><button type="button" id="chat-ficha" hidden>Ver ficha</button><button type="button" class="peligro" id="chat-cerrar" hidden>Cerrar conversación</button></div>
+        </div>
+        <div class="chat-hilo" id="chat-hilo" aria-live="polite"></div>
+        <div class="chat-escribe" id="chat-escribe" aria-live="polite" hidden></div>
+        <p class="sub" id="chat-cerrada" hidden>Esta conversación está cerrada. Para seguir, inicia un chat nuevo desde la ficha de la cuenta.</p>
+        <form class="chat-form" id="chat-form" novalidate>
+          <div class="campo"><label for="chat-autor">Asistente</label><input id="chat-autor" maxlength="60" placeholder="Tu nombre" required></div>
+          <div class="campo"><label for="chat-texto">Mensaje o comentario</label><textarea id="chat-texto" maxlength="2000" placeholder="Escribe un mensaje… (Enter envía, Shift+Enter nueva línea)"></textarea></div>
+          <button type="submit" class="primario">Enviar</button>
+        </form>
+        <p class="msg-error" id="chat-error" role="alert"></p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Asistentes de turno: turnos del equipo, asignación de chats por el jefe, detalle de sesiones y valoraciones -->
+  <section id="sec-turnos" role="tabpanel" aria-labelledby="tab-turnos" hidden>
+    <p class="sub" style="margin-top:0">Cada asistente inicia su turno; el jefe de asistentes ve las solicitudes de chat y se las asigna a un asistente de turno, que toma la conversación con el usuario.</p>
+    <div class="tn-mi" id="tn-mi"></div>
+    <h3 class="tn-t">Asistentes en turno</h3>
+    <div class="tn-grid" id="tn-activos"></div>
+    <h3 class="tn-t">Solicitudes de chat</h3>
+    <div class="tabla"><table><thead><tr><th>Cuenta</th><th>Tipo</th><th>Solicitado</th><th>Estado</th><th>Asignar a</th></tr></thead><tbody id="tn-solicitudes"></tbody></table></div>
+    <h3 class="tn-t">Detalle de las sesiones</h3>
+    <div class="barra"><select id="tn-filtro-asis" aria-label="Filtrar por asistente"><option value="">Todos los asistentes</option></select><span class="sub" id="tn-resumen"></span></div>
+    <div class="tabla"><table><thead><tr><th>Cuenta</th><th>Tipo</th><th>Asistente</th><th>Inicio</th><th>Tiempo de respuesta</th><th>Duración</th><th>Mensajes</th><th>Valoración</th></tr></thead><tbody id="tn-sesiones"></tbody></table></div>
+    <h3 class="tn-t">Perfil de los asistentes</h3>
+    <div class="tn-grid" id="tn-perfiles"></div>
+  </section>
+
+  <!-- Equipo y permisos: usuarios que pueden entrar a esta página y qué puede hacer cada uno -->
+  <section id="sec-equipo" role="tabpanel" aria-labelledby="tab-equipo" hidden>
+    <p class="sub" style="margin-top:0">Crea usuarios para el equipo (jefe de asistentes, asistentes, editores) y define qué pueden ver y modificar. Ingresan a esta página con su correo y su clave.</p>
+    <form class="ia-item" id="eq-form" novalidate>
+      <input type="hidden" name="id">
+      <div class="rejilla">
+        <div class="campo"><label>Nombre</label><input name="nombre" maxlength="60" placeholder="Nombre y apellido"></div>
+        <div class="campo"><label>Correo</label><input name="correo" type="email" placeholder="nombre@credibarrio.cl"></div>
+        <div class="campo"><label>Rol</label><select name="rol"><option value="asistente">Asistente de soporte</option><option value="jefe">Jefe de asistentes</option><option value="editor">Editor (blog)</option></select></div>
+        <div class="campo"><label>Clave <small id="eq-clave-nota">(mínimo 8 caracteres)</small></label><input name="clave" type="password" autocomplete="new-password"></div>
+        <fieldset class="ancho eq-permisos"><legend>Permisos</legend>
+          <label><input type="checkbox" name="p-negocios"> Ver y modificar negocios</label>
+          <label><input type="checkbox" name="p-clientes"> Ver y modificar clientes</label>
+          <label><input type="checkbox" name="p-borrar"> Eliminar cuentas</label>
+          <label><input type="checkbox" name="p-chat"> Atender chats</label>
+          <label><input type="checkbox" name="p-asignar"> Asignar chats (jefe)</label>
+          <label><input type="checkbox" name="p-blog"> Publicar en el blog</label>
+          <label><input type="checkbox" name="p-equipo"> Gestionar el equipo</label>
+        </fieldset>
+      </div>
+      <p class="msg-error" id="eq-error" role="alert"></p>
+      <div class="acciones"><button type="button" id="eq-nuevo">Limpiar</button><button type="submit" class="primario" id="eq-guardar">Crear usuario</button></div>
+    </form>
+    <div class="tabla" style="margin-top:14px"><table><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Permisos</th><th>Turno</th><th>Valoración</th><th>Estado</th><th></th></tr></thead><tbody id="eq-lista"></tbody></table></div>
+  </section>
+
+  <!-- Blog del sitio: lo que se publica aquí aparece en la página Blog (pie de página) para todos -->
+  <section id="sec-blog" role="tabpanel" aria-labelledby="tab-blog" hidden>
+    <p class="sub" style="margin-top:0">Publica noticias, ajustes y modificaciones del sitio. Aparecen al instante en la página <b>Blog</b> del pie de página.</p>
+    <form class="ia-item" id="blog-form" novalidate>
+      <input type="hidden" name="id">
+      <div class="rejilla">
+        <div class="campo ancho"><label>Título</label><input name="titulo" maxlength="140" placeholder="Ej: Nueva función de autorizaciones"></div>
+        <div class="campo"><label>Categoría</label><select name="categoria"><option>Novedades</option><option>Funciones</option><option>Ajustes</option><option>Consejos</option><option>Seguridad</option><option>Comunidad</option></select></div>
+        <div class="campo"><label>Ícono (emoji)</label><input name="imagen" maxlength="4" placeholder="📰"></div>
+        <div class="campo"><label>Autor</label><input name="autor" maxlength="60" placeholder="Equipo CREDIBARRIO"></div>
+        <div class="campo"><label><input type="checkbox" name="destacado"> Destacar en la portada del blog</label></div>
+        <div class="campo ancho"><label>Resumen (una o dos líneas)</label><input name="resumen" maxlength="300"></div>
+        <div class="campo ancho"><label>Contenido (separa párrafos con una línea en blanco)</label><textarea name="cuerpo" rows="7" style="font:inherit;font-size:.78rem;padding:9px 11px;color:var(--tinta);background:var(--fondo);border:1px solid var(--linea);border-radius:10px"></textarea></div>
+      </div>
+      <p class="msg-error" id="blog-error" role="alert"></p>
+      <div class="acciones"><button type="button" id="blog-nuevo">Limpiar</button><button type="submit" class="primario" id="blog-guardar">Publicar</button></div>
+    </form>
+    <h3 style="font-size:.85rem;margin-top:22px">Publicados</h3>
+    <div id="blog-lista" class="ia-lista"></div>
+  </section>
+
+  <!-- Propuestas de desarrollo: documento privado, cifrado en js/propuesta-cifrada.js. Solo lo abre el administrador del sitio -->
+  <section id="sec-propuestas" role="tabpanel" aria-labelledby="tab-propuestas" hidden>
+    <div class="prop-barra">
+      <p class="sub" style="margin:0">Hoja de ruta de desarrollo: <b>30 propuestas en 5 etapas</b>, el programa Puntos CrediBarrio en la red y el marco legal.
+        <b>Documento privado:</b> va cifrado dentro del sitio y solo se abre con la clave de administrador. Los miembros del equipo no lo ven.</p>
+      <button type="button" class="primario" id="prop-pdf" disabled>Guardar como PDF</button>
+    </div>
+    <p class="msg-error" id="prop-error" role="alert"></p>
+    <p class="sub" id="prop-cargando">Abriendo el documento…</p>
+    <iframe id="prop-doc" title="Propuestas de desarrollo de CREDIBARRIO" sandbox="allow-same-origin allow-modals" hidden></iframe>
+  </section>
+
+  <!-- Ficha de una cuenta: sus datos arriba y su registro de atención (el mismo hilo del Chat de atención) -->
+  <dialog id="dlg-ficha" class="ancha">
+    <div class="ficha">
+      <div class="ficha-cab">
+        <div><p class="sub" id="ficha-tipo" style="margin:0"></p><h2 id="ficha-nombre" style="margin:2px 0 0"></h2></div>
+        <button type="button" data-cerrar>Cerrar</button>
+      </div>
+      <dl class="ficha-datos" id="ficha-datos"></dl>
+      <div class="ficha-recup" id="ficha-recup"><button type="button" id="ficha-recup-btn" title="Si la persona olvidó su clave, genera un código para que la cambie en «¿Olvidaste tu clave?»">🔑 Generar código de recuperación de clave</button><div id="ficha-recup-res"></div></div>
+      <div class="ficha-chats-cab"><h3 style="margin:0;font-size:.8rem">Conversaciones de soporte</h3>
+        <button type="button" class="primario" id="ficha-nuevo-chat">💬 Iniciar chat de soporte</button></div>
+      <form class="chat-form" id="ficha-form" novalidate hidden>
+        <div class="campo"><label for="ficha-autor">Asistente</label><input id="ficha-autor" maxlength="60" placeholder="Tu nombre"></div>
+        <div class="campo"><label for="ficha-texto">Primer mensaje para la cuenta</label><textarea id="ficha-texto" maxlength="2000" placeholder="Hola, te escribe el equipo de soporte de CREDIBARRIO…"></textarea></div>
+        <button type="submit" class="primario">Iniciar chat</button>
+      </form>
+      <p class="msg-error" id="ficha-error" role="alert"></p>
+      <div class="ficha-chats" id="ficha-chats"></div>
+    </div>
+  </dialog>
+
+  <!-- Confirmar eliminación con la clave de administrador -->
+  <dialog id="dlg-borrar">
+    <form method="dialog" id="form-borrar" novalidate>
+      <h2>Eliminar cuenta</h2>
+      <p class="sub" id="borrar-texto" style="margin:0;white-space:pre-line"></p>
+      <div class="campo"><label for="borrar-clave">Clave de administrador</label><input id="borrar-clave" type="password" autocomplete="off"></div>
+      <p class="msg-error" id="err-borrar" role="alert"></p>
+      <div class="acciones"><button type="button" data-cerrar>Cancelar</button><button type="submit" class="primario" style="background:#DC2626;border-color:#DC2626">Eliminar</button></div>
+    </form>
+  </dialog>
+
+  <!-- Agregar negocio -->
+  <dialog id="dlg-negocio">
+    <form method="dialog" id="form-negocio" novalidate>
+      <h2>Agregar negocio</h2>
+      <p class="sub" style="margin:0">El ID (RNEG + 6 números) se asigna solo. El administrador del negocio ingresa con ese ID y la clave.</p>
+      <div class="rejilla">
+        <div class="campo"><label>Nombre del administrador del negocio</label><input name="nombre" required></div>
+        <div class="campo"><label>RUT del administrador del negocio</label><input name="rut" placeholder="12.345.678-9" required></div>
+        <div class="campo"><label>Correo</label><input name="correo" type="email" required></div>
+        <div class="campo"><label>Teléfono</label><input name="telefono" required></div>
+        <div class="campo"><label>Clave de acceso (mín. 8)</label><input name="clave" type="text" minlength="8" required></div>
+        <div class="campo"><label>Nombre del negocio</label><input name="negocio" required></div>
+        <div class="campo"><label>RUT del negocio</label><input name="rutNegocio" placeholder="76.123.456-7" required></div>
+        <div class="campo"><label>Rubro</label><select name="rubro"><option>Almacén o minimarket</option><option>Verdulería o frutería</option><option>Carnicería o pescadería</option><option>Panadería o pastelería</option><option>Ferretería</option><option>Farmacia o perfumería</option><option>Librería o papelería</option><option>Otro</option></select></div>
+        <div class="campo"><label>Dirección</label><input name="direccion" required></div>
+        <div class="campo"><label>Comuna</label><input name="comuna" required></div>
+        <div class="campo ancho"><label>Teléfono del negocio (opcional)</label><input name="telefonoNegocio"></div>
+      </div>
+      <p class="msg-error" id="err-negocio" role="alert"></p>
+      <div class="acciones"><button type="button" data-cerrar>Cancelar</button><button type="submit" class="primario">Agregar negocio</button></div>
+    </form>
+  </dialog>
+
+  <!-- Agregar cliente -->
+  <dialog id="dlg-cliente">
+    <form method="dialog" id="form-cliente" novalidate>
+      <h2>Agregar cliente</h2>
+      <p class="sub" style="margin:0">El cliente queda registrado en el negocio que elijas, con su ID (C + 6 números). Si escribes una clave, su cuenta queda activa para ingresar.</p>
+      <div class="rejilla">
+        <div class="campo ancho"><label>Negocio</label><select name="negocio" id="cli-negocio" required></select></div>
+        <div class="campo"><label>Nombre</label><input name="nombre" required></div>
+        <div class="campo"><label>Apellido</label><input name="apellido" required></div>
+        <div class="campo"><label>RUT</label><input name="rut" placeholder="12.345.678-9" required></div>
+        <div class="campo"><label>Fecha de nacimiento</label><input name="nacimiento" type="date"></div>
+        <div class="campo"><label>Correo</label><input name="correo" type="email" required></div>
+        <div class="campo"><label>Teléfono</label><input name="telefono" required></div>
+        <div class="campo"><label>Cupo de compra</label><input name="monto" type="number" min="0" step="1000" value="0"></div>
+        <div class="campo"><label>Clave de acceso (opcional, mín. 8)</label><input name="clave" type="text"></div>
+      </div>
+      <p class="msg-error" id="err-cliente" role="alert"></p>
+      <div class="acciones"><button type="button" data-cerrar>Cancelar</button><button type="submit" class="primario">Agregar cliente</button></div>
+    </form>
+  </dialog>
+
+  <p class="nota">Las claves se guardan cifradas y solo se pueden leer aquí, con la clave de administrador. Las cuentas
+  creadas antes de este cambio se cifran solas la próxima vez que la persona inicia sesión. Los datos están en la nube (Firebase)
+  y se actualizan en tiempo real: lo que agregue o borre un compañero aparece aquí al instante.</p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="js/db.js"></script>
+<script src="js/contrato.js"></script>
+<script src="js/sonidos.js"></script>
+<script src="js/propuesta-cifrada.js"></script>
+<script>
+// Saludo que se escribe solo sobre el logo: «Buenas tardes · Base de datos…»
+(function () {
+  var h = new Date().getHours(), s = h >= 5 && h < 12 ? "Buenos días" : (h < 20 && h >= 12 ? "Buenas tardes" : "Buenas noches");
+  var resto = " · Base de datos", a = document.getElementById("bq-t1"), b = document.getElementById("bq-t2"), p = document.getElementById("bq-puntos"), caja = document.getElementById("bq-saludo");
+  if (!a) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { a.textContent = s; b.textContent = resto; return; }
+  var esc = null, pts = null, sec = [".", "..", "...", ""];
+  function ciclo() {
+    clearInterval(esc); clearInterval(pts); a.textContent = b.textContent = p.textContent = "";
+    caja.classList.add("escribiendo");
+    var i = 0, total = s.length + resto.length;
+    esc = setInterval(function () {
+      i++;
+      if (i <= s.length) a.textContent = s.slice(0, i); else { a.textContent = s; b.textContent = resto.slice(0, i - s.length); }
+      if (i >= total) { clearInterval(esc); var k = 0; pts = setInterval(function () { k = (k + 1) % sec.length; p.textContent = sec[k]; }, 450); }
+    }, 65);
+  }
+  setTimeout(function () { ciclo(); setInterval(ciclo, 10000); }, 400);
+})();
+</script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function esc(t) {
+    return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; });
+  }
+  function celda(v, cls) { return '<td' + (cls ? ' class="' + cls + '"' : '') + '>' + (v ? esc(v) : "—") + '</td>'; }
+  function fecha(iso) {
+    if (!iso) return "";
+    var d = new Date(iso);
+    return d.toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" }) + ", " +
+      ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " h";
+  }
+  function coincide(obj, q) { return !q || JSON.stringify(obj).toLowerCase().indexOf(q) >= 0; }
+
+  // ---------- Acceso: la clave de administrador abre la llave privada que descifra las claves ----------
+  var LLAVE_PRIVADA = {
+    sal: "duTQxoM+vFYzhqf8FhlhVQ==",
+    iv: "zQ/59+UdJ2c5lRUg",
+    datos: "M4oDjB0EpR/jWp7lIf/cdIgCLM5033hlgtp9yLQJPiBWQj7kMkobJxsmSsROKq41GqDGiINL6bae4Pi3H3wIPCWvf+gar43iw//BD+vPiFVvOrhYPfnb/Za1eaRxTxSjVhRga/m4jnNj5lX9oCi2dKkzhaifolBYMt9abwMk4dHsda/IYz8N1kVwbarRYuq7SLH8P4aUuYjFPTRkSJgTAyVCp8ZHuXMt6IjWhvJM3KdWDIkYR0fE06fk/1QKaCAFhYdPA9pSdOND/kbWOPLuU0igZC7mxc8h7NL+PluEV4qBKKTVJVT6xvBWdzVbCO/4GTyudO1RfCo+G9MxDDTIZjjE3PJN2Y44msACgoi01fSXcx6gwzWfZ6lxVPo7wbm9L9dXKVSxeaCSh2m12dgXGge2Qb2goPp498TqOtwZYzU4cNfD8PivP266OuxgeDeGRJqfAKkWLAKiaNeEaPFsWxaHmgkYfLlMHkMar6f/vGRIDNANhiJJViNsyln22n7plsT6ULVAZwH3q+/blaiSLaNkLGTP9pVM84APUVkn03m6KG5u9xpThSrO6zjrM383fXJQdNPjBnu45OeSo02bw7ffLQqJpk1flstAdMaP3+TPPrzurx6lL9DBPrQMeoZYm3zfvUYZNWBathZeEyLVg7AiLhIkRu7qUb5sZpO9qxkBi5EcxTyapoXd/6SflHXmQtBQCYLU7aGTbFbKpKdtuepJ7GJHdZUzuEiSD8z79Zr0MdniS+ZSwtnas0x0ZnN+I3Hs5tDHLrGX6jclXz+ieNlNhPEBzbzomDsSevZuly3eAV6g/4o8DiJgb5q/yr6QSiPve7dQ5N3mhzEZZYYdBBIIlVNcrOhk1Rz1Rm9ZteAUvg3bwz04Y1TNUg+9vMvPNJIZrGD6zNNxedrNpTW2Gl2TcR1yili5LWLGMd/fZ/lZncFFNVIV+8NR8a/EsIoKJYQc8RWbabzXtsA72NiuFogO36tJ/MxaIGKXXxEFJX5No0AweYuELLGH9+cWTzHRHvXz0VBK3SeK6LvkWmcc6AZWsjX+Y98WccOZ64O7iu37VqC2yggJDcqa83tvL3hH7QGyIxZKoZFBRkV/JmBz2zmJpvEDD/HNZJlDhUdOYK4p6w2Dlv2Qu+flT+wDqoLotKiEUxj2/jZJsBe9qIfWhuMCLTTkb0CIjqgQbsjDEZrijr4SgACVagEM1O41ypmDhSbmd+IwM0EYUl+/BOL/hDQw3eAB+0OtA0PiROHGff+0WwLhiVCXxYzQttY/thQXnvbNpXDSAJVY+r5qSvRlZqZp731cuXOMZ6r6l+Tbr6KtPCbRq7B07D3IXLZK5EJWx4JhAHTLAu2+EHPjGSZY6/8TQmm4HMxHnxv013Lr3fY+6LJ1uT0vk7C7eHlSJnWedZxnspaOPo7SMnTY3lXpjgjX28vy9V7A4dxttuIi761SMyWQVL7HZku2Al+eFcQhYOAxiECSzmdMZQdrZLNPJmaI3OVznVOQqkknRk9KWb53xFZlYqKjznGBIU+/aVSVfNxnlM9QWB1I+wWQZJUQ+AnWvLfH29wwGxyjEZqVd1GrjnPpan6OMgCfHIdMEcrDMoHSEk/Xa9k0cpnsu0DrcH+pxi2dJA3YI0GyKMQE4EM="
+  };
+  function bytes(b64) { return Uint8Array.from(atob(b64), function (ch) { return ch.charCodeAt(0); }); }
+  var llave = null;          // llave privada abierta (en memoria y, mientras la pestaña siga abierta, en sessionStorage)
+  // El acceso se mantiene al recargar la página: dura mientras la pestaña esté abierta y termina con «Bloquear»
+  var CLAVE_ACCESO = "credi_bd_acceso";
+  function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
+  var claves = { negocios: {}, clientes: {} };
+  var mostrarClaves = true;
+
+  function desbloquear(clave) {
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return crypto.subtle.deriveKey({ name: "PBKDF2", salt: bytes(LLAVE_PRIVADA.sal), iterations: 250000, hash: "SHA-256" },
+          base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      })
+      .then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(LLAVE_PRIVADA.iv) }, k, bytes(LLAVE_PRIVADA.datos)); })
+      .then(function (pkcs8) {
+        try { sessionStorage.setItem(CLAVE_ACCESO, b64(pkcs8)); } catch (e) {}
+        return crypto.subtle.importKey("pkcs8", pkcs8, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]);
+      });
+  }
+  function descifrar(cifrada) {
+    if (!cifrada || !llave) return Promise.resolve(null);
+    return crypto.subtle.decrypt({ name: "RSA-OAEP" }, llave, bytes(cifrada))
+      .then(function (b) { return new TextDecoder().decode(b); })
+      .catch(function () { return null; });
+  }
+  function descifrarTodas() {
+    var c = window.CREDI_DB.clavesCifradas(), tareas = [];
+    claves = { negocios: {}, clientes: {} };
+    ["negocios", "clientes"].forEach(function (tipo) {
+      Object.keys(c[tipo]).forEach(function (id) {
+        tareas.push(descifrar(c[tipo][id]).then(function (txt) { claves[tipo][id] = txt; }));
+      });
+    });
+    return Promise.all(tareas);
+  }
+  function celdaClave(tipo, id, tieneCuenta) {
+    if (tipo === "clientes" && !tieneCuenta) return '<td class="sin-clave">Sin cuenta aún</td>';
+    var c = claves[tipo][id];
+    if (!c) return '<td class="sin-clave" title="Cuenta creada antes de cifrar claves: aparecerá cuando vuelva a iniciar sesión">Pendiente: aparece al volver a ingresar</td>';
+    return '<td class="clave">' + (mostrarClaves ? esc(c) : "••••••••") + '</td>';
+  }
+
+  var FILAS = {
+    negocios: function (n) {
+      var d = n.dueno || {};
+      return '<tr data-ficha="negocio" data-id="' + esc(n.id) + '">' + celda(n.id, "id") + celda(n.nombre) + celda(n.rutNegocio) + celda(n.rubro) + celda(n.direccion) +
+        celda(n.comuna) + celda(n.telefono) + celda(d.nombre) + celda(d.rut) + celda(d.correo) + celda(d.telefono) + celdaClave("negocios", n.id, true) + celda(fecha(n.creadoEn)) + botonBorrar("negocio", n.id, n.nombre) + '</tr>';
+    },
+    clientes: function (c) {
+      var fichas = c.fichas || {};
+      var negocios = (c.negocios || []).map(function (n) {
+        var f = fichas[n] || {};
+        return n + " ($" + String(f.monto || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + ")" + (f.eliminadoEn ? " eliminado" : "");
+      }).join(", ");
+      return '<tr data-ficha="cliente" data-id="' + esc(c.id) + '">' + celda(c.id, "id") + celda([c.nombre, c.apellido].join(" ").trim()) + celda(c.rut) + celda(c.correo) + celda(c.telefono) +
+        celda(c.nacimiento) + celda(negocios) + celda(c.cuenta ? "Activa desde " + fecha(c.cuenta.activadaEn) : "Pendiente") +
+        celdaClave("clientes", c.id, !!c.cuenta) + celda(fecha(c.creadoEn)) + botonBorrar("cliente", c.id, [c.nombre, c.apellido].join(" ")) + '</tr>';
+    }
+  };
+  var VACIO = {
+    negocios: "Todavía no hay negocios registrados.",
+    clientes: "Todavía no hay clientes registrados."
+  };
+
+  function pintar(tipo, lista) {
+    var q = $("buscar-global").value.trim().toLowerCase();
+    var vis = lista.filter(function (x) { return coincide(x, q); });
+    $("n-" + tipo).textContent = lista.length;
+    $("cuerpo-" + tipo).innerHTML = vis.map(FILAS[tipo]).join("") ||
+      '<tr><td colspan="14" class="vacio">' + (lista.length ? "Ningún registro coincide con la búsqueda." : VACIO[tipo]) + '</td></tr>';
+  }
+
+  function botonBorrar(tipo, id, nombre) {
+    return '<td><button type="button" class="peligro" data-borrar="' + tipo + '" data-id="' + esc(id) + '" data-nombre="' + esc(nombre) + '">Eliminar</button></td>';
+  }
+
+  // ---------- Indicadores generales y descargas en CSV ----------
+  function pintarKpis() {
+    var ns = window.CREDI_DB.listarNegocios(), cs = window.CREDI_DB.listarClientes(), deuda = 0, ventas = 0, cupos = 0, vinculos = 0;
+    cs.forEach(function (c) { Object.keys(c.fichas || {}).forEach(function (k) { var f = c.fichas[k]; if (f.eliminadoEn) return; vinculos++; cupos += Number(f.monto) || 0; var m = f.movs || {}; deuda += Number(m.deuda) || 0; ventas += (m.compras || []).length; }); });
+    var firmas = window.CREDI_DB.listarFirmas().filter(function (x) { return x.firma; }).length, convs = window.CREDI_DB.listarConversaciones ? window.CREDI_DB.listarConversaciones() : [];
+    var activas = convs.filter(function (x) { return x.estado === "activa"; }).length;
+    $("bd-kpis").innerHTML = [["Negocios", ns.length, ns.filter(function (n) { return n.estado !== "desactivado"; }).length + " activos"],
+      ["Clientes", cs.length, cs.filter(function (c) { return c.cuenta; }).length + " con cuenta"], ["Vínculos cliente–negocio", vinculos, "fichas activas"],
+      ["Cupos otorgados", pesos(cupos), "suma de cupos"], ["Deuda por cobrar", pesos(deuda), ventas + " compras registradas"], ["Firmas registradas", firmas, "contratos y autorizaciones"],
+      ["Chats activos", activas, convs.length + " conversaciones"]].map(function (k) { return '<div><span>' + k[0] + '</span><b>' + k[1] + '</b><small>' + k[2] + '</small></div>'; }).join("");
+  }
+  function descargarCsvBd(nombre, cols, filas) {
+    var csv = "﻿" + [cols].concat(filas).map(function (f) { return f.map(function (v) { v = v == null ? "" : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(";"); }).join("\r\n");
+    var a = document.createElement("a"), url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+  $("csv-negocios").addEventListener("click", function () {
+    descargarCsvBd("credibarrio-negocios.csv", ["ID", "Negocio", "RUT negocio", "Rubro", "Dirección", "Comuna", "Teléfono", "Correo", "Administrador", "RUT administrador", "Estado", "Registrado"],
+      window.CREDI_DB.listarNegocios().map(function (n) { var d = n.dueno || {}; return [n.id, n.nombre, n.rutNegocio, n.rubro, n.direccion, n.comuna, n.telefono, n.correo, d.nombre, d.rut, n.estado || "activo", fecha(n.creadoEn)]; }));
+  });
+  $("csv-clientes").addEventListener("click", function () {
+    descargarCsvBd("credibarrio-clientes.csv", ["ID", "Nombre", "RUT", "Correo", "Teléfono", "Nacimiento", "Negocios", "Cupo total", "Deuda total", "Cuenta en el sitio", "Registrado"],
+      window.CREDI_DB.listarClientes().map(function (c) {
+        var cupo = 0, deuda = 0; Object.keys(c.fichas || {}).forEach(function (k) { var f = c.fichas[k]; if (f.eliminadoEn) return; cupo += Number(f.monto) || 0; deuda += Number((f.movs || {}).deuda) || 0; });
+        return [c.id, [c.nombre, c.apellido].join(" ").trim(), c.rut, c.correo, c.telefono, c.nacimiento, (c.negocios || []).join(" "), cupo, deuda, c.cuenta ? "Sí" : "No", fecha(c.creadoEn)];
+      }));
+  });
+  function pintarTodo() {
+    pintarKpis();
+    pintar("negocios", window.CREDI_DB.listarNegocios());
+    pintar("clientes", window.CREDI_DB.listarClientes());
+    pintarFirmas();
+    pintarChat();
+    pintarFicha();
+    pintarEmergencias();
+    pintarBlogBD();
+    pintarEquipo();
+    pintarTurnos();
+    aplicarPermisos();
+    $("actualizado").textContent = "Actualizado " + fecha(new Date().toISOString());
+  }
+
+  // ---------- Registro de firmas ----------
+  var MODOS_FIRMA = { "rut+firma": "1. RUT + 2. firma digital", rut: "Solo RUT (anterior)", dibujo: "Solo firma en pantalla (anterior)", anterior: "Firma anterior (RUT o en pantalla, sin imagen)",
+    pantalla: "Compra fiada: verificación + RUT + firma", huella: "Compra fiada: huella del teléfono del cliente (WebAuthn)" };
+  function pintarFirmas() {
+    var q = $("buscar-global").value.trim().toLowerCase();
+    // Contratos y aumentos de cupo + cada compra fiada firmada (la imagen de estas se trae al pedirla)
+    var compras = window.CREDI_DB.firmasDeCompras ? window.CREDI_DB.firmasDeCompras().map(function (x) { return Object.assign({ cupo: x.monto, compra: true }, x); }) : [];
+    var l = window.CREDI_DB.listarFirmas().concat(compras).sort(function (a, b) { return String((b.firma && b.firma.fecha) || b.fechaDoc).localeCompare(String((a.firma && a.firma.fecha) || a.fechaDoc)); }),
+      sin = l.filter(function (x) { return !x.firma; }).length;
+    var vis = l.filter(function (x) { return !q || [x.cliente, x.clienteId, x.rutCliente, x.negocio, x.negocioId, x.documento].join(" ").toLowerCase().indexOf(q) >= 0; });
+    $("n-firmas").textContent = l.filter(function (x) { return x.firma; }).length;
+    $("fm-resumen").textContent = l.length + " documentos de clientes · " + l.filter(function (x) { return x.firma && x.firma.modo === "rut+firma"; }).length + " con RUT + firma digital · " +
+      l.filter(function (x) { return x.firma && x.firma.modo !== "rut+firma"; }).length + " anteriores" + (sin ? " · " + sin + " sin registro de firma" : "");
+    $("fm-antiguas").hidden = !sin || !puede("clientes");
+    $("fm-antiguas").textContent = "Registrar firmas de clientes antiguos (" + sin + ")";
+    $("cuerpo-firmas").innerHTML = vis.map(function (x) {
+      var f = x.firma;
+      return '<tr data-ficha="cliente" data-id="' + esc(x.clienteId) + '">' + celda(f ? fecha(f.fecha) : "—") + celda(x.cliente) + celda(x.clienteId, "id") + celda(f ? f.rut : x.rutCliente) +
+        celda(x.negocio + " · " + x.negocioId) + celda(x.documento) + celda(pesos(x.cupo)) + celda(f ? MODOS_FIRMA[f.modo] || f.modo : "Sin registro") +
+        '<td>' + (f && f.imagen ? '<button type="button" class="ficha-firma fm-mini" data-ver-firma="' + esc(f.imagen) + '" data-quien="' + esc(x.cliente + " · " + x.documento) + '" title="Ver firma en grande"><img src="' + esc(f.imagen) + '" alt="Firma de ' + esc(x.cliente) + '"></button>'
+          : x.compra && f && f.ref ? '<button type="button" data-firma-ref="' + esc(f.ref) + '" data-quien="' + esc(x.cliente + " · " + x.documento) + '">✍ Ver firma</button>'
+          : '<span class="sub">' + (f && f.modo === "anterior" ? "No se guardó (firma anterior)" : "—") + '</span>') + '</td>' +
+        celda(!f ? "Pendiente de registrar" : f.modo === "anterior" ? "Registrada después (cliente antiguo)" : "Guardada al firmar") +
+        '<td>' + (x.compra ? '<span class="sub" title="' + esc("Huella SHA-256: " + (f.huella || "")) + '">Huella ' + esc(String(f.huella || "").slice(0, 10)) + '…</span>'
+          : '<button type="button" data-doc-pdf="' + esc(x.folio) + '" data-doc-cli="' + esc(x.clienteId) + '">⭳ PDF</button>') + '</td></tr>';
+    }).join("") || '<tr><td colspan="11" class="vacio">' + (l.length ? "Ninguna firma coincide con la búsqueda." : "Todavía no hay firmas registradas.") + '</td></tr>';
+  }
+  // Firma en grande y descarga del contrato en PDF (pestaña Firmas y ficha del cliente)
+  document.addEventListener("click", function (e) {
+    var vf = e.target.closest("[data-ver-firma]"), pdf = e.target.closest("[data-doc-pdf]"), fr = e.target.closest("[data-firma-ref]");
+    // Firma de una compra fiada: la imagen está en «firmas_ventas» y se trae al pedirla
+    if (fr) {
+      e.stopPropagation();
+      var t0 = fr.textContent; fr.disabled = true; fr.textContent = "Cargando…";
+      window.CREDI_DB.leerFirmaVenta(fr.getAttribute("data-firma-ref")).then(function (dat) {
+        fr.disabled = false; fr.textContent = t0;
+        var d2 = document.createElement("dialog"); d2.className = "dlg-firma";
+        d2.innerHTML = '<h2>Firma de la compra</h2><p class="sub">' + esc(fr.getAttribute("data-quien")) + ' · RUT ' + esc(dat.rut) + ' · ' + esc(fecha(dat.fecha)) + '</p>' +
+          '<div class="ficha-firma grande"><img src="' + esc(dat.imagen) + '" alt="Firma dibujada"></div><p class="sub">' + esc(dat.texto || "") + '</p>' +
+          '<p class="sub">Huella SHA-256: <code>' + esc(dat.huella || "") + '</code></p><div class="acciones"><button type="button" class="primario">Cerrar</button></div>';
+        document.body.appendChild(d2); d2.showModal();
+        d2.querySelector("button").addEventListener("click", function () { d2.close(); });
+        d2.addEventListener("close", function () { d2.remove(); });
+      }, function (ex) { fr.disabled = false; fr.textContent = ex.message; });
+      return;
+    }
+    if (vf) {
+      e.stopPropagation();
+      var d = document.createElement("dialog"); d.className = "dlg-firma";
+      d.innerHTML = '<h2>Firma dibujada</h2><p class="sub">' + esc(vf.getAttribute("data-quien")) + '</p><div class="ficha-firma grande"><img src="' + esc(vf.getAttribute("data-ver-firma")) + '" alt="Firma dibujada"></div><div class="acciones"><button type="button" class="primario">Cerrar</button></div>';
+      document.body.appendChild(d); d.showModal();
+      d.querySelector("button").addEventListener("click", function () { d.close(); });
+      d.addEventListener("close", function () { d.remove(); });
+      return;
+    }
+    if (pdf && window.CREDI_CONTRATO) {
+      e.stopPropagation();
+      var doc = window.CREDI_DB.documentosDeCliente(pdf.getAttribute("data-doc-cli")).filter(function (x) { return x.folio === pdf.getAttribute("data-doc-pdf"); })[0];
+      if (!doc) return;
+      var t = pdf.textContent; pdf.disabled = true; pdf.textContent = "Preparando…";
+      window.CREDI_CONTRATO.descargar(doc).then(function () { pdf.disabled = false; pdf.textContent = t; }, function () { pdf.disabled = false; pdf.textContent = "Error"; });
+    }
+  }, true);
+  $("fm-antiguas").addEventListener("click", function () {
+    if (!confirm("Se dejará registrada la firma del contrato de cada cliente antiguo con la fecha de su registro y su RUT. La imagen de esas firmas no existe porque no se guardaba en ese momento. ¿Continuar?")) return;
+    var n = window.CREDI_DB.registrarFirmasAntiguas();
+    pintarTodo();
+    $("ok-firmas").textContent = n ? "Se registraron " + n + " firmas de clientes antiguos." : "No había firmas pendientes de registrar."; $("ok-firmas").hidden = false;
+  });
+
+  // ---------- Blog ----------
+  function pintarBlogBD() {
+    var l = window.CREDI_DB.listarBlog();
+    $("n-blog").textContent = l.length;
+    $("blog-lista").innerHTML = l.length ? l.map(function (p) {
+      return '<div class="ia-item"><p><b>' + esc(p.imagen || "📰") + " " + esc(p.titulo) + '</b>' + (p.destacado ? ' · <b>destacado</b>' : "") + '</p><small>' + esc(p.categoria) + " · " + esc(p.autor) + " · " + fecha(p.publicadoEn) +
+        (p.actualizadoEn && p.actualizadoEn !== p.publicadoEn ? " · editado " + fecha(p.actualizadoEn) : "") + '</small><p>' + esc(p.resumen || "") + '</p>' +
+        '<div class="acciones"><button type="button" data-blog-editar="' + esc(p.id) + '">Editar</button><button type="button" class="peligro" data-blog-borrar="' + esc(p.id) + '">Eliminar</button></div></div>';
+    }).join("") : '<p class="sub">Aún no hay artículos publicados. Mientras tanto, el blog muestra los artículos de bienvenida.</p>';
+  }
+  function limpiarBlog() { $("blog-form").reset(); $("blog-form").elements.id.value = ""; $("blog-guardar").textContent = "Publicar"; $("blog-error").textContent = ""; }
+  $("blog-nuevo").addEventListener("click", limpiarBlog);
+  $("blog-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = this.elements;
+    try {
+      window.CREDI_DB.guardarPost({ id: f.id.value || null, titulo: f.titulo.value, categoria: f.categoria.value, imagen: f.imagen.value || "📰",
+        autor: f.autor.value || "Equipo CREDIBARRIO", destacado: f.destacado.checked, resumen: f.resumen.value, cuerpo: f.cuerpo.value });
+    } catch (err) { $("blog-error").textContent = err.message; return; }
+    limpiarBlog();
+    pintarBlogBD();
+  });
+  $("blog-lista").addEventListener("click", function (e) {
+    var ed = e.target.closest("[data-blog-editar]"), bo = e.target.closest("[data-blog-borrar]");
+    if (ed) {
+      var p = window.CREDI_DB.listarBlog().filter(function (x) { return x.id === ed.getAttribute("data-blog-editar"); })[0], f = $("blog-form").elements;
+      if (!p) return;
+      f.id.value = p.id; f.titulo.value = p.titulo; f.categoria.value = p.categoria; f.imagen.value = p.imagen; f.autor.value = p.autor;
+      f.destacado.checked = !!p.destacado; f.resumen.value = p.resumen; f.cuerpo.value = p.cuerpo;
+      $("blog-guardar").textContent = "Guardar cambios";
+      $("blog-form").scrollIntoView({ behavior: "smooth" });
+    }
+    if (bo && confirm("¿Eliminar este artículo del blog? Dejará de verse en el sitio.")) { window.CREDI_DB.borrarPost(bo.getAttribute("data-blog-borrar")); pintarBlogBD(); }
+  });
+
+  // ---------- Agregar negocio ----------
+  function aviso(id, txt) { var el = $(id); el.textContent = txt; el.hidden = !txt; }
+  function valores(form) { var o = {}; Array.prototype.forEach.call(form.elements, function (e) { if (e.name) o[e.name] = e.value.trim(); }); return o; }
+  function cerrarDialogos(e) { var b = e.target.closest("[data-cerrar]"); if (b) b.closest("dialog").close(); }
+  document.addEventListener("click", cerrarDialogos);
+
+  $("nuevo-negocio").addEventListener("click", function () {
+    $("form-negocio").reset(); $("err-negocio").textContent = ""; $("dlg-negocio").showModal();
+  });
+  $("form-negocio").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = valores(this), boton = this.querySelector('button[type="submit"]');
+    var falta = ["nombre", "rut", "correo", "telefono", "clave", "negocio", "rutNegocio", "direccion", "comuna"].filter(function (k) { return !v[k]; });
+    if (falta.length) { $("err-negocio").textContent = "Completa todos los campos obligatorios."; return; }
+    boton.disabled = true;
+    v.id = window.CREDI_DB.nuevoIdNegocio();
+    window.CREDI_DB.registrarNegocio(v).then(function (n) {
+      $("dlg-negocio").close();
+      aviso("ok-negocios", "Negocio agregado: " + n.nombre + " · ID " + n.id + " · clave «" + v.clave + "».");
+      cargar();
+    }).catch(function (err) { $("err-negocio").textContent = err.message; })
+      .then(function () { boton.disabled = false; });
+  });
+
+  // ---------- Agregar cliente ----------
+  $("nuevo-cliente").addEventListener("click", function () {
+    var negocios = window.CREDI_DB.listarNegocios();
+    $("form-cliente").reset(); $("err-cliente").textContent = "";
+    $("cli-negocio").innerHTML = negocios.length
+      ? negocios.map(function (n) { return '<option value="' + esc(n.id) + '">' + esc(n.id + " · " + n.nombre) + '</option>'; }).join("")
+      : '<option value="">Primero agrega un negocio</option>';
+    $("dlg-cliente").showModal();
+  });
+  $("form-cliente").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = valores(this), boton = this.querySelector('button[type="submit"]');
+    var falta = ["negocio", "nombre", "apellido", "rut", "correo", "telefono"].filter(function (k) { return !v[k]; });
+    if (falta.length) { $("err-cliente").textContent = "Completa todos los campos obligatorios."; return; }
+    if (v.clave && v.clave.length < 8) { $("err-cliente").textContent = "La clave debe tener al menos 8 caracteres."; return; }
+    var cliente;
+    try {
+      cliente = window.CREDI_DB.guardarClienteDeNegocio(v.negocio, {
+        nombre: v.nombre, apellido: v.apellido, rut: v.rut, nacimiento: v.nacimiento, correo: v.correo,
+        telefono: v.telefono, monto: Number(v.monto) || 0, credito: Number(v.monto) > 0 ? "si" : "no",
+        fecha: new Date().toLocaleString("es-CL")
+      });
+    } catch (err) { $("err-cliente").textContent = err.message; return; }
+    boton.disabled = true;
+    // Con clave, se activa también su cuenta para ingresar al sitio
+    var cuenta = v.clave
+      ? window.CREDI_DB.registrarCliente({ negocioId: v.negocio, nombre: v.nombre + " " + v.apellido, rut: v.rut, correo: v.correo, telefono: v.telefono, clave: v.clave })
+      : Promise.resolve(null);
+    cuenta.then(function () {
+      $("dlg-cliente").close();
+      aviso("ok-clientes", "Cliente agregado: " + v.nombre + " " + v.apellido + " · ID " + cliente.id + " en " + v.negocio +
+        (v.clave ? " · cuenta activa con clave «" + v.clave + "»." : " · sin cuenta (podrá registrarse en el sitio)."));
+      cargar();
+    }).catch(function (err) {
+      $("dlg-cliente").close();
+      aviso("ok-clientes", "Cliente agregado (ID " + cliente.id + "), pero no se pudo activar su cuenta: " + err.message);
+      cargar();
+    }).then(function () { boton.disabled = false; });
+  });
+
+  // ---------- Eliminar cuentas: siempre con la clave de administrador ----------
+  var porBorrar = null;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-borrar]");
+    if (!b) return;
+    e.stopPropagation();
+    porBorrar = { tipo: b.getAttribute("data-borrar"), id: b.getAttribute("data-id"), nombre: b.getAttribute("data-nombre") };
+    $("borrar-texto").textContent = porBorrar.tipo === "negocio"
+      ? "Negocio " + porBorrar.nombre + " (" + porBorrar.id + ").\nSe borra su cuenta, su inventario y sus avisos, y se desvincula de sus clientes. Los clientes que no estén en otro negocio ni tengan cuenta también se borran.\nEsta acción no se puede deshacer."
+      : "Cliente " + porBorrar.nombre + " (" + porBorrar.id + ").\nSe borra de todos sus negocios, con su cuenta, compras y pagos.\nEsta acción no se puede deshacer.";
+    $("borrar-clave").value = ""; $("err-borrar").textContent = "";
+    $("dlg-borrar").showModal();
+    $("borrar-clave").focus();
+  }, true);
+  $("form-borrar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var boton = this.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    // La clave de administrador abre la llave privada: si no la abre, la clave es incorrecta
+    desbloquear($("borrar-clave").value).then(function () {
+      var x = porBorrar;
+      if (x.tipo === "negocio") window.CREDI_DB.eliminarNegocio(x.id); else window.CREDI_DB.eliminarCliente(x.id);
+      $("dlg-borrar").close();
+      if ($("dlg-ficha").open) $("dlg-ficha").close();
+      aviso(x.tipo === "negocio" ? "ok-negocios" : "ok-clientes", (x.tipo === "negocio" ? "Negocio " : "Cliente ") + x.nombre + " (" + x.id + ") eliminado.");
+      cargar();
+    }).catch(function () {
+      $("err-borrar").textContent = "Clave de administrador incorrecta.";
+      $("borrar-clave").select();
+    }).then(function () { boton.disabled = false; });
+  });
+
+  function claseMsg(m, yo) {
+    if (m.de === "sistema") return "chat-msg sistema";
+    return "chat-msg" + (m.de === "usuario" ? " usuario" : (yo && m.autor.toLowerCase() === yo ? " mio" : "")) + (m.emergencia ? " emerg" : "");
+  }
+  function htmlMensajes(msgs, yo) {
+    return msgs.map(function (m) {
+      if (m.de === "sistema") return '<article class="chat-msg sistema">' + esc(m.texto) + ' · ' + fecha(m.fecha) + '</article>';
+      return '<article class="' + claseMsg(m, yo) + '"><header><b>' + esc(m.autor) + '</b><span class="quien">' + (m.de === "usuario" ? "Usuario" : "Soporte") + (m.emergencia ? " · EMERGENCIA" : "") + '</span><span>' + fecha(m.fecha) + '</span>' +
+        '<button type="button" class="peligro" data-msg-borrar="' + esc(m.id) + '" title="Eliminar mensaje">Eliminar</button></header><p>' + esc(m.texto) + '</p></article>';
+    }).join("");
+  }
+  // ---------- Alerta de emergencias (conversaciones de emergencia abiertas desde el perfil) ----------
+  var emergOidas = null, pendOidas = null, tomadasOidas = null;
+  // Altavoz: activa o silencia los sonidos de esta página (normal = activado, tachado = silenciado)
+  function pintarAltavoz() {
+    var S = window.CREDI_SONIDO, b = $("bd-sonido");
+    if (!S) { b.hidden = true; return; }
+    var si = S.activo();
+    b.innerHTML = S.icono(si);
+    b.setAttribute("aria-label", si ? "Sonido activado" : "Sonido silenciado");
+    b.setAttribute("aria-pressed", String(!si));
+    b.title = si ? "Sonido activado · toca para silenciar" : "Sonido silenciado · toca para activar";
+  }
+  $("bd-sonido").addEventListener("click", function () {
+    window.CREDI_SONIDO.activar(!window.CREDI_SONIDO.activo());
+    pintarAltavoz();
+    window.CREDI_SONIDO.gota();
+  });
+  pintarAltavoz();
+  function pintarEmergencias() {
+    var lista = window.CREDI_DB.emergenciasActivas(), caja = $("emergencias");
+    // Sirena cuando aparece una emergencia nueva (no al abrir la página)
+    var ids = lista.map(function (c) { return c.id; });
+    if (emergOidas && ids.some(function (id) { return emergOidas.indexOf(id) < 0; }) && window.CREDI_SONIDO) window.CREDI_SONIDO.emergencia();
+    emergOidas = ids;
+    // Sirena también cuando un ejecutivo toma una emergencia
+    var tomadas = lista.filter(function (c) { return c.asignado; }).map(function (c) { return c.id; });
+    if (tomadasOidas && tomadas.some(function (id) { return tomadasOidas.indexOf(id) < 0; }) && window.CREDI_SONIDO) window.CREDI_SONIDO.emergencia();
+    tomadasOidas = tomadas;
+    caja.hidden = !lista.length;
+    caja.innerHTML = lista.map(function (c) {
+      var u = c.ultimo || {};
+      return '<div><b>🚨 EMERGENCIA · ' + esc(nombreCuenta(c.cuenta)) + (c.motivo ? ' · ' + esc(c.motivo) : '') + '</b><span>' + (c.asignado ? 'Atiende ' + esc(c.asignado) + ' · ' : 'SIN ATENDER · ') + fecha(u.fecha || c.creadaEn) + ': ' + esc(u.texto || "") + '</span>' +
+        '<button type="button" data-emerg-ver="' + esc(c.id) + '">Abrir chat</button><button type="button" data-emerg-ok="' + esc(c.id) + '">Cerrar emergencia</button></div>';
+    }).join("");
+  }
+  $("emergencias").addEventListener("click", function (e) {
+    var ver = e.target.closest("[data-emerg-ver]"), ok = e.target.closest("[data-emerg-ok]");
+    if (ver) abrirConv(ver.getAttribute("data-emerg-ver"));
+    if (ok && confirm("¿Cerrar la emergencia? El usuario verá que fue atendida y cerrada.")) {
+      window.CREDI_DB.atenderEmergencia(ok.getAttribute("data-emerg-ok"), $("chat-autor").value.trim() || "Soporte");
+      pintarTodo();
+    }
+  });
+  // ---------- Ficha de una cuenta: todos sus datos + sus conversaciones de soporte ----------
+  var fichaAbierta = null;
+  function dato(et, v) { return '<div><dt>' + et + '</dt><dd>' + (v ? esc(v) : "—") + '</dd></div>'; }
+  function pesos(n) { return "$" + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function pintarFicha() {
+    if (!fichaAbierta || !$("dlg-ficha").open) return;
+    var f = fichaAbierta, h = "";
+    if (f.tipo === "negocio") {
+      var n = window.CREDI_DB.listarNegocios().filter(function (x) { return x.id === f.id; })[0];
+      if (!n) { $("dlg-ficha").close(); return; }
+      var d = n.dueno || {}, cls = window.CREDI_DB.clientesDeNegocio(n.id), inv = window.CREDI_DB.inventarioDe(n.id).items;
+      var deuda = 0, ventas = 0, nVentas = 0, abonos = 0;
+      cls.forEach(function (c) { var m = c.movs || {}; deuda += Number(m.deuda) || 0; (m.compras || []).forEach(function (x) { ventas += x.total; nVentas++; }); (m.pagos || []).forEach(function (x) { abonos += x.monto; }); });
+      $("ficha-tipo").textContent = "Negocio · " + n.id + " · " + (n.estado || "activo");
+      $("ficha-nombre").textContent = n.nombre;
+      h = dato("ID", n.id) + dato("RUT del negocio", n.rutNegocio) + dato("Rubro", n.rubro) + dato("Horario", n.horario) +
+        dato("Dirección", [n.direccion, n.comuna].filter(Boolean).join(", ")) + dato("Teléfono del negocio", n.telefono) + dato("Correo del negocio", n.correo) +
+        dato("Administrador de negocio", d.nombre + (d.apodo ? " " + d.apodo : "")) + dato("RUT del administrador del negocio", d.rut) + dato("Correo del administrador del negocio", d.correo) + dato("Teléfono del administrador del negocio", d.telefono) +
+        dato("Cuenta del administrador del negocio", d.estado || "activa") + dato("Clientes", String(cls.length)) + dato("Productos", String(inv.length)) +
+        dato("Ventas registradas", nVentas + " · " + pesos(ventas)) + dato("Por cobrar", pesos(deuda)) + dato("Abonos recibidos", pesos(abonos)) +
+        dato("Registrado", fecha(n.creadoEn));
+    } else {
+      var c = window.CREDI_DB.listarClientes().filter(function (x) { return x.id === f.id; })[0];
+      if (!c) { $("dlg-ficha").close(); return; }
+      $("ficha-tipo").textContent = "Cliente · " + c.id + (c.cuenta ? " · cuenta " + (c.cuenta.estado || "activa") : " · sin cuenta");
+      $("ficha-nombre").textContent = [c.nombre, c.apellido].join(" ") + (c.apodo ? " " + c.apodo : "");
+      var neg = (c.negocios || []).map(function (id) {
+        var fi = (c.fichas || {})[id] || {}, m = fi.movs || {};
+        return id + " (cupo " + pesos(fi.monto) + ", debe " + pesos(m.deuda) + (fi.inactivo ? ", inactivo" : "") + (fi.eliminadoEn ? ", eliminado" : "") + ")";
+      }).join(" · ");
+      h = dato("ID", c.id) + dato("RUT", c.rut) + dato("Correo", c.correo) + dato("Teléfono", c.telefono) + dato("Nacimiento", c.nacimiento) +
+        dato("Negocios", neg) + dato("Cuenta en el sitio", c.cuenta ? (c.cuenta.estado || "activa") + " desde " + fecha(c.cuenta.activadaEn) : "Sin cuenta") +
+        dato("Registrado", fecha(c.creadoEn));
+      // Firmas del contrato de registro y de los aumentos de cupo (modo, RUT verificado e imagen)
+      var MODOS = MODOS_FIRMA;
+      (c.negocios || []).forEach(function (id) {
+        var fi = (c.fichas || {})[id] || {};
+        var firmas = [["Contrato de registro", fi.firmaContrato]].concat((fi.aumentos || []).filter(function (a) { return a.firmaCliente; }).map(function (a) { return ["Aumento de cupo " + pesos(a.monto), a.firmaCliente]; }));
+        firmas.forEach(function (p) {
+          var x = p[1];
+          h += '<div><dt>Firma · ' + esc(p[0]) + ' · ' + esc(id) + '</dt><dd>' + esc(x ? (MODOS[x.modo] || x.modo) + " · RUT " + (x.rut || "—") + " · " + fecha(x.fecha) : "Sin firma registrada (cliente anterior)") +
+            (x && x.imagen ? '<span class="ficha-firma"><img src="' + esc(x.imagen) + '" alt="Firma digital"></span>' : '') + '</dd></div>';
+        });
+      });
+      // Documentos firmados (contratos y autorizaciones) con su PDF
+      var docs = window.CREDI_DB.documentosDeCliente(c.id);
+      if (docs.length) h += '<div class="ficha-ancho"><dt>Documentos firmados</dt><dd class="ficha-docs">' + docs.map(function (d) {
+        return '<span>' + esc(d.titulo + " · " + d.negocio.nombre + " · " + fecha(d.fecha)) + ' <button type="button" data-doc-pdf="' + esc(d.folio) + '" data-doc-cli="' + esc(c.id) + '">⭳ PDF</button></span>';
+      }).join("") + '</dd></div>';
+    }
+    $("ficha-datos").innerHTML = h;
+    var convs = window.CREDI_DB.listarConversaciones(f.id);
+    $("ficha-chats").innerHTML = convs.length ? convs.map(function (x) {
+      var u = x.ultimo || {};
+      return '<button type="button" class="' + (x.tipo === "emergencia" && x.estado === "activa" ? "emerg" : "") + '" data-abrir-conv="' + esc(x.id) + '"><span><b>' +
+        (x.tipo === "emergencia" ? "Emergencia" + (x.motivo ? " · " + esc(x.motivo) : "") : (x.tipo === "interno" ? "Notas internas" : "Chat de soporte")) + '</b> · ' + (x.estado === "activa" ? "activo" : "cerrado") + (x.asignado ? " · " + esc(x.asignado) : "") +
+        (x.pendienteAdmin ? ' · <b>nuevo mensaje</b>' : '') + '<br><small>' + esc(u.texto || "") + '</small></span><small>' + fecha(u.fecha || x.creadaEn) + '</small></button>';
+    }).join("") : '<p class="vacio">Esta cuenta aún no tiene conversaciones de soporte.</p>';
+  }
+  document.addEventListener("click", function (e) {
+    var tr = e.target.closest("tr[data-ficha]");
+    if (!tr || e.target.closest("button")) return;
+    fichaAbierta = { tipo: tr.getAttribute("data-ficha"), id: tr.getAttribute("data-id") };
+    try { $("ficha-autor").value = localStorage.getItem(CLAVE_AUTOR) || ""; } catch (err) {}
+    $("ficha-texto").value = ""; $("ficha-error").textContent = ""; $("ficha-form").hidden = true; $("ficha-recup-res").innerHTML = "";
+    $("dlg-ficha").showModal();
+    pintarFicha();
+  });
+  // Código de recuperación de clave generado por Soporte (para negocios y clientes con cuenta)
+  $("ficha-recup-btn").addEventListener("click", function () {
+    if (!fichaAbierta) return;
+    var esNeg = fichaAbierta.tipo === "negocio", db = window.CREDI_DB, id = fichaAbierta.id;
+    var x = esNeg ? db.listarNegocios().filter(function (n) { return n.id === id; })[0] : db.listarClientes().filter(function (c) { return c.id === id; })[0];
+    if (!x) return;
+    if (!esNeg && !x.cuenta) { $("ficha-recup-res").innerHTML = '<p class="sub">Este cliente aún no tiene cuenta en el sitio: no hay clave que recuperar.</p>'; return; }
+    if (!confirm("¿Generar un código de recuperación? Entrégalo solo después de confirmar la identidad de la persona.")) return;
+    var nombre = esNeg ? x.nombre : [x.nombre, x.apellido].join(" "), tel = esNeg ? ((x.dueno || {}).telefono || x.telefono) : x.telefono;
+    db.crearRecuperacion(esNeg ? "negocio" : "cliente", id, "codigo", "Soporte CREDIBARRIO" + (operador && operador.nombre ? " (" + operador.nombre + ")" : "")).then(function (r) {
+      var dig = String(tel || "").replace(/\D/g, ""); if (dig.length === 9) dig = "56" + dig;
+      var hasta = r.expira.toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+      var txt = "Hola, te escribe Soporte de CREDIBARRIO. Tu código para recuperar la clave de " + nombre + " es " + r.codigo + ". Ingrésalo en «¿Olvidaste tu clave?» antes del " + hasta + " h. Si no lo pediste, ignora este mensaje.";
+      $("ficha-recup-res").innerHTML = '<div class="recup-cod">' + esc(r.codigo) + '</div><p class="sub">Vence el ' + esc(hasta) + ' h y sirve una sola vez.</p>' +
+        '<div class="acciones">' + (dig.length >= 11 ? '<a class="primario" href="https://wa.me/' + esc(dig) + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">💬 Enviar por WhatsApp</a>' : '') +
+        '<button type="button" id="ficha-recup-copiar">Copiar mensaje</button></div>';
+      $("ficha-recup-copiar").addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { $("ficha-recup-copiar").textContent = "✓ Copiado"; }); });
+    }, function (ex) { $("ficha-recup-res").innerHTML = '<p class="sub">' + esc(ex.message) + '</p>'; });
+  });
+  $("ficha-nuevo-chat").addEventListener("click", function () { $("ficha-form").hidden = !$("ficha-form").hidden; if (!$("ficha-form").hidden) $("ficha-texto").focus(); });
+  $("ficha-chats").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-abrir-conv]");
+    if (b) { $("dlg-ficha").close(); abrirConv(b.getAttribute("data-abrir-conv")); }
+  });
+  // El equipo inicia un chat de soporte con la cuenta: le llega como notificación en su botón Soporte
+  $("ficha-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var autor = $("ficha-autor").value.trim();
+    $("ficha-error").textContent = "";
+    if (!autor) { $("ficha-error").textContent = "Escribe tu nombre de asistente."; $("ficha-autor").focus(); return; }
+    if (!$("ficha-texto").value.trim()) { $("ficha-error").textContent = "Escribe el primer mensaje."; return; }
+    var id = window.CREDI_DB.abrirConversacion({ cuenta: fichaAbierta.id, tipo: "normal", de: "asistente", autor: autor, texto: $("ficha-texto").value });
+    try { localStorage.setItem(CLAVE_AUTOR, autor); $("chat-autor").value = autor; } catch (err) {}
+    $("dlg-ficha").close();
+    abrirConv(id);
+  });
+  $("ficha-texto").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ficha-form").requestSubmit(); }
+  });
+  // ---------- Chat de atención: bandeja de conversaciones (en tiempo real con el perfil) ----------
+  var convActual = "L-general", filtroChat = "activas";
+  var CLAVE_AUTOR = "credi_chat_autor";
+  try { $("chat-autor").value = localStorage.getItem(CLAVE_AUTOR) || ""; } catch (err) {}
+  function nombreCuenta(id) {
+    if (id === "general") return "General (equipo)";
+    var n = window.CREDI_DB.listarNegocios().filter(function (x) { return x.id === id; })[0];
+    if (n) return n.nombre + " · " + id;
+    var c = window.CREDI_DB.listarClientes().filter(function (x) { return x.id === id; })[0];
+    return c ? [c.nombre, c.apellido].join(" ") + " · " + id : id;
+  }
+  function abrirConv(id) {
+    convActual = id;
+    $("tab-chat").click();
+    pintarChat();
+    $("chat-hilo").scrollTop = $("chat-hilo").scrollHeight;
+    $("chat-texto").focus();
+  }
+  function pintarChat() {
+    var todas = window.CREDI_DB.listarConversaciones();
+    if (!todas.some(function (c) { return c.id === "L-general"; })) todas.push({ id: "L-general", cuenta: "general", tipo: "interno", estado: "activa", n: 0 });
+    var pend = todas.filter(function (c) { return c.pendienteAdmin; }).length;
+    // Aviso sonoro cuando un usuario escribe o abre un chat normal (las emergencias usan la sirena)
+    var pendIds = todas.filter(function (c) { return c.pendienteAdmin; }).map(function (c) { return (c.tipo === "emergencia" ? "E" : "N") + c.id + (c.ultimo || {}).fecha; });
+    var llegan = pendOidas ? pendIds.filter(function (k) { return pendOidas.indexOf(k) < 0; }) : [];
+    if (llegan.length && window.CREDI_SONIDO) {
+      // Los mensajes (también los de una emergencia ya abierta) suenan como chat normal; la sirena es solo al abrir o tomar una emergencia
+      window.CREDI_SONIDO.gota();
+    }
+    pendOidas = pendIds;
+    $("n-chat").textContent = pend ? pend + " nuevas" : todas.filter(function (c) { return c.estado === "activa" && c.tipo !== "interno"; }).length;
+    var q = $("buscar-chat").value.trim().toLowerCase();
+    var lista = todas.filter(function (c) {
+      if (c.tipo === "interno") return filtroChat !== "cerradas" && filtroChat !== "emergencias";
+      if (filtroChat === "activas" && c.estado !== "activa") return false;
+      if (filtroChat === "cerradas" && c.estado !== "cerrada") return false;
+      if (filtroChat === "emergencias" && c.tipo !== "emergencia") return false;
+      return true;
+    }).filter(function (c) { return !q || (nombreCuenta(c.cuenta) + " " + ((c.ultimo || {}).texto || "")).toLowerCase().indexOf(q) >= 0; });
+    $("chat-cuentas").innerHTML = lista.map(function (c) {
+      var u = c.ultimo || {};
+      var cls = (c.tipo === "emergencia" && c.estado === "activa" ? "emerg " : "") + (c.pendienteAdmin ? "nuevo pendiente " : "") + (c.estado === "activa" && c.tipo !== "interno" && !c.asignado ? "esperando" : "");
+      return '<button type="button" class="' + cls + '" data-conv="' + esc(c.id) + '" aria-pressed="' + (c.id === convActual) + '">' + esc(nombreCuenta(c.cuenta)) +
+        '<span class="estado">' + (c.tipo === "interno" ? "equipo" : c.estado === "cerrada" ? "cerrada" : !c.asignado ? "sin tomar" : "" + c.asignado) + '</span>' +
+        (c.tipo === "emergencia" ? '<span class="motivo">🚨 ' + esc(c.motivo || "Emergencia") + '</span>' : '') +
+        '<small>' + (u.fecha ? fecha(u.fecha) + " · " : "") + esc((u.de === "usuario" ? "Usuario: " : "") + (u.texto || "Sin mensajes")) + '</small></button>';
+    }).join("") || '<p class="vacio">No hay conversaciones.</p>';
+    var actual = todas.filter(function (c) { return c.id === convActual; })[0] || todas.filter(function (c) { return c.id === "L-general"; })[0];
+    convActual = actual.id;
+    $("chat-titulo").textContent = nombreCuenta(actual.cuenta);
+    $("chat-estado").textContent = actual.tipo === "interno" ? "Canal interno del equipo" :
+      (actual.tipo === "emergencia" ? "EMERGENCIA" + (actual.motivo ? " (" + actual.motivo + ")" : "") + " · " : "Chat de soporte · ") + (actual.estado === "activa" ? "activa" : "cerrada") +
+      (actual.asignado ? " · atiende " + actual.asignado : (actual.estado === "activa" ? " · SIN TOMAR: el usuario ve «Conectando con soporte…»" : "")) + (actual.creadaEn ? " · iniciada " + fecha(actual.creadaEn) : "");
+    var yo = $("chat-autor").value.trim();
+    $("chat-tomar").hidden = actual.tipo === "interno" || actual.estado !== "activa" || (!!actual.asignado && actual.asignado === yo);
+    $("chat-tomar").textContent = actual.asignado ? "Tomar (ahora " + actual.asignado + ")" : (actual.tipo === "emergencia" ? "Tomar emergencia" : "Tomar conversación");
+    $("chat-tomar").classList.toggle("emerg", actual.tipo === "emergencia");
+    $("chat-estado").style.color = actual.tipo === "emergencia" && actual.estado === "activa" ? "#DC2626" : "";
+    $("chat-ficha").hidden = actual.cuenta === "general";
+    $("chat-cerrar").hidden = actual.tipo === "interno" || actual.estado !== "activa";
+    $("chat-cerrada").hidden = actual.estado === "activa";
+    $("chat-form").hidden = actual.estado !== "activa";
+    var hilo = $("chat-hilo"), alFondo = hilo.scrollHeight - hilo.scrollTop - hilo.clientHeight < 40;
+    var msgs = window.CREDI_DB.mensajesDe(actual.id);
+    hilo.innerHTML = msgs.length ? htmlMensajes(msgs, $("chat-autor").value.trim().toLowerCase()) : '<p class="vacio">Aún no hay mensajes en esta conversación.</p>';
+    if (alFondo) hilo.scrollTop = hilo.scrollHeight;
+    escribeVisto = null;
+    pintarEscribe();
+    // Al tener abierta la conversación en la pestaña de chat, sus mensajes nuevos quedan vistos
+    if (actual.pendienteAdmin && !$("sec-chat").hidden && $("bd").hidden === false) window.CREDI_DB.marcarLeida(actual.id, "admin");
+  }
+  $("chat-cuentas").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-conv]");
+    if (b) abrirConv(b.getAttribute("data-conv"));
+  });
+  document.querySelectorAll(".chat-filtros [data-filtro]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      filtroChat = b.getAttribute("data-filtro");
+      document.querySelectorAll(".chat-filtros [data-filtro]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      pintarChat();
+    });
+  });
+  $("buscar-chat").addEventListener("input", pintarChat);
+  // "Escribiendo…": se muestra lo que teclea el usuario y se le avisa cuando escribe el equipo
+  var escribeVisto = "", marcado = 0, apagar = null, convMarcada = null;
+  function pintarEscribe() {
+    var c = window.CREDI_DB.listarConversaciones().filter(function (x) { return x.id === convActual; })[0];
+    var x = $("sec-chat").hidden ? null : window.CREDI_DB.escribiendo(convActual, "asistente");
+    var clave = x ? convActual + (x.nombre || "") : "";
+    if (clave === escribeVisto) return;
+    escribeVisto = clave;
+    $("chat-escribe").hidden = !x;
+    $("chat-escribe").classList.toggle("emerg", !!c && c.tipo === "emergencia");
+    $("chat-escribe").innerHTML = x ? "<b>" + esc(x.nombre || "El usuario") + "</b> está escribiendo" +
+      '<span class="escribe-puntos" aria-hidden="true"><i></i><i></i><i></i></span>' : "";
+  }
+  setInterval(pintarEscribe, 1000);
+  function avisarEscribiendo(activo) {
+    clearTimeout(apagar);
+    if (convMarcada && (convMarcada !== convActual || !activo)) {
+      if (marcado) window.CREDI_DB.marcarEscribiendo(convMarcada, "asistente", "", false);
+      marcado = 0; convMarcada = null;
+    }
+    var autor = $("chat-autor").value.trim();
+    if (!activo || !autor || convActual === "L-general") return;
+    if (Date.now() - marcado > 2500) { marcado = Date.now(); convMarcada = convActual; window.CREDI_DB.marcarEscribiendo(convActual, "asistente", autor, true); }
+    apagar = setTimeout(function () { avisarEscribiendo(false); }, 4000);
+  }
+  $("chat-texto").addEventListener("input", function () { avisarEscribiendo(!!this.value.trim()); });
+  $("chat-texto").addEventListener("blur", function () { avisarEscribiendo(false); });
+  $("chat-tomar").addEventListener("click", function () {
+    var autor = $("chat-autor").value.trim();
+    $("chat-error").textContent = "";
+    if (!autor) { $("chat-error").textContent = "Escribe tu nombre en «Asistente» para tomar la conversación: el usuario lo verá."; $("chat-autor").focus(); return; }
+    try { window.CREDI_DB.tomarConversacion(convActual, autor); } catch (err) { $("chat-error").textContent = err.message; return; }
+    try { localStorage.setItem(CLAVE_AUTOR, autor); } catch (err) {}
+    pintarChat();
+    $("chat-texto").focus();
+  });
+  $("chat-autor").addEventListener("input", pintarChat);
+  $("chat-cerrar").addEventListener("click", function () {
+    if (!confirm("¿Cerrar esta conversación? El usuario ya no podrá seguir escribiendo en ella.")) return;
+    window.CREDI_DB.cerrarConversacion(convActual, $("chat-autor").value.trim() || "Soporte", "asistente");
+    pintarTodo();
+  });
+  $("chat-ficha").addEventListener("click", function () {
+    var c = window.CREDI_DB.listarConversaciones().filter(function (x) { return x.id === convActual; })[0];
+    if (!c) return;
+    fichaAbierta = { tipo: /^RNEG/.test(c.cuenta) ? "negocio" : "cliente", id: c.cuenta };
+    $("ficha-form").hidden = true; $("dlg-ficha").showModal(); pintarFicha();
+  });
+  $("chat-hilo").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-msg-borrar]");
+    if (b && window.confirm("¿Eliminar este mensaje?")) { window.CREDI_DB.eliminarMensajeChat(b.getAttribute("data-msg-borrar")); pintarChat(); }
+  });
+  $("chat-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var autor = $("chat-autor").value.trim(), texto = $("chat-texto").value;
+    $("chat-error").textContent = "";
+    if (!autor) { $("chat-error").textContent = "Escribe tu nombre de asistente."; $("chat-autor").focus(); return; }
+    clearTimeout(apagar); marcado = 0; convMarcada = null;
+    try { window.CREDI_DB.enviarMensaje({ conv: convActual, de: "asistente", autor: autor, texto: texto }); }
+    catch (err) { $("chat-error").textContent = err.message; return; }
+    try { localStorage.setItem(CLAVE_AUTOR, autor); } catch (err) {}
+    $("chat-texto").value = "";
+    pintarChat();
+    $("chat-hilo").scrollTop = $("chat-hilo").scrollHeight;
+    $("chat-texto").focus();
+  });
+  $("chat-texto").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chat-form").requestSubmit(); }
+  });
+  // ===================== Quién está conectado, reloj y permisos =====================
+  // operador = { admin: true } para el administrador del sitio, o el miembro del equipo que ingresó con su correo
+  var operador = null, CLAVE_MIEMBRO = "credi_bd_miembro";
+  var TODOS = { negocios: true, clientes: true, borrar: true, chat: true, asignar: true, blog: true, equipo: true };
+  var NOMBRE_ROL = { jefe: "Jefe de asistentes", asistente: "Asistente de soporte", editor: "Editor" };
+  function puede(p) { return !!operador && (operador.admin || !!(operador.permisos || {})[p]); }
+  function relojBD() {
+    var d = new Date();
+    $("bd-reloj").textContent = d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + " · " +
+      d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+  relojBD();
+  setInterval(relojBD, 1000);
+  var PESTANAS = ["negocios", "clientes", "firmas", "chat", "blog", "turnos", "equipo", "propuestas"];
+  var PERMISO_TAB = { negocios: "negocios", clientes: "clientes", firmas: "clientes", chat: "chat", blog: "blog", turnos: "chat", equipo: "equipo" };
+  function aplicarPermisos() {
+    if (!operador) return;
+    $("bd-quien").textContent = operador.admin ? "Sesión: Administrador del sitio" : "Sesión: " + operador.nombre + " · " + (NOMBRE_ROL[operador.rol] || operador.rol);
+    var visibles = PESTANAS.filter(function (t) {
+      // Propuestas: solo el administrador del sitio, con la llave abierta (es la que descifra el documento)
+      if (t === "propuestas") return !!(operador.admin && llave);
+      return t === "turnos" ? (puede("chat") || puede("asignar")) : puede(PERMISO_TAB[t]);
+    });
+    PESTANAS.forEach(function (t) { $("tab-" + t).hidden = visibles.indexOf(t) < 0; });
+    var actual = PESTANAS.filter(function (t) { return $("tab-" + t).getAttribute("aria-selected") === "true"; })[0];
+    if (visibles.indexOf(actual) < 0 && visibles[0]) $("tab-" + visibles[0]).click();
+    document.body.classList.toggle("sin-borrar", !puede("borrar"));
+    document.body.classList.toggle("sin-claves", !llave);
+    $("nuevo-negocio").hidden = !puede("negocios");
+    $("nuevo-cliente").hidden = !puede("clientes");
+    $("csv-negocios").hidden = !puede("negocios");
+    $("csv-clientes").hidden = !puede("clientes");
+    $("bd-kpis").hidden = !(puede("negocios") || puede("clientes"));
+    $("buscar-global").parentNode.hidden = !(puede("negocios") || puede("clientes"));
+    if (!operador.admin) { $("chat-autor").value = operador.nombre; $("chat-autor").readOnly = true; }
+    else $("chat-autor").readOnly = false;
+  }
+
+  // ===================== Equipo y permisos =====================
+  function promedio(l) { return l.length ? l.reduce(function (s, x) { return s + x; }, 0) / l.length : 0; }
+  function estrellas(n) { var r = Math.round(n); return "★★★★★".slice(0, r) + "☆☆☆☆☆".slice(0, 5 - r); }
+  function minutos(seg) { if (seg == null) return "—"; if (seg < 60) return seg + " s"; var m = Math.round(seg / 60); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
+  function statsDe(m, ses) {
+    var mias = ses.filter(function (s) { return s.asignadoId === m.id || (!s.asignadoId && s.asignado === m.nombre); });
+    var vals = mias.filter(function (s) { return s.valoracion; }).map(function (s) { return s.valoracion.estrellas; });
+    var resp = mias.filter(function (s) { return s.respuestaSeg != null; }).map(function (s) { return s.respuestaSeg; });
+    return { chats: mias.length, activos: mias.filter(function (s) { return s.estado === "activa"; }).length, vals: vals, prom: promedio(vals), resp: resp.length ? Math.round(promedio(resp)) : null,
+      comentarios: mias.filter(function (s) { return s.valoracion && s.valoracion.comentario; }).slice(0, 3) };
+  }
+  function pintarEquipo() {
+    var eq = window.CREDI_DB.listarEquipo(), ses = window.CREDI_DB.detalleSesiones();
+    $("n-equipo").textContent = eq.length;
+    $("eq-lista").innerHTML = eq.map(function (m) {
+      var st = statsDe(m, ses), p = m.permisos || {};
+      return '<tr><td><b>' + esc(m.nombre) + '</b></td><td>' + esc(m.correo) + '</td><td>' + esc(NOMBRE_ROL[m.rol] || m.rol) + '</td>' +
+        '<td style="white-space:normal;max-width:260px">' + Object.keys(p).filter(function (k) { return p[k]; }).join(", ") + '</td>' +
+        '<td>' + (m.turno ? '<b style="color:#16A34A">En turno</b> desde ' + fecha(m.turno.inicio) : "—") + '</td>' +
+        '<td>' + (st.vals.length ? '<span style="color:#F59E0B">' + estrellas(st.prom) + '</span> ' + st.prom.toFixed(1) + ' (' + st.vals.length + ')' : "Sin valoraciones") + '</td>' +
+        '<td>' + (m.activo === false ? "Desactivado" : "Activo") + '</td>' +
+        '<td><button type="button" data-eq-editar="' + esc(m.id) + '">Editar</button> <button type="button" data-eq-activo="' + esc(m.id) + '">' + (m.activo === false ? "Activar" : "Desactivar") + '</button> ' +
+        '<button type="button" class="peligro" data-eq-borrar="' + esc(m.id) + '">Eliminar</button></td></tr>';
+    }).join("") || '<tr><td colspan="8" class="vacio">Aún no hay usuarios del equipo. Crea el primero con el formulario de arriba.</td></tr>';
+  }
+  function permisosForm(p) { Object.keys(TODOS).forEach(function (k) { $("eq-form").elements["p-" + k].checked = !!p[k]; }); }
+  function limpiarEquipo() { $("eq-form").reset(); $("eq-form").elements.id.value = ""; permisosForm(window.CREDI_DB.PERMISOS_ROL.asistente); $("eq-guardar").textContent = "Crear usuario"; $("eq-clave-nota").textContent = "(mínimo 8 caracteres)"; $("eq-error").textContent = ""; }
+  permisosForm(window.CREDI_DB.PERMISOS_ROL.asistente);
+  $("eq-form").elements.rol.addEventListener("change", function () { permisosForm(window.CREDI_DB.PERMISOS_ROL[this.value] || {}); });
+  $("eq-nuevo").addEventListener("click", limpiarEquipo);
+  $("eq-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = this.elements, permisos = {};
+    Object.keys(TODOS).forEach(function (k) { permisos[k] = f["p-" + k].checked; });
+    window.CREDI_DB.guardarMiembro({ id: f.id.value || null, nombre: f.nombre.value, correo: f.correo.value, rol: f.rol.value, permisos: permisos, clave: f.clave.value })
+      .then(function () { limpiarEquipo(); pintarEquipo(); pintarTurnos(); })
+      .catch(function (err) { $("eq-error").textContent = err.message; });
+  });
+  $("eq-lista").addEventListener("click", function (e) {
+    var ed = e.target.closest("[data-eq-editar]"), ac = e.target.closest("[data-eq-activo]"), bo = e.target.closest("[data-eq-borrar]");
+    var eq = window.CREDI_DB.listarEquipo();
+    if (ed) {
+      var m = eq.filter(function (x) { return x.id === ed.getAttribute("data-eq-editar"); })[0], f = $("eq-form").elements;
+      f.id.value = m.id; f.nombre.value = m.nombre; f.correo.value = m.correo; f.rol.value = m.rol; f.clave.value = ""; permisosForm(m.permisos || {});
+      $("eq-guardar").textContent = "Guardar cambios"; $("eq-clave-nota").textContent = "(déjala vacía para no cambiarla)";
+      $("eq-form").scrollIntoView({ behavior: "smooth" });
+    }
+    if (ac) { var m2 = eq.filter(function (x) { return x.id === ac.getAttribute("data-eq-activo"); })[0]; m2.activo = m2.activo === false; window.CREDI_DB.guardarMiembro(m2).then(pintarEquipo); }
+    if (bo && confirm("¿Eliminar este usuario del equipo? Ya no podrá ingresar a la base de datos.")) { window.CREDI_DB.borrarMiembro(bo.getAttribute("data-eq-borrar")); pintarEquipo(); pintarTurnos(); }
+  });
+
+  // ===================== Asistentes de turno =====================
+  function pintarTurnos() {
+    var eq = window.CREDI_DB.listarEquipo(), ses = window.CREDI_DB.detalleSesiones();
+    var enTurno = eq.filter(function (m) { return m.turno && m.activo !== false; });
+    $("n-turnos").textContent = enTurno.length;
+    // Mi turno (miembro conectado) o control del administrador
+    var yo = operador && !operador.admin ? eq.filter(function (m) { return m.id === operador.id; })[0] : null;
+    $("tn-mi").innerHTML = yo ? (yo.turno
+      ? '<b>Tu turno está abierto</b> desde ' + fecha(yo.turno.inicio) + '. Los chats que te asignen quedarán a tu nombre. <button type="button" data-tn-turno="' + esc(yo.id) + '" data-abrir="0">Terminar mi turno</button>'
+      : '<b>No estás en turno.</b> Inicia tu turno para recibir chats. <button type="button" class="primario" data-tn-turno="' + esc(yo.id) + '" data-abrir="1">Iniciar mi turno</button>') : "";
+    $("tn-activos").innerHTML = enTurno.map(function (m) {
+      var st = statsDe(m, ses);
+      return '<div class="tn-card"><b>' + esc(m.nombre) + '</b><span>' + esc(NOMBRE_ROL[m.rol] || m.rol) + ' · desde ' + fecha(m.turno.inicio) + '</span>' +
+        '<span>Chats activos: <b>' + st.activos + '</b> · atendidos: ' + st.chats + '</span>' +
+        '<span>' + (st.vals.length ? '<span class="estrellas">' + estrellas(st.prom) + '</span> ' + st.prom.toFixed(1) : "Sin valoraciones") + '</span>' +
+        (operador && (operador.admin || puede("equipo")) ? '<button type="button" data-tn-turno="' + esc(m.id) + '" data-abrir="0">Terminar turno</button>' : '') + '</div>';
+    }).join("") || '<p class="sub">No hay asistentes en turno.' + (operador && operador.admin ? ' Inicia el turno de un miembro:' : '') + '</p>' +
+      (operador && operador.admin ? eq.filter(function (m) { return !m.turno && m.activo !== false; }).map(function (m) { return '<button type="button" data-tn-turno="' + esc(m.id) + '" data-abrir="1">Iniciar turno de ' + esc(m.nombre) + '</button>'; }).join(" ") : "");
+    // Solicitudes de chat abiertas: el jefe (o el administrador) las asigna a un asistente de turno
+    var activas = ses.filter(function (s) { return s.estado === "activa"; }).sort(function (a, b) { return (a.tipo === "emergencia" ? -1 : 0) - (b.tipo === "emergencia" ? -1 : 0) || String(a.inicio).localeCompare(String(b.inicio)); });
+    var asigna = puede("asignar");
+    $("tn-solicitudes").innerHTML = activas.map(function (s) {
+      return '<tr' + (s.tipo === "emergencia" ? ' style="color:#DC2626;font-weight:800"' : '') + '><td>' + esc(nombreCuenta(s.cuenta)) + '</td><td>' + (s.tipo === "emergencia" ? "🚨 Emergencia" + (s.motivo ? " · " + esc(s.motivo) : "") : "Chat normal") + '</td>' +
+        '<td>' + fecha(s.inicio) + '</td><td>' + (s.asignado ? "Asignado a " + esc(s.asignado) + (s.asignadoPor ? " (por " + esc(s.asignadoPor) + ")" : "") : "<b>Sin asignar</b>") + '</td>' +
+        '<td>' + (asigna ? '<select data-tn-asignar="' + esc(s.id) + '"><option value="">Elegir asistente…</option>' + enTurno.map(function (m) { return '<option value="' + esc(m.id) + '"' + (s.asignadoId === m.id ? " selected" : "") + '>' + esc(m.nombre) + '</option>'; }).join("") + '</select>'
+          : '<button type="button" data-abrir-conv-tn="' + esc(s.id) + '">Abrir chat</button>') + '</td></tr>';
+    }).join("") || '<tr><td colspan="5" class="vacio">No hay solicitudes de chat abiertas.</td></tr>';
+    // Detalle de sesiones
+    var filtro = $("tn-filtro-asis"), sel = filtro.value;
+    filtro.innerHTML = '<option value="">Todos los asistentes</option>' + eq.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === sel ? " selected" : "") + '>' + esc(m.nombre) + '</option>'; }).join("");
+    var lista = ses.filter(function (s) { if (!sel) return true; var m = eq.filter(function (x) { return x.id === sel; })[0]; return s.asignadoId === sel || (m && !s.asignadoId && s.asignado === m.nombre); });
+    $("tn-sesiones").innerHTML = lista.slice(0, 200).map(function (s) {
+      var dur = s.fin && s.inicio ? Math.round((new Date(s.fin) - new Date(s.inicio)) / 1000) : null;
+      return '<tr><td>' + esc(nombreCuenta(s.cuenta)) + '</td><td>' + (s.tipo === "emergencia" ? "🚨 Emergencia" : "Normal") + '</td><td>' + esc(s.asignado || "—") + '</td><td>' + fecha(s.inicio) + '</td>' +
+        '<td>' + minutos(s.respuestaSeg) + '</td><td>' + (s.estado === "activa" ? "En curso" : minutos(dur)) + '</td><td>' + s.mensajes + '</td>' +
+        '<td style="white-space:normal;max-width:240px">' + (s.valoracion ? '<span style="color:#F59E0B">' + estrellas(s.valoracion.estrellas) + '</span>' + (s.valoracion.comentario ? '<br><small>«' + esc(s.valoracion.comentario) + '»</small>' : '') : "—") + '</td></tr>';
+    }).join("") || '<tr><td colspan="8" class="vacio">Aún no hay sesiones de chat.</td></tr>';
+    var resp = lista.filter(function (s) { return s.respuestaSeg != null; }).map(function (s) { return s.respuestaSeg; });
+    var vals = lista.filter(function (s) { return s.valoracion; }).map(function (s) { return s.valoracion.estrellas; });
+    $("tn-resumen").textContent = lista.length + " sesiones · respuesta promedio " + minutos(resp.length ? Math.round(promedio(resp)) : null) + " · valoración " + (vals.length ? promedio(vals).toFixed(1) + " de 5" : "—");
+    // Perfil de cada asistente: chats, tiempo de respuesta y valoración de los usuarios
+    $("tn-perfiles").innerHTML = eq.filter(function (m) { return m.rol !== "editor"; }).map(function (m) {
+      var st = statsDe(m, ses);
+      return '<div class="tn-card"><b>' + esc(m.nombre) + '</b><span>' + esc(NOMBRE_ROL[m.rol] || m.rol) + (m.turno ? ' · <b style="color:#16A34A">en turno</b>' : '') + '</span>' +
+        '<span>Chats atendidos: <b>' + st.chats + '</b></span><span>Respuesta promedio: <b>' + minutos(st.resp) + '</b></span>' +
+        '<span>' + (st.vals.length ? '<span class="estrellas">' + estrellas(st.prom) + '</span> ' + st.prom.toFixed(1) + ' de 5 · ' + st.vals.length + (st.vals.length === 1 ? " valoración" : " valoraciones") : "Sin valoraciones todavía") + '</span>' +
+        st.comentarios.map(function (s) { return '<small>«' + esc(s.valoracion.comentario) + '»</small>'; }).join("") + '</div>';
+    }).join("") || '<p class="sub">Crea usuarios en «Equipo y permisos» para ver sus perfiles.</p>';
+  }
+  $("sec-turnos").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-tn-turno]"), ab = e.target.closest("[data-abrir-conv-tn]");
+    if (b) { window.CREDI_DB.turnoMiembro(b.getAttribute("data-tn-turno"), b.getAttribute("data-abrir") === "1"); pintarTurnos(); pintarEquipo(); }
+    if (ab) abrirConv(ab.getAttribute("data-abrir-conv-tn"));
+  });
+  $("sec-turnos").addEventListener("change", function (e) {
+    var s = e.target.closest("[data-tn-asignar]");
+    if (s && s.value) {
+      try { window.CREDI_DB.asignarConversacion(s.getAttribute("data-tn-asignar"), s.value, operador.admin ? "Administrador del sitio" : operador.nombre); }
+      catch (err) { alert(err.message); }
+      pintarTurnos(); pintarChat();
+    }
+    if (e.target.id === "tn-filtro-asis") pintarTurnos();
+  });
+
+  // ===================== Acceso: administrador del sitio o miembro del equipo =====================
+  var modoAcceso = "admin";
+  document.querySelectorAll("[data-acceso]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      modoAcceso = b.getAttribute("data-acceso");
+      document.querySelectorAll("[data-acceso]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      var eq = modoAcceso === "equipo";
+      $("correo-equipo").hidden = $("bq-correo-et").hidden = !eq;
+      $("bq-ayuda").textContent = eq ? "Ingresa con el correo y la clave que te creó el administrador del sitio." : "Acceso restringido. Ingresa la clave de administrador del sitio.";
+      (eq ? $("correo-equipo") : $("clave-admin")).focus();
+    });
+  });
+  function entrarMiembro(m) {
+    operador = m;
+    try { sessionStorage.setItem(CLAVE_MIEMBRO, m.id); } catch (e) {}
+    $("bloqueo").hidden = true; $("bd").hidden = false;
+    cargar();
+  }
+
+  function cargar() {
+    if (!llave && !operador) return;
+    window.CREDI_DB.listo.then(descifrarTodas).then(pintarTodo);
+  }
+
+  PESTANAS.forEach(function (tipo) {
+    $("tab-" + tipo).addEventListener("click", function () {
+      PESTANAS.forEach(function (t) {
+        $("tab-" + t).setAttribute("aria-selected", String(t === tipo));
+        $("sec-" + t).hidden = t !== tipo;
+      });
+      if (tipo === "chat") $("chat-hilo").scrollTop = $("chat-hilo").scrollHeight;
+      if (tipo === "propuestas") abrirPropuesta();
+    });
+  });
+
+  // ===================== Propuestas (documento cifrado) =====================
+  // js/propuesta-cifrada.js trae el documento comprimido y cifrado con AES-256-GCM; la llave AES va sellada con la
+  // llave pública RSA del sitio. Solo la llave privada (que abre la clave de administrador) puede descifrarla.
+  var propuestaAbierta = false;
+  function abrirPropuesta() {
+    var C = window.CREDI_PROPUESTA, err = $("prop-error"), f = $("prop-doc");
+    if (propuestaAbierta) return;
+    err.textContent = "";
+    if (!C) { $("prop-cargando").hidden = true; err.textContent = "No se encontró el documento de propuestas (js/propuesta-cifrada.js)."; return; }
+    if (!llave) { $("prop-cargando").hidden = true; err.textContent = "Ingresa con la clave de administrador del sitio para abrir el documento."; return; }
+    $("prop-cargando").hidden = false;
+    crypto.subtle.decrypt({ name: "RSA-OAEP" }, llave, bytes(C.llave))
+      .then(function (raw) { return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]); })
+      .then(function (k) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(C.iv) }, k, bytes(C.datos)); })
+      .then(function (gz) { return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream("gzip"))).text(); })
+      .then(function (html) {
+        f.onload = function () {
+          try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 24) + "px"; } catch (e) {}
+        };
+        f.srcdoc = html;
+        f.hidden = false;
+        $("prop-cargando").hidden = true;
+        $("prop-pdf").disabled = false;
+        propuestaAbierta = true;
+      })
+      .catch(function () {
+        $("prop-cargando").hidden = true;
+        err.textContent = "No se pudo abrir el documento. Vuelve a ingresar con la clave de administrador del sitio.";
+      });
+  }
+  // «Guardar como PDF»: abre la impresión del documento (en el diálogo, elegir «Guardar como PDF»)
+  $("prop-pdf").addEventListener("click", function () {
+    var f = $("prop-doc");
+    try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { $("prop-error").textContent = "No se pudo abrir la impresión: " + e.message; }
+  });
+  function cerrarPropuesta() {
+    var f = $("prop-doc");
+    f.removeAttribute("srcdoc"); f.hidden = true; f.style.height = "";
+    $("prop-pdf").disabled = true; $("prop-cargando").hidden = false;
+    propuestaAbierta = false;
+  }
+  // Buscador global: filtra negocios y clientes a la vez y salta a la pestaña donde hay resultados
+  $("buscar-global").addEventListener("input", function () {
+    pintarTodo();
+    var q = this.value.trim(), nn = $("cuerpo-negocios").querySelectorAll("tr[data-ficha]").length, nc = $("cuerpo-clientes").querySelectorAll("tr[data-ficha]").length;
+    $("buscar-resumen").textContent = q ? nn + (nn === 1 ? " negocio" : " negocios") + " y " + nc + (nc === 1 ? " cliente" : " clientes") + " coinciden con «" + q + "»." : "";
+    if (q && $("sec-chat").hidden) {   // si no se está en el chat, salta a la pestaña con resultados
+      var activa = $("sec-negocios").hidden ? "clientes" : "negocios";
+      if (activa === "negocios" && !nn && nc) $("tab-clientes").click();
+      if (activa === "clientes" && !nc && nn) $("tab-negocios").click();
+    }
+  });
+  $("recargar").addEventListener("click", cargar);
+  $("ver-claves").addEventListener("click", function () {
+    mostrarClaves = !mostrarClaves;
+    this.textContent = mostrarClaves ? "Ocultar claves" : "Mostrar claves";
+    this.setAttribute("aria-pressed", String(mostrarClaves));
+    pintarTodo();
+  });
+  $("salir").addEventListener("click", function () {
+    llave = null; claves = { negocios: {}, clientes: {} };
+    cerrarPropuesta();   // al bloquear, el documento descifrado se borra de la pantalla
+    try { sessionStorage.removeItem(CLAVE_ACCESO); sessionStorage.removeItem(CLAVE_MIEMBRO); } catch (e) {}
+    operador = null;
+    $("cuerpo-negocios").innerHTML = ""; $("cuerpo-clientes").innerHTML = "";
+    $("bd").hidden = true; $("bloqueo").hidden = false;
+    $("clave-admin").value = ""; $("clave-admin").focus();
+  });
+  $("form-bloqueo").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var boton = this.querySelector("button");
+    boton.disabled = true;
+    $("error-bloqueo").textContent = "";
+    if (modoAcceso === "equipo") {
+      window.CREDI_DB.listo.then(function () { return window.CREDI_DB.verificarMiembro($("correo-equipo").value, $("clave-admin").value); })
+        .then(function (m) { $("clave-admin").value = ""; entrarMiembro(m); })
+        .catch(function (err) { $("error-bloqueo").textContent = err.message; })
+        .then(function () { boton.disabled = false; });
+      return;
+    }
+    desbloquear($("clave-admin").value).then(function (k) {
+      llave = k;
+      operador = { admin: true, nombre: "Administrador del sitio", permisos: TODOS };
+      $("clave-admin").value = "";
+      $("bloqueo").hidden = true;
+      $("bd").hidden = false;
+      cargar();
+    }).catch(function () {
+      $("error-bloqueo").textContent = "Clave incorrecta.";
+      $("clave-admin").select();
+    }).then(function () { boton.disabled = false; });
+  });
+  // Si se registra algo en otra pestaña, la lista se actualiza sola
+  window.addEventListener("storage", cargar);
+  // Al recargar la página se sigue dentro si el acceso estaba abierto en esta pestaña
+  (function () {
+    var guardada = null, miembro = null;
+    try { guardada = sessionStorage.getItem(CLAVE_ACCESO); miembro = sessionStorage.getItem(CLAVE_MIEMBRO); } catch (e) {}
+    if (!guardada && miembro) {
+      $("bloqueo").hidden = true; $("bd").hidden = false;
+      window.CREDI_DB.listo.then(function () {
+        var m = window.CREDI_DB.listarEquipo().filter(function (x) { return x.id === miembro && x.activo !== false; })[0];
+        if (m) { operador = m; cargar(); } else { try { sessionStorage.removeItem(CLAVE_MIEMBRO); } catch (e) {} $("bd").hidden = true; $("bloqueo").hidden = false; }
+      });
+      return;
+    }
+    if (!guardada) return;
+    $("bloqueo").hidden = true;
+    $("bd").hidden = false;
+    crypto.subtle.importKey("pkcs8", bytes(guardada), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]).then(function (k) {
+      llave = k;
+      operador = { admin: true, nombre: "Administrador del sitio", permisos: TODOS };
+      cargar();
+    }).catch(function () {
+      try { sessionStorage.removeItem(CLAVE_ACCESO); sessionStorage.removeItem(CLAVE_MIEMBRO); } catch (e) {}
+    operador = null;
+      $("bd").hidden = true; $("bloqueo").hidden = false;
+    });
+  })();
+})();
+</script>
+</body>
+</html>

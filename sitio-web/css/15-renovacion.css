@@ -1,0 +1,1009 @@
+/* ===================== CREDIBARRIO · Renovación (9 de noviembre de 2026) ===================== *
+   Vidrio translúcido sobre un fondo pastel lila y celeste con esferas de luz; color principal índigo y
+   acento rosado para los contadores. Menú lateral sin panel: ícono + texto, la sección actual en índigo con
+   una marca a la derecha. Se carga al final: solo cambia el aspecto, no el contenido ni las funciones. */
+
+:root {
+  --marca: #4152D9 !important; --marca-oscura: #2E3BB0 !important; --marca-clara: #E8EAFC !important; --marca-rgb: 65, 82, 217;
+  --rosa: #F0287A; --rosa-rgb: 240, 40, 122;
+  --v4-rojo: #F0287A;
+}
+:root:not([data-credi-tema="dark"]) {
+  --L-tinta: #1E2A4A !important; --L-suave: #6B7593 !important; --L-linea: rgba(30, 42, 74, .09) !important;
+  --tinta: #1E2A4A; --suave: #6B7593; --linea: rgba(30, 42, 74, .09); --campo-borde: rgba(30, 42, 74, .12);
+  --v4-blanca: rgba(255, 255, 255, .58);
+  --v4-vidrio: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .32));
+  --v4-sombra: 0 1px 1px rgba(30, 42, 74, .03), 0 22px 50px -32px rgba(56, 66, 150, .45);
+  --v4-sombra-vidrio: inset 0 1px 0 rgba(255, 255, 255, .85), 0 26px 60px -34px rgba(56, 66, 150, .45);
+}
+
+/* ---------- Fondo: pastel lila, celeste y crema, con dos esferas de luz ---------- */
+:root:not([data-credi-tema="dark"]) body {
+  background:
+    radial-gradient(55% 60% at 8% 4%, rgba(176, 190, 246, .95), transparent 70%),
+    radial-gradient(45% 50% at 96% 6%, rgba(210, 196, 246, .9), transparent 70%),
+    radial-gradient(50% 50% at 100% 100%, rgba(250, 240, 200, .85), transparent 70%),
+    radial-gradient(45% 45% at 0% 100%, rgba(232, 200, 244, .85), transparent 70%),
+    #E4E7F8 !important;
+  background-attachment: fixed !important;
+  color: #1E2A4A;
+}
+:root:not([data-credi-tema="dark"]) body::before, :root:not([data-credi-tema="dark"]) body::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none; border-radius: 50%;
+}
+/* Esfera rosada-lila (abajo a la izquierda) y esfera azul de vidrio (arriba a la derecha) */
+:root:not([data-credi-tema="dark"]) body::before {
+  width: 360px; height: 360px; left: -110px; bottom: -120px;
+  background: radial-gradient(circle at 34% 30%, #FFFFFF 0%, #F3C6F0 18%, #D493E6 52%, #A98BE8 100%);
+  opacity: .55; filter: blur(2px);
+}
+:root:not([data-credi-tema="dark"]) body::after {
+  width: 300px; height: 300px; right: -80px; top: -110px;
+  background: radial-gradient(circle at 36% 34%, #FFFFFF 0%, #C9D4FF 22%, #7E8FF2 60%, #4F5FDD 100%);
+  opacity: .45; filter: blur(3px);
+}
+
+/* ---------- Vidrio: tarjetas, ventanas, cabecera y paneles ---------- */
+:root:not([data-credi-tema="dark"]) :is(.db-card, .pg-card, .perfil-tarjeta, .reg-eleccion, .cuenta-lista, .pf-resultados, .soporte-menu, .rc-pop, .in-panel,
+  .neg-ficha, .hoy, .pk-card, .rc-tabla-wrap, .in-tarjeta, .pts-card, .lb-card, .sec-cab, .db-kpi, .db-ficha) {
+  background: rgba(255, 255, 255, .56) !important;
+  border: 1px solid rgba(255, 255, 255, .8) !important;
+  box-shadow: var(--v4-sombra) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%); backdrop-filter: blur(24px) saturate(165%);
+}
+:root:not([data-credi-tema="dark"]) .mdl { background: rgba(255, 255, 255, .86) !important; border: 1px solid rgba(255, 255, 255, .9) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); }
+:root:not([data-credi-tema="dark"]) .mdl-velo { background: rgba(40, 46, 110, .28) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+:root:not([data-credi-tema="dark"]) :is(.perfil-cab, .ia-panel) {
+  background: rgba(255, 255, 255, .42) !important; border: 1px solid rgba(255, 255, 255, .75) !important; box-shadow: var(--v4-sombra-vidrio) !important;
+}
+.db-card, .pg-card, .pts-card, .lb-card, .rc-tabla-wrap, .neg-ficha { border-radius: 22px !important; }
+/* Tablas: encabezado limpio, líneas finas */
+:root:not([data-credi-tema="dark"]) .rc-tabla thead th { background: rgba(255, 255, 255, .45) !important; color: #6B7593 !important; }
+:root:not([data-credi-tema="dark"]) .rc-tabla td, :root:not([data-credi-tema="dark"]) .rc-tabla th { border-color: rgba(30, 42, 74, .07) !important; }
+:root:not([data-credi-tema="dark"]) .rc-tabla tbody tr:hover td { background: rgba(var(--marca-rgb), .05) !important; }
+
+/* ---------- Campos y botones ---------- */
+:root:not([data-credi-tema="dark"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+  background-color: rgba(255, 255, 255, .7); border-color: rgba(30, 42, 74, .12);
+}
+:root:not([data-credi-tema="dark"]) :is(input, select, textarea):focus { border-color: var(--marca) !important; box-shadow: 0 0 0 4px rgba(var(--marca-rgb), .14) !important; outline: none; }
+.rc-btn, .pr-btn, .rec-btn { background: var(--marca) !important; border-color: var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 12px 24px -14px rgba(var(--marca-rgb), .9) !important; }
+.rc-btn:hover, .pr-btn:hover, .rec-btn:hover { background: var(--marca-oscura) !important; }
+:root:not([data-credi-tema="dark"]) .rc-sec { background: rgba(255, 255, 255, .62) !important; border: 1px solid rgba(255, 255, 255, .9) !important; color: #2A3561 !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .06) !important; }
+:root:not([data-credi-tema="dark"]) .rc-sec:hover { background: #FFFFFF !important; color: var(--marca) !important; }
+/* Contadores y avisos: rosado */
+.pk-badge, .menu-marca, #perfil-aviso-n { background: var(--rosa) !important; color: #FFFFFF !important; }
+/* Barras de progreso y gráficos con el índigo */
+.pts-barra i, .fz-barra i, .db-uso > span { background: linear-gradient(90deg, var(--marca), #8C7BEA) !important; }
+
+/* ===================== Menú lateral (expandido): sin panel, ícono + texto ===================== */
+@media (min-width: 900px) {
+  :root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral {
+    background: rgba(255, 255, 255, .22) !important; border: 1px solid rgba(255, 255, 255, .55) !important; box-shadow: none !important;
+  }
+}
+:root:not([data-credi-tema="dark"]) .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista,
+:root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+}
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a { position: relative; color: #66708C !important; font-weight: 500; background: transparent !important; box-shadow: none !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a svg { color: #8A93AD !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: #1E2A4A !important; background: rgba(255, 255, 255, .5) !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) svg { color: var(--marca) !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] { color: var(--marca) !important; background: rgba(var(--marca-rgb), .09) !important; box-shadow: none !important; font-weight: 600; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] svg { color: var(--marca) !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]::after {
+  content: ""; position: absolute; right: -6px; top: 50%; width: 3px; height: 22px; margin-top: -11px; border-radius: 3px; background: var(--marca);
+}
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] .pk-badge { background: var(--rosa) !important; color: #FFFFFF !important; }
+.perfil-lateral #perfil-menu p.menu-grupo { color: #8A93AD !important; }
+.perfil-lateral .menu-bloque-inicio, .perfil-lateral .perfil-cuenta { border-bottom-color: rgba(30, 42, 74, .07) !important; }
+:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a:not([aria-current="page"]) { color: rgba(255, 255, 255, .72) !important; }
+:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] { color: #FFFFFF !important; background: rgba(var(--marca-rgb), .45) !important; }
+:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]::after { background: #A9B2FF; }
+
+/* Contraído: la sección actual en índigo (mismo color que el resto) */
+@media (min-width: 900px) {
+  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { background: linear-gradient(135deg, #4152D9 0%, #8C7BEA 100%) !important; box-shadow: 0 0 0 4px rgba(65, 82, 217, .14), 0 10px 22px -10px rgba(65, 82, 217, .75) !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: var(--marca) !important; background: rgba(255, 255, 255, .5) !important; }
+}
+
+/* ---------- Títulos: navy, peso medio ---------- */
+:root:not([data-credi-tema="dark"]) :is(.perfil-contenido h1, .sec-cab h1, .sec-titulo, .db-card h2, .pg-card h2, .pts-card h3) { color: #1E2A4A !important; }
+
+/* ===================== Diseño en columnas =====================
+   La página tiene 3 columnas en pantallas anchas: el menú y, en el contenido, una columna principal y una lateral
+   (ficha del cliente) o tarjetas en dos columnas (secciones nuevas). En pantallas angostas todo se apila. */
+.db-dos, .db-col-main, .db-col-lado { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.db-col-main > *, .db-col-lado > * { margin: 0 !important; }
+@media (min-width: 1280px) {
+  .db-dos { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: 18px; align-items: start; }
+  .db-col-main .db-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; }
+  .fx-raiz { display: block !important; columns: 2; column-gap: 18px; }
+  .fx-raiz > * { break-inside: avoid; margin: 0 0 18px !important; }
+  .fx-raiz > :is(.barra-herr, .perfil-nota, .perfil-vacio, .co-grid, .fz-hero, .perfil-tarjetas, .mdl-error, .vt-msg) { column-span: all; }
+  .fx-raiz > :has(.rc-tabla-wrap, .co-grid) { column-span: all; }
+  .fx-raiz > .mdl-error:empty { display: none; }
+  .fx-raiz > .cg-conf { column-span: all; }
+}
+
+/* ===================== Botones renovados =====================
+   Píldoras: principal índigo sólido, secundario blanco con borde fino, «Ver detalle» con contorno índigo
+   y filtros como pestañas (el activo en índigo). */
+:is(.rc-btn, .rc-sec, .db-acc, .tb-ver, .tb-sug, .pr-btn, .rec-btn, .chip) {
+  border-radius: 999px !important; min-height: 40px; padding: 0 18px !important;
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 600 !important; font-size: .86rem !important; letter-spacing: 0 !important; line-height: 1.2;
+  transition: background .18s, color .18s, border-color .18s, box-shadow .18s, transform .12s !important; cursor: pointer;
+}
+:is(.rc-btn, .rc-sec, .db-acc, .tb-ver, .tb-sug, .pr-btn, .rec-btn, .chip):active { transform: scale(.97); }
+:is(.rc-btn, .rc-sec, .db-acc, .tb-ver, .tb-sug, .pr-btn, .rec-btn, .chip):focus-visible { outline: none !important; box-shadow: 0 0 0 4px rgba(var(--marca-rgb), .25) !important; }
+:is(.rc-btn, .pr-btn, .rec-btn) { background: var(--marca) !important; border: 1px solid var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 10px 22px -12px rgba(var(--marca-rgb), .85) !important; }
+:is(.rc-btn, .pr-btn, .rec-btn):hover:not(:disabled) { background: var(--marca-oscura) !important; border-color: var(--marca-oscura) !important; box-shadow: 0 14px 26px -12px rgba(var(--marca-rgb), .95) !important; }
+:is(.rc-btn, .pr-btn, .rec-btn):disabled { opacity: .5; box-shadow: none !important; cursor: not-allowed; }
+:root:not([data-credi-tema="dark"]) :is(.rc-sec, .db-acc, .tb-sug, .chip) { background: rgba(255, 255, 255, .82) !important; border: 1px solid rgba(30, 42, 74, .10) !important; color: #1E2A4A !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05) !important; }
+:root:not([data-credi-tema="dark"]) :is(.rc-sec, .db-acc, .tb-sug, .chip):hover:not(:disabled) { background: #FFFFFF !important; border-color: rgba(var(--marca-rgb), .45) !important; color: var(--marca) !important; }
+/* «Ver detalle» y similares: contorno índigo, más chico */
+.tb-ver { min-height: 34px; padding: 0 14px !important; font-size: .8rem !important; background: rgba(255, 255, 255, .7) !important; border: 1px solid rgba(var(--marca-rgb), .32) !important; color: var(--marca) !important; box-shadow: none !important; }
+.tb-ver:hover { background: var(--marca) !important; color: #FFFFFF !important; border-color: var(--marca) !important; }
+.tb-ver svg, .tb-ver i { color: currentColor !important; }
+/* Filtros (pestañas): el activo en índigo */
+#perfil-contenido :is(.cli-filtros, .vt-filtros, #dc-filtros, .db-filtros, #pg-filtros, .gm-tabs, [role="group"]) > button[aria-pressed],
+#perfil-contenido button.db-chip, #perfil-contenido button.cli-f, #perfil-contenido button.tb-chip {
+  border-radius: 999px !important; min-height: 36px; padding: 0 16px !important; font-weight: 600 !important; font-size: .82rem !important;
+  background: rgba(255, 255, 255, .7) !important; border: 1px solid rgba(255, 255, 255, .95) !important; color: #4B5578 !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05) !important;
+}
+#perfil-contenido button[aria-pressed="true"]:is(.db-chip, .cli-f, .tb-chip),
+#perfil-contenido :is(.cli-filtros, .vt-filtros, #dc-filtros, .db-filtros, #pg-filtros, .gm-tabs, [role="group"]) > button[aria-pressed="true"] {
+  background: var(--marca) !important; border-color: var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 8px 18px -10px rgba(var(--marca-rgb), .9) !important;
+}
+#perfil-contenido button[aria-pressed="true"] span { color: inherit !important; }
+/* Botones del encabezado del perfil: píldoras de vidrio */
+:root:not([data-credi-tema="dark"]) .perfil-cab :is(.ia-btn, .cuenta-btn, .ajustes-btn, .perfil-mas) { border-radius: 999px !important; background: rgba(255, 255, 255, .72) !important; border: 1px solid rgba(255, 255, 255, .95) !important; }
+/* Modo oscuro: secundarios translúcidos */
+:root[data-credi-tema="dark"] :is(.rc-sec, .db-acc, .tb-sug, .chip) { background: rgba(255, 255, 255, .08) !important; border: 1px solid rgba(255, 255, 255, .16) !important; color: #E8EAF6 !important; }
+:root[data-credi-tema="dark"] :is(.rc-sec, .db-acc, .tb-sug, .chip):hover { border-color: #A9B2FF !important; color: #FFFFFF !important; }
+/* ===================== Separación entre el menú y el contenido =====================
+   44 px entre el menú y el contenido; el botón para contraer es un círculo centrado en ese espacio,
+   sin tocar ni el menú ni el contenido. */
+@media (min-width: 900px) {
+  .perfil-principal { padding-left: 30px !important; }
+  .perfil .perfil-asa, .perfil.contraido .perfil-asa {
+    left: calc(var(--lat-w) - 6px) !important; width: 28px !important; height: 28px !important;
+    border-radius: 50% !important; border: 1px solid rgba(255, 255, 255, .95) !important;
+    background: rgba(255, 255, 255, .9) !important; color: var(--marca) !important;
+    box-shadow: 0 8px 18px -10px rgba(56, 66, 150, .7) !important;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  .perfil .perfil-asa:hover { background: var(--marca) !important; color: #FFFFFF !important; border-color: var(--marca) !important; }
+  .perfil .perfil-asa svg { width: 14px !important; height: 14px !important; }
+  :root[data-credi-tema="dark"] .perfil .perfil-asa { background: rgba(40, 44, 80, .9) !important; border-color: rgba(255, 255, 255, .15) !important; color: #C9CEFF !important; }
+}
+/* ===================== Contenedores blancos sólidos =====================
+   Sin transparencia ni degradados en las tarjetas: fondo blanco, borde fino y sombra suave, para que cada
+   contenedor se distinga claramente del fondo (que pasa a ser un gris lavanda tranquilo, sin esferas). */
+:root:not([data-credi-tema="dark"]) body {
+  background: radial-gradient(70% 60% at 0% 0%, #E3E6FA 0%, transparent 70%), radial-gradient(60% 60% at 100% 100%, #ECE7F8 0%, transparent 70%), #EDEFF6 !important;
+  background-attachment: fixed !important;
+}
+:root:not([data-credi-tema="dark"]) body::before, :root:not([data-credi-tema="dark"]) body::after { display: none !important; }
+:root:not([data-credi-tema="dark"]) {
+  --v4-blanca: #FFFFFF; --v4-vidrio: #FFFFFF;
+  --sombra-blanca: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28);
+}
+:root:not([data-credi-tema="dark"]) :is(.db-card, .pg-card, .perfil-tarjeta, .reg-eleccion, .cuenta-lista, .pf-resultados, .soporte-menu, .rc-pop, .in-panel,
+  .neg-ficha, .hoy, .pk-card, .rc-tabla-wrap, .in-tarjeta, .pts-card, .lb-card, .sec-cab, .db-kpi, .db-ficha, .tb-card, .perfil-cab, .ia-panel, .mdl, .tb-barra, .cx > section) {
+  background: #FFFFFF !important; background-image: none !important;
+  border: 1px solid rgba(30, 42, 74, .07) !important;
+  box-shadow: var(--sombra-blanca) !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+/* Sin manchas de color dentro de las tarjetas de indicadores */
+:root:not([data-credi-tema="dark"]) :is(.perfil-tarjeta, .db-kpi, .tb-card, .hoy-t, .pk-kpi)::before,
+:root:not([data-credi-tema="dark"]) :is(.perfil-tarjeta, .db-kpi, .tb-card, .hoy-t, .pk-kpi)::after { background-image: none !important; opacity: 0 !important; }
+/* Tablas y filas internas: blanco con divisiones finas */
+:root:not([data-credi-tema="dark"]) .rc-tabla thead th { background: #F6F7FB !important; }
+:root:not([data-credi-tema="dark"]) :is(.fam-pend li, .co-kpis > div, .pk-chat-msjs, .pd-carro, .hoy-t, .pk-kpi) { background: #F7F8FC !important; }
+/* Menú lateral: panel blanco sólido */
+@media (min-width: 900px) {
+  :root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral { background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .07) !important; box-shadow: var(--sombra-blanca) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+@media (max-width: 899px) {
+  :root:not([data-credi-tema="dark"]) .perfil-lateral { background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+:root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { background: #F3F4FA !important; }
+/* Campos sólidos */
+:root:not([data-credi-tema="dark"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { background-color: #FFFFFF; border-color: rgba(30, 42, 74, .14); }
+:root:not([data-credi-tema="dark"]) :is(.rc-sec, .db-acc, .tb-sug, .chip, .tb-ver) { background: #FFFFFF !important; }
+:root:not([data-credi-tema="dark"]) #perfil-contenido button.db-chip, :root:not([data-credi-tema="dark"]) #perfil-contenido button.cli-f, :root:not([data-credi-tema="dark"]) #perfil-contenido button.tb-chip,
+:root:not([data-credi-tema="dark"]) #perfil-contenido :is(.cli-filtros, .vt-filtros, #dc-filtros, .db-filtros, #pg-filtros, .gm-tabs, [role="group"]) > button[aria-pressed="false"] { background: #FFFFFF !important; border-color: rgba(30, 42, 74, .08) !important; }
+/* Celular: los botones con texto largo usan esquinas redondeadas (no píldora) para leerse bien en dos líneas */
+@media (max-width: 560px) {
+  :is(.rc-btn, .rc-sec, .db-acc, .tb-sug, .pr-btn, .rec-btn) { border-radius: 14px !important; min-height: 44px; padding: 8px 14px !important; line-height: 1.25; text-align: center; }
+}
+/* =====================================================================================
+   Dos formatos de botón en todo el sitio (9 de noviembre de 2026)
+   · Principal (como «Registrar venta» del Libro diario): índigo sólido, texto blanco.
+   · Secundario (como «Descargar»): blanco con borde fino, texto azul marino.
+   Las pestañas y filtros usan el secundario y, cuando están activos, el principal.
+   «:not(#_)» les da prioridad sobre reglas antiguas más específicas.
+   ===================================================================================== */
+html body :is(.rc-btn, .pr-btn, .rec-btn, .mc-azul):not(#_),
+html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .cli-filtros, .vt-filtros, .db-filtros, #dc-filtros, #pg-filtros, [role="tablist"], [role="group"]) > button:is([aria-selected="true"], [aria-pressed="true"], .activo, .on, .sel, .actual):not(#_),
+html body button:is(.db-chip, .cli-f, .tb-chip)[aria-pressed="true"]:not(#_) {
+  background: #4152D9 !important; background-image: none !important; border: 1px solid #4152D9 !important; color: #FFFFFF !important;
+  border-radius: 999px !important; box-shadow: 0 10px 22px -12px rgba(65, 82, 217, .85) !important;
+}
+html body :is(.rc-sec, .db-acc, .tb-sug, .tb-ver, .chip, .dl-btn, .db-mas):not(#_),
+html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .vt-pag, .hc-extra, .cli-filtros, .vt-filtros, .db-filtros, #dc-filtros, #pg-filtros, [role="tablist"]) > button:not([aria-selected="true"]):not([aria-pressed="true"]):not(.activo):not(.on):not(.sel):not(.actual):not(#_),
+html body button:is(.db-chip, .cli-f, .tb-chip):not([aria-pressed="true"]):not(#_) {
+  background: #FFFFFF !important; background-image: none !important; border: 1px solid rgba(30, 42, 74, .12) !important; color: #1E2A4A !important;
+  border-radius: 999px !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05) !important;
+}
+html body :is(.rc-btn, .pr-btn, .rec-btn, .rc-sec, .db-acc, .tb-sug, .tb-ver, .chip, .dl-btn, .db-mas, .mc-rojo, .mc-azul):not(#_),
+html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .vt-pag, .hc-extra, [role="tablist"]) > button:not(#_) {
+  min-height: 40px; padding: 0 20px !important; display: inline-flex !important; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 600 !important; font-size: .86rem !important; letter-spacing: 0 !important; text-transform: none !important; line-height: 1.2;
+  transition: background .18s, color .18s, border-color .18s, box-shadow .18s, transform .12s !important; cursor: pointer;
+}
+html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .vt-pag, .hc-extra, [role="tablist"]) > button:not(#_),
+html body :is(.tb-ver, .db-mas):not(#_) { min-height: 36px; padding: 0 16px !important; font-size: .82rem !important; }
+html body :is(.rc-btn, .pr-btn, .rec-btn, .mc-azul):hover:not(:disabled):not(#_) { background: #2E3BB0 !important; border-color: #2E3BB0 !important; }
+html body :is(.rc-sec, .db-acc, .tb-sug, .tb-ver, .chip, .dl-btn, .db-mas):hover:not(:disabled):not(#_),
+html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .vt-pag, .hc-extra, [role="tablist"]) > button:not([aria-selected="true"]):not([aria-pressed="true"]):hover:not(#_) {
+  border-color: rgba(65, 82, 217, .5) !important; color: #4152D9 !important; background: #FFFFFF !important;
+}
+html body :is(.rc-btn, .pr-btn, .rec-btn, .rc-sec, .db-acc, .tb-sug, .tb-ver, .chip, .dl-btn):disabled:not(#_) { opacity: .5; box-shadow: none !important; cursor: not-allowed; }
+html body :is(.rc-btn, .pr-btn, .rec-btn, .rc-sec, .db-acc, .tb-sug, .tb-ver, .chip, .dl-btn):focus-visible:not(#_) { outline: none !important; box-shadow: 0 0 0 4px rgba(65, 82, 217, .25) !important; }
+/* Peligro (eliminar o desactivar): mismo formato que el principal, en rojo */
+html body .mc-rojo:not(#_) { background: #DC2626 !important; border: 1px solid #DC2626 !important; color: #FFFFFF !important; border-radius: 999px !important; box-shadow: 0 10px 22px -12px rgba(220, 38, 38, .8) !important; }
+/* Los grupos de pestañas quedan sin caja de fondo y con espacio entre botones */
+html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .vt-pag):not(#_) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 8px !important; display: flex; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  html body :is(.rc-btn, .pr-btn, .rec-btn, .rc-sec, .db-acc, .tb-sug, .dl-btn, .mc-rojo):not(#_) { border-radius: 14px !important; min-height: 44px; padding: 8px 14px !important; text-align: center; }
+}
+
+/* ===================== Títulos de sección: sin fondo, con un borde suave ===================== */
+html body .sec-cab:not(#_) { border-radius: 18px !important; padding: 18px 24px !important; }
+@media (max-width: 560px) { html body .sec-cab:not(#_) { padding: 14px 16px !important; border-radius: 16px !important; } }
+html body .sec-cab:not(#_) { background: transparent !important; background-image: none !important; border: 1px solid rgba(30, 42, 74, .09) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* ===================== Bienvenida: vidrio translúcido sobre el sitio ===================== */
+.bv-fondo { background: rgba(237, 239, 246, .62) !important; -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%); }
+/* Botones de solo ícono en las tablas (editar, eliminar, historial…): círculos de 34 px en una fila */
+html body td.db-acc-col:not(#_) { white-space: nowrap; }
+html body td.db-acc-col .db-acc:not(#_), html body .db-acc:is(:empty, [aria-label]):has(> svg:only-child):not(#_) {
+  width: 34px; height: 34px; min-height: 34px; padding: 0 !important; border-radius: 50% !important; margin: 2px; vertical-align: middle;
+}
+html body td.db-acc-col .db-acc svg:not(#_) { width: 16px; height: 16px; }html body :is(td, th).db-acc-col:not(#_) { width: 96px; min-width: 96px; padding-left: 6px !important; padding-right: 6px !important; text-align: center; }
+@media (min-width: 1280px) { html body :is(td, th).db-acc-col:not(#_) { width: 166px; min-width: 166px; } }/* Botones sobre tarjetas oscuras (Puntos, Fidelización, tarjeta del cliente): blancos con texto índigo */
+html body :is(.pts-hero, .fz-hero, .lb-hero, .vit-cab) :is(.rc-btn, .pts-hero-btn):not(#_) { background: #FFFFFF !important; border-color: #FFFFFF !important; color: #2E3BB0 !important; box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .5) !important; }
+html body :is(.pts-hero, .fz-hero, .lb-hero, .vit-cab) .rc-sec:not(#_) { background: rgba(255, 255, 255, .14) !important; border-color: rgba(255, 255, 255, .45) !important; color: #FFFFFF !important; }/* Selectores hechos con opciones (ej. «Contar monedas / Escribir el monto»): mismas pestañas del sitio */
+html body .ap-modo:not(#_) { display: flex; gap: 8px; flex-wrap: wrap; background: transparent !important; border: 0 !important; padding: 0 !important; }
+html body .ap-modo > label:not(#_) { min-height: 36px; padding: 0 16px !important; border-radius: 999px !important; display: inline-flex; align-items: center; font-weight: 600; font-size: .82rem;
+  background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .12) !important; color: #1E2A4A !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05) !important; cursor: pointer; }
+html body .ap-modo > label:has(input:checked):not(#_) { background: #4152D9 !important; border-color: #4152D9 !important; color: #FFFFFF !important; box-shadow: 0 10px 22px -12px rgba(65, 82, 217, .85) !important; }
+/* =====================================================================================
+   Registrar (y páginas en dos mitades): la mitad izquierda nunca se desplaza. Se centra y sus tamaños se ajustan
+   a la altura de la ventana; en pantallas bajas la tarjeta se compacta y, si aun así no cabe, se oculta.
+   ===================================================================================== */
+@media (min-width: 900px) {
+  html body .registro .reg-izq:not(#_) { overflow: hidden !important; justify-content: center !important; scrollbar-width: none; min-height: 0; }
+  html body .registro .reg-izq::-webkit-scrollbar { width: 0; height: 0; }
+  html body .registro .reg-izq .reg-estas:not(#_) { font-size: clamp(1.5rem, 4.4vh, 2.5rem) !important; line-height: 1.12 !important; margin-top: 0 !important; margin-bottom: clamp(8px, 2vh, 18px) !important; }
+  html body .registro .reg-izq .reg-sub:not(#_) { font-size: clamp(.84rem, 1.9vh, 1rem) !important; margin-bottom: clamp(10px, 2.4vh, 26px) !important; }
+  html body .registro .reg-izq .reg-opciones:not(#_) { margin-top: 0 !important; }
+  html body .registro .reg-izq .reg-opciones :is(p, .reg-op-desc):not(#_) { font-size: clamp(.78rem, 1.75vh, .95rem) !important; line-height: 1.5 !important; }
+}
+@media (min-width: 900px) and (max-height: 820px) {
+  html body .registro .reg-izq .reg-opciones > *:not(#_) { padding: 16px 18px !important; }
+  html body .registro .reg-izq .reg-opciones :is(svg, .reg-op-ico, [class*="ico"]):not(#_) { width: 36px !important; height: 36px !important; }
+  .pg-lado { padding: 14px 16px; margin-top: 12px; }
+  .pg-lado li { font-size: .8rem; margin: 2px 0; }
+}
+@media (min-width: 900px) and (max-height: 680px) {
+  html body .registro .reg-izq .reg-opciones :is(p, .reg-op-desc):not(#_) { display: none !important; }
+  .pg-lado ul { display: none; }
+}
+@media (min-width: 900px) and (max-height: 560px) {
+  html body .registro .reg-izq .reg-opciones:not(#_), .pg-lado { display: none !important; }
+}
+/* ===================== Etapa 4 · Red de barrio ===================== */
+.rd-reglas { margin: 10px 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: .88rem; line-height: 1.5; color: #4B5578; }
+.rd-reglas li::marker { color: #4152D9; }
+.rd-reglas b { color: #1E2A4A; }
+.rd-kpis .perfil-tarjeta small { display: block; color: #6B7593; font-size: .76rem; margin-top: 4px; }
+.rd-estrellas { font-weight: 700; color: #B7791F; font-size: .9rem; white-space: nowrap; }
+.rd-estrellas small { color: #6B7593; font-weight: 500; }
+.rd-estrellas.sin { color: #8A93AD; font-weight: 500; font-size: .8rem; }
+.rd-busca { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.rd-busca input { flex: 1 1 220px; min-width: 0; }
+.rd-pos { color: #11603A; } .rd-neg { color: #B42318; }
+.rd-rep { margin-top: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(30, 42, 74, .08); background: #F7F8FC; }
+.rd-rep-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.rd-tienda .rd-dir { margin: 0 0 10px; font-size: .86rem; color: #4B5578; }
+.rd-sub { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(30, 42, 74, .07); }
+.rd-cupon { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.6rem; font-weight: 800; letter-spacing: .12em; text-align: center; color: #2E3BB0; background: #E8EAFC; border-radius: 14px; padding: 12px; margin: 4px 0 10px; }
+.rd-sw { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 14px; background: #E8EAFC; font-weight: 600; }
+.rd-sw input { width: 20px; height: 20px; }
+.rd-campo { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
+.rd-campo select { width: 100%; }
+
+/* ===================== Pie de página azul (el de «barrio fuerte»), solo en la página principal; en el resto el pie es transparente =====================
+   El fondo no cambia al pasar el cursor: solo se aclara y subraya la palabra que se apunta. */
+html body .inicio footer.pie:not(#_), html body .inicio footer.pie:hover:not(#_), html body .inicio footer.pie:focus-within:not(#_) { background: #2E3BB0 !important; background-image: none !important; color: #DDE1FA !important; border: 0 !important; opacity: 1 !important; transition: none !important; filter: none !important; }
+html body .inicio footer.pie :is(a, span, p, small, button):not(#_) { color: #DDE1FA !important; opacity: 1 !important; transition: color .15s; }
+html body .inicio footer.pie a:is(:hover, :focus-visible):not(#_) { color: #FFFFFF !important; text-decoration: underline !important; text-underline-offset: 3px; }
+/* Pie centrado: todas las palabras en una franja pareja, centradas a lo ancho y a lo alto */
+html body footer.pie:not(#_) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: center !important; text-align: center !important; gap: 4px 22px !important; padding: 12px clamp(16px, 4vw, 54px) !important; }
+html body footer.pie nav:not(#_) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: center !important; gap: 4px 22px !important; margin: 0 !important; padding: 0 !important; width: auto !important; flex: 0 1 auto !important; }
+html body footer.pie nav a:not(#_) { margin: 0 !important; padding: 2px 0 !important; line-height: 1.4 !important; }
+
+/* ===================== Registro con opción elegida (computador): panel blanco a la derecha =====================
+   El formulario ya no va en una tarjeta flotante: toda la franja derecha es blanca, de borde superior a inferior
+   y pegada al borde derecho. La izquierda (volver, título, opción y pie) se centra en el espacio restante. */
+@media (min-width: 900px) {
+  html body #vista-registro .registro.eligio:not(#_) { grid-template-columns: minmax(0, 1fr) clamp(460px, 44vw, 660px) !important; }
+  html body #vista-registro .registro.eligio .reg-der:not(#_) { grid-column: 2 !important; grid-row: 1 / -1 !important; align-self: stretch !important; height: 100% !important; min-height: 0 !important;
+    background: var(--v4-blanca, #FFFFFF) !important; border: 0 !important; border-radius: 0 !important; box-shadow: -1px 0 0 rgba(30, 42, 74, .06), -28px 0 60px -40px rgba(46, 59, 176, .35) !important;
+    align-items: center !important; justify-content: flex-start !important; overflow-y: auto !important; padding: clamp(28px, 5vh, 52px) clamp(28px, 4vw, 60px) !important; }
+  html body #vista-registro .registro.eligio .reg-panel:not([hidden]):not(#_) { width: 100% !important; max-width: 520px !important; margin: auto !important; padding: 0 !important;
+    background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; animation: none !important; }
+  html body #vista-registro .registro.eligio .reg-izq:not(#_) { align-items: center !important; padding-inline: clamp(24px, 4vw, 72px) !important; }
+  html body #vista-registro .registro.eligio .reg-izq :is(.reg-estas, .reg-sub, .reg-opciones):not(#_) { width: min(520px, 100%) !important; max-width: 520px !important; margin-inline: auto !important; text-align: left !important; }
+}
+
+/* ===================== Esencia de la portada en todo el sitio (11 de noviembre de 2026) =====================
+   Las páginas, el registro y los perfiles toman lo que distingue a la página principal:
+   1) el mismo cielo claro de fondo (halo índigo arriba, lila a la izquierda, durazno a la derecha y nubes blancas);
+   2) títulos como «Fiado ordenado, barrio fuerte.»: Montserrat 800, apretados, con el acento en índigo oscuro;
+   3) botones con la forma del de «Ingresar como negocio» (esquinas de 10 px, no píldora). */
+:root:not([data-credi-tema="dark"]) body:not(#_) {
+  background:
+    radial-gradient(34% 22% at 12% 78%, rgba(255, 255, 255, .7), transparent 72%),
+    radial-gradient(40% 24% at 92% 88%, rgba(255, 255, 255, .7), transparent 72%),
+    radial-gradient(60% 50% at 50% -8%, rgba(var(--marca-rgb), .22), transparent 70%),
+    radial-gradient(40% 40% at 8% 30%, rgba(186, 170, 255, .22), transparent 70%),
+    radial-gradient(38% 40% at 94% 34%, rgba(255, 190, 160, .26), transparent 70%),
+    linear-gradient(180deg, #EEF7FB 0%, #F6F7F5 55%, #F6F7F5 100%) !important;
+  background-attachment: fixed !important;
+}
+/* Títulos principales de cada vista */
+html body :is(#vista h1, .registro-titulo, .reg-estas, .sec-titulo, .sec-titulo span:last-child, .registro-exito p):not(#_) { font-weight: 800 !important; letter-spacing: -0.03em !important; }
+html body #vista-registro .reg-estas strong:not(#_) { font-weight: 800 !important; color: var(--marca-oscura) !important; }
+/* Títulos de tarjetas y ventanas: mismo trazo que «Acceso para negocios» */
+html body :is(.db-card > h2, .pg-card > h2, .mdl h2, .reg-panel h2):not(#_) { letter-spacing: -0.02em !important; }
+/* Botones y filtros con la forma de los de la portada */
+html body :is(.rc-btn, .rc-sec, .db-acc, .tb-ver, .tb-sug, .pr-btn, .rec-btn, .chip, .reg-primario, .reg-secundario, button[type="submit"]):not(#_) { border-radius: var(--radio-control, 10px) !important; }
+html body #perfil-contenido :is(.cli-filtros, .vt-filtros, #dc-filtros, .db-filtros, #pg-filtros, .gm-tabs, [role="group"]) > button[aria-pressed]:not(#_),
+html body #perfil-contenido :is(button.db-chip, button.cli-f, button.tb-chip):not(#_),
+html body :is(.pg-chips button, .pg-tabs button, .pestanas button):not(#_),
+html body .perfil-cab :is(.ia-btn, .cuenta-btn, .ajustes-btn, .perfil-mas):not(#_) { border-radius: var(--radio-control, 10px) !important; }
+/* Gráfico de los últimos 7 días: el mismo degradado de las barras de la portada */
+html body .hoy-barra i:not(#_) { background: linear-gradient(180deg, #48CAE4 0%, var(--marca) 100%) !important; box-shadow: 0 8px 16px -10px rgba(var(--marca-rgb), .7) !important; }
+
+/* ===================== Pulido visual general (11 de noviembre de 2026) =====================
+   Detalles finos que se aplican a todo el sitio, sin cambiar contenido ni estructura. */
+/* Texto: bordes suaves, títulos con líneas parejas, párrafos sin palabras huérfanas, cifras alineadas */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, .in-titulo, .sec-titulo, .registro-titulo, .reg-estas { text-wrap: balance; }
+p, li, .reg-mensaje, .in-sub, .reg-ayuda { text-wrap: pretty; }
+:is(.in-panel-cifra strong, .in-panel-filas b, .perfil-tarjeta, .hoy, .tb-card, .db-kpi, .rc-tabla td, .pr-precio, [class*="precio"], [class*="monto"], [class*="cifra"]) { font-variant-numeric: tabular-nums; }
+::selection { background: rgba(65, 82, 217, .22); color: #1E2A4A; }
+/* Barras de desplazamiento finas, del color del sitio */
+* { scrollbar-width: thin; scrollbar-color: rgba(65, 82, 217, .28) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(65, 82, 217, .26); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(65, 82, 217, .5); background-clip: content-box; }
+/* Foco visible y parejo al navegar con teclado */
+:is(a, button, [role="button"], summary, label[for]):focus-visible { outline: 3px solid rgba(65, 82, 217, .38) !important; outline-offset: 2px; border-radius: 8px; }
+/* Botones principales: se elevan apenas al pasar el cursor y se hunden al presionar */
+@media (hover: hover) {
+  :is(.rc-btn, .pr-btn, .rec-btn, .reg-primario, button[type="submit"]):hover:not(:disabled) { transform: translateY(-1px); }
+  :is(.pg-card, .tb-card, .perfil-tarjeta, .in-card) { transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease; }
+  a:is(.pg-card, .tb-card):hover, :is(.pg-card, .tb-card):has(> a:only-child):hover { transform: translateY(-2px); border-color: rgba(65, 82, 217, .22) !important; }
+}
+:is(.rc-btn, .pr-btn, .rec-btn, .reg-primario, button[type="submit"]):active:not(:disabled) { transform: translateY(0) scale(.98); }
+:is(button, .chip, a.registrar):disabled, button[aria-disabled="true"] { cursor: not-allowed; }
+/* Campos: texto de ejemplo más suave y borde que responde al cursor */
+:is(input, textarea)::placeholder { color: #9AA3BC; opacity: 1; }
+:root:not([data-credi-tema="dark"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):hover:not(:focus):not(:disabled) { border-color: rgba(65, 82, 217, .34); }
+:is(input, select, textarea) { transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
+:is(input[type="checkbox"], input[type="radio"]) { accent-color: #4152D9; }
+/* Enlaces dentro de textos: subrayado fino que no corta las letras */
+:is(p, li, .terminos, .reg-ayuda) a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+/* Íconos de los títulos de sección del perfil: en el índigo del sitio */
+.sec-titulo > svg, .sec-titulo > span:first-child svg { color: #4152D9; }
+/* Registro en celular: el formulario ocupa el ancho completo sobre blanco, igual que en computador */
+@media (max-width: 899px) {
+  html body #vista-registro .registro.eligio .reg-der:not(#_) { padding: 0 !important; background: #FFFFFF !important; border-radius: 24px 24px 0 0 !important; box-shadow: 0 -18px 40px -30px rgba(46, 59, 176, .45) !important; }
+  html body #vista-registro .registro.eligio .reg-panel:not([hidden]):not(#_) { width: 100% !important; max-width: 560px; margin: 0 auto !important; padding: 26px 20px 28px !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  html body #vista-registro .registro.eligio .pie:not(#_) { background: #FFFFFF !important; margin-top: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } :is(.rc-btn, .pr-btn, .rec-btn, .reg-primario, button[type="submit"]):hover { transform: none !important; } }
+
+/* =====================================================================================
+   PÁGINAS DE CONTENIDO · versión 3 (11 de noviembre de 2026)
+   Ayuda, Cómo funciona, Cursos, Blog, Precios, Nosotros, legales, Verificar, recuperar clave, Libreta y redes.
+   · Rejilla imaginaria de 12 columnas, 1200 px de ancho máximo y un mismo espacio (20 px) entre tarjetas.
+   · Encabezado alineado con el contenido, con navegación entre secciones.
+   · Título compacto y, debajo, tarjetas ordenadas: columna de temas, columna principal y columna de apoyo.
+   · Una tarjeta oscura (azul marino) por página como punto de énfasis. Sin emojis: íconos de línea.
+   · Se desplaza la página completa, nunca una caja interna. Vale para computador, tablet y celular.
+   Colores: azul (#4152D9 / #2E3BB0), blanco, azul marino casi negro (#1E2A4A) y grises.
+   ===================================================================================== */
+body.ver-pagina {
+  --pg-max: 1200px; --pg-lado: clamp(16px, 4vw, 48px); --pg-gap: 20px; --pg-radio: 20px; --pg-sb: 0px;
+  --pg-tinta: #1E2A4A; --pg-suave: #55607F; --pg-tenue: #7A84A3; --pg-linea: rgba(30, 42, 74, .08);
+  --pg-azul: #4152D9; --pg-azul-osc: #2E3BB0; --pg-tinte: #EEF0FC; --pg-gris: #F4F5FA;
+}
+@media (pointer: fine) { body.ver-pagina { --pg-sb: 10px; } }
+@media (max-width: 639px) { body.ver-pagina { --pg-gap: 14px; --pg-radio: 18px; } }
+
+/* ---------- Estructura: encabezado fijo arriba y una sola zona que se desplaza ---------- */
+html body.ver-pagina #vista:not(#_) { display: flex !important; flex-direction: column !important; align-items: stretch !important; height: 100dvh !important; min-height: 0; overflow: hidden !important; gap: 0 !important; }
+html body.ver-pagina #vista-scroll:not(#_) { display: flex !important; flex-direction: column !important; flex: 1 1 auto; min-height: 0; overflow-x: hidden !important; overflow-y: auto !important; scrollbar-gutter: stable both-edges; }
+html body.ver-pagina #vista .pagina-centro:not(#_) { display: block !important; flex: 1 0 auto; align-self: center; width: min(var(--pg-max), calc(100% - 2 * var(--pg-lado))) !important; max-width: none !important; margin: 0 auto !important; padding: 0 !important; }
+
+/* ---------- Encabezado: mismos bordes izquierdo y derecho que el contenido ---------- */
+html body.ver-pagina #vista > .pg-header:not(#_) {
+  position: relative; z-index: 30; flex: none; display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; grid-template-areas: "izq centro der" "nav nav nav";
+  align-items: center !important; gap: 10px 16px !important; height: auto !important; min-height: 0;
+  padding: 10px max(calc(var(--pg-lado) + var(--pg-sb)), calc((100% - var(--pg-max)) / 2)) !important;
+  background: rgba(255, 255, 255, .88) !important; border: 0 !important; border-bottom: 1px solid var(--pg-linea) !important; border-radius: 0 !important;
+  box-shadow: 0 12px 30px -28px rgba(30, 42, 74, .55) !important; -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+}
+html body.ver-pagina #vista .pg-header-izq:not(#_) { grid-area: izq; display: flex; align-items: center; gap: 12px; min-width: 0; }
+html body.ver-pagina #vista .pg-header-centro:not(#_) { grid-area: centro; position: relative; justify-self: end; width: min(100%, 380px); min-width: 0; margin: 0 !important; }
+html body.ver-pagina #vista .pg-header-der:not(#_) { grid-area: der; display: flex; align-items: center; gap: 8px; }
+html body.ver-pagina #vista .pg-hbtn:not(#_) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-width: 40px; padding: 0 12px !important; border-radius: 12px !important; background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .1) !important; color: var(--pg-tinta) !important; font-size: .84rem; font-weight: 600; box-shadow: 0 1px 2px rgba(30, 42, 74, .05) !important; filter: none; }
+html body.ver-pagina #vista .pg-hbtn:hover:not(#_) { border-color: rgba(65, 82, 217, .45) !important; color: var(--pg-azul) !important; }
+html body.ver-pagina #vista .pg-hbtn svg:not(#_) { width: 18px; height: 18px; flex: none; }
+html body.ver-pagina #vista .pg-atras:not(#_) { width: 40px; padding: 0 !important; }
+html body.ver-pagina #vista #pg-buscador:not(#_) { width: 100% !important; height: 40px; min-height: 0; padding: 0 14px 0 40px !important; font-size: .86rem !important; border-radius: 12px !important; background-color: var(--pg-gris) !important; border: 1px solid transparent !important; box-shadow: none; text-overflow: ellipsis; }
+html body.ver-pagina #vista #pg-buscador:hover:not(#_) { border-color: rgba(65, 82, 217, .3) !important; }
+html body.ver-pagina #vista #pg-buscador:focus:not(#_) { background-color: #FFFFFF !important; border-color: var(--pg-azul) !important; box-shadow: 0 0 0 4px rgba(65, 82, 217, .14) !important; }
+html body.ver-pagina #vista .pg-resultados:not(#_) { left: auto !important; right: 0 !important; width: min(92vw, 520px) !important; border-radius: 16px !important; }
+/* Navegación entre secciones (misma lista que el menú de la portada) */
+.pg-nav { display: none; }
+html body.ver-pagina #vista .pg-nav:not(#_) { grid-area: nav; display: flex; align-items: center; gap: 2px; justify-self: center; max-width: 100%; padding: 4px; border-radius: 14px; background: rgba(30, 42, 74, .055); overflow-x: auto; scrollbar-width: none; }
+html body.ver-pagina #vista .pg-nav::-webkit-scrollbar { display: none; }
+html body.ver-pagina #vista .pg-nav a:not(#_) { flex: none; display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 10px; font-size: .84rem; font-weight: 600; color: #4B5578; text-decoration: none !important; white-space: nowrap; transition: background .18s, color .18s, box-shadow .18s; }
+html body.ver-pagina #vista .pg-nav a:hover:not(#_) { color: var(--pg-tinta); background: rgba(255, 255, 255, .8); }
+html body.ver-pagina #vista .pg-nav a[aria-current="page"]:not(#_) { color: #FFFFFF !important; background: var(--pg-tinta) !important; box-shadow: 0 8px 18px -10px rgba(30, 42, 74, .75); }
+@media (min-width: 1180px) {
+  html body.ver-pagina #vista > .pg-header:not(#_) { grid-template-columns: auto minmax(0, 1fr) minmax(190px, 300px) auto !important; grid-template-areas: "izq nav centro der"; }
+  html body.ver-pagina #vista .pg-header-centro:not(#_) { width: 100%; }
+}
+@media (min-width: 1180px) and (max-width: 1359px) { html body.ver-pagina #vista .pg-header-der .pg-hbtn span:not(#_) { display: none; } html body.ver-pagina #vista .pg-header-der .pg-hbtn:not(#_) { padding: 0 !important; } }
+@media (max-width: 639px) {
+  html body.ver-pagina #vista > .pg-header:not(#_) { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "izq der" "centro centro"; }
+  html body.ver-pagina #vista .pg-header-centro:not(#_) { justify-self: stretch; width: 100%; }
+  html body.ver-pagina #vista .pg-nav:not(#_) { display: none; }
+  html body.ver-pagina #vista .pg-header-der .pg-hbtn span:not(#_) { display: none; }
+  html body.ver-pagina #vista .pg-header-der .pg-hbtn:not(#_) { padding: 0 !important; }
+}
+
+/* ---------- Título de la página: compacto, alineado a la izquierda ---------- */
+html body.ver-pagina #vista .pagina-centro .pg-titulo-caja:not(#_) {
+  position: relative; display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; align-items: flex-start !important; gap: 10px !important;
+  width: 100% !important; max-width: none !important; margin: 0 !important; padding: clamp(22px, 4.6vh, 44px) 0 clamp(18px, 3vh, 28px) !important;
+  border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; text-align: left !important;
+}
+html body.ver-pagina #vista .pagina-centro .pg-titulo-caja::after { content: none !important; }
+html body.ver-pagina #vista .pg-titulo-caja .pg-eyebrow:not([hidden]):not(#_) { display: inline-flex !important; align-items: center; gap: 10px; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--pg-azul) !important; font-size: .72rem !important; font-weight: 700 !important; letter-spacing: .14em !important; text-transform: uppercase; line-height: 1.2; }
+html body.ver-pagina #vista .pg-titulo-caja .pg-eyebrow:not([hidden])::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: currentColor; }
+html body.ver-pagina #vista .pg-titulo-caja #vista-titulo:not(#_) { display: block !important; flex: none !important; margin: 0 !important; max-width: 24ch; font-size: clamp(1.75rem, 3.1vw, 2.7rem) !important; line-height: 1.08 !important; font-weight: 800 !important; letter-spacing: -.03em !important; color: var(--pg-tinta) !important; white-space: normal; overflow-wrap: break-word; text-wrap: balance; }
+html body.ver-pagina #vista .pg-titulo-caja #vista-titulo::before, html body.ver-pagina #vista .pg-titulo-caja #vista-titulo::after { content: none !important; display: none !important; }
+html body.ver-pagina #vista .pg-titulo-caja .pg-desc:not(#_) { flex: none !important; margin: 0 !important; max-width: 68ch !important; font-size: clamp(.95rem, 1.15vw, 1.05rem) !important; line-height: 1.6 !important; color: var(--pg-suave) !important; text-align: left !important; }
+html body.ver-pagina #vista .pg-titulo-caja .pg-desc:empty:not(#_), html body.ver-pagina #vista .pg-titulo-caja > .pg-lado:not(#_) { display: none !important; }
+
+/* ---------- Zona de contenido y rejilla ---------- */
+html body.ver-pagina #vista #vista-contenido:not(#_) {
+  display: flex !important; flex-direction: column !important; align-items: stretch; justify-content: flex-start; gap: var(--pg-gap) !important;
+  width: 100% !important; max-width: none !important; height: auto !important; max-height: none !important; overflow: visible !important;
+  margin: 0 0 clamp(36px, 7vh, 72px) !important; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; text-align: left;
+}
+html body.ver-pagina #vista #vista-contenido > .pg-intro:empty:not(#_), html body.ver-pagina #vista .pg-intro:empty:not(#_) { display: none !important; }
+html body.ver-pagina #vista .pg-bento:not(#_) { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--pg-gap); align-items: start; }
+html body.ver-pagina #vista .pg-bento > *:not(#_) { grid-column: 1 / -1; min-width: 0; display: flex; flex-direction: column; gap: var(--pg-gap); }
+@media (min-width: 1000px) {
+  html body.ver-pagina #vista .pg-bento > .pg-col-izq:not(#_) { grid-column: span 3; position: sticky; top: 20px; }
+  html body.ver-pagina #vista .pg-bento > .pg-col-main:not(#_) { grid-column: span 9; }
+  html body.ver-pagina #vista .pg-ayuda > .pg-col-der:not(#_) { grid-column: 4 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  html body.ver-pagina #vista .pg-legal-b > .pg-col-izq:not(#_) { grid-column: span 4; }
+  html body.ver-pagina #vista .pg-legal-b > .pg-col-main:not(#_) { grid-column: span 8; }
+  html body.ver-pagina #vista .pg-form-b > .pg-col-main:not(#_) { grid-column: span 8; }
+  html body.ver-pagina #vista .pg-form-b > .pg-col-der:not(#_) { grid-column: span 4; position: sticky; top: 20px; }
+}
+@media (min-width: 1240px) {
+  html body.ver-pagina #vista .pg-ayuda > .pg-col-main:not(#_) { grid-column: span 6; }
+  html body.ver-pagina #vista .pg-ayuda > .pg-col-der:not(#_) { grid-column: span 3; display: flex; position: sticky; top: 20px; }
+}
+html body.ver-pagina #vista .pg-grid:not(#_) { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)) !important; gap: var(--pg-gap) !important; align-items: stretch; margin: 0 !important; }
+html body.ver-pagina #vista .pg-grid.dos:not(#_) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)) !important; }
+
+/* ---------- Tarjetas ---------- */
+html body.ver-pagina #vista .pg-card:not(#_) { position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0 !important; padding: 24px !important; border-radius: var(--pg-radio) !important; background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .07) !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28) !important; overflow: hidden; transform: none; }
+html body.ver-pagina #vista .pg-card > :is(h2, h3):not(#_), html body.ver-pagina #vista .pg-card-cab h2:not(#_) { margin: 0 !important; font-size: 1.04rem !important; line-height: 1.3 !important; font-weight: 800 !important; letter-spacing: -.015em !important; color: var(--pg-tinta) !important; }
+html body.ver-pagina #vista .pg-card p:not(#_) { margin: 0; font-size: .9rem; line-height: 1.6; color: var(--pg-suave); }
+html body.ver-pagina #vista .pg-card-cab:not(#_) { display: flex; align-items: center; gap: 12px; min-width: 0; }
+html body.ver-pagina #vista .pg-card-cab h2:not(#_) { flex: 1 1 auto; min-width: 0; }
+html body.ver-pagina #vista .pg-cuenta:not(#_) { flex: none; margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--pg-gris); color: var(--pg-tenue); font-size: .72rem; font-weight: 600; white-space: nowrap; }
+html body.ver-pagina #vista .pg-ico:not(#_) { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--pg-tinte); color: var(--pg-azul); }
+html body.ver-pagina #vista .pg-ico svg:not(#_), html body.ver-pagina #vista .pg-temas svg:not(#_) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Tarjeta oscura: el punto de énfasis de cada página */
+html body.ver-pagina #vista .pg-card.pg-oscura:not(#_) { background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, .16), transparent 55%), linear-gradient(140deg, #19223F 0%, #24327A 58%, #3546C4 100%) !important; border: 0 !important; color: #FFFFFF; box-shadow: 0 24px 46px -30px rgba(30, 42, 74, .8) !important; }
+html body.ver-pagina #vista .pg-oscura :is(h2, h3):not(#_) { color: #FFFFFF !important; font-size: 1.12rem !important; }
+html body.ver-pagina #vista .pg-oscura :is(p, li):not(#_) { color: #D6DBF7 !important; }
+html body.ver-pagina #vista .pg-oscura b:not(#_) { color: #FFFFFF; }
+html body.ver-pagina #vista .pg-oscura .pg-ico:not(#_) { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
+html body.ver-pagina #vista .pg-oscura .rc-btn:not(#_) { align-self: flex-start; margin-top: 6px; background: #FFFFFF !important; border-color: #FFFFFF !important; color: var(--pg-azul-osc) !important; box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .5) !important; }
+html body.ver-pagina #vista .pg-puntos:not(#_) { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+html body.ver-pagina #vista .pg-puntos li:not(#_) { position: relative; padding-left: 22px; font-size: .9rem; line-height: 1.55; }
+html body.ver-pagina #vista .pg-puntos li::before { content: ""; position: absolute; left: 2px; top: .5em; width: 8px; height: 8px; border-radius: 50%; border: 2px solid #A9B4FF; }
+
+/* ---------- Listas de navegación dentro de tarjetas (temas, secciones, índice, enlaces) ---------- */
+html body.ver-pagina #vista :is(.pg-temas, .pg-toc, .pg-enlaces):not(#_) { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px -8px; padding: 0; background: none !important; border: 0 !important; box-shadow: none !important; }
+html body.ver-pagina #vista :is(.pg-temas, .pg-toc) > button:not(#_), html body.ver-pagina #vista .pg-enlaces > a:not(#_) {
+  display: flex !important; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0 !important; padding: 6px 8px !important; border: 0 !important; border-radius: 12px !important;
+  background: transparent !important; box-shadow: none !important; color: #4B5578 !important; font: inherit; font-size: .88rem !important; font-weight: 600 !important; line-height: 1.3; letter-spacing: 0 !important; text-transform: none !important; text-align: left !important; text-decoration: none !important; cursor: pointer; filter: none !important; transform: none !important; transition: background .16s, color .16s;
+}
+html body.ver-pagina #vista .pg-temas > button > span:not(.pg-ico):not(.pg-orden):not(#_) { flex: 1 1 auto; min-width: 0; }
+html body.ver-pagina #vista :is(.pg-temas, .pg-toc) > button:hover:not(#_), html body.ver-pagina #vista .pg-enlaces > a:hover:not(#_) { background: var(--pg-gris) !important; color: var(--pg-tinta) !important; }
+html body.ver-pagina #vista .pg-temas .pg-ico:not(#_) { width: 32px; height: 32px; border-radius: 10px; background: var(--pg-gris); color: #5B6687; transition: background .16s, color .16s; }
+html body.ver-pagina #vista .pg-temas svg:not(#_) { width: 17px; height: 17px; }
+html body.ver-pagina #vista .pg-temas b:not(#_) { flex: none; min-width: 28px; padding: 3px 8px; border-radius: 999px; background: var(--pg-gris); color: var(--pg-tenue); font-size: .72rem; font-weight: 700; text-align: center; }
+html body.ver-pagina #vista .pg-temas > button[aria-pressed="true"]:not(#_) { background: var(--pg-tinte) !important; color: var(--pg-tinta) !important; }
+html body.ver-pagina #vista .pg-temas > button[aria-pressed="true"] .pg-ico:not(#_), html body.ver-pagina #vista .pg-temas > button[aria-pressed="true"] b:not(#_) { background: var(--pg-azul); color: #FFFFFF; }
+html body.ver-pagina #vista :is(.pg-orden, .pg-toc > button > span):not(#_) { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--pg-gris); color: var(--pg-tenue); font-size: .72rem; font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+html body.ver-pagina #vista .pg-temas > button[aria-pressed="true"] .pg-orden:not(#_) { background: var(--pg-azul); color: #FFFFFF; }
+html body.ver-pagina #vista .pg-toc > button:not(#_) { font-size: .84rem !important; font-weight: 500 !important; }
+html body.ver-pagina #vista .pg-enlaces > a:not(#_) { justify-content: space-between; }
+html body.ver-pagina #vista .pg-enlaces > a::after { content: "›"; flex: none; font-size: 1.1rem; line-height: 1; color: var(--pg-tenue); }
+/* En tablet y celular la columna de temas pasa a ser una fila que se desliza */
+@media (max-width: 999px) {
+  html body.ver-pagina #vista .pg-ayuda > .pg-col-izq > .pg-card:not(#_), html body.ver-pagina #vista .pg-nos-b > .pg-col-izq > .pg-card:not(#_) { padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible; }
+  html body.ver-pagina #vista :is(.pg-ayuda, .pg-nos-b) > .pg-col-izq .pg-card-cab:not(#_) { display: none; }
+  html body.ver-pagina #vista :is(.pg-ayuda, .pg-nos-b) .pg-temas:not(#_) { flex-direction: row; gap: 8px; margin: 0 calc(-1 * var(--pg-lado)); padding: 2px var(--pg-lado); overflow-x: auto; scrollbar-width: none; }
+  html body.ver-pagina #vista :is(.pg-ayuda, .pg-nos-b) .pg-temas::-webkit-scrollbar { display: none; }
+  html body.ver-pagina #vista :is(.pg-ayuda, .pg-nos-b) .pg-temas > button:not(#_) { flex: none; width: auto; min-height: 42px; padding: 5px 12px 5px 6px !important; background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .09) !important; white-space: nowrap; }
+  html body.ver-pagina #vista :is(.pg-ayuda, .pg-nos-b) .pg-temas > button[aria-pressed="true"]:not(#_) { background: var(--pg-tinte) !important; border-color: rgba(65, 82, 217, .35) !important; }
+  html body.ver-pagina #vista .pg-legal-b > .pg-col-izq:not(#_) { display: none; }
+}
+
+/* ---------- Barra de herramientas: buscador a la izquierda, filtros a la derecha ---------- */
+html body.ver-pagina #vista .pg-barra:not(#_) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; margin: 0; }
+html body.ver-pagina #vista .pg-buscar:not(#_) { flex: 1 1 260px; width: auto !important; max-width: 520px; margin: 0 !important; }
+html body.ver-pagina #vista .pg-buscar input:not(#_) { width: 100% !important; max-width: none !important; height: 46px; min-height: 0; padding: 0 16px 0 44px !important; font-size: .92rem !important; border-radius: 12px !important; border: 1px solid rgba(30, 42, 74, .1) !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .04);
+  background: #FFFFFF url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A84A3' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.500 4.500'/%3E%3C/svg%3E") 14px center / 18px no-repeat !important; }
+html body.ver-pagina #vista .pg-buscar input:focus:not(#_) { border-color: var(--pg-azul) !important; box-shadow: 0 0 0 4px rgba(65, 82, 217, .14) !important; }
+html body.ver-pagina #vista .pg-chips:not(#_) { display: flex !important; flex-wrap: wrap; justify-content: flex-start !important; gap: 8px !important; margin: 0 !important; padding: 0 !important; }
+html body.ver-pagina #vista .pg-chips button:not(#_) { min-height: 40px; padding: 0 16px !important; font-size: .84rem !important; font-weight: 600 !important; white-space: nowrap; }
+/* Pestañas (Cursos / Financiamiento): control segmentado, como el selector Negocio / Cliente de la portada */
+html body.ver-pagina #vista #vista-contenido .pg-tabs:not(#_) { display: inline-flex !important; flex-wrap: nowrap; align-self: flex-start; gap: 2px !important; width: auto; max-width: 100%; margin: 0 !important; padding: 4px !important; border: 0 !important; border-radius: 14px !important; background: rgba(30, 42, 74, .06) !important; box-shadow: none !important; overflow-x: auto; scrollbar-width: none; }
+html body.ver-pagina #vista #vista-contenido .pg-tabs > button:not(#_), html body.ver-pagina #vista #vista-contenido .pg-tabs > button[aria-selected="true"]:not(#_) { flex: none !important; min-height: 40px; margin: 0 !important; padding: 0 18px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: #4B5578 !important; font-size: .9rem !important; font-weight: 600 !important; white-space: nowrap; transform: none !important; }
+html body.ver-pagina #vista #vista-contenido .pg-tabs > button[aria-selected="true"]:not(#_) { background: #FFFFFF !important; color: var(--pg-tinta) !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .08), 0 8px 18px -12px rgba(30, 42, 74, .5) !important; }
+html body.ver-pagina #vista #vista-contenido > .pg-intro:not(#_) { display: flex !important; flex-direction: row !important; flex-wrap: wrap; align-items: center !important; justify-content: flex-start !important; gap: 12px 16px; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; text-align: left !important; }
+html body.ver-pagina #vista #pg-cu-cuerpo:not(#_) { display: flex; flex-direction: column; gap: var(--pg-gap); }
+
+/* ---------- Preguntas desplegables ---------- */
+html body.ver-pagina #vista .pg-card > details:not(#_) { margin: 0 !important; padding: 0 !important; border: 0 !important; border-top: 1px solid var(--pg-linea) !important; border-radius: 0 !important; background: none !important; scroll-margin-top: 20px; }
+html body.ver-pagina #vista .pg-card > details > summary:not(#_), html body.ver-pagina #vista .pr-faq > details > summary:not(#_) { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; padding: 10px 0 !important; font-size: .93rem !important; font-weight: 600 !important; line-height: 1.4; color: var(--pg-tinta); cursor: pointer; list-style: none; }
+html body.ver-pagina #vista .pg-card > details > summary:hover:not(#_) { color: var(--pg-azul); }
+html body.ver-pagina #vista :is(.pg-card, .pr-faq) > details > summary::after, html body.ver-pagina #vista .pg-sec > summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-left: auto; border-radius: 50%; background: var(--pg-gris); color: var(--pg-azul); font-size: 1rem; font-weight: 700; line-height: 1; }
+html body.ver-pagina #vista :is(.pg-card, .pr-faq) > details[open] > summary::after, html body.ver-pagina #vista .pg-sec[open] > summary::after { content: "–"; background: var(--pg-azul); color: #FFFFFF; }
+html body.ver-pagina #vista .pg-card > details > p:not(#_), html body.ver-pagina #vista .pr-faq > details > p:not(#_) { margin: 0 0 16px !important; padding-right: 42px; font-size: .9rem; line-height: 1.65; color: var(--pg-suave); }
+html body.ver-pagina #vista .pg-card-cab + details:not(#_) { margin-top: 4px !important; }
+html body.ver-pagina #vista .pg-ay-lista:not(#_) { display: flex; flex-direction: column; gap: var(--pg-gap); }
+html body.ver-pagina #vista .pg-vacio:not(#_) { margin: 0; padding: 28px 20px; border: 1px dashed rgba(30, 42, 74, .16); border-radius: var(--pg-radio); text-align: center; font-size: .92rem; color: var(--pg-suave); }
+html body.ver-pagina #vista .pg-nota:not(#_) { margin: 0 !important; max-width: 86ch; font-size: .8rem; line-height: 1.6; color: var(--pg-tenue); text-align: left; }
+html body.ver-pagina #vista .pg-resaltado:not(#_) { box-shadow: 0 0 0 3px rgba(65, 82, 217, .35) !important; border-radius: 12px !important; }
+
+/* ---------- Cómo funciona: pasos numerados con línea de tiempo ---------- */
+html body.ver-pagina #vista .pg-pasos:not(#_) { list-style: none; counter-reset: paso; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+html body.ver-pagina #vista .pg-pasos li:not(#_) { counter-increment: paso; position: relative; margin: 0; padding: 0 0 18px 46px; font-size: .92rem; line-height: 1.6; color: var(--pg-suave); }
+html body.ver-pagina #vista .pg-pasos li b:not(#_) { color: var(--pg-tinta); }
+html body.ver-pagina #vista .pg-pasos li::before { content: counter(paso); position: absolute; left: 0; top: -2px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--pg-tinte); color: var(--pg-azul); font-size: .78rem; font-weight: 700; }
+html body.ver-pagina #vista .pg-pasos li::after { content: ""; position: absolute; left: 14.500px; top: 32px; bottom: 2px; width: 1px; background: rgba(30, 42, 74, .12); }
+html body.ver-pagina #vista .pg-pasos li:last-child:not(#_) { padding-bottom: 0; }
+html body.ver-pagina #vista .pg-pasos li:last-child::after { display: none; }
+
+/* ---------- Cursos y financiamiento ---------- */
+html body.ver-pagina #vista :is(.pg-curso, .pg-fin):not(#_) { gap: 10px; height: 100%; }
+html body.ver-pagina #vista .pg-tag:not(#_) { align-self: flex-start; display: inline-flex; align-items: center; margin: 0 !important; padding: 5px 10px !important; border: 0 !important; border-radius: 8px !important; background: var(--pg-tinte) !important; color: var(--pg-azul-osc) !important; font-size: .7rem !important; font-weight: 700 !important; letter-spacing: .02em; }
+html body.ver-pagina #vista .pg-fin-cab .pg-tag + .pg-tag:not(#_) { background: var(--pg-gris) !important; color: var(--pg-suave) !important; }
+html body.ver-pagina #vista .pg-fin-cab:not(#_) { display: flex; flex-wrap: wrap; gap: 6px; }
+html body.ver-pagina #vista .pg-ent:not(#_) { display: block; margin: 0 !important; padding: 0 !important; background: none !important; font-size: .7rem !important; font-weight: 700 !important; letter-spacing: .1em !important; line-height: 1.45; text-transform: uppercase; color: var(--pg-tenue) !important; }
+html body.ver-pagina #vista .pg-meta:not(#_) { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 0 !important; padding: 0; border: 0; }
+html body.ver-pagina #vista .pg-meta span:not(#_) { padding: 5px 10px; border-radius: 8px; background: var(--pg-gris); font-size: .74rem; font-weight: 600; color: #4B5578; }
+html body.ver-pagina #vista .pg-req:not(#_) { padding: 10px 12px; border-radius: 10px; background: var(--pg-gris); font-size: .8rem !important; line-height: 1.5; }
+html body.ver-pagina #vista .pg-link:not(#_) { align-self: flex-start; margin-top: auto !important; text-decoration: none !important; }
+html body.ver-pagina #vista :is(.pg-curso, .pg-fin) > p:last-of-type:not(#_) { margin-bottom: 6px; }
+html body.ver-pagina #vista .pg-kpis:not(#_) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--pg-gap); margin: 0; }
+html body.ver-pagina #vista .pg-kpis > div:not(#_) { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 16px; background: #FFFFFF; border: 1px solid rgba(30, 42, 74, .07); box-shadow: 0 1px 2px rgba(30, 42, 74, .05); }
+html body.ver-pagina #vista .pg-kpis span:not(#_) { font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pg-tenue); }
+html body.ver-pagina #vista .pg-kpis b:not(#_) { font-size: 1.7rem; line-height: 1; font-weight: 800; letter-spacing: -.02em; color: var(--pg-tinta); font-variant-numeric: tabular-nums; }
+html body.ver-pagina #vista .pg-kpis > div::after { content: ""; width: 28px; height: 3px; margin-top: 4px; border-radius: 3px; background: linear-gradient(90deg, #4152D9, #8FA0FF); }
+
+/* ---------- Blog ---------- */
+html body.ver-pagina #vista #pg-blog:not(#_) { display: flex; flex-direction: column; gap: var(--pg-gap); }
+html body.ver-pagina #vista .pg-post-ico:not(#_) { position: relative; display: block !important; flex: none; width: auto !important; height: 104px !important; margin: -24px -24px 8px !important; border-radius: 0 !important; font-size: 0 !important; box-shadow: none !important;
+  background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 22px), linear-gradient(120deg, #1B2545 0%, #2E3BB0 100%) !important; }
+html body.ver-pagina #vista .pg-post-ico::after { content: attr(data-cat); position: absolute; left: 24px; bottom: 14px; font-size: .68rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: rgba(255, 255, 255, .92); }
+html body.ver-pagina #vista .pg-grid > .pg-post-card:nth-child(3n+2) .pg-post-ico:not(#_) { background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 22px), linear-gradient(120deg, #2E3BB0 0%, #4A5BE0 100%) !important; }
+html body.ver-pagina #vista .pg-grid > .pg-post-card:nth-child(3n) .pg-post-ico:not(#_) { background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .06) 0 1px, transparent 1px 22px), linear-gradient(120deg, #131A30 0%, #1E2A4A 100%) !important; }
+html body.ver-pagina #vista :is(.pg-post-card, .pg-destacado):not(#_) { cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
+html body.ver-pagina #vista .pg-post-card:hover:not(#_) { border-color: rgba(65, 82, 217, .4) !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 22px 40px -24px rgba(56, 66, 150, .5) !important; }
+html body.ver-pagina #vista .pg-post-card h3:not(#_) { font-size: 1.08rem !important; }
+html body.ver-pagina #vista .pg-leer:not(#_) { align-self: flex-start; margin-top: auto; padding-top: 6px; font-size: .86rem; font-weight: 700; color: var(--pg-azul) !important; }
+/* Artículo destacado: tarjeta oscura a todo el ancho */
+html body.ver-pagina #vista .pg-card.pg-destacado:not(#_) { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 0 !important; padding: 0 !important; border: 0 !important; color: #FFFFFF;
+  background: radial-gradient(90% 120% at 100% 0%, rgba(255, 255, 255, .14), transparent 55%), linear-gradient(135deg, #19223F 0%, #24327A 58%, #3546C4 100%) !important; box-shadow: 0 24px 46px -30px rgba(30, 42, 74, .8) !important; }
+html body.ver-pagina #vista .pg-destacado > div:not(#_) { order: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: clamp(24px, 4vw, 44px) !important; }
+html body.ver-pagina #vista .pg-destacado > .pg-post-ico:not(#_) { order: 2; height: auto !important; min-height: 120px; margin: 0 !important; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .09) 0 1px, transparent 1px 26px) !important; }
+html body.ver-pagina #vista .pg-destacado > .pg-post-ico::after { left: auto; right: clamp(20px, 3vw, 40px); bottom: clamp(16px, 3vw, 32px); font-size: clamp(1.6rem, 3.6vw, 2.8rem); font-weight: 800; letter-spacing: -.02em; text-transform: none; color: rgba(255, 255, 255, .18); }
+html body.ver-pagina #vista .pg-destacado .pg-ent:not(#_) { color: #AEB8FF !important; }
+html body.ver-pagina #vista .pg-destacado h2:not(#_) { margin: 0 !important; max-width: 22ch; font-size: clamp(1.4rem, 2.6vw, 2.1rem) !important; line-height: 1.12 !important; font-weight: 800 !important; letter-spacing: -.03em !important; color: #FFFFFF !important; }
+html body.ver-pagina #vista .pg-destacado p:not(#_) { max-width: 54ch; font-size: 1rem; color: #D6DBF7 !important; }
+html body.ver-pagina #vista .pg-destacado .pg-leer:not(#_) { margin-top: 8px; padding: 11px 18px; border-radius: 10px; background: #FFFFFF; color: var(--pg-azul-osc) !important; box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .5); }
+@media (min-width: 800px) { html body.ver-pagina #vista .pg-card.pg-destacado:not(#_) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-height: 260px; } }
+/* Artículo abierto: columna de lectura */
+html body.ver-pagina #vista .pg-post:not(#_) { width: min(100%, 820px); margin: 0 auto !important; padding: clamp(22px, 4vw, 40px) !important; gap: 14px; }
+html body.ver-pagina #vista .pg-post > .rc-sec:not(#_) { align-self: flex-start; }
+html body.ver-pagina #vista .pg-post > .pg-post-ico:not(#_) { height: 120px !important; margin: 6px 0 4px !important; border-radius: 14px !important; }
+html body.ver-pagina #vista .pg-post h2:not(#_) { font-size: clamp(1.5rem, 3vw, 2.1rem) !important; line-height: 1.14 !important; letter-spacing: -.03em !important; }
+html body.ver-pagina #vista .pg-post p:not(#_) { font-size: 1rem; line-height: 1.75; }
+html body.ver-pagina #vista .pg-post .pg-post-res:not(#_) { font-size: 1.08rem; color: var(--pg-tinta); font-weight: 500; }
+html body.ver-pagina #vista .pg-post .pg-post-autor:not(#_) { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--pg-linea); font-size: .86rem; }
+
+/* ---------- Términos y privacidad ---------- */
+html body.ver-pagina #vista .pg-legal-acc:not(#_) { display: flex; flex-wrap: wrap; justify-content: flex-end !important; gap: 8px; margin: 0 !important; max-width: none; }
+html body.ver-pagina #vista .pg-legal:not(#_) { display: flex; flex-direction: column; gap: 10px; max-width: none; }
+html body.ver-pagina #vista .pg-sec:not(#_) { margin: 0; background: #FFFFFF; border: 1px solid rgba(30, 42, 74, .07); border-radius: 16px; box-shadow: 0 1px 2px rgba(30, 42, 74, .04); overflow: hidden; scroll-margin-top: 20px; }
+html body.ver-pagina #vista .pg-sec > summary:not(#_) { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 12px 18px !important; font-size: .95rem !important; font-weight: 700 !important; line-height: 1.35; color: var(--pg-tinta); cursor: pointer; list-style: none; border: 0; }
+html body.ver-pagina #vista .pg-sec[open] > summary:not(#_) { border-bottom: 1px solid var(--pg-linea); }
+html body.ver-pagina #vista .pg-num:not(#_) { flex: none; display: inline-grid; place-items: center; min-width: 30px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 10px; background: var(--pg-tinte); color: var(--pg-azul-osc); font-size: .74rem; font-weight: 700; }
+html body.ver-pagina #vista .pg-sec-cuerpo:not(#_) { padding: 16px 20px 20px 60px; font-size: .9rem; line-height: 1.7; color: var(--pg-suave); }
+html body.ver-pagina #vista .pg-sec-cuerpo :is(p, ul):not(#_) { max-width: 74ch; }
+
+/* ---------- Nosotros ---------- */
+html body.ver-pagina #vista .pg-card.pg-hero:not(#_) { display: flex !important; align-items: center; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: clamp(22px, 3.4vw, 32px) clamp(22px, 3.6vw, 36px) !important; overflow: hidden; }
+html body.ver-pagina #vista .pg-hero > svg:not(#_) { display: none !important; }
+html body.ver-pagina #vista .pg-hero .pg-hero-txt:not(#_) { position: static !important; inset: auto !important; transform: none !important; width: auto !important; max-width: 60ch; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; text-align: left !important; }
+html body.ver-pagina #vista .pg-hero .pg-hero-txt h2:not(#_) { margin: 0 0 6px !important; font-size: clamp(1.2rem, 2.2vw, 1.5rem) !important; font-weight: 800 !important; letter-spacing: -.02em !important; }
+html body.ver-pagina #vista .pg-hero .pg-hero-txt p:not(#_) { font-size: .98rem !important; line-height: 1.55; }
+html body.ver-pagina #vista .pg-nos-cuerpo:not(#_) { padding: clamp(22px, 3.4vw, 34px) clamp(22px, 3.6vw, 36px) !important; gap: 14px; }
+html body.ver-pagina #vista .pg-nos-cuerpo > h2:not(#_) { font-size: 1.3rem !important; }
+html body.ver-pagina #vista .pg-nos-cuerpo :is(p, li):not(#_) { max-width: 72ch; font-size: .98rem; line-height: 1.75; color: var(--pg-suave); }
+html body.ver-pagina #vista .pg-nos-cuerpo b:not(#_) { color: var(--pg-tinta); }
+html body.ver-pagina #vista .pg-nos-cuerpo ul:not(#_) { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+html body.ver-pagina #vista .pg-nos-cuerpo li::marker { color: var(--pg-azul); }
+html body.ver-pagina #vista .pg-equipo:not(#_) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; }
+html body.ver-pagina #vista .pg-equipo > div:not(#_) { padding: 16px 18px; border-radius: 14px; background: var(--pg-gris); border: 0; }
+html body.ver-pagina #vista .pg-equipo > div b:not(#_) { display: block; margin-bottom: 4px; font-size: .95rem; }
+html body.ver-pagina #vista .pg-equipo > div p:not(#_) { font-size: .86rem; line-height: 1.55; }
+
+/* ---------- Precios ---------- */
+html body.ver-pagina #vista #vista-contenido:has(> .pr-planes):not(#_) { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+html body.ver-pagina #vista #vista-contenido:has(> .pr-planes) > *:not(#_) { grid-column: 1 / -1; }
+html body.ver-pagina #vista .pr-planes:not(#_) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--pg-gap) !important; align-items: stretch; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+html body.ver-pagina #vista .pr-plan:not(#_) { display: flex; flex-direction: column; height: 100%; margin: 0 !important; padding: 26px 26px 24px !important; border-radius: var(--pg-radio) !important; background: #FFFFFF; border: 1px solid rgba(30, 42, 74, .07); box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28); transform: none; }
+html body.ver-pagina #vista .pr-plan.destacado:not(#_) { border: 1.500px solid var(--pg-azul); box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 22px 44px -26px rgba(65, 82, 217, .6); }
+html body.ver-pagina #vista .pr-plan h2:not(#_) { margin: 0 !important; font-size: 1.15rem !important; font-weight: 800 !important; letter-spacing: -.015em !important; }
+html body.ver-pagina #vista .pr-plan .pr-para:not(#_) { margin: 4px 0 0 !important; min-height: 2.9em; font-size: .88rem; line-height: 1.45; color: var(--pg-suave); }
+html body.ver-pagina #vista .pr-plan .pr-precio:not(#_) { display: flex; align-items: baseline; gap: 6px; margin: 14px 0 16px !important; }
+html body.ver-pagina #vista .pr-plan .pr-precio b:not(#_) { font-size: clamp(2rem, 3.4vw, 2.6rem); line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--pg-tinta); font-variant-numeric: tabular-nums; }
+html body.ver-pagina #vista .pr-plan .pr-precio span:not(#_) { font-size: .86rem; color: var(--pg-tenue); }
+html body.ver-pagina #vista .pr-plan .pr-btn:not(#_) { width: 100%; min-height: 46px; white-space: normal; text-align: center; line-height: 1.25; }
+html body.ver-pagina #vista .pr-plan:not(.destacado) .pr-btn:not(#_) { background: #FFFFFF !important; color: var(--pg-azul-osc) !important; border: 1px solid rgba(65, 82, 217, .45) !important; box-shadow: none !important; }
+html body.ver-pagina #vista .pr-plan:not(.destacado) .pr-btn:hover:not(#_) { background: var(--pg-tinte) !important; }
+html body.ver-pagina #vista .pr-plan .pr-incluye:not(#_) { margin: 20px 0 10px !important; padding-top: 18px; border-top: 1px solid var(--pg-linea); font-size: .68rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--pg-tenue); }
+html body.ver-pagina #vista .pr-lista:not(#_) { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px !important; }
+html body.ver-pagina #vista .pr-lista li:not(#_) { display: flex; align-items: flex-start; gap: 10px; margin: 0 !important; padding: 0 !important; font-size: .88rem !important; line-height: 1.4 !important; color: #3B4667; }
+html body.ver-pagina #vista .pr-lista li svg:not(#_) { flex: none; width: 18px; height: 18px; margin-top: 1px; padding: 3px; border-radius: 50%; background: var(--pg-tinte); fill: none; stroke: var(--pg-azul); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+html body.ver-pagina #vista .pr-insignia:not(#_) { position: absolute; top: 16px; right: 16px; left: auto; transform: none; margin: 0; padding: 5px 10px; border-radius: 8px; background: var(--pg-azul); color: #FFFFFF; font-size: .68rem; font-weight: 700; letter-spacing: .04em; box-shadow: none; }
+html body.ver-pagina #vista .pr-plan:not(#_) { position: relative; overflow: visible; }
+html body.ver-pagina #vista .pr-faq:not(#_) { display: flex; flex-direction: column; width: auto !important; max-width: none !important; margin: 0 !important; padding: 24px !important; border-radius: var(--pg-radio); background: #FFFFFF; border: 1px solid rgba(30, 42, 74, .07); box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28); }
+html body.ver-pagina #vista .pr-faq > h2:not(#_) { margin: 0 0 8px !important; font-size: 1.04rem !important; font-weight: 800 !important; letter-spacing: -.015em !important; color: var(--pg-tinta); }
+html body.ver-pagina #vista .pr-faq > details:not(#_) { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--pg-linea); background: none; border-radius: 0; }
+@media (min-width: 1100px) {
+  html body.ver-pagina #vista #vista-contenido:has(> .pr-planes) > .pr-planes:not(#_) { grid-column: span 8; }
+  html body.ver-pagina #vista #vista-contenido:has(> .pr-planes) > .pr-faq:not(#_) { grid-column: span 4; position: sticky; top: 20px; }
+}
+
+/* ---------- Formularios: verificar, recuperar clave, libreta ---------- */
+html body.ver-pagina #vista .pg-formulario:not(#_) { padding: clamp(20px, 3.4vw, 30px) !important; gap: 18px; overflow: visible; }
+html body.ver-pagina #vista .pg-formulario > :is(.vf-caja, .rec):not(#_) { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+html body.ver-pagina #vista .pg-formulario .rec-panel:not(#_) { margin: 0; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html body.ver-pagina #vista .pg-formulario form:not(#_) { width: 100%; max-width: none; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+html body.ver-pagina #vista :is(.vf-form, #rec-f1) > label:not(#_) { display: block; margin: 0 0 8px; font-size: .84rem; font-weight: 600; color: var(--pg-tinta); }
+html body.ver-pagina #vista :is(.vf-fila, .rec-fila):not(#_) { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+html body.ver-pagina #vista :is(.vf-fila, .rec-fila) > input:not(#_) { flex: 1 1 240px; min-width: 0; height: 48px; padding: 0 14px !important; font-size: .95rem !important; border-radius: 12px !important; }
+html body.ver-pagina #vista :is(.vf-fila, .rec-fila) > button:not(#_) { flex: 0 0 auto; min-height: 48px; padding: 0 22px !important; }
+html body.ver-pagina #vista :is(.vf-ayuda, .rec-nota):not(#_) { margin: 14px 0 0 !important; font-size: .84rem; line-height: 1.6; color: var(--pg-suave); }
+html body.ver-pagina #vista #vf-resultado:not(:empty):not(#_) { margin-top: 4px; padding-top: 18px; border-top: 1px solid var(--pg-linea); scroll-margin-top: 20px; }
+html body.ver-pagina #vista .rec-pasos:not(#_) { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 18px; padding: 0 0 18px; border-bottom: 1px solid var(--pg-linea); }
+html body.ver-pagina #vista .rec-pasos li:not(#_) { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 0; background: none; border: 0; font-size: .84rem; font-weight: 600; color: var(--pg-tenue); }
+html body.ver-pagina #vista .rec-pasos li > span:not(#_) { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--pg-gris); color: var(--pg-tenue); font-size: .78rem; font-weight: 700; }
+html body.ver-pagina #vista .rec-pasos li.activo:not(#_) { color: var(--pg-tinta); }
+html body.ver-pagina #vista .rec-pasos li.activo > span:not(#_) { background: var(--pg-azul); color: #FFFFFF; }
+html body.ver-pagina #vista .rec-pasos li.hecho > span:not(#_) { background: var(--pg-tinte); color: var(--pg-azul); }
+html body.ver-pagina #vista .rec-link:not(#_) { display: inline; min-height: 0; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--pg-azul) !important; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+html body.ver-pagina #vista .lb-raiz:not(#_) { display: flex; flex-direction: column; gap: var(--pg-gap); max-width: none; width: 100%; margin: 0; }
+html body.ver-pagina #vista .lb-raiz > .lb-card:not(#_) { margin: 0; padding: 24px; border-radius: var(--pg-radio); background: #FFFFFF; border: 1px solid rgba(30, 42, 74, .07); box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28) !important; }
+
+/* ---------- Redes de la marca: ficha a la izquierda, publicaciones a la derecha; todo en la paleta del sitio ---------- */
+html body.ver-pagina #vista .rd-perfil:not(#_) { --red: #2E3BB0 !important; padding: 0 !important; gap: 0; }
+html body.ver-pagina #vista .rd-portada:not(#_) { height: 96px; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 22px), linear-gradient(120deg, #19223F 0%, #2E3BB0 100%) !important; }
+html body.ver-pagina #vista .rd-cab:not(#_) { padding: 0 22px; gap: 12px 14px; }
+html body.ver-pagina #vista .rd-avatar:not(.chico):not(#_) { width: 76px; height: 76px; border-radius: 20px; }
+html body.ver-pagina #vista .rd-ir:not(#_) { background: var(--pg-azul) !important; border-color: var(--pg-azul) !important; color: #FFFFFF !important; }
+html body.ver-pagina #vista .rd-check:not(#_) { background: var(--pg-azul); }
+html body.ver-pagina #vista .rd-bio:not(#_) { padding: 12px 22px 0; font-size: .92rem; }
+html body.ver-pagina #vista .rd-tags:not(#_) { padding: 14px 22px 0 !important; }
+html body.ver-pagina #vista .rd-tags button:not(#_) { min-height: 34px; padding: 0 12px !important; font-size: .78rem !important; }
+html body.ver-pagina #vista .rd-seguro:not(#_) { margin: 16px 22px 22px !important; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--pg-gris); font-size: .8rem !important; line-height: 1.5; }
+html body.ver-pagina #vista :is(.rd-feed, .rd-grilla, #rd-detalle):not(#_) { width: 100% !important; max-width: none; margin: 0 !important; }
+html body.ver-pagina #vista .rd-feed:not(#_) { gap: var(--pg-gap); }
+html body.ver-pagina #vista .rd-post p:not(#_) { color: #3B4667 !important; font-size: .94rem; }
+html body.ver-pagina #vista .rd-post-tags span:not(#_) { color: var(--pg-azul); }
+html body.ver-pagina #vista .rd-post footer:not(#_) { border-top: 1px solid var(--pg-linea); padding-top: 12px; font-size: .78rem; }
+html body.ver-pagina #vista .rd-solo:not(#_) { font-size: .68rem; }
+html body.ver-pagina #vista .rd-mini:not(#_) { background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 22px), linear-gradient(120deg, #19223F 0%, #2E3BB0 100%) !important; font-size: 0 !important; border-radius: 14px; }
+html body.ver-pagina #vista .rd-mini small:not(#_) { font-size: .72rem; }
+html body.ver-pagina #vista .rd-play:not(#_) { background: #FFFFFF; color: var(--pg-azul-osc); font-size: .9rem; }
+html body.ver-pagina #vista .rd-grilla:not(#_) { gap: 10px; }
+html body.ver-pagina #vista .rd-cuadro:not(#_) { border-radius: 14px !important; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 22px), linear-gradient(120deg, #19223F 0%, #2E3BB0 100%) !important; padding: 14px !important; justify-content: flex-end; align-items: flex-start; text-align: left; }
+html body.ver-pagina #vista .rd-cuadro:nth-child(3n+2):not(#_) { background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .07) 0 1px, transparent 1px 22px), linear-gradient(120deg, #2E3BB0 0%, #4A5BE0 100%) !important; }
+html body.ver-pagina #vista .rd-cuadro > span:not(#_) { display: none; }
+html body.ver-pagina #vista .rd-cuadro b:not(#_) { display: block; font-size: .82rem; line-height: 1.3; }
+@media (min-width: 1000px) {
+  html body.ver-pagina #vista #vista-contenido:has(> .rd-perfil):not(#_) { display: grid !important; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+  html body.ver-pagina #vista #vista-contenido:has(> .rd-perfil) > *:not(#_) { grid-column: 5 / -1; }
+  html body.ver-pagina #vista #vista-contenido:has(> .rd-perfil) > .rd-perfil:not(#_) { grid-column: 1 / span 4; grid-row: 1 / span 4; position: sticky; top: 20px; }
+}
+
+/* ---------- Pie de las páginas: transparente y ordenado ---------- */
+html body.ver-pagina #vista-scroll > .pie:not(#_) { flex: none; margin: 0 !important; padding: 20px var(--pg-lado) 26px !important; border-top: 1px solid var(--pg-linea) !important; font-size: .8rem; gap: 4px 20px !important; }
+
+/* ---------- Tablet y celular ---------- */
+@media (max-width: 999px) {
+  html body.ver-pagina #vista .pg-ayuda > .pg-col-der:not(#_) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+}
+@media (max-width: 639px) {
+  html body.ver-pagina #vista .pg-card:not(#_), html body.ver-pagina #vista .pr-faq:not(#_), html body.ver-pagina #vista .lb-raiz > .lb-card:not(#_) { padding: 18px !important; }
+  html body.ver-pagina #vista .pr-plan:not(#_) { padding: 22px 20px 20px !important; }
+  html body.ver-pagina #vista .pg-post-ico:not(#_) { margin: -18px -18px 6px !important; height: 92px !important; }
+  html body.ver-pagina #vista .pg-post-ico::after { left: 18px; }
+  html body.ver-pagina #vista .pg-destacado > .pg-post-ico:not(#_) { margin: 0 !important; min-height: 84px; }
+  html body.ver-pagina #vista .pg-post > .pg-post-ico:not(#_) { margin: 4px 0 !important; }
+  html body.ver-pagina #vista .pg-buscar:not(#_) { flex-basis: 100%; max-width: none; }
+  html body.ver-pagina #vista .pg-sec-cuerpo:not(#_) { padding: 14px 18px 18px; }
+  html body.ver-pagina #vista .pg-card > details > p:not(#_), html body.ver-pagina #vista .pr-faq > details > p:not(#_) { padding-right: 0; }
+  html body.ver-pagina #vista :is(.vf-fila, .rec-fila) > button:not(#_) { flex: 1 1 100%; }
+  html body.ver-pagina #vista .pg-legal-acc:not(#_) { justify-content: flex-start !important; }
+  html body.ver-pagina #vista .pg-chips:not(#_) { flex-wrap: nowrap; margin: 0 calc(-1 * var(--pg-lado)) !important; padding: 2px var(--pg-lado) !important; overflow-x: auto; scrollbar-width: none; }
+  html body.ver-pagina #vista .pg-chips::-webkit-scrollbar { display: none; }
+  html body.ver-pagina #vista .pg-chips button:not(#_) { flex: none; }
+  html body.ver-pagina #vista .rd-tags:not(#_) { margin: 0 !important; padding: 14px 18px 0 !important; flex-wrap: wrap; overflow: visible; }
+}
+
+/* =====================================================================================
+   PERFIL · Menú lateral a toda altura (11 de noviembre de 2026)
+   Expandido: el menú deja de ser una caja flotante y ocupa todo el borde izquierdo, de arriba a abajo
+   (como el panel blanco del registro). Contraído no cambia: sigue siendo el riel transparente con los íconos.
+   ===================================================================================== */
+@media (min-width: 900px) {
+  html body .perfil:not(.contraido):not(#_) { --lat-w: 272px !important; }
+  html body .perfil:not(.contraido) .perfil-lateral:not(#_) {
+    position: sticky !important; top: 0 !important; align-self: flex-start !important; margin: 0 !important;
+    width: var(--lat-w) !important; height: 100dvh !important; max-height: none !important;
+    padding: 20px 16px 16px !important; border: 0 !important; border-right: 1px solid rgba(30, 42, 74, .08) !important; border-radius: 0 !important;
+    background: #FFFFFF !important; box-shadow: 14px 0 40px -34px rgba(46, 59, 176, .55) !important;
+  }
+  html body .perfil:not(.contraido) .perfil-principal:not(#_) { padding-left: 28px !important; }
+  html body .perfil:not(.contraido) .perfil-asa:not(#_) { left: calc(var(--lat-w) - 14px) !important; }
+  /* La barra de desplazamiento siempre reserva su espacio: la cabecera y las tarjetas quedan alineadas a la derecha */
+  html body #perfil-scroll:not(#_) { scrollbar-gutter: stable; }
+}
+
+/* =====================================================================================
+   AUDITORÍA VISUAL · correcciones generales (11 de noviembre de 2026)
+   Resultado de recorrer la portada, el registro, las páginas y las 42 secciones del perfil en computador,
+   tablet y celular buscando textos demasiado chicos, botones pegados y zonas táctiles pequeñas.
+   ===================================================================================== */
+/* Texto mínimo legible (había rótulos de 9,6 a 10,2 px) */
+html body :is(.hoy-t > span, .hoy-barra > span, .perfil-tarjeta .et, .ld-totales small, .rd-solo, .tb-card .et):not(#_) { font-size: max(.69rem, 10.500px) !important; }
+html body :is(kbd, .cx-cobrar small, .cx-qr small):not(#_) { font-size: max(.66rem, 10.500px) !important; }
+/* Botones de acción dentro de las tablas: ya no quedan pegados entre sí */
+html body td.dc-acc > :is(a, button):not(#_) { margin: 3px 6px 3px 0 !important; }
+html body td:has(> .cli-sin-contrato) > span:not(#_) { margin: 2px 4px 2px 0; }
+/* Zonas táctiles cómodas en pantallas táctiles (mínimo ~40 px de alto) */
+@media (pointer: coarse) {
+  html body footer.pie a:not(#_) { display: inline-flex !important; align-items: center; min-height: 40px; }
+  html body :is(.olvido, .rec-link):not(#_) { display: inline-block; padding-block: 10px !important; }
+  html body label.terminos a:not(#_) { display: inline-block; padding-block: 4px; }
+  html body :is(.cd-chk, .cg-sw, label.terminos) input:is([type="checkbox"], [type="radio"]):not(#_) { width: 22px !important; height: 22px !important; min-width: 22px; }
+  html body #perfil-contenido :is(td, .db-sub, .fam-lista li) > a:not([class]):not(#_) { display: inline-block; padding-block: 8px; }
+  html body .db-fila-btn:not(#_) { min-height: 38px; }
+}
+
+/* ---------- Ajustes finos tras la revisión en pantalla ---------- */
+/* Nosotros: el texto de la franja oscura parte desde la izquierda, alineado con el título de la tarjeta de abajo */
+html body.ver-pagina #vista .pg-card.pg-hero:not(#_) { flex-direction: column !important; align-items: flex-start !important; justify-content: center !important; }
+/* Redes: el nombre ya no queda montado sobre la portada; logo, nombre y botón van uno bajo el otro */
+html body.ver-pagina #vista .rd-cab:not(#_) { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 10px; margin-top: -38px; }
+html body.ver-pagina #vista .rd-nombre:not(#_) { flex: none; padding: 0; gap: 4px; }
+html body.ver-pagina #vista .rd-nombre h2:not(#_) { display: flex; align-items: center; gap: 8px; font-size: 1.15rem !important; }
+html body.ver-pagina #vista .rd-ir:not(#_) { align-self: stretch; margin: 4px 0 0 !important; }
+html body.ver-pagina #vista .rd-post header:not(#_) { gap: 12px; }
+html body.ver-pagina #vista .rd-post header b:not(#_) { color: var(--pg-tinta); }
+html body.ver-pagina #vista .rd-post footer:not(#_) { flex-wrap: wrap; gap: 6px 18px; color: var(--pg-tenue); }
+/* Recuperar clave: íconos de línea en vez de emojis, y opciones como filas ordenadas */
+html body.ver-pagina #vista .rec-ico:not(#_) { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--pg-tinte); color: var(--pg-azul); font-size: 0; }
+html body.ver-pagina #vista .rec-ico.grande:not(#_) { width: 56px; height: 56px; border-radius: 16px; }
+html body.ver-pagina #vista .rec-ico svg:not(#_) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html body.ver-pagina #vista .rec-ico.grande svg:not(#_) { width: 28px; height: 28px; }
+html body.ver-pagina #vista :is(.rec-metodo, .rec-opcion):not(#_) { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0 0 10px; padding: 10px 14px !important; border-radius: 14px !important; background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .1) !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .04) !important; color: var(--pg-tinta) !important; font-size: .92rem; text-align: left; cursor: pointer; filter: none; }
+html body.ver-pagina #vista :is(.rec-metodo, .rec-opcion):hover:not(:disabled):not(#_) { border-color: rgba(65, 82, 217, .45) !important; background: #FAFBFF !important; }
+html body.ver-pagina #vista :is(.rec-metodo, .rec-opcion):disabled:not(#_) { opacity: .55; cursor: not-allowed; }
+html body.ver-pagina #vista .rec-cuenta:not(#_) { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: var(--pg-gris); font-size: .9rem; color: var(--pg-suave); }
+html body.ver-pagina #vista .rec-cuenta b:not(#_) { color: var(--pg-tinta); }
+html body.ver-pagina #vista .rec-listo:not(#_) { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+html body.ver-pagina #vista .rec-listo h3:not(#_) { margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -.02em; color: var(--pg-tinta); }
+/* Formularios: la fila del campo siempre es horizontal (en celular el campo quedaba de 240 px de alto) */
+html body.ver-pagina #vista :is(.vf-fila, .rec-fila):not(#_) { flex-direction: row !important; align-items: stretch; }
+html body.ver-pagina #vista .pg-card-cab:not(#_) { flex-wrap: wrap; }
+@media (max-width: 999px) { html body.ver-pagina #vista .pg-buscar:not(#_) { max-width: none; } }
+@media (max-width: 639px) {
+  html body.ver-pagina #vista .pg-formulario .pg-cuenta:not(#_) { margin-left: 52px; }
+  html body.ver-pagina #vista :is(.vf-fila, .rec-fila) > input:not(#_) { flex: 1 1 100%; }
+}
+
+/* ---------- Auditoría: ajustes del perfil en celular y tablet ---------- */
+/* Vitrina de canjes: los botones «Pausar / Quitar» se salían de la tarjeta en celular */
+html body .vit-acc:not(#_) { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+html body .vit-acc > :is(button, a):not(#_) { flex: 1 1 auto; min-width: 0; min-height: 36px; padding: 6px 10px !important; font-size: .78rem !important; }
+/* Indicadores de «hoy»: sin casillero vacío. En celular el quinto ocupa todo el ancho; en tablet van los cinco en una fila */
+@media (max-width: 639px) { html body .hoy-grid > .hoy-t:last-child:nth-child(odd):not(#_) { grid-column: 1 / -1; } }
+@media (min-width: 640px) and (max-width: 899px) { html body .hoy-grid:has(> .hoy-t:nth-child(5):last-child):not(#_) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
+/* El atajo de teclado no se muestra en pantallas táctiles */
+@media (pointer: coarse) { html body .hoy-acc kbd:not(#_) { display: none; } }
+
+/* =====================================================================================
+   PERFIL · Revisión sección por sección (11 de noviembre de 2026)
+   Con el menú a toda altura ya definitivo se recorrieron una a una las 43 secciones del perfil de negocio
+   y las del perfil de cliente, en computador, tablet y celular. Esto corrige lo que apareció.
+   ===================================================================================== */
+
+/* 1. El estilo base de «form» (hecho para el registro) se colaba en los formularios del perfil */
+/* 1a. Buscadores de la Red de barrio: el campo quedaba de 220 px de alto porque el formulario se apilaba en columna */
+html body #perfil-contenido form.rd-busca:not(#_) { flex-direction: row !important; flex-wrap: wrap; align-items: stretch; gap: 8px; padding: 0 !important; background: transparent !important; border: 0 !important; }
+html body #perfil-contenido form.rd-busca > input:not(#_) { flex: 1 1 220px; min-width: 0; height: auto; min-height: 44px; }
+html body #perfil-contenido form.rd-busca > button:not(#_) { flex: 0 0 auto; min-height: 44px; }
+/* 1b. Ese mismo estilo base dejaba una franja en blanco arriba de cada formulario y, en celular y tablet, lo dibujaba
+       como una caja con borde y 24 px de relleno dentro de la tarjeta (los campos quedaban apretados).
+       Va con especificidad mínima (:where) para que las reglas propias de cada formulario sigan mandando. */
+:where(#perfil-contenido) form { padding: 0; background: transparent; border: 0; border-radius: 0; }
+html body #perfil-contenido .db-card > form.mdl-form:first-child:not(#_) { margin-top: 0 !important; }
+/* 1c. Los avisos de error y las zonas de ayuda vacías ya no reservan espacio entre los campos y el botón */
+html body #perfil-contenido form > :is(.mdl-error, .vt-chips, div[id], p[id]):empty:not(#_) { display: none !important; }
+
+/* 2. Reportes: las tres tarjetas de abajo parten a la misma altura */
+html body .rp-grid > .db-card:not(#_) { margin: 0 !important; }
+
+/* 3. Clientes: la luz de conexión va en línea con el nombre (la clase .cx de la Caja la convertía en un bloque aparte)
+      y el RUT ya no se parte en dos líneas */
+html body span.cx:has(> .cx-luz):not(#_) { display: inline-block !important; flex: none !important; min-height: 0 !important; margin-right: 8px; vertical-align: 1px; }
+html body .rc-tabla td.rc-col-rut:not(#_) { white-space: nowrap !important; overflow-wrap: normal; }
+
+/* 4. Recepción: «+ Producto nuevo» en una sola línea y los seis datos en dos filas parejas */
+html body .rc2-agregar > a.rc-sec:not(#_) { white-space: nowrap; }
+@media (min-width: 900px) {
+  html body .rc2-agregar > a.rc-sec:not(#_) { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  html body #rc2-form .mdl-grid:not(#_) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+
+/* 5. Rótulos de indicadores y encabezados de tabla: tamaño mínimo legible y un gris con contraste suficiente
+      (el #808999 daba 3,3:1 sobre blanco; este supera 5:1) */
+html body :is(.tb-t, .tb-et, .tb-ejes span, .tb-mes-tit, .tb-mesb .v, .tb-dias-pie span, .au-cifras span, .aviso-leido):not(#_) { font-size: max(.66rem, 10.5px) !important; }
+html body :is(.tb-t, .perfil-tarjeta .et, .hoy-t > span, .rc-tabla th, .vt-datos th, .neg-datos th, .mc-tabla th, .db-ficha-tabla th, .vd-info dt, .vd-kpi span, .vd-pie span, .au-cifras span):not(#_) { color: #5F6B88 !important; }
+
+/* 6. Gráficos del tablero: el nombre y el valor de cada serie van en tinta (en celeste o amarillo no se leían);
+      el color de la serie queda en la barra y en el punto de la leyenda */
+html body .tb-fila > .top > span:not(#_), html body .tb-leyenda li > span:not(#_) { color: #4A5573 !important; }
+html body .tb-fila > .top > b:not(#_), html body .tb-leyenda li > b:not(#_) { color: #1E2A4A !important; }
+
+/* 7. Indicadores de «hoy» en computador: los cinco casilleros llenan dos filas (3 + 2) en vez de dejar uno suelto */
+@media (min-width: 900px) {
+  html body .hoy-grid:has(> .hoy-t:nth-child(5):last-child):not(#_) { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
+  html body .hoy-grid:has(> .hoy-t:nth-child(5):last-child) > .hoy-t:not(#_) { grid-column: span 2; }
+  html body .hoy-grid:has(> .hoy-t:nth-child(5):last-child) > .hoy-t:nth-child(n+4):not(#_) { grid-column: span 3; }
+}
+
+/* 8. Notificaciones leídas: se distinguen por el tono del texto y no por transparencia (la lista entera se veía deslavada) */
+html body .aviso.leido:not(#_) { opacity: 1 !important; }
+html body .aviso.leido > p:not(#_) { color: #56607C !important; }
+
+/* 9. Horario de atención: los campos de hora con el mismo aspecto que el resto de los campos */
+html body .hz-dia input:not([type="checkbox"]):not(#_) { height: 38px; padding: 0 10px !important; font: inherit; font-variant-numeric: tabular-nums; border-radius: 10px; }
+@media (min-width: 641px) { html body .hz-dia:not(#_) { grid-template-columns: 110px 110px minmax(0, 170px) auto minmax(0, 170px) !important; justify-content: start; gap: 8px 12px; } }
+
+/* 10. Herramientas: íconos en la paleta del sitio (venían en verde, rojo, morado, naranjo y turquesa) */
+html body [style*="--hr-color"]:not(#_) { --hr-color: #4152D9 !important; }
+html body .hr-item .hr-ico:not(#_) { background: var(--marca-clara, #E8EAFC) !important; color: var(--marca, #4152D9) !important; }
+html body .hr-item[aria-current="true"] .hr-ico:not(#_), html body .hr-ico.grande:not(#_) { background: var(--marca, #4152D9) !important; color: #FFFFFF !important; }
+
+/* 11. Botones dentro de las tablas: la etiqueta no se parte en dos líneas (en tablet quedaba «Asignar / cupo», «Ver / ficha») */
+html body #perfil-contenido td > .db-fila-btn:not(#_) { white-space: nowrap; }
+@media (min-width: 1200px) { html body #perfil-contenido td > :is(button, a):is(.rc-btn, .rc-sec):not(#_) { white-space: nowrap; } }
+/* En tablet y en computadores angostos el botón se compacta y las celdas ceden relleno lateral,
+   para que la tabla quepa en la tarjeta sin desplazarse de lado ni cortar la última columna */
+@media (min-width: 640px) and (max-width: 1199px) {
+  html body #perfil-contenido td > :is(button, a):is(.rc-btn, .rc-sec):not(#_) { padding-inline: 8px !important; font-size: .76rem !important; line-height: 1.15; }
+  html body #perfil-contenido .rc-tabla :is(th, td):not(#_) { padding-inline: 8px !important; }
+}
+@media (min-width: 640px) and (max-width: 1099px) {
+  html body #perfil-contenido .rc-tabla :is(th, td):not(#_) { padding-inline: 6px !important; }
+  html body #perfil-contenido .rc-tabla td:not(#_) { font-size: .78rem; }
+  html body #perfil-contenido .rc-tabla tr > :is(th, td):first-child:not(#_) { padding-left: 12px !important; }
+  html body #perfil-contenido .rc-tabla tr > :is(th, td):last-child:not(#_) { padding-right: 12px !important; }
+}
+/* Si aun así una tabla no cabe (el inventario, por ejemplo), su última columna —la de acciones— queda fija a la derecha
+   para que nunca se vea cortada; el resto se desplaza por debajo */
+@media (min-width: 640px) and (max-width: 1199px) {
+  html body #perfil-contenido .rc-tabla-wrap .rc-tabla tr > td:last-child:not([colspan]):not(#_) { position: sticky; right: 0; z-index: 1; background-color: #FFFFFF; box-shadow: -1px 0 0 rgba(30, 42, 74, .07); }
+  html body #perfil-contenido .rc-tabla-wrap .rc-tabla thead tr > th:last-child:not([colspan]):not(#_) { position: sticky; right: 0; z-index: 1; }
+}
+/* En tablet, si un rótulo de indicador ocupa dos líneas, las cifras de la fila siguen alineadas */
+@media (min-width: 640px) and (max-width: 899px) {
+  html body #perfil-contenido .perfil-tarjetas > .perfil-tarjeta > .et:not(#_) { display: block; min-height: 2.6em; }
+}
+
+/* 12. Tablet: los grupos de cuatro campos o indicadores van 2 + 2 en vez de 3 + 1 */
+@media (min-width: 640px) and (max-width: 899px) {
+  html body #perfil-contenido :is(.mdl-grid, .db-card > .perfil-tarjetas):has(> :nth-child(4):last-child):not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* 13. Zonas táctiles que seguían chicas dentro del perfil */
+@media (pointer: coarse) {
+  html body #perfil-contenido details > summary:not(#_) { min-height: 40px; align-content: center; }
+  html body :is(.tu-quitar, .cx-luz):not(#_) { position: relative; }
+  html body :is(.tu-quitar, .cx-luz):not(#_)::after { content: ""; position: absolute; inset: -12px; }
+  html body .dl-migas > button:not(#_) { min-height: 36px; }
+  html body #perfil-contenido :is(a.rc-link-cliente, .fam-lista li > a):not(#_) { display: inline-block; padding-block: 8px; }
+}
+
+/* 15. Perfil de cliente y restos del celeste antiguo */
+/* El acento heredado (#0077A3, de la paleta anterior) pasa al azul de la marca dentro del perfil */
+html body .perfil:not(#_) { --acento: #2E3BB0; }
+/* Mis negocios: los botones «Cómo llegar / Llamar / WhatsApp» llenan sus filas en vez de dejar uno suelto a medio ancho */
+html body .hz-acc > :is(a, button):not(#_) { flex: 1 1 auto; justify-content: center; text-align: center; }
+/* Textos secundarios que quedaban con poco contraste */
+html body .rd-estrellas.sin:not(#_) { color: #6B7593 !important; }
+html body :is(.pts-niv, .fam-link, .cx-info) small:not(#_) { color: #56607C !important; }
+html body .aviso .rc-ejemplo:not(#_) { font-size: max(.66rem, 10.5px) !important; }
+
+/* 16. Tablas en celular (modo ficha): la celda del ID conservaba un ancho de 1 % y su rótulo quedaba montado sobre el valor
+       («ID del negocio» encima de «RNEG000001») */
+@media (max-width: 640px) { html body .perfil .rc-tabla td.id-cli:not(#_) { width: auto !important; } }
+
+/* 17. Puntos en celular: los cuatro accesos con un poco de aire para que «Movimientos» no toque los bordes */
+@media (max-width: 420px) { html body .pts-acc a:not(#_) { padding-inline: 2px; letter-spacing: -.015em; } }
+
+/* 18. Recuperar clave, paso 2: en cada opción el título va arriba y la explicación abajo
+       (una fila quedaba en una línea y la otra partida en dos columnas) */
+html body.ver-pagina #vista .rec-metodo:not(#_) { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
+html body.ver-pagina #vista .rec-metodo > .rec-ico:not(#_) { grid-row: 1 / span 2; }
+html body.ver-pagina #vista .rec-metodo > b:not(#_) { align-self: end; font-size: .92rem; }
+html body.ver-pagina #vista .rec-metodo > small:not(#_) { align-self: start; font-size: .8rem; line-height: 1.4; color: var(--pg-suave); }
+
+/* 19. Chat del pedido: el campo y el botón «Enviar» con la misma altura */
+html body .pk-chat-form > input:not(#_) { min-height: 44px; }
+
+/* 14. Calculadora en celular: cada botón de IVA en una sola línea */
+html body .hc-extra > button:not(#_) { white-space: nowrap; }
+@media (max-width: 480px) { html body .hc-extra > button:not(#_) { padding-inline: 4px !important; font-size: .72rem !important; } }

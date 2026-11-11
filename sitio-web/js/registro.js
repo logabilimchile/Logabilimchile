@@ -1,0 +1,259 @@
+(function () {
+  var vista = document.getElementById("vista-registro");
+  if (!vista) return;
+  var botones = { negocio: document.getElementById("reg-negocio"), cliente: document.getElementById("reg-cliente") };
+  var paneles = { negocio: document.getElementById("reg-panel-negocio"), cliente: document.getElementById("reg-panel-cliente") };
+  var formNegocio = document.getElementById("form-reg-negocio");
+  var formCliente = document.getElementById("form-reg-cliente");
+  var pasos = formNegocio.querySelectorAll(".reg-paso-grupo");
+  var etiquetaPaso = document.getElementById("reg-etiqueta-paso");
+  var exito = document.getElementById("registro-exito");
+  var pasoActual = 0;
+
+  var cuerpo = document.getElementById("registro-cuerpo");
+  var registroEl = vista.querySelector(".registro");
+  var estas = document.getElementById("reg-estas");
+  var como = document.getElementById("reg-como");
+  // «Volver»: con una opción elegida regresa a las dos opciones (igual que el botón atrás del navegador)
+  var volverBarra = vista.querySelector(".barra .ayuda");
+  function textoVolver(eligio) {
+    volverBarra.setAttribute("data-pagina", eligio ? "registrar" : "");
+    volverBarra.querySelector("span").textContent = eligio ? "Volver" : "Volver al inicio";
+    volverBarra.setAttribute("aria-label", eligio ? "Volver a elegir el tipo de cuenta" : "Volver al inicio");
+    volverBarra.title = volverBarra.getAttribute("aria-label");
+  }
+  window.CREDI_ENLAZAR_COMUNAS(document.getElementById("rcl-region"), document.getElementById("rcl-comuna"));
+
+  function elegir(tipo) {
+    Object.keys(botones).forEach(function (k) {
+      botones[k].setAttribute("aria-pressed", String(k === tipo));
+      botones[k].closest(".reg-eleccion").hidden = k !== tipo;
+      paneles[k].hidden = k !== tipo;
+    });
+    como.textContent = botones[tipo].getAttribute("data-nombre");
+    estas.hidden = false;
+    var sub = document.getElementById("reg-sub");
+    if (sub) sub.textContent = tipo === "negocio" ? "Crea tu cuenta de administrador. Apenas entres, registrarás tu primer negocio." : "Usa el ID que te dio tu negocio y tu RUT: completamos tus datos tal como los registró.";
+    textoVolver(true);
+    cuerpo.classList.add("eligio");
+    registroEl.classList.add("eligio");
+    var p = paneles[tipo];
+    p.classList.remove("entra");
+    void p.offsetWidth;
+    p.classList.add("entra");
+    document.body.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+
+  function volver(enfocar) {
+    cuerpo.classList.remove("eligio");
+    registroEl.classList.remove("eligio");
+    estas.hidden = true;
+    var sub = document.getElementById("reg-sub");
+    if (sub) sub.textContent = "Elige el tipo de cuenta que quieres crear.";
+    textoVolver(false);
+    Object.keys(botones).forEach(function (k) {
+      botones[k].setAttribute("aria-pressed", "false");
+      botones[k].closest(".reg-eleccion").hidden = false;
+      paneles[k].hidden = true;
+    });
+    if (enfocar === true) botones.negocio.focus({ preventScroll: true });
+  }
+
+  // El registro de negocio tiene un solo paso (la cuenta); los datos del negocio se completan dentro del perfil
+  function mostrarPaso(i, enfocar) {
+    pasoActual = i;
+    pasos.forEach(function (g, n) { g.hidden = n !== i; });
+    if (enfocar) {
+      var primero = pasos[i].querySelector("input, select");
+      if (primero) primero.focus({ preventScroll: false });
+    }
+  }
+
+  function validarGrupo(contenedor) {
+    var form = contenedor.closest("form");
+    var c1 = form.querySelector('input[name="clave"]');
+    var c2 = form.querySelector('input[name="clave2"]');
+    if (c1 && c2 && contenedor.contains(c2)) {
+      c2.setCustomValidity(c1.value !== c2.value ? "Las claves no coinciden" : "");
+    }
+    // RUT con dígito verificador correcto (y con formato 12.345.678-9)
+    if (window.CREDI_DB) {
+      contenedor.querySelectorAll('input[name="rut"], input[name="rut_negocio"]').forEach(function (r) {
+        var ok = window.CREDI_DB.rutValido(r.value);
+        if (ok) r.value = window.CREDI_DB.formatearRut(r.value);
+        // En el registro de negocio el RUT del administrador pasa además la revisión estricta (no inventado, de persona)
+        var mal = r.value && r.closest("#form-reg-negocio") ? window.CREDI_DB.problemaRut(r.value, "persona") : (r.value && !ok ? "El RUT no es válido. Revisa el dígito verificador." : "");
+        r.setCustomValidity(mal);
+      });
+    }
+    var campos = contenedor.querySelectorAll("input, select, textarea");
+    for (var i = 0; i < campos.length; i++) {
+      if (!campos[i].checkValidity()) { campos[i].reportValidity(); return false; }
+    }
+    return true;
+  }
+
+  [formNegocio, formCliente].forEach(function (f) {
+    f.addEventListener("input", function (e) {
+      if (e.target.name === "clave" || e.target.name === "clave2") {
+        var c2 = f.querySelector('input[name="clave2"]');
+        if (c2) c2.setCustomValidity("");
+      }
+      if (e.target.name === "rut" || e.target.name === "rut_negocio") e.target.setCustomValidity("");
+      if (f === formNegocio) errorNegocio.textContent = "";
+      if (f === formCliente) errorCliente.textContent = "";
+      if (e.target.name === "negocio_id") e.target.value = e.target.value.toUpperCase();
+    });
+  });
+  var errorCliente = document.getElementById("rcl-error");
+
+  // RUT con puntos y guion mientras se escribe (12345678k → 12.345.678-K), sin mover el cursor
+  function rutEnVivo(inp) {
+    var pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart;
+    var antes = inp.value.slice(0, pos).replace(/[^0-9kK]/g, "").length;
+    var f = window.CREDI_DB.formatearRut(inp.value.replace(/[^0-9kK]/g, "").slice(0, 9));
+    inp.value = f;
+    var nueva = f.length, n = 0;
+    if (antes === 0) nueva = 0;
+    else for (var i = 0; i < f.length; i++) { if (/[0-9K]/.test(f.charAt(i)) && ++n === antes) { nueva = i + 1; break; } }
+    try { inp.setSelectionRange(nueva, nueva); } catch (e) {}
+  }
+  vista.querySelectorAll('input[name="rut"], input[name="rut_negocio"]').forEach(function (inp) {
+    inp.maxLength = 12;
+    inp.addEventListener("input", function () { rutEnVivo(inp); });
+  });
+
+  // Registro de cliente: con el ID del negocio + el RUT se completan los datos que registró el negocio
+  var avisoCliente = document.getElementById("reg-cli-aviso");
+  var AVISO_INICIAL = avisoCliente.textContent;
+  var autoCampos = ["nombre", "correo", "telefono"].map(function (n) { return formCliente.elements[n]; });
+  var autocompletado = false;
+  var nombreNegocioCli = document.getElementById("rcl-negocio-nombre");
+  function autocompletar() {
+    var idNeg = formCliente.elements.negocio_id.value;
+    nombreNegocioCli.value = /^RNEG\d{6}$/i.test(idNeg.trim())
+      ? (window.CREDI_DB.nombreNegocio(idNeg) || "No existe un negocio con ese ID")
+      : "";
+    var d = window.CREDI_DB.datosParaRegistro(idNeg, formCliente.elements.rut.value);
+    if (d && !d.yaTieneCuenta) {
+      autoCampos[0].value = d.nombre; autoCampos[1].value = d.correo; autoCampos[2].value = d.telefono;
+      autoCampos.forEach(function (c) { c.readOnly = true; c.setCustomValidity(""); });
+      autocompletado = true;
+      avisoCliente.textContent = "✓ Completamos tus datos tal como los registró el negocio. Si algo está mal, pídele que lo corrija.";
+      formCliente.elements.clave.focus();
+      return;
+    }
+    if (autocompletado) {
+      autoCampos.forEach(function (c) { c.value = ""; c.readOnly = false; });
+      autocompletado = false;
+    }
+    // Solo puede registrarse quien ya fue agregado como cliente por un negocio
+    var rut = formCliente.elements.rut.value, rutOk = window.CREDI_DB.rutValido(rut);
+    var idOk = /^RNEG\d{6}$/i.test(idNeg.trim()) && !!window.CREDI_DB.nombreNegocio(idNeg);
+    var mal = "";
+    if (rutOk && !window.CREDI_DB.esClienteRegistrado(rut)) {
+      mal = "Usted no es cliente de ningún negocio. Pídale a su negocio de confianza que lo agregue como cliente para poder registrarse.";
+    } else if (rutOk && idOk && !d) {
+      mal = "Usted no está registrado como cliente en este negocio. Revise el ID o pídale al negocio que lo agregue.";
+    }
+    avisoCliente.classList.toggle("reg-aviso-mal", !!mal || !!(d && d.yaTieneCuenta));
+    avisoCliente.textContent = mal || (d && d.yaTieneCuenta
+      ? "Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."
+      : AVISO_INICIAL);
+  }
+  formCliente.elements.rut.addEventListener("input", autocompletar);
+  formCliente.elements.negocio_id.addEventListener("input", autocompletar);
+  formCliente.addEventListener("reset", function () {
+    autoCampos.forEach(function (c) { c.readOnly = false; });
+    autocompletado = false;
+    avisoCliente.textContent = AVISO_INICIAL;
+    avisoCliente.classList.remove("reg-aviso-mal");
+    nombreNegocioCli.value = "";
+  });
+
+  var campoId = document.getElementById("rn-id");
+  var errorNegocio = document.getElementById("rn-error");
+  var idRegistrado = document.getElementById("registro-id");
+  // Cada formulario nuevo recibe un ID único RNEG + 6 números
+  function asignarId() {
+    try { campoId.value = window.CREDI_DB.nuevoIdNegocio(); }
+    catch (err) { campoId.value = ""; errorNegocio.textContent = err.message; }
+  }
+
+  function irACuenta() {
+    if (window.CREDI_IR) window.CREDI_IR("perfil-resumen");
+  }
+
+  // Al registrarse, la sesión ya queda iniciada: entra directo al perfil, donde se muestra la bienvenida con su ID
+  function finalizar(tipo, registro) {
+    try { sessionStorage.setItem("credi_bienvenida_cuenta", JSON.stringify({ tipo: tipo, id: registro.id, nombre: registro.nombre || "" })); } catch (e) {}
+    // Correo de bienvenida al correo registrado (no bloquea: si no está configurado, se omite)
+    if (window.CREDI_BIENVENIDA) window.CREDI_BIENVENIDA.enviar(tipo, registro.id);
+    irACuenta();
+  }
+
+  function registrarNegocio() {
+    var v = function (n) { var e = formNegocio.elements[n]; return e ? e.value : ""; };
+    var boton = formNegocio.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    errorNegocio.textContent = "";
+    window.CREDI_DB.registrarNegocio({
+      id: v("id"), nombre: v("nombre"), rut: v("rut"), correo: v("correo"), telefono: v("telefono"), clave: v("clave")
+    }).then(function (negocio) {
+      window.CREDI_DB.abrirSesion(negocio.id);
+      finalizar("negocio", { id: negocio.id, nombre: v("nombre") });
+    }).catch(function (err) {
+      errorNegocio.textContent = err.message;
+    }).then(function () { boton.disabled = false; });
+  }
+
+  // tipo: "negocio" o "cliente" abre ese formulario (#registrar-negocio / #registrar-cliente); vacío muestra las dos opciones
+  function reiniciar(tipo) {
+    vista.classList.remove("exito");
+    formNegocio.reset();
+    formCliente.reset();
+    errorNegocio.textContent = "";
+    errorCliente.textContent = "";
+    asignarId();
+    volver();
+    mostrarPaso(0, false);
+    if (tipo === "negocio" || tipo === "cliente") elegir(tipo);
+  }
+
+  // Cada opción es una pestaña propia: el botón atrás (del sitio o del navegador) devuelve a elegir
+  botones.negocio.addEventListener("click", function () { window.CREDI_IR("registrar-negocio"); });
+  botones.cliente.addEventListener("click", function () { window.CREDI_IR("registrar-cliente"); });
+
+  formNegocio.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (validarGrupo(pasos[0])) registrarNegocio();
+  });
+
+  formCliente.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (validarGrupo(formCliente)) registrarCliente();
+  });
+
+  // El cliente activa su cuenta: sus datos deben coincidir con los que registró el negocio
+  function registrarCliente() {
+    var v = function (n) { var e = formCliente.elements[n]; return e ? e.value : ""; };
+    var boton = formCliente.querySelector('button[type="submit"]');
+    boton.disabled = true;
+    errorCliente.textContent = "";
+    window.CREDI_DB.registrarCliente({
+      negocioId: v("negocio_id"), nombre: v("nombre"), rut: v("rut"), correo: v("correo"), telefono: v("telefono"), clave: v("clave"),
+      region: v("region"), comuna: v("comuna")
+    }).then(function (cliente) {
+      window.CREDI_DB.abrirSesionCliente(cliente.id);
+      finalizar("cliente", cliente);
+    }).catch(function (err) {
+      errorCliente.textContent = err.message;
+    }).then(function () { boton.disabled = false; });
+  }
+
+  document.getElementById("registro-continuar").addEventListener("click", irACuenta);
+
+  window.CREDI_REGISTRO_INICIAR = reiniciar;
+  reiniciar();
+})();

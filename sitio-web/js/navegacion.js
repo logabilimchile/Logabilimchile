@@ -1,0 +1,95 @@
+(function () {
+  var P = {"registrar": "Registrar", "olvido-clave": "¿Olvidaste tu clave?", "terminos": "Términos y condiciones", "ayuda": "Centro de ayuda", "instructivo": "Cómo funciona", "privacidad": "Política de privacidad", "cursos": "Cursos y financiamiento estatal", "nosotros": "Sobre CREDIBARRIO", "blog": "Blog y novedades", "verificar": "Verificación de documentos", "libreta": "Libreta familiar", "precios": "Planes y precios", "instagram": "Instagram", "facebook": "Facebook", "x": "X (Twitter)", "youtube": "YouTube", "ingreso-negocio": "Ingresar como negocio", "ingreso-cliente": "Ingresar como cliente"};
+  var titulo = document.getElementById("vista-titulo");
+
+  // El perfil (de negocio o de cliente) solo se ve con la sesión iniciada.
+  // Devuelve el rol al que le falta la sesión, o null si puede entrar.
+  function rolSinSesion() {
+    var db = window.CREDI_DB;
+    var rol = db ? db.rolSesion() : "negocio";
+    var ok = db && (rol === "cliente" ? db.sesionCliente() : db.sesionActual());
+    return ok ? null : rol;
+  }
+  function pedirAcceso(rol) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    mostrar("");
+    document.getElementById("rol-" + rol).checked = true;
+    document.getElementById(rol + "-error").textContent = rol === "cliente"
+      ? "Inicia sesión para entrar a tu cuenta de cliente."
+      : "Inicia sesión para entrar al portal de tu negocio.";
+    document.getElementById(rol + "-id").focus();
+  }
+
+  // Con la sesión iniciada, la página principal es el perfil: volver o ir al inicio lleva a la
+  // última sección del perfil que se vio. Al inicio solo se vuelve después de cerrar sesión.
+  // Con sesión, la página principal del perfil es el Resumen
+  var ultimoPerfil = "perfil-resumen";
+  function haySesion() { return !!(window.CREDI_DB && window.CREDI_DB.haySesion()); }
+
+  function mostrar(n) {
+    if (n === "" && haySesion()) {
+      n = "perfil-resumen";
+      try { history.replaceState(null, "", location.pathname + location.search + "#" + n); } catch (e) {}
+    }
+    if (n === "perfil" || n.indexOf("perfil-") === 0) ultimoPerfil = n;
+    var falta = (n === "perfil" || n.indexOf("perfil-") === 0) ? rolSinSesion() : null;
+    if (falta) { pedirAcceso(falta); return; }
+    document.body.classList.remove("ver-pagina", "ver-registro", "ver-perfil");
+    document.title = "CREDIBARRIO";
+    if (n === "registrar" || n === "registrar-negocio" || n === "registrar-cliente") {
+      document.body.classList.add("ver-registro");
+      if (window.CREDI_REGISTRO_INICIAR) window.CREDI_REGISTRO_INICIAR(n.slice(10));
+      document.title = "Registrar · CREDIBARRIO";
+      document.body.scrollTop = 0;
+      window.scrollTo(0, 0);
+    } else if (n === "perfil" || n.indexOf("perfil-") === 0) {
+      document.body.classList.add("ver-perfil");
+      document.title = "Perfil · CREDIBARRIO";
+      document.body.scrollTop = 0;
+      window.scrollTo(0, 0);
+      if (window.CREDI_PERFIL_IR) window.CREDI_PERFIL_IR(n.slice(7));
+    } else if (P[n]) {
+      titulo.textContent = P[n];
+      document.title = P[n] + " · CREDIBARRIO";
+      document.body.classList.add("ver-pagina");
+      if (window.CREDI_PAGINA) window.CREDI_PAGINA(n);
+      window.scrollTo(0, 0);
+      var vs = document.getElementById("vista-scroll");
+      if (vs) vs.scrollTop = 0;
+    }
+  }
+  function ir(url) {
+    var n = String(url).replace(/^.*\//, "").replace(/\.html$/, "").replace(/^#/, "");
+    try { location.hash = n; } catch (e) {}
+    mostrar(n);
+  }
+  window.CREDI_IR = ir;
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("a[data-sin-pagina]")) { e.preventDefault(); return; }
+    var a = e.target.closest("a[data-pagina]");
+    if (a) { e.preventDefault(); ir(a.getAttribute("data-pagina")); }
+  });
+  window.addEventListener("hashchange", function () { mostrar(location.hash.slice(1)); });
+  // Sesión compartida entre pestañas: si se cierra en una, se cierra en todas; si se inicia o cambia de cuenta, las demás se ponen al día
+  function cuentaDe(v) { try { var s = JSON.parse(v || "null"); return s && s.id ? s.tipo + ":" + s.id : ""; } catch (e) { return ""; } }
+  window.addEventListener("storage", function (e) {
+    if (e.key !== "credi_sesion_activa" && e.key !== null) return;
+    var antes = cuentaDe(e.oldValue), ahora = cuentaDe(e.key === null ? null : e.newValue);
+    if (e.key !== null && antes === ahora) return;   // solo se renovó el plazo de la misma sesión
+    var enPerfil = document.body.classList.contains("ver-perfil");
+    if (!ahora) {
+      ultimoPerfil = "perfil-resumen";
+      if (enPerfil || document.body.classList.contains("ver-pagina")) {
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (err) {}
+        mostrar("");
+      }
+    } else if (enPerfil) {
+      ir("perfil-resumen");
+    } else if (!document.body.classList.contains("ver-pagina") && !document.body.classList.contains("ver-registro")) {
+      ir("perfil-resumen");
+    }
+  });
+  // La primera vista espera a que la base de datos termine de cargar desde la nube
+  if (window.CREDI_DB && window.CREDI_DB.listo) window.CREDI_DB.listo.then(function () { mostrar(location.hash.slice(1)); });
+  else mostrar(location.hash.slice(1));
+})();

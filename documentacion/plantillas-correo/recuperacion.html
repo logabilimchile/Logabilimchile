@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<title>Tu código de recuperación de CREDIBARRIO</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- Correo de RECUPERACIÓN DE CLAVE de CREDIBARRIO para EmailJS (Email Templates → Content → Edit Content → Code editor: pega TODO este archivo).
+     Asunto de la plantilla: Tu código de recuperación de CREDIBARRIO   ·   To Email: {{to_email}}   ·   From Name: CREDIBARRIO
+     Datos que manda el sitio: to_name, codigo, minutos, enlace.
+     El logo se carga desde https://credibarrio.netlify.app/img/logo-correo-negro.png (el sitio publicado). -->
+<style>
+  @media (max-width: 620px) {
+    .marco { padding: 0 !important; }
+    .hoja { border-radius: 0 !important; }
+    .px { padding-left: 22px !important; padding-right: 22px !important; }
+    .titulo { font-size: 30px !important; line-height: 36px !important; }
+    .codigo { font-size: 28px !important; letter-spacing: 6px !important; }
+    .col { display: block !important; width: 100% !important; padding-left: 22px !important; padding-right: 22px !important; }
+    .col-sep { border-left: 0 !important; border-top: 1px solid #3A3F4A !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#D9D9D9;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Tu código para crear una clave nueva: {{codigo}}. Vence en {{minutos}} minutos.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#D9D9D9;">
+<tr><td class="marco" align="center" style="padding:32px 12px;">
+  <table class="hoja" role="presentation" width="620" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:620px;background:#FFFFFF;border-radius:28px;">
+
+    <!-- Barra superior: logo + «Ingresar» -->
+    <tr><td class="px" style="padding:28px 40px 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td valign="middle" style="line-height:0;">
+          <a href="https://credibarrio.netlify.app/" style="text-decoration:none;"><img src="https://credibarrio.netlify.app/img/logo-correo-negro.png" width="150" alt="CREDIBARRIO" style="display:block;width:150px;height:auto;border:0;color:#0B0F1A;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:18px;font-weight:800;letter-spacing:1px;line-height:24px;"></a>
+        </td>
+        <td valign="middle" align="right">
+          <a href="https://credibarrio.netlify.app/" style="display:inline-block;padding:8px 16px;border:1.5px solid #0B0F1A;border-radius:8px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:12px;font-weight:600;color:#0B0F1A;text-decoration:none;">Ingresar</a>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- Portada -->
+    <tr><td class="px" style="padding:36px 40px 0;">
+      <h1 class="titulo" style="margin:0 0 16px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:36px;line-height:42px;font-weight:700;letter-spacing:-.5px;color:#0B0F1A;">Hola, {{to_name}}.<br>Creemos tu clave nueva</h1>
+      <p style="margin:0 0 26px;max-width:470px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:14px;line-height:22px;color:#3A3F4A;">Recibimos una solicitud para crear una clave nueva en tu cuenta de CREDIBARRIO. Tus datos, ventas y clientes siguen a salvo. Escribe este código en la página «¿Olvidaste tu clave?».</p>
+    </td></tr>
+
+    <!-- Cuadro del código (mismo estilo que el ID al registrarse) -->
+    <tr><td class="px" style="padding:0 40px;">
+      <p style="margin:0 0 10px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;color:#0B0F1A;"><span style="background:#C9F26B;padding:3px 8px;border-radius:6px;">Tu código de recuperación</span></p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td align="center" style="padding:20px 12px;border:2px dashed #0B0F1A;border-radius:16px;background:#F4F5F2;">
+          <span class="codigo" style="font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:36px;line-height:42px;font-weight:800;letter-spacing:10px;color:#0B0F1A;">{{codigo}}</span>
+        </td>
+      </tr></table>
+      <p style="margin:10px 0 24px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:12px;line-height:18px;color:#5B6070;">Vence en <b style="color:#0B0F1A;">{{minutos}} minutos</b> y sirve una sola vez.</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="border-radius:8px;background:#0B0F1A;">
+          <a href="{{enlace}}" style="display:inline-block;padding:13px 24px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Crear mi clave nueva</a>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- Para cuidar tu cuenta: tarjeta negra en tres columnas -->
+    <tr><td class="px" style="padding:44px 40px 0;">
+      <p style="margin:0 0 16px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:20px;font-weight:700;color:#0B0F1A;"><span style="background:#C9F26B;padding:3px 8px;border-radius:6px;">Para cuidar tu cuenta</span></p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0B0F1A;border-radius:20px;"><tr>
+        <td class="col" width="33%" valign="top" style="padding:24px 18px 24px 22px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;">
+          <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#C9F26B;">No lo compartas ↗</p>
+          <p style="margin:0;font-size:12px;line-height:18px;color:#FFFFFF;">Nadie de CREDIBARRIO te pedirá este código ni tu clave por teléfono, correo o mensajes.</p>
+        </td>
+        <td class="col col-sep" width="33%" valign="top" style="padding:24px 18px;border-left:1px solid #3A3F4A;font-family:Montserrat,'Segoe UI',Arial,sans-serif;">
+          <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#C9F26B;">¿Se venció? ↗</p>
+          <p style="margin:0;font-size:12px;line-height:18px;color:#FFFFFF;">Pide uno nuevo desde «¿Olvidaste tu clave?». Cada código sirve una sola vez.</p>
+        </td>
+        <td class="col col-sep" width="34%" valign="top" style="padding:24px 22px 24px 18px;border-left:1px solid #3A3F4A;font-family:Montserrat,'Segoe UI',Arial,sans-serif;">
+          <p style="margin:0 0 8px;font-size:12px;font-weight:700;color:#C9F26B;">¿No lo pediste? ↗</p>
+          <p style="margin:0;font-size:12px;line-height:18px;color:#FFFFFF;">Ignora este correo: tu clave actual sigue igual y nadie puede usarla.</p>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- Bloque gris: ayuda -->
+    <tr><td class="px" style="padding:36px 40px 0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F1F1F1;border-radius:20px;"><tr>
+        <td style="padding:26px 26px 28px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;">
+          <p style="margin:0 0 8px;font-size:18px;font-weight:700;color:#0B0F1A;">¿Necesitas ayuda?</p>
+          <p style="margin:0 0 18px;max-width:380px;font-size:12px;line-height:18px;color:#3A3F4A;">Si no puedes entrar a tu cuenta, en el centro de ayuda te explicamos paso a paso cómo recuperarla.</p>
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td style="border-radius:8px;background:#0B0F1A;">
+              <a href="https://credibarrio.netlify.app/#ayuda" style="display:inline-block;padding:12px 22px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:8px;">Ir a Ayuda</a>
+            </td>
+          </tr></table>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- Pie -->
+    <tr><td class="px" style="padding:34px 40px 32px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E2E2E2;"><tr>
+        <td style="padding-top:18px;font-family:Montserrat,'Segoe UI',Arial,sans-serif;font-size:11px;line-height:17px;color:#6B7080;">
+          Recibes este correo porque alguien pidió recuperar la clave de una cuenta con esta dirección. Es un mensaje automático: no lo respondas.<br><br>
+          <a href="https://credibarrio.netlify.app/#ayuda" style="color:#0B0F1A;font-weight:600;">Ayuda</a> &nbsp;·&nbsp;
+          <a href="https://credibarrio.netlify.app/#terminos" style="color:#0B0F1A;font-weight:600;">Términos</a> &nbsp;·&nbsp;
+          <a href="https://credibarrio.netlify.app/#privacidad" style="color:#0B0F1A;font-weight:600;">Privacidad</a> &nbsp;·&nbsp; © CREDIBARRIO · Hecho en Chile
+        </td>
+      </tr></table>
+    </td></tr>
+
+  </table>
+</td></tr>
+</table>
+</body>
+</html>

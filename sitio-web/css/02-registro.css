@@ -1,0 +1,410 @@
+/* ===== Registro de usuarios ===== */
+#vista-registro, #vista-perfil { display: none; }
+body.ver-registro > :not(#vista-registro):not(#ia-widget):not(#ajustes-pop):not(#bienvenida) { display: none !important; }
+body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso) { display: none !important; }
+body.ver-registro, body.ver-perfil { display: block; gap: 0; padding: 0; }
+body.ver-registro > #vista-registro { display: block; width: 100%; }
+body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dvh; background: var(--fondo); }
+#vista-registro [hidden] { display: none !important; }
+
+.registro { width: 100%; min-height: 100dvh; display: flex; flex-direction: column; }
+
+.registro-cuerpo {
+  flex: 1;
+  width: min(760px, 100%);
+  margin: 0 auto;
+  padding: clamp(20px, 5vh, 56px) 20px clamp(24px, 5vh, 48px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 4vh, 36px);
+  text-align: center;
+}
+
+.registro-cuerpo .registro-titulo {
+  font-size: clamp(1.3rem, 5.4vw, 3rem);
+  line-height: 1.15;
+  text-transform: uppercase;
+  max-width: 20ch;
+}
+
+.reg-opciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr;
+  gap: 20px;
+  width: 100%;
+  align-items: stretch;
+}
+
+.reg-eleccion {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 20px;
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: 16px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.reg-eleccion:has(.reg-boton[aria-pressed="true"]) {
+  border-color: var(--boton-fondo);
+  box-shadow: 0 0 0 1px var(--boton-fondo);
+}
+
+.reg-boton {
+  width: 100%;
+  min-height: 3.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--tinta);
+  background: transparent;
+  border: 1px solid var(--campo-borde);
+  border-radius: 12px;
+  transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s, background 0.2s;
+}
+
+.reg-boton:hover { filter: none; border-color: var(--tinta); transform: translateY(-2px); }
+
+.reg-boton[aria-pressed="true"] {
+  color: var(--boton-texto);
+  background: var(--boton-fondo);
+  border-color: transparent;
+  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--boton-fondo) 60%, transparent);
+}
+
+.reg-mensaje {
+  flex: 1;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  text-align: center;
+  color: var(--suave);
+}
+
+.reg-panel {
+  width: min(460px, 100%);
+  text-align: left;
+  scroll-margin-block: 16px;
+}
+
+.reg-panel.entra { animation: panelEntra 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.reg-panel form { width: 100%; margin: 0; }
+
+.reg-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(9px, 2vh, 18px);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.reg-grupo legend {
+  padding: 0;
+  margin-bottom: clamp(9px, 2vh, 18px);
+  font-size: 0.8rem;
+  color: var(--suave);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.reg-ayuda { font-size: 0.75rem; line-height: 1.5; color: var(--suave); }
+.campo-ayuda { font-size: 0.75rem; line-height: 1.5; color: var(--suave); margin-top: 0.25rem; }
+
+.reg-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.reg-acciones button { flex: 1 1 140px; }
+
+.reg-primario,
+.reg-secundario {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.8rem;
+}
+
+.reg-primario {
+  color: var(--boton-texto);
+  background: var(--boton-fondo);
+  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--boton-fondo) 60%, transparent);
+}
+
+.reg-secundario {
+  color: var(--tinta);
+  background: transparent;
+  border: 1px solid var(--campo-borde);
+}
+
+.reg-secundario:hover { filter: none; border-color: var(--tinta); }
+
+.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.registro-exito {
+  display: none;
+  min-height: 100dvh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px;
+  text-align: center;
+}
+
+#vista-registro.exito .registro { display: none; }
+#vista-registro.exito .registro-exito { display: flex; animation: aparece 0.6s ease both; }
+.registro-exito:focus { outline: none; }
+
+.registro-exito p {
+  max-width: 28ch;
+  font-size: clamp(1.1rem, 3.4vw, 1.9rem);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--tinta);
+}
+
+/* ID del negocio: se asigna solo y no se edita */
+.campo .campo-id { font-weight: 800; letter-spacing: 0.08em; cursor: default; }
+.registro-exito .registro-id { max-width: none; font-size: clamp(0.9rem, 2.4vw, 1.1rem); color: var(--suave); }
+.registro-id b { display: block; margin-top: 6px; font-size: clamp(1.4rem, 4vw, 2.2rem); letter-spacing: 0.08em; color: var(--tinta); }
+
+/* Mensaje de error de registro e ingreso */
+.form-error { min-height: 1.2em; margin: 0; font-size: 0.78rem; font-weight: 500; color: var(--error); }
+.form-error:empty { display: none; }
+.reg-ayuda.reg-aviso-mal { color: var(--error); font-weight: 500; }
+
+@media (max-width: 640px) {
+  .reg-opciones { grid-template-columns: 1fr; gap: 16px; }
+}
+
+/* Registro: vista dividida después de elegir (izquierda normal, derecha en colores invertidos) */
+.reg-izq {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(20px, 4vh, 36px);
+  width: 100%;
+}
+
+.reg-der {
+  --fondo: var(--D-fondo);
+  --tinta: var(--D-tinta);
+  --suave: var(--D-suave);
+  --linea: var(--D-linea);
+  --papel: var(--D-papel);
+  --campo-fondo: var(--D-campo);
+  --campo-borde: var(--D-borde);
+  --campo-hint: var(--D-hint);
+  --acento: var(--D-acento);
+  --acento-oscuro: var(--D-acento-txt);
+  --boton-fondo: #FFFFFF;
+  --boton-texto: var(--marca);
+  --activo-fondo: var(--D-tinta);
+  --activo-texto: var(--L-tinta);
+  --error: #F28B82;
+  color-scheme: dark;
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+:root[data-credi-tema="dark"] .reg-der {
+  --fondo: #FFFFFF;
+  --tinta: var(--L-tinta);
+  --suave: var(--L-suave);
+  --linea: var(--L-linea);
+  --papel: #FFFFFF;
+  --campo-fondo: var(--L-campo);
+  --campo-borde: var(--L-borde);
+  --campo-hint: var(--L-hint);
+  --acento: var(--L-acento);
+  --acento-oscuro: #FFFFFF;
+  --boton-fondo: var(--marca);
+  --boton-texto: #FFFFFF;
+  --activo-fondo: var(--L-tinta);
+  --activo-texto: #FFFFFF;
+  --error: #A32D2D;
+  color-scheme: light;
+}
+
+.registro-cuerpo:not(.eligio) .reg-der { display: none; }
+
+.registro-cuerpo.eligio {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.registro-cuerpo.eligio .reg-izq {
+  align-items: flex-start;
+  gap: 16px;
+  padding: clamp(24px, 4vh, 40px) 20px;
+  animation: aparece 0.5s ease both;
+}
+
+.registro-cuerpo.eligio .registro-titulo { display: none; }
+
+.reg-estas {
+  font-size: clamp(1.1rem, 4.6vw, 2rem);
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.reg-estas strong {
+  display: block;
+  margin-top: 6px;
+  font-weight: 800;
+  color: var(--acento);
+}
+
+.registro-cuerpo.eligio .reg-opciones {
+  grid-template-columns: 1fr;
+  grid-auto-rows: auto;
+  max-width: 400px;
+}
+
+.reg-cambiar { align-self: flex-start; }
+
+.registro-cuerpo.eligio .reg-der {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px clamp(28px, 5vh, 48px);
+}
+
+.reg-der .reg-panel { margin: 0 auto; }
+
+@media (min-width: 900px) {
+  .registro-cuerpo.eligio {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .registro-cuerpo.eligio .reg-izq {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    justify-content: center;
+    min-height: calc(100dvh - 150px);
+    padding: 40px clamp(32px, 5vw, 96px);
+  }
+
+  .reg-estas { font-size: clamp(1.2rem, 2.3vw, 2.2rem); }
+
+  .registro-cuerpo.eligio .reg-der {
+    min-height: calc(100dvh - 150px);
+    padding: 40px clamp(24px, 4vw, 56px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .registro-cuerpo.eligio .reg-izq { animation: none; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .reg-panel.entra, #vista-registro.exito .registro-exito { animation: none; }
+  .reg-boton { transition: none; }
+}
+
+/* Registro en computador: pestaña estática; solo se desplazan las zonas de contenido */
+@media (min-width: 900px) {
+  .registro {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .registro-cuerpo {
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: flex-start;
+  }
+
+  .registro-cuerpo:not(.eligio) .reg-izq { margin-block: auto; }
+
+  /* Con una opción elegida: encabezado a la izquierda, formularios a la derecha en toda la altura */
+  .registro.eligio { grid-template-columns: 1fr 1fr; }
+
+  .registro.eligio .barra {
+    grid-column: 1;
+    grid-row: 1;
+    padding-inline: clamp(24px, 4vw, 56px);
+  }
+
+  .registro.eligio .registro-cuerpo { display: contents; }
+
+  .registro.eligio .reg-izq {
+    grid-column: 1;
+    grid-row: 2;
+    position: static;
+    align-self: stretch;
+    justify-content: flex-start;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 24px clamp(32px, 5vw, 96px);
+  }
+
+  .registro.eligio .reg-izq::before,
+  .registro.eligio .reg-izq::after {
+    content: "";
+    flex: 1 1 0;
+  }
+
+  .registro.eligio .reg-der {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    min-height: 0;
+    overflow-y: auto;
+    justify-content: flex-start;
+    padding: 40px clamp(24px, 4vw, 56px);
+  }
+
+  .reg-der .reg-panel { margin: auto; }
+
+  /* El pie queda en la mitad izquierda, junto al encabezado y el texto central */
+  .registro.eligio .pie {
+    grid-column: 1;
+    grid-row: 3;
+    justify-content: flex-start;
+    padding-inline: clamp(24px, 4vw, 56px);
+  }
+
+  .registro.eligio .pie nav,
+  .registro.eligio .pie .pie-redes { justify-content: flex-start; }
+}
+/* Registro en celular: el pie toma el mismo color que el formulario */
+@media (max-width: 899px) {
+  .registro.eligio .pie {
+    --fondo: var(--D-fondo);
+    --tinta: var(--D-tinta);
+    --suave: var(--D-suave);
+    background: var(--fondo);
+    opacity: 1;
+    color: color-mix(in srgb, var(--D-suave) 65%, transparent);
+    padding: 16px 20px clamp(20px, 4vh, 32px);
+  }
+
+  :root[data-credi-tema="dark"] .registro.eligio .pie {
+    --fondo: #FFFFFF;
+    --tinta: var(--L-tinta);
+    --suave: var(--L-suave);
+    color: color-mix(in srgb, var(--L-suave) 65%, transparent);
+  }
+}
+

@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EEF1F6">
+<link rel="icon" type="image/png" href="favicon.png">
+<!-- App instalable (PWA): nombre, íconos y colores al instalarla en el teléfono o el computador -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CREDIBARRIO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="CREDIBARRIO">
+<title>CREDIBARRIO</title>
+<script src="js/tema-inicial.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="js/db.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/01-base.css">
+<link rel="stylesheet" href="css/02-registro.css">
+<link rel="stylesheet" href="css/04-perfil.css">
+<link rel="stylesheet" href="css/05-perfil-tablero.css">
+<link rel="stylesheet" href="css/06-ventas-inventario.css">
+<link rel="stylesheet" href="css/07-ajustes-visuales.css">
+<link rel="stylesheet" href="css/08-paginas.css">
+<link rel="stylesheet" href="css/09-diseno.css">
+<link rel="stylesheet" href="css/11-bienvenida.css">
+<link rel="stylesheet" href="css/12-esencia.css">
+<link rel="stylesheet" href="css/13-v4.css">
+<link rel="stylesheet" href="css/14-responsive.css">
+  <link rel="stylesheet" href="css/15-renovacion.css">
+</head>
+<body>
+<!-- Bienvenida: js/bienvenida.js dibuja aquí el corto de 5 s (mago, niño y gato en una nube hacia la ciudad iluminada) -->
+<div class="bienvenida" id="bienvenida" data-lugar="sitio" data-sub="Fiado ordenado, barrio fuerte" role="img" aria-label="Bienvenido a CREDIBARRIO"></div>
+<script src="js/bienvenida.js"></script>
+  <div class="inicio">
+  <div class="in-cielo" aria-hidden="true"><span class="in-nube n1"></span><span class="in-nube n2"></span><span class="in-nube n3"></span></div>
+  <div class="barra barra-inicio">
+    <a class="in-logo" href="#" aria-label="CREDIBARRIO · inicio"><span class="in-logo-marca" aria-hidden="true"></span></a>
+    <div class="barra-der">
+  <nav class="in-menu" aria-label="Menú principal">
+      <a class="barra-link" href="#ayuda" data-pagina="ayuda">Ayuda</a>
+      <a class="barra-link" href="#blog" data-pagina="blog">Blog</a>
+      <a class="barra-link" href="#instructivo" data-pagina="instructivo">Cómo funciona</a>
+      <a class="barra-link" href="#precios" data-pagina="precios">Precios</a>
+      <a class="barra-link" href="#nosotros" data-pagina="nosotros">Nosotros</a>
+    </nav>
+      <a class="registrar" href="#registrar" data-pagina="registrar">Registrar <span aria-hidden="true">↗</span></a>
+      <div class="in-mas">
+        <button type="button" class="in-mas-btn" id="in-mas-btn" aria-expanded="false" aria-controls="in-mas-panel" aria-label="Abrir menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <nav class="in-mas-panel" id="in-mas-panel" aria-label="Menú principal" hidden>
+          <a href="#ayuda" data-pagina="ayuda">Ayuda</a>
+          <a href="#blog" data-pagina="blog">Blog</a>
+          <a href="#instructivo" data-pagina="instructivo">Cómo funciona</a>
+          <a href="#precios" data-pagina="precios">Precios</a>
+          <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
+          <a href="#verificar" data-pagina="verificar">Verificar documentos</a>
+          <button type="button" class="in-mas-instalar" data-instalar-app hidden>📲 Instalar app</button>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <div class="in-cuerpo">
+  <div class="in-izq">
+  <header class="cabecera in-hero">
+    <p class="saludo" id="saludo"><span class="solo-lector" id="saludo-lector">Hola, es un agrado tenerte aquí</span><span aria-hidden="true"><strong id="saludo-hora">Hola</strong><span id="saludo-resto">, es un agrado tenerte aquí</span><span id="saludo-puntos"></span></span></p>
+    <h1 class="in-titulo">Fiado ordenado,<br><em>barrio fuerte.</em></h1>
+    <p class="in-sub">CREDIBARRIO ayuda a los negocios de barrio a vender, llevar el fiado, cuadrar la caja y cuidar a sus clientes. Todo en un solo lugar, simple y claro.</p>
+    <svg class="in-sello" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><path id="in-circulo" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs>
+      <text font-size="10.5" letter-spacing="3.2"><textPath href="#in-circulo">FIADO ORDENADO · BARRIO FUERTE · </textPath></text>
+      <path d="M60 46 l3.5 10.5 l10.5 3.5 l-10.5 3.5 l-3.5 10.5 l-3.5 -10.5 l-10.5 -3.5 l10.5 -3.5 z"/>
+    </svg>
+  </header>
+
+  <div class="in-escena">
+    <div class="in-lado">
+      <article class="in-card in-card-a">
+        <span class="in-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+        <h3>Ventas y fiado en orden</h3>
+        <p>Registra, cobra y cuadra la caja sin cuaderno.</p>
+      </article>
+      <div class="in-confianza">
+        <span class="in-linea" aria-hidden="true"></span>
+        <p>Hecho en Chile para<br>negocios de barrio.</p>
+        <div class="in-avatares" aria-hidden="true"><span>🧑🏻‍🍳</span><span>👩🏽‍💼</span><span>👨🏻‍🔧</span><span>👵🏼</span><span class="mas">+</span></div>
+      </div>
+    </div>
+
+    <figure class="in-ilustra">
+      <div class="in-panel" aria-hidden="true">
+        <div class="in-panel-cab"><span class="in-punto"></span><b>Hoy en tu negocio</b><small>Almacén Don Pepe</small></div>
+        <div class="in-panel-cifra"><small>Vendido hoy</small><strong>$184.500</strong><em>+12% vs ayer</em></div>
+        <div class="in-barras"><i style="--h:38%"></i><i style="--h:55%"></i><i style="--h:42%"></i><i style="--h:70%"></i><i style="--h:58%"></i><i style="--h:84%"></i><i style="--h:100%"></i></div>
+        <div class="in-panel-filas"><span><small>Fiado del día</small><b>$32.000</b></span><span><small>Clientes al día</small><b>92%</b></span><span><small>Ventas</small><b>47</b></span></div>
+      </div>
+      <span class="in-chip c1"><i style="--c:#0096C7">🧾</i><b>Caja</b><small>Cuadrada en $0</small></span>
+      <span class="in-chip c2"><i style="--c:#2A9D8F">📦</i><b>Inventario</b><small>Stock al día</small></span>
+      <span class="in-chip c3"><i style="--c:#F4A261">🤝</i><b>Cupo disponible</b><small>$85.000 · sin intereses</small></span>
+    </figure>
+
+  </div>
+  </div>
+    <div class="in-lado der">  <main class="acceso">
+    <input type="radio" name="rol" id="rol-negocio" checked aria-label="Negocio">
+    <input type="radio" name="rol" id="rol-cliente" aria-label="Cliente">
+
+    <div class="selector">
+      <label for="rol-negocio">Negocio</label>
+      <label for="rol-cliente">Cliente</label>
+    </div>
+
+    <form id="form-negocio" action="paginas/ingreso-negocio.html" method="get" novalidate data-destino="paginas/ingreso-negocio.html">
+      <h2>Acceso para negocios</h2>
+
+      <div class="campo">
+        <label for="negocio-id">ID del negocio o RUT</label>
+        <input type="text" id="negocio-id" name="negocio_id" placeholder="RNEG123456 o 12.345.678-9" inputmode="text" autocomplete="username" required>
+        <p class="campo-ayuda" id="negocio-id-ayuda">Usa el ID de tu negocio o tu RUT, más tu clave.</p>
+      </div>
+
+      <div class="campo">
+        <label for="negocio-clave">Clave de acceso</label>
+        <div class="campo-clave">
+          <input type="password" id="negocio-clave" name="clave" autocomplete="current-password" required>
+          <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+        </div>
+        <a class="olvido" href="#olvido-clave" data-pagina="olvido-clave">¿Olvidaste tu clave?</a>
+      </div>
+
+      <p class="form-error" id="negocio-error" role="alert"></p>
+      <button type="submit">Ingresar como negocio</button>
+    </form>
+
+    <form id="form-cliente" action="paginas/ingreso-cliente.html" method="get" novalidate data-destino="paginas/ingreso-cliente.html">
+      <h2>Acceso para clientes</h2>
+
+      <div class="campo">
+        <label for="cliente-id">ID de cliente o RUT</label>
+        <input type="text" id="cliente-id" name="identificador" placeholder="C123456 o 12.345.678-9" autocomplete="username" required>
+        <p class="campo-ayuda">Usa tu ID de cliente o tu RUT, más tu clave.</p>
+      </div>
+
+      <div class="campo">
+        <label for="cliente-clave">Clave de acceso</label>
+        <div class="campo-clave">
+          <input type="password" id="cliente-clave" name="clave" autocomplete="current-password" required>
+          <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+        </div>
+        <a class="olvido" href="#olvido-clave" data-pagina="olvido-clave">¿Olvidaste tu clave?</a>
+      </div>
+
+      <p class="form-error" id="cliente-error" role="alert"></p>
+      <button type="submit">Ingresar como cliente</button>
+    </form>
+  </main>
+    </div>
+  </div>
+
+  <div class="in-claridad" aria-hidden="true"><span class="in-estrella">✦</span><span class="in-linea"></span><p>Menos cuaderno.<br>Más claridad.</p></div>
+
+
+
+  <footer class="pie">
+    <!-- Inicio: Ayuda y Blog están arriba, junto a Registrar; Cursos y financiamiento no se muestra aquí -->
+    <nav aria-label="Información">
+      <a href="#terminos" data-pagina="terminos">Términos y condiciones</a>
+      <a href="#instructivo" data-pagina="instructivo">Instructivo de uso</a>
+      <a href="#privacidad" data-pagina="privacidad">Políticas de privacidad</a>
+      <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
+      <a href="#precios" data-pagina="precios">Precios</a>
+      <a href="#verificar" data-pagina="verificar">Verificar documentos</a>
+    </nav>
+    <nav class="pie-redes" aria-label="Redes sociales">
+      <a href="#instagram" data-pagina="instagram">Instagram</a>
+      <a href="#facebook" data-pagina="facebook">Facebook</a>
+      <a href="#x" data-pagina="x">X (Twitter)</a>
+      <a href="#youtube" data-pagina="youtube">YouTube</a>
+    </nav>
+  </footer>
+  </div>
+
+  <section id="vista" aria-live="polite">
+    <header class="pg-header">
+      <div class="pg-header-izq">
+        <button type="button" class="pg-hbtn pg-atras" id="pg-atras" title="Volver" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <a class="pg-header-logo" href="#" id="pg-logo" aria-label="CREDIBARRIO · ir al inicio"><span class="pg-logo-marca" aria-hidden="true"></span></a>
+      </div>
+      <nav class="pg-nav" id="pg-nav" aria-label="Secciones del sitio">
+        <a href="#ayuda" data-pagina="ayuda">Ayuda</a>
+        <a href="#instructivo" data-pagina="instructivo">Cómo funciona</a>
+        <a href="#cursos" data-pagina="cursos">Cursos</a>
+        <a href="#blog" data-pagina="blog">Blog</a>
+        <a href="#precios" data-pagina="precios">Precios</a>
+        <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
+      </nav>
+      <div class="pg-header-centro" role="search">
+        <input type="search" id="pg-buscador" placeholder="Buscar en CREDIBARRIO…" aria-label="Buscar en todo el sitio" autocomplete="off" aria-controls="pg-resultados" aria-expanded="false">
+        <div class="pg-resultados" id="pg-resultados" role="listbox" hidden></div>
+      </div>
+      <div class="pg-header-der">
+        <button type="button" class="pg-hbtn" id="pg-soporte" title="Soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg><span>Soporte</span></button>
+        <button type="button" class="pg-hbtn" id="pg-salir" hidden title="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg><span>Cerrar sesión</span></button>
+      </div>
+    </header>
+    <div class="vista-scroll" id="vista-scroll">
+    <div class="pagina-centro">
+      <div class="pg-titulo-caja">
+        <span class="pg-eyebrow" id="vista-eyebrow" hidden></span>
+        <h1 id="vista-titulo"></h1>
+        <p class="pg-desc" id="vista-desc" hidden></p>
+      </div>
+      <div id="vista-contenido" class="vista-contenido"></div>
+    </div>
+    <footer class="pie">
+    <nav aria-label="Ayuda e información">
+      <a href="#ayuda" data-pagina="ayuda">Ayuda</a>
+      <a href="#terminos" data-pagina="terminos">Términos y condiciones</a>
+      <a href="#instructivo" data-pagina="instructivo">Instructivo de uso</a>
+      <a href="#privacidad" data-pagina="privacidad">Políticas de privacidad</a>
+      <a href="#cursos" data-pagina="cursos">Cursos de finanzas y financiamiento estatal</a>
+      <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
+      <a href="#precios" data-pagina="precios">Precios</a>
+      <a href="#verificar" data-pagina="verificar">Verificar documentos</a>
+      <a href="#blog" data-pagina="blog">Blog</a>
+    </nav>
+    <nav class="pie-redes" aria-label="Redes sociales">
+      <a href="#instagram" data-pagina="instagram">Instagram</a>
+      <a href="#facebook" data-pagina="facebook">Facebook</a>
+      <a href="#x" data-pagina="x">X (Twitter)</a>
+      <a href="#youtube" data-pagina="youtube">YouTube</a>
+    </nav>
+  </footer>
+    </div>
+  </section>
+
+  <div id="vista-registro">
+    <div class="registro">
+    <div class="fondo-ilus fondo-registro" aria-hidden="true">
+      <svg viewBox="0 0 640 420" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 380 C120 372 240 386 330 378 S520 372 620 380"/>
+        <path d="M352 378 V150 C352 92 392 62 440 62 C488 62 528 92 528 150 V378"/>
+        <path d="M368 378 V156 C368 108 400 80 440 80 C480 80 512 108 512 156 V378"/>
+        <circle cx="440" cy="236" r="13"/>
+        <path d="M434 247 L428 276 H452 L446 247"/>
+        <path d="M498 300 h10"/>
+        <path d="M432 236 H300"/>
+        <path d="M432 230 H304 C298 230 296 234 300 236"/>
+        <circle cx="268" cy="233" r="30"/>
+        <circle cx="268" cy="233" r="12"/>
+        <path d="M250 211 C262 196 284 198 292 212"/>
+        <path d="M150 300 L178 168 C181 156 192 156 194 168 L214 300"/>
+        <path d="M176 196 l6 -8 l6 8 l-6 8 z"/>
+        <path d="M138 302 C160 316 204 316 226 302"/>
+        <path d="M160 312 C168 352 196 352 204 312"/>
+        <path d="M150 320 L128 378 H236 L214 320"/>
+        <path d="M214 330 C230 300 240 262 246 248 C250 240 258 238 262 244"/>
+        <path d="M246 252 C252 246 262 250 260 258"/>
+        <path d="M182 290 v.01 M196 290 v.01"/>
+        <path d="M470 186 l10 -10 M484 204 h14 M466 168 v-12"/>
+        <path d="M96 140 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z"/>
+        <path d="M572 120 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z"/>
+      </svg>
+    </div>
+      <div class="barra">
+        <a class="ayuda" href="#" data-pagina="" aria-label="Volver al inicio" title="Volver al inicio">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          <span>Volver al inicio</span>
+        </a>
+        <div class="barra-der">
+        </div>
+      </div>
+
+      <div class="registro-cuerpo" id="registro-cuerpo">
+        <section class="reg-izq" aria-label="Tipo de cuenta">
+        <h1 class="registro-titulo">Regístrate para acceder</h1>
+        <p class="reg-sub" id="reg-sub">Elige el tipo de cuenta que quieres crear.</p>
+        <h2 class="reg-estas" id="reg-estas" hidden>Estás registrándote como <strong id="reg-como"></strong></h2>
+
+        <div class="reg-opciones" role="group" aria-label="Tipo de cuenta">
+          <div class="reg-eleccion">
+            <span class="reg-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l1.6-5h14.8L21 10"/><path d="M3 10h18v1.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13.5V20h14v-6.5"/><path d="M10 20v-4h4v4"/></svg></span>
+            <button type="button" class="reg-boton" id="reg-negocio" aria-pressed="false" data-nombre="administrador de negocio">Administrador de negocio</button>
+            <p class="reg-mensaje">Crea tu cuenta y registra tu negocio para gestionar a tus clientes en un solo lugar: anota las compras, controla el nivel de deuda, define el cupo de compra de cada cliente y accede a más herramientas para vender con confianza y cobrar a tiempo.</p>
+            <span class="reg-ir" aria-hidden="true">Crear cuenta de negocio <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+          <div class="reg-eleccion">
+            <span class="reg-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+            <button type="button" class="reg-boton" id="reg-cliente" aria-pressed="false" data-nombre="cliente">Cliente</button>
+            <p class="reg-mensaje">Regístrate y consulta la información de tus deudas en tu negocio de confianza, siempre al día y sin sorpresas. Accede a tu estado de deuda y a más funciones financieras pensadas para ti.</p>
+            <span class="reg-ir" aria-hidden="true">Crear cuenta de cliente <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          </div>
+        </div>
+        </section>
+
+        <section class="reg-der" aria-label="Formulario de registro">
+        <div class="reg-panel" id="reg-panel-negocio" hidden>
+          <form id="form-reg-negocio" novalidate>
+            <h2>Registro de negocio</h2>
+            <p class="etiqueta-rol" id="reg-etiqueta-paso">Tu cuenta de administrador</p>
+            <p class="reg-ayuda reg-nota">Primero creas tu cuenta. Apenas entres, registrarás tu negocio (nombre, RUT, giro del SII, dirección y logo).</p>
+
+            <fieldset class="reg-grupo reg-paso-grupo">
+              <legend>Tus datos</legend>
+        <div class="campo">
+          <label for="rn-id">ID de tu cuenta</label>
+          <input type="text" id="rn-id" name="id" readonly tabindex="-1" class="campo-id" aria-describedby="rn-id-ayuda">
+          <span class="reg-ayuda" id="rn-id-ayuda">Se asigna automáticamente y es único. Guárdalo: lo necesitas para ingresar.</span>
+        </div>
+        <div class="campo">
+          <label for="rn-nombre">Nombre completo</label>
+          <input type="text" id="rn-nombre" name="nombre" autocomplete="name" required>
+        </div>
+        <div class="campo">
+          <label for="rn-rut">RUT</label>
+          <input type="text" id="rn-rut" name="rut" placeholder="12.345.678-9" autocomplete="off" required>
+        </div>
+        <div class="campo">
+          <label for="rn-correo">Correo</label>
+          <input type="email" id="rn-correo" name="correo" placeholder="nombre@correo.cl" autocomplete="email" required>
+        </div>
+        <div class="campo">
+          <label for="rn-telefono">Teléfono</label>
+          <input type="tel" id="rn-telefono" name="telefono" placeholder="+56 9 1234 5678" autocomplete="tel" required>
+        </div>
+        <div class="campo">
+          <label for="rn-clave">Clave de acceso</label>
+          <div class="campo-clave">
+            <input type="password" id="rn-clave" name="clave" minlength="8" autocomplete="new-password" required>
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        <span class="reg-ayuda">Mínimo 8 caracteres.</span>
+        </div>
+        <div class="campo">
+          <label for="rn-clave2">Repetir clave</label>
+          <div class="campo-clave">
+            <input type="password" id="rn-clave2" name="clave2" autocomplete="new-password" required>
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
+        <label class="terminos">
+          <input type="checkbox" name="terminos" required>
+          <span>Acepto los <a href="#terminos" target="_blank" rel="noopener">términos y condiciones</a> y las <a href="#privacidad" target="_blank" rel="noopener">políticas de privacidad</a></span>
+        </label>
+        <label class="terminos">
+          <input type="checkbox" name="declaracion" required>
+          <span>Declaro que la información que entrego es verdadera y fidedigna</span>
+        </label>
+              <p class="form-error" id="rn-error" role="alert"></p>
+              <div class="reg-acciones">
+                <button type="submit">Crear mi cuenta</button>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+
+        <div class="reg-panel" id="reg-panel-cliente" hidden>
+          <form id="form-reg-cliente" novalidate>
+            <h2>Registro de cliente</h2>
+
+            <fieldset class="reg-grupo">
+              <legend>Tu negocio de confianza</legend>
+              <div class="campo">
+                <label for="rcl-negocio">ID del negocio</label>
+                <input type="text" id="rcl-negocio" name="negocio_id" placeholder="Ej: RNEG123456" maxlength="10" pattern="[Rr][Nn][Ee][Gg][0-9]{6}" autocomplete="off" required>
+              </div>
+              <div class="campo">
+                <label for="rcl-negocio-nombre">Nombre del negocio</label>
+                <input type="text" id="rcl-negocio-nombre" readonly tabindex="-1" placeholder="Aparece al escribir el ID">
+              </div>
+              <p class="reg-ayuda">Pídele el ID al negocio que te registró como cliente. Por seguridad, debes escribirlo tú. Más adelante podrás agregar otros negocios desde tu cuenta.</p>
+            </fieldset>
+
+            <fieldset class="reg-grupo">
+              <legend>Tus datos personales</legend>
+        <div class="campo">
+          <label for="reg-cli-rut">RUT</label>
+          <input type="text" id="reg-cli-rut" name="rut" placeholder="12.345.678-9" autocomplete="off" required>
+          <span class="reg-ayuda" id="reg-cli-aviso" aria-live="polite">Con el ID del negocio y tu RUT, completamos tus datos tal como los registró el negocio.</span>
+        </div>
+        <div class="campo">
+          <label for="reg-cli-nombre">Nombre completo</label>
+          <input type="text" id="reg-cli-nombre" name="nombre" autocomplete="name" required>
+        </div>
+        <div class="campo">
+          <label for="reg-cli-correo">Correo</label>
+          <input type="email" id="reg-cli-correo" name="correo" placeholder="nombre@correo.cl" autocomplete="email" required>
+        </div>
+        <div class="campo">
+          <label for="reg-cli-telefono">Teléfono</label>
+          <input type="tel" id="reg-cli-telefono" name="telefono" placeholder="+56 9 1234 5678" autocomplete="tel" required>
+        </div>
+        <div class="campo">
+          <label for="rcl-region">Región</label>
+          <select id="rcl-region" name="region" autocomplete="address-level1" required><option value="" selected disabled>Selecciona la región</option></select>
+        </div>
+        <div class="campo">
+          <label for="rcl-comuna">Ciudad / comuna</label>
+          <select id="rcl-comuna" name="comuna" autocomplete="address-level2" required><option value="" selected disabled>Primero elige la región</option></select>
+        </div>
+        <div class="campo">
+          <label for="rc-clave">Clave de acceso</label>
+          <div class="campo-clave">
+            <input type="password" id="rc-clave" name="clave" minlength="8" autocomplete="new-password" required>
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        <span class="reg-ayuda">Mínimo 8 caracteres.</span>
+        </div>
+        <div class="campo">
+          <label for="rc-clave2">Repetir clave</label>
+          <div class="campo-clave">
+            <input type="password" id="rc-clave2" name="clave2" autocomplete="new-password" required>
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
+            </fieldset>
+
+            <fieldset class="reg-grupo">
+              <legend>Confirmación</legend>
+        <label class="terminos">
+          <input type="checkbox" name="terminos" required>
+          <span>Acepto los <a href="#terminos" target="_blank" rel="noopener">términos y condiciones</a> y las <a href="#privacidad" target="_blank" rel="noopener">políticas de privacidad</a></span>
+        </label>
+
+        <label class="terminos">
+          <input type="checkbox" name="declaracion" required>
+          <span>Declaro que la información que entrego es verdadera y fidedigna</span>
+        </label>
+              <p class="form-error" id="rcl-error" role="alert"></p>
+              <div class="reg-acciones">
+                <button type="submit">Registrar como cliente</button>
+              </div>
+            </fieldset>
+          </form>
+        </div>
+        </section>
+      </div>
+
+      <footer class="pie">
+        <nav aria-label="Ayuda e información">
+          <a href="#ayuda" data-pagina="ayuda">Ayuda</a>
+          <a href="#terminos" data-pagina="terminos">Términos y condiciones</a>
+          <a href="#instructivo" data-pagina="instructivo">Instructivo de uso</a>
+          <a href="#privacidad" data-pagina="privacidad">Políticas de privacidad</a>
+          <a href="#cursos" data-pagina="cursos">Cursos de finanzas y financiamiento estatal</a>
+      <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
+      <a href="#precios" data-pagina="precios">Precios</a>
+      <a href="#verificar" data-pagina="verificar">Verificar documentos</a>
+      <a href="#blog" data-pagina="blog">Blog</a>
+        </nav>
+        <nav class="pie-redes" aria-label="Redes sociales">
+          <a href="#instagram" data-pagina="instagram">Instagram</a>
+          <a href="#facebook" data-pagina="facebook">Facebook</a>
+          <a href="#x" data-pagina="x">X (Twitter)</a>
+          <a href="#youtube" data-pagina="youtube">YouTube</a>
+        </nav>
+      </footer>
+    </div>
+
+    <div class="registro-exito" id="registro-exito" tabindex="-1" role="status">
+      <p>Lo has hecho muy bien. Ahora estás registrado y podrás acceder a múltiples funciones.</p>
+      <p class="registro-id" id="registro-id" hidden></p>
+      <button type="button" class="chip" id="registro-continuar">Continuar</button>
+    </div>
+  </div>
+
+  <div id="vista-perfil">
+    <div class="perfil" id="perfil">
+      <aside class="perfil-lateral" id="perfil-lateral" aria-label="Menú del perfil">
+        <div class="perfil-cuenta">
+          <div class="perfil-marca">
+            <div class="perfil-logo-marca" role="img" aria-label="CREDIBARRIO"></div>
+          </div>
+          <p class="perfil-rol" id="perfil-rol-texto">Cuenta de negocio</p>
+          <div class="perfil-nombre-caja">
+            <button type="button" class="perfil-nombre" id="perfil-nombre-btn" aria-expanded="false" title="Cambiar de negocio">
+              <span class="perfil-estado verde" id="perfil-estado" role="img" aria-label="Activo" title="Activo"></span>
+              <span class="perfil-nombre-foto" id="perfil-nombre-foto" aria-hidden="true"></span>
+              <span id="perfil-nombre-texto">Mi negocio</span>
+              <svg class="perfil-nombre-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="perfil-negocios" id="perfil-negocios" role="menu" aria-label="Mis negocios" hidden></div>
+          </div>
+        </div>
+        <nav aria-label="Funciones del perfil" id="perfil-menu"></nav>
+      </aside>
+      <button type="button" class="perfil-asa" id="perfil-asa" aria-expanded="true" aria-controls="perfil-lateral" aria-label="Contraer el menú" title="Contraer el menú">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <div class="perfil-velo" id="perfil-velo" hidden></div>
+      <!-- Asistente IA de CREDIBARRIO: aprende del contenido del sitio y de los datos de la cuenta (js/perfil.js) -->
+      <section class="ia-panel" id="ia-panel" role="dialog" aria-label="Asistente IA de CREDIBARRIO" hidden>
+        <header class="ia-cab">
+          <span class="ia-logo grande" aria-hidden="true">
+            <svg viewBox="0 0 40 40"><path class="ia-arco" d="M8 13 A16 16 0 0 1 32 13"/><path class="ia-arco" d="M8 27 A16 16 0 0 0 32 27"/><circle class="ia-anillo" cx="20" cy="20" r="7.2"/></svg>
+            <span class="ia-destello"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>
+          </span>
+          <div><b>Asistente CREDIBARRIO</b><small id="ia-estado">Conoce todo el sitio y tus datos</small></div>
+          <button type="button" class="ia-cerrar" id="ia-cerrar" aria-label="Cerrar el asistente">✕</button>
+        </header>
+        <div class="ia-mensajes" id="ia-mensajes" aria-live="polite"></div>
+        <div class="ia-sugerencias" id="ia-sugerencias"></div>
+        <form class="ia-form" id="ia-form" autocomplete="off">
+          <input id="ia-entrada" placeholder="Pregúntame lo que necesites…" aria-label="Escribe tu pregunta" maxlength="300">
+          <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
+        </form>
+      </section>
+
+      <div class="perfil-principal">
+        <header class="perfil-cab">
+          <button type="button" class="perfil-hamb" id="perfil-hamb" aria-label="Abrir menú" aria-expanded="false" aria-controls="perfil-lateral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+          <div class="pf-buscar" id="pf-buscar" role="search">
+            <svg class="pf-lupa" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+            <input type="search" id="pf-buscador" placeholder="Buscar en CREDIBARRIO: secciones, clientes, productos…" aria-label="Buscar en el sitio y en tu cuenta" autocomplete="off" aria-controls="pf-resultados" aria-expanded="false" enterkeyhint="search">
+            <button type="button" class="pf-voz" id="pf-voz" title="Buscar por voz" aria-label="Buscar por voz" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+            <div class="pf-resultados" id="pf-resultados" role="listbox" aria-label="Resultados de búsqueda" hidden></div>
+          </div>
+          <nav class="perfil-nav" aria-label="Accesos rápidos">
+            <a href="#perfil-notificaciones" data-perfil="notificaciones" id="perfil-notif" title="Notificaciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span>Notificaciones</span><b class="perfil-aviso-n" id="perfil-aviso-n" hidden></b></a>
+            <a href="#cursos" data-pagina="cursos" title="Cursos y financiamiento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5L12 5l10 4.5-10 4.5z"/><path d="M6 11.3v4.2c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.2"/><path d="M22 9.5v5.5"/></svg><span>Cursos y financiamiento</span></a>
+          </nav>
+          <button type="button" class="ia-btn" id="ia-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="ia-panel" title="Asistente IA de CREDIBARRIO">
+            <span class="ia-logo" aria-hidden="true">
+              <svg viewBox="0 0 40 40"><path class="ia-arco" d="M8 13 A16 16 0 0 1 32 13"/><path class="ia-arco" d="M8 27 A16 16 0 0 0 32 27"/><circle class="ia-anillo" cx="20" cy="20" r="7.2"/></svg>
+              <span class="ia-destello"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>
+            </span>
+            <span class="ia-txt">IA</span>
+          </button>
+          <div class="cuenta-menu" id="perfil-cuenta">
+            <button type="button" class="cuenta-btn" id="perfil-cuenta-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="perfil-cuenta-lista" title="Opciones: soporte, ayuda y cerrar sesión">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.6M12 18.9v2.6M4.2 7.2l2.3 1.3M17.5 15.5l2.3 1.3M4.2 16.8l2.3-1.3M17.5 8.5l2.3-1.3"/></svg><span>Opciones</span>
+              <svg class="cuenta-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="cuenta-lista" id="perfil-cuenta-lista" role="menu" hidden>
+              <button type="button" role="menuitem" data-cuenta="soporte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>Soporte</button>
+              <button type="button" role="menuitem" data-cuenta="recorrido"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Ver recorrido guiado</button>
+              <a href="#ayuda" role="menuitem" data-pagina="ayuda"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></svg>Ayuda</a>
+              <button type="button" role="menuitem" data-instalar-app hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>Instalar app</button>
+              <a href="#" role="menuitem" data-pagina="" id="perfil-salir" class="cuenta-salir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg>Cerrar sesión</a>
+            </div>
+          </div>
+          <button type="button" class="perfil-mas" id="perfil-mas" aria-label="Más opciones" aria-expanded="false" title="Más opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+        </header>
+
+        <div class="perfil-scroll" id="perfil-scroll">
+          <main class="perfil-contenido" id="perfil-contenido" tabindex="-1" aria-live="polite"></main>
+
+          <footer class="pie">
+            <nav aria-label="Ayuda e información">
+              <a href="#ayuda" data-pagina="ayuda">Ayuda</a>
+              <a href="#terminos" data-pagina="terminos">Términos y condiciones</a>
+              <a href="#instructivo" data-pagina="instructivo">Instructivo de uso</a>
+              <a href="#privacidad" data-pagina="privacidad">Políticas de privacidad</a>
+              <a href="#cursos" data-pagina="cursos">Cursos de finanzas y financiamiento estatal</a>
+      <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
+      <a href="#precios" data-pagina="precios">Precios</a>
+      <a href="#verificar" data-pagina="verificar">Verificar documentos</a>
+      <a href="#blog" data-pagina="blog">Blog</a>
+            </nav>
+            <nav class="pie-redes" aria-label="Redes sociales">
+              <a href="#instagram" data-pagina="instagram">Instagram</a>
+              <a href="#facebook" data-pagina="facebook">Facebook</a>
+              <a href="#x" data-pagina="x">X (Twitter)</a>
+              <a href="#youtube" data-pagina="youtube">YouTube</a>
+            </nav>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script src="js/saludo.js"></script>
+<script src="js/comunas.js"></script>
+<script src="js/registro.js"></script>
+<script src="js/config-correo.js"></script>
+<script src="js/correo-bienvenida.js"></script>
+<script src="js/verificar.js"></script>
+<script src="js/contrato.js"></script>
+<script src="js/perfil.js"></script>
+<script src="js/paginas.js"></script>
+<script src="js/navegacion.js"></script>
+<script src="js/responsive.js"></script>
+
+
+
+
+
+<script src="js/sonidos.js"></script>
+<script src="js/soporte.js"></script>
+</body>
+</html>

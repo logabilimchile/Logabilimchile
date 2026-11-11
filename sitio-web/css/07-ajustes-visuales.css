@@ -1,0 +1,70 @@
+/* ===== Ajustes visuales generales (computador, tablet y teléfono) =====
+   · Filtros ocultos tras un botón «Filtro».
+   · Separación mínima entre contenedores para que no queden pegados ni encima de otros.
+   · En el teléfono las tablas se leen hacia abajo (una tarjeta por fila), sin deslizar a los lados. */
+
+/* --- Botón y panel de filtro --- */
+.filtro-btn { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 0; }
+.filtro-btn .ico-filtro, .ico-filtro { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.filtro-btn[aria-expanded="true"] { border-color: var(--tinta); }
+.filtro-panel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin-top: 10px; padding: 12px 14px;
+  border: 1px solid var(--linea); border-radius: 12px; background: var(--campo-fondo); }
+.filtro-panel[hidden] { display: none !important; }
+.filtro-panel > .campo { flex: 1 1 180px; min-width: 0; margin: 0; }
+.filtro-panel > .cli-filtros, .filtro-panel > .vt-filtros, .filtro-panel > .db-filtros, .filtro-panel > .vt-chips { margin: 0; width: 100%; }
+.filtro-panel .filtro-cuenta { flex-basis: 100%; margin: 0; }
+.rp-barra { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.rp-barra .filtro-btn { margin: 0; }
+
+/* --- Separación entre contenedores --- */
+#perfil-contenido > * + * { margin-top: 18px; }
+#perfil-contenido .db-card + .db-card,
+#perfil-contenido .db-card + .perfil-tarjetas,
+#perfil-contenido .perfil-tarjetas + .db-card,
+#perfil-contenido .perfil-tarjetas + .perfil-tarjetas { margin-top: 18px; }
+.perfil-tarjetas { gap: 14px; }
+.rp-grid, .tb-grid { gap: 16px; }
+.mdl-acc { flex-wrap: wrap; gap: 10px; }
+.db-card { min-width: 0; }
+.rc-tabla-wrap { max-width: 100%; }
+
+/* --- Tablet --- */
+@media (max-width: 1024px) {
+  .rp-grid { grid-template-columns: 1fr; }
+  .au-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- Teléfono: sin deslizar a los lados; cada fila de tabla es una tarjeta --- */
+@media (max-width: 640px) {
+  /* Sin desplazamiento lateral, pero sin crear una caja con scroll propio: el contenido y el pie se desplazan juntos */
+  #perfil-scroll { overflow-x: hidden; }
+  #perfil-contenido { overflow: visible; overflow-x: clip; flex: 1 0 auto; }
+  .rc-tabla-wrap { overflow-x: visible; border: 0; border-radius: 0; margin-top: 14px; }
+  .rc-tabla, .rc-tabla tbody, .rc-tabla tfoot, .rc-tabla tr, .rc-tabla td { display: block; width: 100%; }
+  .rc-tabla thead { display: none; }
+  .rc-tabla tbody tr, .rc-tabla tfoot tr { margin: 0 0 10px; padding: 6px 12px; border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); }
+  .rc-tabla tbody tr[hidden] { display: none; }
+  .rc-tabla td, .rc-tabla td.num { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0; text-align: right;
+    white-space: normal; overflow-wrap: anywhere; border-bottom: 1px dashed var(--linea); }
+  .rc-tabla tr td:last-child { border-bottom: 0; }
+  .rc-tabla td::before { content: attr(data-et); flex: 0 0 42%; text-align: left; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--suave); }
+  .rc-tabla td[data-et=""]::before { display: none; }
+  .rc-tabla td[data-et=""] { justify-content: center; text-align: center; }
+  .rc-tabla td.rc-col-cfg, .rc-tabla td.db-acc-col { justify-content: flex-end; }
+  .rc-tabla td .db-cuotas { display: block; }
+  .rc-tabla td.inv-col-foto { width: 100%; }
+  .cp-editar input { width: 100%; }
+  /* Tablas de datos (Mi cuenta, Mi negocio, cabecera del negocio): una columna */
+  .db-ficha-tabla, .db-ficha-tabla tbody, .db-ficha-tabla tr, .db-ficha-tabla th, .db-ficha-tabla td,
+  .neg-datos, .neg-datos tbody, .neg-datos tr, .neg-datos th, .neg-datos td { display: block; width: 100%; text-align: left; }
+  .db-ficha-tabla th, .neg-datos th { padding-bottom: 0; border-bottom: 0; }
+  .db-ficha-tabla td, .neg-datos td { padding-top: 2px; }
+  .filtro-panel > .campo { flex-basis: 100%; }
+  .au-cifras { grid-template-columns: 1fr 1fr; }
+  .perfil-tarjetas { grid-template-columns: 1fr; }
+  .mdl-acc > * { flex: 1 1 auto; }
+  .tb-barra { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .perfil-tarjetas, .au-cifras { grid-template-columns: 1fr; }
+}

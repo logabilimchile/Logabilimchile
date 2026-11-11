@@ -1,0 +1,9 @@
+# Configuración de Netlify (al publicar conectando el repositorio de GitHub)
+# El sitio se publica desde esta misma carpeta y la función que envía los códigos de recuperación
+# está en netlify/functions/recuperar.js (se llama desde /.netlify/functions/recuperar).
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"

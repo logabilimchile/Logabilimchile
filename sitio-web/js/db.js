@@ -1,0 +1,3789 @@
+// ===== Base de datos de CREDIBARRIO =====
+// Los datos viven en la nube (Firebase Firestore, colecciones "negocios" y "clientes"), compartidos
+// por todos los que abren el sitio. En la página se trabaja con una copia en memoria que se mantiene
+// al día en tiempo real; cada cambio se sube a la nube. Si Firebase no carga (sin internet), el sitio
+// sigue funcionando con la copia guardada en este navegador (localStorage).
+// Todo el resto del sitio usa solo las funciones de window.CREDI_DB.
+(function () {
+  var CLAVE_BD = "credibarrio_bd";
+  var VERSION = 1;
+  // «ventas_activas»: compras en curso compartidas en tiempo real entre la caja del negocio y la cuenta del cliente
+  var COLECCIONES = ["negocios", "clientes", "chats", "bajas", "ia", "conversaciones", "blog", "equipo", "ventas_activas"];
+
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDkJgcfYqTHxHaPhbXWJxDdHNMoGVfP68M",
+    authDomain: "credibarrio.firebaseapp.com",
+    projectId: "credibarrio",
+    storageBucket: "credibarrio.firebasestorage.app",
+    messagingSenderId: "704166425815",
+    appId: "1:704166425815:web:0daa9fcd65c6fd890b6c92"
+  };
+
+  function vacia() { return { version: VERSION, negocios: {}, clientes: {}, chats: {}, bajas: {}, ia: {}, conversaciones: {}, blog: {}, equipo: {}, ventas_activas: {} }; }
+  function copia(x) { return JSON.parse(JSON.stringify(x)); }
+  function leerLocal() {
+    var bd = null;
+    try { bd = JSON.parse(localStorage.getItem(CLAVE_BD) || "null"); } catch (e) {}
+    if (!bd || bd.version !== VERSION) bd = vacia();
+    if (!bd.negocios) bd.negocios = {};
+    if (!bd.clientes) bd.clientes = {};
+    if (!bd.chats) bd.chats = {};
+    if (!bd.bajas) bd.bajas = {};
+    if (!bd.ia) bd.ia = {};
+    if (!bd.conversaciones) bd.conversaciones = {};
+    if (!bd.blog) bd.blog = {};
+    if (!bd.equipo) bd.equipo = {};
+    if (!bd.ventas_activas) bd.ventas_activas = {};
+    return bd;
+  }
+  function guardarLocal() {
+    try { localStorage.setItem(CLAVE_BD, JSON.stringify(cache)); } catch (e) {}
+  }
+
+  var cache = vacia();   // copia en memoria de toda la base
+  var nube = null;       // Firestore (null = modo local)
+  var modo = "local";
+
+  // Avisa a la página que hubo cambios (las vistas ya escuchan el evento "storage")
+  function avisarCambios() {
+    try { window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_BD })); } catch (e) {}
+  }
+
+
+  // JSON con las claves ordenadas: dos objetos iguales dan el mismo texto aunque sus campos vengan
+  // en otro orden (Firestore los devuelve ordenados; los creados aquí, no)
+  function estable(x) {
+    if (x === undefined) return "undefined";
+    if (x === null || typeof x !== "object") return JSON.stringify(x);
+    if (Array.isArray(x)) return "[" + x.map(estable).join(",") + "]";
+    return "{" + Object.keys(x).sort().map(function (k) { return JSON.stringify(k) + ":" + estable(x[k]); }).join(",") + "}";
+  }
+
+  // Campos que cambiaron en un documento: { "campo": valor } y, en "fichas" (el cliente en cada
+  // negocio), "fichas.RNEG…" negocio por negocio, para que dos equipos que cambian cosas distintas
+  // no se pisen. El valor BORRAR indica un campo que se quitó.
+  var BORRAR = {};
+  function camposCambiados(antes, ahora) {
+    var campos = {}, hay = false;
+    function unir(a, b) { return Object.keys(a).concat(Object.keys(b)).filter(function (k, i, l) { return l.indexOf(k) === i; }); }
+    unir(antes, ahora).forEach(function (k) {
+      if (k === "fichas" && antes.fichas && ahora.fichas) {
+        unir(antes.fichas, ahora.fichas).forEach(function (n) {
+          if (estable(antes.fichas[n]) !== estable(ahora.fichas[n])) {
+            campos["fichas." + n] = ahora.fichas[n] === undefined ? BORRAR : ahora.fichas[n];
+            hay = true;
+          }
+        });
+      } else if (estable(antes[k]) !== estable(ahora[k])) {
+        campos[k] = ahora[k] === undefined ? BORRAR : ahora[k];
+        hay = true;
+      }
+    });
+    return hay ? campos : null;
+  }
+  function aplicarCampos(doc, campos) {
+    Object.keys(campos).forEach(function (k) {
+      var v = campos[k];
+      if (k.indexOf("fichas.") === 0) {
+        if (!doc.fichas) doc.fichas = {};
+        var n = k.slice(7);
+        if (v === BORRAR) delete doc.fichas[n]; else doc.fichas[n] = copia(v);
+      } else if (v === BORRAR) delete doc[k];
+      else doc[k] = copia(v);
+    });
+  }
+  function paraNube(campos) {
+    var r = {};
+    Object.keys(campos).forEach(function (k) { r[k] = campos[k] === BORRAR ? firebase.firestore.FieldValue.delete() : sinListasAnidadas(campos[k]); });
+    return r;
+  }
+  // Firestore rechaza «listas dentro de listas» (y con eso fallaba todo el guardado, por ejemplo al firmar un contrato).
+  // Antes de enviar, cada lista que esté dentro de otra lista se convierte en objeto { "0": …, "1": … }:
+  // se sigue leyendo igual con x[0], x[1].
+  function sinListasAnidadas(v, dentroDeLista) {
+    if (Array.isArray(v)) {
+      var l = v.map(function (x) { return sinListasAnidadas(x, true); });
+      if (!dentroDeLista) return l;
+      var o = {}; l.forEach(function (x, i) { o[i] = x; }); return o;
+    }
+    if (v && typeof v === "object" && !(v instanceof Date) && Object.getPrototypeOf(v) === Object.prototype) {
+      var r = {}; Object.keys(v).forEach(function (k) { r[k] = sinListasAnidadas(v[k], false); }); return r;
+    }
+    return v;
+  }
+
+  // Lectura: siempre una copia, para que el código pueda modificarla y luego guardarla.
+  // Se recuerda cómo estaba al leerla, para guardar después solo lo que se cambió.
+  var bases = typeof WeakMap === "function" ? new WeakMap() : null;
+  function leerBD() {
+    var bd = copia(cache);
+    if (bases) bases.set(bd, copia(cache));
+    return bd;
+  }
+
+  // Escritura: solo lo que cambió esta operación, aplicado sobre la versión más reciente
+  function guardarBD(bd) {
+    var base = (bases && bases.get(bd)) || cache, envios = [];
+    COLECCIONES.forEach(function (col) {
+      var antes = base[col] || {}, ahora = bd[col] || {};
+      if (!cache[col]) cache[col] = {};
+      Object.keys(ahora).forEach(function (id) {
+        if (!antes[id] || !cache[col][id]) {
+          cache[col][id] = copia(ahora[id]);
+          envios.push({ col: col, id: id, completo: copia(ahora[id]) });
+          return;
+        }
+        var campos = camposCambiados(antes[id], ahora[id]);
+        if (!campos) return;
+        aplicarCampos(cache[col][id], campos);
+        envios.push({ col: col, id: id, campos: campos, completo: copia(cache[col][id]) });
+      });
+      Object.keys(antes).forEach(function (id) {
+        if (!ahora[id] && cache[col][id]) { delete cache[col][id]; envios.push({ col: col, id: id, borrar: true }); }
+      });
+    });
+    if (bases) bases.set(bd, copia(cache));   // si se vuelve a guardar el mismo objeto, se compara desde aquí
+    cache.version = VERSION;
+    guardarLocal();
+    if (nube) envios.forEach(function (c) {
+      var ref = nube.collection(c.col).doc(c.id), op;
+      // Un error al preparar el envío nunca debe cortar lo que la persona estaba haciendo (firmar, vender…)
+      try { op = c.borrar ? ref.delete() : (c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo))); }
+      catch (e) { console.error("CREDIBARRIO: no se pudo preparar el guardado de " + c.col + "/" + c.id, e); return; }
+      // Sin internet, Firebase guarda el cambio en este equipo y la promesa se cumple recién cuando llega a la nube
+      sync.pendientes++; avisarSync();
+      op.then(function () { sync.pendientes = Math.max(0, sync.pendientes - 1); sync.ultimo = Date.now(); avisarSync(); }, function (e) {
+        sync.pendientes = Math.max(0, sync.pendientes - 1); avisarSync();
+        // Si el documento ya no estaba en la nube, se vuelve a crear completo
+        if (c.campos && e && e.code === "not-found") return ref.set(sinListasAnidadas(c.completo));
+        console.error("CREDIBARRIO: no se pudo guardar en la nube", e);
+      });
+    });
+  }
+
+  // ===================== Funcionamiento sin internet =====================
+  // Firebase guarda una copia de la base en este equipo (IndexedDB) y una fila de los cambios hechos sin señal.
+  // Todo sigue funcionando (caja, fiado, abonos, inventario…) y los cambios se envían solos cuando vuelve la conexión,
+  // aunque se haya cerrado o recargado la página entremedio.
+  // sync: { pendientes (cambios de esta sesión aún sin llegar a la nube), anteriores (había cambios de una sesión
+  //   anterior sin enviar), enLinea, persistente (copia en el equipo activa), ultimo (último envío confirmado) }
+  var sync = { pendientes: 0, anteriores: false, enLinea: typeof navigator === "undefined" || navigator.onLine !== false, persistente: false, ultimo: 0 };
+  var syncAviso = null;
+  function avisarSync() {
+    if (syncAviso) return;
+    syncAviso = setTimeout(function () {
+      syncAviso = null;
+      try { window.dispatchEvent(new CustomEvent("credi-sync", { detail: estadoSync() })); } catch (e) {}
+    }, 60);
+  }
+  function estadoSync() {
+    return { enLinea: sync.enLinea, pendientes: sync.pendientes, anteriores: sync.anteriores, persistente: sync.persistente, ultimo: sync.ultimo, modo: modo };
+  }
+  // Cuando vuelve la señal, se espera a que todo lo guardado en el equipo llegue a la nube
+  function esperarEnvios() {
+    if (!nube || !nube.waitForPendingWrites) return;
+    nube.waitForPendingWrites().then(function () { sync.anteriores = false; sync.pendientes = 0; sync.ultimo = Date.now(); avisarSync(); }, function () {});
+  }
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", function () { sync.enLinea = true; avisarSync(); esperarEnvios(); });
+    window.addEventListener("offline", function () { sync.enLinea = false; avisarSync(); });
+  }
+  // Conexión con Firestore: primera carga + cambios en tiempo real
+  var listo = new Promise(function (resolver) {
+    var local = leerLocal();
+    if (!window.firebase || !firebase.firestore) {
+      console.warn("CREDIBARRIO: Firebase no cargó; se usa la copia de este navegador.");
+      cache = local;
+      return resolver();
+    }
+    try {
+      if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      nube = firebase.firestore();
+    } catch (e) {
+      console.error("CREDIBARRIO: no se pudo iniciar Firebase", e);
+      cache = local;
+      return resolver();
+    }
+    modo = "nube";
+    var pendientes = COLECCIONES.length, resuelto = false;
+    // Copia de la base en este equipo (debe activarse antes de leer): permite trabajar sin internet y no perder
+    // los cambios hechos sin señal aunque se recargue la página. Con varias pestañas abiertas, se comparten.
+    var persistir = nube.enablePersistence ? nube.enablePersistence({ synchronizeTabs: true }).then(function () { sync.persistente = true; })
+      .catch(function (e) { console.warn("CREDIBARRIO: no se pudo activar el modo sin internet (" + ((e && e.code) || e) + ")."); }) : Promise.resolve();
+    function terminar() {
+      if (resuelto) return;
+      resuelto = true;
+      // Una sola vez por navegador: los negocios y clientes guardados aquí antes de usar la nube
+      // (y que la nube no tiene) se suben, para no perder las cuentas ya creadas
+      var migrado = false;
+      try { migrado = localStorage.getItem("credi_migrado_nube") === "1"; } catch (e) {}
+      var nuevo = leerBD(), subir = false;
+      if (!migrado) {
+        COLECCIONES.forEach(function (col) {
+          Object.keys(local[col]).forEach(function (id) {
+            if (!nuevo[col][id]) { nuevo[col][id] = local[col][id]; subir = true; }
+          });
+        });
+        try { localStorage.setItem("credi_migrado_nube", "1"); } catch (e) {}
+      }
+      if (subir) guardarBD(nuevo);
+      else guardarLocal();
+      resolver();
+    }
+    persistir.then(function () {
+    COLECCIONES.forEach(function (col) {
+      var primera = true;
+      nube.collection(col).onSnapshot(function (snap) {
+        var hubo = false;
+        snap.docChanges().forEach(function (ch) {
+          // Un cambio nuestro que aún se está subiendo ya está en la memoria: no se vuelve a copiar.
+          // En la primera lectura sí se toma (son cambios hechos sin internet en una sesión anterior).
+          if (!primera && ch.doc.metadata.hasPendingWrites) return;
+          if (primera && ch.doc.metadata.hasPendingWrites) sync.anteriores = true;
+          if (ch.type === "removed") delete cache[col][ch.doc.id];
+          else cache[col][ch.doc.id] = ch.doc.data();
+          hubo = true;
+        });
+        if (primera) {
+          primera = false;
+          var yaEmpezo = resuelto;
+          if (--pendientes === 0) { terminar(); if (sync.anteriores) { avisarSync(); esperarEnvios(); } }
+          // Si la página ya había empezado con la copia local (la nube tardó), se actualiza con lo que llegó
+          if (yaEmpezo && hubo) { guardarLocal(); avisarCambios(); }
+        }
+        else if (hubo) { guardarLocal(); avisarCambios(); }
+      }, function (e) {
+        console.error("CREDIBARRIO: error leyendo " + col + " desde la nube", e);
+        if (!resuelto) { cache = local; nube = null; modo = "local"; resuelto = true; resolver(); }
+      });
+    });
+    });
+    // Si la nube tarda demasiado, se sigue con la copia local
+    setTimeout(function () {
+      if (!resuelto) { console.warn("CREDIBARRIO: la nube no respondió a tiempo; se usa la copia local."); cache = local; resuelto = true; resolver(); }
+    }, 10000);
+  });
+  // Al abrir cualquier página se borra para siempre lo eliminado hace más de 15 días
+  listo.then(function () { try { purgarEliminados(); } catch (e) { console.error("CREDIBARRIO: no se pudo limpiar", e); } });
+
+  // Las operaciones que se hacen desde formularios esperan a que la base esté cargada
+  function trasCargar(fn) {
+    return function () { var a = arguments; return listo.then(function () { return fn.apply(null, a); }); };
+  }
+
+  // ---------- RUT ----------
+  function limpiarRut(v) { return String(v || "").replace(/[^0-9kK]/g, "").toUpperCase(); }
+  function rutValido(v) {
+    var l = limpiarRut(v);
+    if (l.length < 8 || l.length > 9) return false;
+    var cuerpo = l.slice(0, -1), suma = 0, m = 2;
+    for (var i = cuerpo.length - 1; i >= 0; i--) { suma += parseInt(cuerpo.charAt(i), 10) * m; m = m === 7 ? 2 : m + 1; }
+    var r = 11 - (suma % 11);
+    return (r === 11 ? "0" : (r === 10 ? "K" : String(r))) === l.slice(-1);
+  }
+  function formatearRut(v) {
+    var l = limpiarRut(v);
+    if (l.length < 2) return l;
+    return l.slice(0, -1).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "-" + l.slice(-1);
+  }
+  // Revisión estricta para registros nuevos. Sin una fuente oficial (SII o Registro Civil) no se puede confirmar
+  // a quién pertenece un RUT, pero sí descartar los inventados: dígito verificador, rango según el tipo y números de relleno.
+  // tipo: "persona" (personas naturales, también la empresa individual con su RUT personal) · "sociedad" (personas jurídicas)
+  // Devuelve "" si está bien o el motivo del rechazo.
+  function problemaRut(v, tipo) {
+    if (!rutValido(v)) return "El RUT no es válido. Revisa el número y el dígito verificador.";
+    var cuerpo = limpiarRut(v).slice(0, -1), n = parseInt(cuerpo, 10);
+    if (/^(\d)\1+$/.test(cuerpo) || "0123456789012345678".indexOf(cuerpo) >= 0 || "9876543210987654321".indexOf(cuerpo) >= 0 ||
+        /0{5,}$/.test(cuerpo) || /^(\d\d)\1{3,}$/.test(cuerpo))
+      return "Ese RUT parece de prueba o inventado (números repetidos o seguidos). Ingresa un RUT real.";
+    if (tipo === "sociedad" && (n < 50000000 || n >= 100000000))
+      return "El RUT de una sociedad o empresa va desde el 50.000.000 (por ejemplo 76.xxx.xxx-x o 77.xxx.xxx-x). Si eres persona natural con giro, elige ese tipo.";
+    if (tipo !== "sociedad" && (n < 1000000 || n >= 50000000))
+      return "Ese RUT no corresponde a una persona natural (va de 1.000.000 a 49.999.999).";
+    return "";
+  }
+
+  // ---------- Clave: nunca se guarda tal cual, solo su huella (SHA-256 con sal) ----------
+  function hex(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
+  function nuevaSal() {
+    var a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return hex(a.buffer);
+  }
+  function huella(clave, sal) {
+    if (!window.crypto || !crypto.subtle) return Promise.reject(new Error("Este navegador no permite proteger la clave. Prueba con Chrome o Edge actualizados."));
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(sal + ":" + clave)).then(hex);
+  }
+
+  // ---------- Copia cifrada de la clave (solo para la página de administración) ----------
+  // Se cifra con la llave pública de abajo; la llave privada está en base-de-datos.html, protegida
+  // con la clave de administrador. Sin esa clave no se puede leer.
+  var LLAVE_PUBLICA = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuNIBXmzT0fltiNVsiY4C+U4mOXOAnKyECiksAURzwwKjoNpfklqbzczZKHbCPrmZjvbdblYphIeNth2FTdDT2vB6PTUD/Mnt0LRo4mn2jmWRtjRlrebpwVI2eRkn7QZhwlqs10ROG1lHbfGL9esJWscMzP6QlnvQx24b6QPy2tdX3oyO6s0PXxbWLB1tVuBC7n/0XQzGHG1n1sWkZ0Du+ENycc5T0ujgjBJMHFZIiT8LrsGUct7UbzqwyRbIqG+siYNf7dEiL6cYDctfuvrCnC/yuqezm1bp9byPPcc+yNbZPOozKcKCC4mnQ+PwY73aW6NZRXoJeM0ws9tWn0I13wIDAQAB";
+  function cifrarClave(clave) {
+    var der = Uint8Array.from(atob(LLAVE_PUBLICA), function (ch) { return ch.charCodeAt(0); });
+    return crypto.subtle.importKey("spki", der, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"])
+      .then(function (k) { return crypto.subtle.encrypt({ name: "RSA-OAEP" }, k, new TextEncoder().encode(clave)); })
+      .then(function (buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); });
+  }
+
+  // ---------- Recuperación de clave ----------
+  // Colección «recuperaciones»: un documento por solicitud. Su ID es la huella SHA-256 del enlace o del código,
+  // así el código nunca queda guardado tal cual. { tipo, cuentaId, via: "correo"|"codigo", creadoPor, creadaEn, expira, usada }
+  // El enlace por correo vence en 60 minutos; el código que entrega el negocio o Soporte, en 24 horas. Ambos sirven una sola vez.
+  var ALFA_COD = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  function normRecuperacion(t) { return String(t || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); }
+  function idRecuperacion(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode("credibarrio-recuperar:" + normRecuperacion(t))).then(hex); }
+  function ocultarCorreo(c) {
+    var m = /^([^@]+)@(.+)$/.exec(String(c || ""));
+    if (!m) return "";
+    var u = m[1], d = m[2].split(".");
+    return u.slice(0, 2) + "•••@" + d[0].slice(0, 2) + "•••." + d.slice(1).join(".");
+  }
+  function ocultarTel(t) {
+    var d = String(t || "").replace(/\D/g, "");
+    if (d.length === 9) d = "56" + d;
+    return d.length >= 11 ? "+" + d.slice(0, 2) + " " + d.slice(2, 3) + " •••• " + d.slice(-4) : "";
+  }
+  // Busca cuentas (negocio o cliente con cuenta) por ID, RUT o correo. Solo devuelve lo necesario para recuperar.
+  function cuentasParaRecuperar(dato) {
+    var bd = leerBD(), u = String(dato || "").trim(), uu = u.toUpperCase(), r = limpiarRut(u), correo = u.toLowerCase(), l = [], vistos = {};
+    var esCorreo = correo.indexOf("@") > 0;
+    Object.keys(bd.negocios).forEach(function (k) {
+      var n = bd.negocios[k], d = n.dueno || {};
+      if (!n.clave || n.estado === "eliminado") return;
+      var ok = n.id === uu || (r.length >= 7 && (limpiarRut(n.rutNegocio) === r || limpiarRut(d.rut) === r)) || (esCorreo && (String(d.correo || "").toLowerCase() === correo || String(n.correo || "").toLowerCase() === correo));
+      var clave = "n:" + limpiarRut(d.rut);
+      if (ok && !vistos[clave]) { vistos[clave] = 1; l.push({ tipo: "negocio", id: n.id, nombre: n.nombre, correo: d.correo || n.correo || "", correoOculto: ocultarCorreo(d.correo || n.correo), telefono: d.telefono || n.telefono || "", telefonoOculto: ocultarTel(d.telefono || n.telefono) }); }
+    });
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k];
+      if (!c.cuenta || !c.cuenta.clave || c.cuenta.estado === "eliminada") return;
+      var ok = c.id === uu || (r.length >= 7 && limpiarRut(c.rut) === r) || (esCorreo && String(c.correo || "").toLowerCase() === correo);
+      if (ok) l.push({ tipo: "cliente", id: c.id, nombre: c.nombre + " " + c.apellido, correo: c.correo || "", correoOculto: ocultarCorreo(c.correo), telefono: c.telefono || "", telefonoOculto: ocultarTel(c.telefono) });
+    });
+    return l;
+  }
+  // minutos (opcional): vigencia; por defecto 60 para enlaces de correo y 24 horas para códigos
+  function crearRecuperacion(tipo, cuentaId, via, creadoPor, minutos) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos. Intenta de nuevo en un momento."));
+    var a = new Uint8Array(via === "correo" ? 32 : 8);
+    crypto.getRandomValues(a);
+    var token = via === "correo" ? hex(a.buffer) : Array.prototype.map.call(a, function (b) { return ALFA_COD[b % ALFA_COD.length]; }).join("");
+    var mostrar = via === "correo" ? token : token.slice(0, 4) + "-" + token.slice(4);
+    var ahora = Date.now(), vence = new Date(ahora + (minutos || (via === "correo" ? 60 : 24 * 60)) * 60000);
+    return idRecuperacion(token).then(function (docId) {
+      return nube.collection("recuperaciones").doc(docId).set({ tipo: tipo, cuentaId: cuentaId, via: via, creadoPor: String(creadoPor || "").slice(0, 80),
+        creadaEn: new Date(ahora).toISOString(), expira: vence.toISOString(), usada: false });
+    }).then(function () { return { codigo: mostrar, expira: vence }; });
+  }
+  function verificarRecuperacion(t) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos."));
+    if (normRecuperacion(t).length < 8) return Promise.reject(new Error("El código no es válido."));
+    return idRecuperacion(t).then(function (docId) { return nube.collection("recuperaciones").doc(docId).get({ source: "server" }).then(function (d) {
+      if (!d.exists) throw new Error("El código o enlace no es válido. Revisa que esté bien escrito.");
+      var x = d.data();
+      if (x.usada) throw new Error("Este código o enlace ya se usó. Pide uno nuevo.");
+      if (new Date(x.expira) < new Date()) throw new Error("Este código o enlace venció. Pide uno nuevo.");
+      var bd = leerBD(), cuenta = x.tipo === "negocio" ? bd.negocios[x.cuentaId] : bd.clientes[x.cuentaId];
+      if (!cuenta) throw new Error("La cuenta ya no existe.");
+      return { docId: docId, tipo: x.tipo, cuentaId: x.cuentaId, nombre: x.tipo === "negocio" ? cuenta.nombre : cuenta.nombre + " " + cuenta.apellido, expira: x.expira };
+    }); });
+  }
+  function restablecerClave(t, claveNueva) {
+    claveNueva = String(claveNueva || "");
+    if (claveNueva.length < 8) return Promise.reject(new Error("La clave nueva debe tener al menos 8 caracteres."));
+    var info, sal = nuevaSal();
+    return verificarRecuperacion(t).then(function (v) { info = v; return Promise.all([huella(claveNueva, sal), cifrarClave(claveNueva)]); }).then(function (r) {
+      var bd = leerBD(), nueva = { sal: sal, huella: r[0], cifrada: r[1] }, ahora = new Date().toISOString();
+      if (info.tipo === "negocio") {
+        // Todos los negocios del mismo administrador comparten la clave
+        var rutDueno = bd.negocios[info.cuentaId].dueno.rut;
+        Object.keys(bd.negocios).forEach(function (k) { var n = bd.negocios[k]; if (rutIgual(n.dueno.rut, rutDueno)) { n.clave = JSON.parse(JSON.stringify(nueva)); agregarAviso(n, { tipo: "seguridad", texto: "Tu clave se restableció el " + new Date().toLocaleString("es-CL") + ". Si no fuiste tú, escribe a Soporte de inmediato." }); } });
+      } else {
+        var c = bd.clientes[info.cuentaId];
+        c.cuenta.clave = nueva; c.cuenta.modificadoEn = ahora;
+        agregarAviso(c, { tipo: "seguridad", texto: "Tu clave se restableció el " + new Date().toLocaleString("es-CL") + ". Si no fuiste tú, avisa a tu negocio o a Soporte." });
+      }
+      guardarBD(bd);
+      return nube.collection("recuperaciones").doc(info.docId).update({ usada: true, usadaEn: ahora });
+    }).then(function () { return { tipo: info.tipo, cuentaId: info.cuentaId, nombre: info.nombre }; });
+  }
+
+  // ---------- ID único del negocio: RNEG + 6 números ----------
+  function nuevoIdNegocio() {
+    var bd = leerBD(), id, n = 0;
+    do {
+      var a = new Uint32Array(1);
+      crypto.getRandomValues(a);
+      id = "RNEG" + ("000000" + (a[0] % 1000000)).slice(-6);
+      if (++n > 5000) throw new Error("No quedan IDs disponibles.");
+    } while (bd.negocios[id]);
+    return id;
+  }
+
+  // Datos públicos del negocio (sin la clave)
+  function publico(n) {
+    if (!n) return null;
+    var c = {};
+    Object.keys(n).forEach(function (k) { if (k !== "clave") c[k] = n[k]; });
+    return c;
+  }
+
+  // Registra un negocio. Devuelve una promesa con el negocio guardado.
+  function registrarNegocio(d) {
+    var bd = leerBD();
+    var id = String(d.id || "").toUpperCase();
+    if (!/^RNEG\d{6}$/.test(id)) return Promise.reject(new Error("El ID del registro no es válido."));
+    if (bd.negocios[id]) return Promise.reject(new Error("Ese ID ya está en uso. Recarga el formulario para obtener uno nuevo."));
+    var malRut = problemaRut(d.rut, "persona");
+    if (malRut) return Promise.reject(new Error("Tu RUT: " + malRut));
+    // El registro crea la cuenta del administrador; los datos del negocio se completan después, dentro del perfil
+    var conNegocio = !!String(d.rutNegocio || "").trim();
+    if (conNegocio) {
+      if (!rutValido(d.rutNegocio)) return Promise.reject(new Error("El RUT del negocio no es válido. Revisa el dígito verificador."));
+      var rutNeg = limpiarRut(d.rutNegocio);
+      var repetido = Object.keys(bd.negocios).some(function (k) { return limpiarRut(bd.negocios[k].rutNegocio) === rutNeg; });
+      if (repetido) return Promise.reject(new Error("Ya existe un negocio registrado con ese RUT."));
+    }
+    // Un dueño tiene una sola cuenta: sus otros negocios se agregan desde "Mi negocio"
+    if (negociosDelDueno(bd, d.rut).length) return Promise.reject(new Error("Ya tienes una cuenta de administrador de negocio con ese RUT. Ingresa a tu perfil y agrega este negocio desde Mi negocio."));
+    if (String(d.clave || "").length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
+
+    var sal = nuevaSal();
+    return Promise.all([huella(d.clave, sal), cifrarClave(d.clave)]).then(function (r) {
+      var h = r[0];
+      var negocio = {
+        id: id,
+        dueno: { nombre: String(d.nombre).trim(), rut: formatearRut(d.rut), correo: String(d.correo).trim().toLowerCase(), telefono: String(d.telefono).trim(), estado: "activa", creadoEn: new Date().toISOString() },
+        estado: "activo",
+        nombre: conNegocio ? String(d.negocio || "").trim() : "",
+        rutNegocio: conNegocio ? formatearRut(d.rutNegocio) : "",
+        configurado: conNegocio,
+        rubro: d.rubro || "",
+        direccion: String(d.direccion || "").trim(),
+        region: String(d.region || "").trim(),
+        comuna: String(d.comuna || "").trim(),
+        telefono: String(d.telefonoNegocio || "").trim(),
+        creadoEn: new Date().toISOString(),
+        clave: { sal: sal, huella: h, cifrada: r[1] }
+      };
+      bd.negocios[id] = negocio;
+      guardarBD(bd);
+      return publico(negocio);
+    });
+  }
+
+  // ===================== Dueños, estados de cuenta y bajas =====================
+  // Un dueño (persona, por su RUT) puede tener varios negocios. Sus datos personales y su clave
+  // se guardan iguales en cada uno de sus negocios (negocio.dueno y negocio.clave).
+  //   negocio.dueno.estado:  "activa" | "desactivada" | "eliminada"   (la cuenta de la persona)
+  //   negocio.estado:        "activo" | "desactivado" | "eliminado"   (cada negocio)
+  // Las cuentas y negocios eliminados se borran por completo a los 15 días; queda solo una "baja"
+  // con huellas (SHA-256) del ID, RUT y correo y la fecha, para avisar a quien intente ingresar.
+  var DIAS_BAJA = 15;
+  function rutIgual(a, b) { return limpiarRut(a) === limpiarRut(b); }
+  function negociosDelDueno(bd, rutDueno) {
+    return Object.keys(bd.negocios).map(function (k) { return bd.negocios[k]; })
+      .filter(function (n) { return n.dueno && rutIgual(n.dueno.rut, rutDueno); })
+      .sort(function (a, b) { return String(a.creadoEn).localeCompare(String(b.creadoEn)); });
+  }
+  function fechaTxt(iso) {
+    var d = new Date(iso);
+    return d.toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
+  }
+  function errorEliminada(fecha) {
+    return new Error("Esta cuenta fue eliminada el día " + fechaTxt(fecha) +
+      ". Si la cuenta era suya, comuníquese con un asistente humano en servicio al cliente.");
+  }
+  function sha(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(t))).then(hex); }
+  function normId(v) {
+    var s = String(v || "").trim();
+    return rutValido(s) ? "rut:" + limpiarRut(s) : (s.indexOf("@") > 0 ? "correo:" + s.toLowerCase() : "id:" + s.toUpperCase());
+  }
+  // Busca una baja (cuenta eliminada) por ID, RUT o correo
+  function buscarBaja(identificador) {
+    return sha(normId(identificador)).then(function (h) {
+      var bd = leerBD(), id = Object.keys(bd.bajas).filter(function (k) { return (bd.bajas[k].huellas || []).indexOf(h) >= 0; })[0];
+      return id ? bd.bajas[id] : null;
+    });
+  }
+  function registrarBaja(bd, tipo, ids, fecha) {
+    return Promise.all(ids.filter(Boolean).map(function (x) { return sha(normId(x)); })).then(function (huellas) {
+      bd.bajas["B" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36)] =
+        { tipo: tipo, fecha: fecha, borrarEn: new Date(new Date(fecha).getTime() + DIAS_BAJA * 86400000).toISOString(), huellas: huellas };
+    });
+  }
+
+  // Ingreso del dueño: ID del negocio o RUT (suyo o del negocio), y su clave
+  function iniciarSesion(identificador, clave) {
+    var MAL = new Error("Los datos de ingreso o la clave no coinciden con ningún negocio registrado.");
+    var bd = leerBD(), u = String(identificador || "").trim(), lista = [];
+    // Atajo: el número solo (ej. «00001») es el ID RNEG000001
+    if (/^\d{1,6}$/.test(u)) u = "RNEG" + ("000000" + u).slice(-6);
+    if (u.indexOf("@") > 0) return Promise.reject(new Error("Ingresa con el ID de tu negocio o tu RUT (no con el correo)."));
+    if (bd.negocios[u.toUpperCase()]) lista = [bd.negocios[u.toUpperCase()]];
+    else if (rutValido(u)) {
+      var porNegocio = Object.keys(bd.negocios).map(function (k) { return bd.negocios[k]; }).filter(function (n) { return rutIgual(n.rutNegocio, u); });
+      lista = porNegocio.length ? porNegocio : negociosDelDueno(bd, u);
+    }
+    if (!lista.length) return buscarBaja(u).then(function (b) { if (b) throw errorEliminada(b.fecha); throw MAL; });
+    var n = lista[0];
+    if (n.dueno.estado === "eliminada") return Promise.reject(errorEliminada(n.dueno.eliminadaEn));
+    // Se pidió un negocio puntual (por su ID o su RUT) que fue eliminado
+    if (lista.length === 1 && n.estado === "eliminado" && !rutIgual(n.dueno.rut, u)) return Promise.reject(errorEliminada(n.eliminadoEn));
+    return huella(clave, n.clave.sal).then(function (h) {
+      if (h !== n.clave.huella) throw MAL;
+      // Si entró con su RUT, abre el último negocio que usó (o el primero que siga vigente)
+      var vigentes = negociosDelDueno(bd, n.dueno.rut).filter(function (x) { return x.estado !== "eliminado"; });
+      var elegido = lista.length === 1 && lista[0].estado !== "eliminado" ? lista[0]
+        : (vigentes.filter(function (x) { return x.id === n.dueno.ultimoNegocio; })[0] || vigentes[vigentes.length - 1] || n);
+      if (elegido.estado === "eliminado") throw errorEliminada(elegido.eliminadoEn);
+      abrirSesion(elegido.id);
+      return completarCifrada("negocio", elegido.id, clave).then(function () { return publico(elegido); });
+    });
+  }
+
+  // Negocios del dueño con la sesión abierta (para el selector y "Mi negocio")
+  function negociosDeSesion() {
+    var s = sesionActual();
+    if (!s) return [];
+    return negociosDelDueno(leerBD(), s.dueno.rut).filter(function (n) { return n.estado !== "eliminado"; }).map(publico);
+  }
+  function cambiarNegocio(id) {
+    var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
+    if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut) || n.estado === "eliminado") return false;
+    negociosDelDueno(bd, n.dueno.rut).forEach(function (x) { x.dueno.ultimoNegocio = id; });
+    guardarBD(bd);
+    abrirSesion(id);
+    return true;
+  }
+
+  // El dueño agrega otro negocio desde su perfil: comparte sus datos y su clave
+  function agregarNegocioDeDueno(d) {
+    var bd = leerBD(), s = sesionActual();
+    if (!s) return Promise.reject(new Error("Inicia sesión para agregar un negocio."));
+    var base = bd.negocios[s.id];
+    if (base.dueno.estado === "desactivada") return Promise.reject(new Error("Tu cuenta está desactivada. Actívala en Mi cuenta para agregar negocios."));
+    if (!String(d.negocio || "").trim()) return Promise.reject(new Error("Escribe el nombre del negocio."));
+    if (!rutValido(d.rutNegocio)) return Promise.reject(new Error("El RUT del negocio no es válido. Revisa el dígito verificador."));
+    var repetido = Object.keys(bd.negocios).some(function (k) { return rutIgual(bd.negocios[k].rutNegocio, d.rutNegocio); });
+    if (repetido) return Promise.reject(new Error("Ya existe un negocio registrado con ese RUT."));
+    // Usa el ID que se mostró en el formulario si sigue libre; si no, uno nuevo (siempre único)
+    var pedido = String(d.id || "").toUpperCase();
+    var id = /^RNEG\d{6}$/.test(pedido) && !bd.negocios[pedido] ? pedido : nuevoIdNegocio();
+    bd.negocios[id] = {
+      id: id, dueno: copia(base.dueno), clave: copia(base.clave), estado: "activo",
+      nombre: String(d.negocio).trim(), rutNegocio: formatearRut(d.rutNegocio), rubro: d.rubro || "",
+      direccion: String(d.direccion || "").trim(), comuna: String(d.comuna || "").trim(),
+      telefono: String(d.telefonoNegocio || "").trim(), correo: String(d.correoNegocio || "").trim().toLowerCase(),
+      creadoEn: new Date().toISOString()
+    };
+    guardarBD(bd);
+    return Promise.resolve(publico(bd.negocios[id]));
+  }
+
+  // ---------- Mi cuenta (persona: dueño o cliente) ----------
+  var DIAS_EDICION = 7;
+  function proximaEdicion(ultima) {
+    if (!ultima) return null;
+    var f = new Date(new Date(ultima).getTime() + DIAS_EDICION * 86400000);
+    return f > new Date() ? f : null;
+  }
+  // Datos de la persona con la sesión abierta, en un formato común para la vista "Mi cuenta"
+  function miCuenta() {
+    var s = leerSesion();
+    if (!s) return null;
+    var bd = leerBD();
+    if (s.tipo === "negocio") {
+      var n = bd.negocios[s.id];
+      if (!n) return null;
+      var suyos = negociosDelDueno(bd, n.dueno.rut);
+      return { tipo: "negocio", id: (suyos[0] || n).id, nombre: n.dueno.nombre, apellido: "", apodo: n.dueno.apodo || "", foto: n.dueno.foto || "",
+        rut: n.dueno.rut, correo: n.dueno.correo, telefono: n.dueno.telefono,
+        creadaEn: n.dueno.creadoEn || (suyos[0] && suyos[0].creadoEn), estado: n.dueno.estado || "activa",
+        eliminadaEn: n.dueno.eliminadaEn, modificadoEn: n.dueno.modificadoEn, proxima: proximaEdicion(n.dueno.modificadoEn), claveCambiadaEn: n.dueno.claveCambiadaEn || "" };
+    }
+    var c = bd.clientes[s.id];
+    if (!c || !c.cuenta) return null;
+    return { tipo: "cliente", id: c.id, nombre: c.nombre, apellido: c.apellido, apodo: c.apodo || "", foto: c.foto || "",
+      rut: c.rut, correo: c.correo, telefono: c.telefono, creadaEn: c.cuenta.activadaEn, estado: c.cuenta.estado || "activa",
+      eliminadaEn: c.cuenta.eliminadaEn, modificadoEn: c.cuenta.modificadoEn, proxima: proximaEdicion(c.cuenta.modificadoEn), claveCambiadaEn: c.cuenta.claveCambiadaEn || "" };
+  }
+  function verificarClaveSesion(clave) {
+    var s = leerSesion(), bd = leerBD();
+    var k = !s ? null : (s.tipo === "negocio" ? bd.negocios[s.id] && bd.negocios[s.id].clave : bd.clientes[s.id] && bd.clientes[s.id].cuenta && bd.clientes[s.id].cuenta.clave);
+    if (!k) return Promise.resolve(false);
+    return huella(clave, k.sal).then(function (h) { return h === k.huella; }).catch(function () { return false; });
+  }
+  // Foto de la cuenta o del negocio: se cambia o se elimina en cualquier momento (no usa la regla de 7 días)
+  function cambiarFoto(que, foto, negocioId) {
+    var bd = leerBD(), s = leerSesion();
+    if (!s) throw new Error("Inicia sesión para cambiar la foto.");
+    var valor = foto ? String(foto) : "";
+    if (valor.length > 400000) throw new Error("La imagen es demasiado pesada.");
+    if (que === "negocio") {
+      var yo = sesionActual(), n = bd.negocios[negocioId];
+      if (!yo || !n || !rutIgual(n.dueno.rut, yo.dueno.rut)) throw new Error("Este negocio no es tuyo.");
+      if (n.estado === "desactivado" || n.dueno.estado === "desactivada") throw new Error("Este negocio o tu cuenta están desactivados.");
+      if (valor) n.foto = valor; else delete n.foto;
+    } else if (s.tipo === "negocio") {
+      var n0 = bd.negocios[s.id];
+      if (!n0) return;
+      if (n0.dueno.estado === "desactivada") throw new Error("Tu cuenta está desactivada. Actívala para hacer cambios.");
+      negociosDelDueno(bd, n0.dueno.rut).forEach(function (x) { if (valor) x.dueno.foto = valor; else delete x.dueno.foto; });
+    } else {
+      var c = bd.clientes[s.id];
+      if (!c || !c.cuenta) return;
+      if (c.cuenta.estado === "desactivada") throw new Error("Tu cuenta está desactivada. Actívala para hacer cambios.");
+      if (valor) c.foto = valor; else delete c.foto;
+    }
+    guardarBD(bd);
+  }
+  // Cambios de "Mi cuenta": se aplican en todo el sistema (en todos los negocios del administrador del negocio, o en el
+  // cliente en todos sus negocios) y solo se permiten una vez cada 7 días. El ID nunca cambia.
+  function actualizarMiCuenta(cambios) {
+    var cta = miCuenta();
+    if (!cta) return Promise.reject(new Error("Inicia sesión para modificar tu cuenta."));
+    if (cta.estado === "desactivada") return Promise.reject(new Error("Tu cuenta está desactivada. Actívala para hacer cambios."));
+    if (cta.proxima) return Promise.reject(new Error("Ya hiciste cambios hace poco. Podrás volver a modificar tu cuenta el " + fechaTxt(cta.proxima) + "."));
+    var bd = leerBD(), c = {};
+    ["nombre", "apellido", "telefono", "foto"].forEach(function (k) { if (cambios[k] != null) c[k] = String(cambios[k]).trim(); });
+    if (cambios.apodo != null) {
+      var ap = String(cambios.apodo).trim().replace(/^@+/, "").replace(/\s+/g, "");
+      if (ap && !/^[A-Za-z0-9._ñÑ]{2,24}$/.test(ap)) return Promise.reject(new Error("El apodo puede tener de 2 a 24 letras, números, punto o guion bajo."));
+      c.apodo = ap ? "@" + ap : "";
+    }
+    if (cambios.correo != null) {
+      c.correo = String(cambios.correo).trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.correo)) return Promise.reject(new Error("El correo no es válido."));
+      var ocupado = cta.tipo === "cliente"
+        ? Object.keys(bd.clientes).some(function (k) { return k !== cta.id && bd.clientes[k].correo === c.correo; })
+        : Object.keys(bd.negocios).some(function (k) { return bd.negocios[k].dueno.correo === c.correo && !rutIgual(bd.negocios[k].dueno.rut, cta.rut); });
+      if (ocupado) return Promise.reject(new Error("Ese correo ya lo usa otra cuenta."));
+    }
+    if (c.nombre === "") return Promise.reject(new Error("El nombre no puede quedar vacío."));
+    var nueva = cambios.claveNueva ? String(cambios.claveNueva) : "";
+    if (nueva && nueva.length < 8) return Promise.reject(new Error("La nueva clave debe tener al menos 8 caracteres."));
+    if (!Object.keys(c).length && !nueva) return Promise.reject(new Error("No hay cambios para guardar."));
+    return verificarClaveSesion(cambios.claveActual || "").then(function (ok) {
+      if (!ok) throw new Error("Tu clave actual no es correcta.");
+      if (!nueva) return null;
+      var sal = nuevaSal();
+      return Promise.all([huella(nueva, sal), cifrarClave(nueva)]).then(function (r) { return { sal: sal, huella: r[0], cifrada: r[1] }; });
+    }).then(function (claveNueva) {
+      var bd2 = leerBD(), ahora = new Date().toISOString();
+      if (cta.tipo === "negocio") {
+        negociosDelDueno(bd2, cta.rut).forEach(function (n) {
+          Object.keys(c).forEach(function (k) { if (k !== "apellido") n.dueno[k] = c[k]; });
+          n.dueno.modificadoEn = ahora;
+          if (claveNueva) n.clave = copia(claveNueva);
+        });
+      } else {
+        var cl = bd2.clientes[cta.id];
+        Object.keys(c).forEach(function (k) { cl[k] = c[k]; });
+        cl.cuenta.modificadoEn = ahora;
+        if (claveNueva) cl.cuenta.clave = claveNueva;
+      }
+      guardarBD(bd2);
+      return miCuenta();
+    });
+  }
+
+  // Cambio de clave (Configuración de seguridad): se puede hacer cuando se quiera, sin la regla de 7 días de los datos.
+  // Pide la clave actual; la nueva se guarda solo como huella SHA-256 con sal (y su copia cifrada para administración).
+  function cambiarMiClave(actual, nueva) {
+    var cta = miCuenta();
+    if (!cta) return Promise.reject(new Error("Inicia sesión para cambiar tu clave."));
+    if (cta.estado === "desactivada") return Promise.reject(new Error("Tu cuenta está desactivada. Actívala para hacer cambios."));
+    nueva = String(nueva || "");
+    if (nueva.length < 8) return Promise.reject(new Error("La nueva clave debe tener al menos 8 caracteres."));
+    if (nueva === String(actual || "")) return Promise.reject(new Error("La nueva clave debe ser distinta de la actual."));
+    return verificarClaveSesion(actual || "").then(function (ok) {
+      if (!ok) throw new Error("Tu clave actual no es correcta.");
+      var sal = nuevaSal();
+      return Promise.all([huella(nueva, sal), cifrarClave(nueva)]).then(function (r) { return { sal: sal, huella: r[0], cifrada: r[1] }; });
+    }).then(function (k) {
+      var bd2 = leerBD(), ahora = new Date().toISOString();
+      if (cta.tipo === "negocio") negociosDelDueno(bd2, cta.rut).forEach(function (n) { n.clave = copia(k); n.dueno.claveCambiadaEn = ahora; });
+      else { var cl = bd2.clientes[cta.id]; cl.cuenta.clave = k; cl.cuenta.claveCambiadaEn = ahora; }
+      guardarBD(bd2);
+      return ahora;
+    });
+  }
+
+  // Desactivar (solo lectura hasta reactivar), reactivar o eliminar (se borra a los 15 días)
+  function estadoMiCuenta(accion, clave) {
+    var cta = miCuenta();
+    if (!cta) return Promise.reject(new Error("Inicia sesión primero."));
+    return verificarClaveSesion(clave || "").then(function (ok) {
+      if (!ok) throw new Error("La clave no es correcta.");
+      var bd = leerBD(), ahora = new Date().toISOString();
+      if (cta.tipo === "negocio") {
+        var suyos = negociosDelDueno(bd, cta.rut);
+        if (accion === "eliminar") {
+          var conClientes = suyos.filter(function (n) { return clientesActivosDe(bd, n.id) > 0; });
+          if (conClientes.length) throw new Error("No puedes eliminar tu cuenta mientras tus negocios tengan clientes registrados (" + conClientes.map(function (n) { return n.nombre; }).join(", ") + ").");
+        }
+        suyos.forEach(function (n) {
+          n.dueno.estado = accion === "desactivar" ? "desactivada" : (accion === "eliminar" ? "eliminada" : "activa");
+          if (accion === "eliminar") n.dueno.eliminadaEn = ahora; else delete n.dueno.eliminadaEn;
+        });
+        if (accion !== "eliminar") { guardarBD(bd); return miCuenta(); }
+        var ids = [cta.rut, cta.correo];
+        suyos.forEach(function (n) { ids.push(n.id, n.rutNegocio); });
+        return registrarBaja(bd, "dueno", ids, ahora).then(function () { guardarBD(bd); guardarSesion(null, null); return null; });
+      }
+      var c = bd.clientes[cta.id];
+      c.cuenta.estado = accion === "desactivar" ? "desactivada" : (accion === "eliminar" ? "eliminada" : "activa");
+      if (accion === "eliminar") c.cuenta.eliminadaEn = ahora; else delete c.cuenta.eliminadaEn;
+      if (accion !== "eliminar") { guardarBD(bd); return miCuenta(); }
+      return registrarBaja(bd, "cliente", [c.id, c.rut, c.correo], ahora).then(function () {
+        guardarBD(bd); marcarConexion(c.id, false); guardarSesion(null, null); return null;
+      });
+    });
+  }
+
+  // ---------- Mi negocio (cada negocio del dueño) ----------
+  function clientesActivosDe(bd, negocioId) {
+    return Object.keys(bd.clientes).filter(function (k) { var f = bd.clientes[k].fichas && bd.clientes[k].fichas[negocioId]; return f && !f.eliminadoEn; }).length;
+  }
+  function clientesDeNegocioCuenta(negocioId) { return clientesActivosDe(leerBD(), negocioId); }
+  // Cambios de un negocio: contacto, foto y rubro (nunca el RUT ni el ID), una vez cada 7 días
+  // Condiciones de pago diferido del negocio (sin la regla de 7 días: el dueño las ajusta cuando quiera)
+  function guardarCondiciones(id, cond) {
+    var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
+    if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut)) return Promise.reject(new Error("Este negocio no es tuyo."));
+    if (n.dueno.estado === "desactivada" || n.estado === "desactivado") return Promise.reject(new Error("Este negocio o tu cuenta están desactivados. Actívalos para hacer cambios."));
+    n.condiciones = JSON.parse(JSON.stringify(cond));
+    guardarBD(bd);
+    return Promise.resolve(n.condiciones);
+  }
+  function actualizarNegocio(id, cambios) {    var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
+    if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut)) return Promise.reject(new Error("Este negocio no es tuyo."));
+    if (n.dueno.estado === "desactivada" || n.estado === "desactivado") return Promise.reject(new Error("Este negocio o tu cuenta están desactivados. Actívalos para hacer cambios."));
+    var prox = proximaEdicion(n.modificadoEn);
+    if (prox) return Promise.reject(new Error("Este negocio ya tuvo cambios hace poco. Podrás volver a modificarlo el " + fechaTxt(prox) + "."));
+    var hubo = false;
+    // El ID, el RUT y el nombre del negocio no se pueden cambiar
+    ["rubro", "direccion", "comuna", "telefono", "horario", "foto"].forEach(function (k) {
+      if (cambios[k] != null && String(cambios[k]).trim() !== String(n[k] || "")) { n[k] = String(cambios[k]).trim(); hubo = true; }
+    });
+    if (cambios.correo != null && String(cambios.correo).trim().toLowerCase() !== String(n.correo || "")) {
+      var co = String(cambios.correo).trim().toLowerCase();
+      if (co && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(co)) return Promise.reject(new Error("El correo no es válido."));
+      n.correo = co; hubo = true;
+    }
+    if (n.nombre === "") return Promise.reject(new Error("El nombre del negocio no puede quedar vacío."));
+    if (!hubo) return Promise.reject(new Error("No hay cambios para guardar."));
+    n.modificadoEn = new Date().toISOString();
+    guardarBD(bd);
+    return Promise.resolve(publico(n));
+  }
+  // Primer negocio de la cuenta: se completa en el perfil apenas el administrador se registra (antes de usar las herramientas).
+  // d = { nombre, tipoSociedad, rutNegocio, giro: { codigo, glosa }, direccion, region, comuna, telefono, logo, representante: { nombre, rut } }
+  var TIPOS_SOCIEDAD = ["Persona natural con giro", "Empresa individual de responsabilidad limitada (EIRL)", "Sociedad de responsabilidad limitada (Ltda.)",
+    "Sociedad por acciones (SpA)", "Sociedad anónima cerrada (S.A.)", "Sociedad anónima abierta (S.A.)", "Sociedad colectiva comercial", "Cooperativa", "Otra"];
+  function configurarNegocio(id, d) {
+    var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
+    if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut)) throw new Error("Este negocio no es tuyo.");
+    var t = function (v, max) { return String(v || "").trim().slice(0, max || 120); };
+    if (t(d.nombre).length < 2) throw new Error("Escribe el nombre del negocio.");
+    if (TIPOS_SOCIEDAD.indexOf(d.tipoSociedad) < 0) throw new Error("Elige el tipo de sociedad.");
+    var natural = d.tipoSociedad === "Persona natural con giro";
+    var mal = problemaRut(d.rutNegocio, natural ? "persona" : "sociedad");
+    if (mal) throw new Error("RUT del negocio: " + mal);
+    var otro = Object.keys(bd.negocios).some(function (k) { return k !== id && rutIgual(bd.negocios[k].rutNegocio, d.rutNegocio); });
+    if (otro) throw new Error("Ya existe un negocio registrado con ese RUT.");
+    var g = d.giro || {};
+    if (!/^\d{6}$/.test(String(g.codigo || ""))) throw new Error("Elige el giro (actividad económica del SII) o escribe su código de 6 dígitos.");
+    if (t(d.direccion).length < 4) throw new Error("Escribe la dirección del negocio.");
+    if (!t(d.region) || !t(d.comuna)) throw new Error("Elige la región y la comuna.");
+    if (String(d.telefono || "").replace(/\D/g, "").length < 8) throw new Error("Escribe un teléfono válido del negocio.");
+    var r = d.representante || {};
+    if (t(r.nombre).length < 3) throw new Error("Escribe el nombre del representante legal.");
+    var malRep = problemaRut(r.rut, "persona");
+    if (malRep) throw new Error("RUT del representante legal: " + malRep);
+    var logo = String(d.logo || "");
+    if (logo && !/^data:image\/(png|jpeg|webp);base64,/.test(logo)) throw new Error("El logo debe ser una imagen.");
+    if (logo.length > 400000) throw new Error("El logo es demasiado pesado. Usa una imagen más liviana.");
+    n.nombre = t(d.nombre); n.tipoSociedad = d.tipoSociedad; n.rutNegocio = formatearRut(d.rutNegocio);
+    n.giro = { codigo: String(g.codigo), glosa: t(g.glosa, 200) }; n.rubro = t(g.glosa, 200);
+    n.direccion = t(d.direccion, 160); n.region = t(d.region); n.comuna = t(d.comuna); n.telefono = t(d.telefono, 30);
+    n.representante = { nombre: t(r.nombre), rut: formatearRut(r.rut) };
+    if (logo) n.foto = logo;
+    n.configurado = true; n.configuradoEn = new Date().toISOString();
+    guardarBD(bd);
+    return publico(n);
+  }
+  function estadoNegocio(id, accion, clave) {
+    var s = sesionActual();
+    var n0 = cache.negocios[id];
+    if (!s || !n0 || !rutIgual(n0.dueno.rut, s.dueno.rut)) return Promise.reject(new Error("Este negocio no es tuyo."));
+    return verificarClaveSesion(clave || "").then(function (ok) {
+      if (!ok) throw new Error("La clave no es correcta.");
+      var bd = leerBD(), n = bd.negocios[id], ahora = new Date().toISOString();
+      if ((accion === "eliminar" || accion === "desactivar") && clientesActivosDe(bd, id) > 0)
+        throw new Error("No puedes " + accion + " este negocio porque tiene clientes registrados. Elimina primero a sus clientes.");
+      n.estado = accion === "desactivar" ? "desactivado" : (accion === "eliminar" ? "eliminado" : "activo");
+      if (accion === "eliminar") n.eliminadoEn = ahora; else delete n.eliminadoEn;
+      var otro = negociosDelDueno(bd, n.dueno.rut).filter(function (x) { return x.id !== id && x.estado !== "eliminado"; })[0];
+      if (accion !== "eliminar") { guardarBD(bd); return { negocio: publico(n) }; }
+      return registrarBaja(bd, "negocio", [n.id, n.rutNegocio], ahora).then(function () {
+        guardarBD(bd);
+        // Si el dueño tiene otro negocio, la sesión pasa a ese; si no, se cierra
+        if (otro) abrirSesion(otro.id); else guardarSesion(null, null);
+        return { negocio: null, siguiente: otro ? otro.id : null };
+      });
+    });
+  }
+
+  // Borra para siempre lo eliminado hace más de 15 días (corre al abrir cualquier página)
+  function purgarEliminados() {
+    var bd = leerBD(), limite = Date.now() - DIAS_BAJA * 86400000, hubo = false;
+    function vencido(f) { return f && new Date(f).getTime() < limite; }
+    Object.keys(bd.negocios).forEach(function (k) {
+      var n = bd.negocios[k];
+      if (vencido(n.eliminadoEn) || (n.dueno && n.dueno.estado === "eliminada" && vencido(n.dueno.eliminadaEn))) {
+        delete bd.negocios[k]; hubo = true;
+        Object.keys(bd.clientes).forEach(function (ck) {
+          var c = bd.clientes[ck];
+          if (c.fichas && c.fichas[k]) { delete c.fichas[k]; c.negocios = (c.negocios || []).filter(function (x) { return x !== k; }); }
+        });
+        borrarChatsDe(bd, k);
+      }
+    });
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k];
+      if (c.cuenta && c.cuenta.estado === "eliminada" && vencido(c.cuenta.eliminadaEn)) {
+        delete bd.clientes[k]; hubo = true;
+        borrarChatsDe(bd, k);
+      }
+    });
+    // Ventas activas: las terminadas o anuladas se borran al día siguiente; las abiertas sin movimiento por 12 horas, también
+    Object.keys(bd.ventas_activas || {}).forEach(function (k) {
+      var v = bd.ventas_activas[k], t = new Date(v.actualizadoEn || v.creadoEn || 0).getTime();
+      var limiteVa = v.estado === "cerrada" || v.estado === "cancelada" ? 86400000 : 12 * 3600000;
+      if (!t || Date.now() - t > limiteVa) { delete bd.ventas_activas[k]; hubo = true; }
+    });
+    if (hubo) guardarBD(bd);
+  }
+  // Confirma la clave del dueño (para eliminar o modificar datos sensibles desde el perfil)
+  function verificarClaveNegocio(id, clave) {
+    var n = cache.negocios[id];
+    if (!n) return Promise.resolve(false);
+    return huella(clave, n.clave.sal).then(function (h) { return h === n.clave.huella; }).catch(function () { return false; });
+  }
+
+  // Cuentas creadas antes de guardar la copia cifrada: al ingresar con la clave correcta, se agrega
+  function completarCifrada(tipo, id, clave) {
+    var bd = leerBD();
+    var c = tipo === "negocio" ? bd.negocios[id] && bd.negocios[id].clave : bd.clientes[id] && bd.clientes[id].cuenta && bd.clientes[id].cuenta.clave;
+    if (!c || c.cifrada) return Promise.resolve();
+    return cifrarClave(clave).then(function (cif) {
+      var bd2 = leerBD();   // se relee por si cambió algo mientras se cifraba
+      var c2 = tipo === "negocio" ? bd2.negocios[id].clave : bd2.clientes[id].cuenta.clave;
+      c2.cifrada = cif;
+      guardarBD(bd2);
+    }).catch(function () {});
+  }
+
+  // ---------- Sesión: queda abierta en este navegador hasta "Cerrar sesión" o 3 días sin entrar ----------
+  // localStorage["credi_sesion_activa"] = { tipo: "negocio" | "cliente", id, ultimo }
+  var CLAVE_SESION_ACTIVA = "credi_sesion_activa";
+  var SESION_DIAS = 3;
+  function leerSesion() {
+    var s = null;
+    try { s = JSON.parse(localStorage.getItem(CLAVE_SESION_ACTIVA) || "null"); } catch (e) {}
+    if (!s || !s.id) return null;
+    if (Date.now() - (s.ultimo || 0) > SESION_DIAS * 86400000) {   // 3 días sin entrar: se cierra sola
+      try { localStorage.removeItem(CLAVE_SESION_ACTIVA); } catch (e) {}
+      return null;
+    }
+    return s;
+  }
+  function guardarSesion(tipo, id) {
+    try {
+      if (id) localStorage.setItem(CLAVE_SESION_ACTIVA, JSON.stringify({ tipo: tipo, id: id, ultimo: Date.now() }));
+      else localStorage.removeItem(CLAVE_SESION_ACTIVA);
+    } catch (e) {}
+  }
+  // Cada visita renueva el plazo de 3 días
+  function renovarSesion() {
+    var s = leerSesion();
+    if (s) guardarSesion(s.tipo, s.id);
+  }
+  function idSesion(tipo) { var s = leerSesion(); return s && s.tipo === tipo ? s.id : null; }
+  // Rol de la sesión abierta ("negocio" o "cliente"); sin sesión, "negocio"
+  function rolSesion() { var s = leerSesion(); return s ? s.tipo : "negocio"; }
+  function haySesion() { return !!(sesionActual() || sesionCliente()); }
+
+  function abrirSesion(id) { guardarSesion("negocio", id); }
+  function cerrarSesion() { if (idSesion("negocio")) guardarSesion(null, null); }
+  // Negocio con la sesión abierta (o null)
+  function sesionActual() {
+    var id = idSesion("negocio"), n = id ? cache.negocios[id] : null;
+    if (!n || n.estado === "eliminado" || (n.dueno && n.dueno.estado === "eliminada")) return null;
+    return publico(copia(n));
+  }
+
+  // ===================== Clientes =====================
+  // Un cliente existe una sola vez (por su RUT) y puede estar en varios negocios.
+  // bd.clientes[C123456] = { id, nombre, apellido, rut, nacimiento, correo, telefono, creadoEn,
+  //   negocios: [RNEG…], fichas: { RNEG…: { monto, credito, fecha, creadoEn, actualizadoEn, eliminadoEn } },
+  //   cuenta: null | { clave: { sal, huella }, activadaEn } }
+
+  function normTexto(t) { return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function pesosTxt(n) { return "$" + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function normTel(t) { return String(t || "").replace(/\D/g, "").slice(-8); }
+
+  // Datos del cliente sin la clave
+  function publicoCliente(c) {
+    if (!c) return null;
+    var x = JSON.parse(JSON.stringify(c));
+    x.cuenta = c.cuenta ? { activadaEn: c.cuenta.activadaEn, estado: c.cuenta.estado || "activa", eliminadaEn: c.cuenta.eliminadaEn, modificadoEn: c.cuenta.modificadoEn } : null;
+    return x;
+  }
+  function buscarPorRut(bd, rut) {
+    var r = limpiarRut(rut);
+    var id = Object.keys(bd.clientes).filter(function (k) { return limpiarRut(bd.clientes[k].rut) === r; })[0];
+    return id ? bd.clientes[id] : null;
+  }
+
+  // ID único del cliente: C + 6 números
+  function nuevoIdCliente() {
+    var bd = leerBD(), id, n = 0;
+    do {
+      var a = new Uint32Array(1);
+      crypto.getRandomValues(a);
+      id = "C" + ("000000" + (a[0] % 1000000)).slice(-6);
+      if (++n > 5000) throw new Error("No quedan IDs de cliente disponibles.");
+    } while (bd.clientes[id]);
+    return id;
+  }
+  function clientePorRut(rut) { return publicoCliente(buscarPorRut(leerBD(), rut)); }
+
+  // El negocio registra a un cliente (o vincula a uno que ya existe en otro negocio, con el mismo ID)
+  function guardarClienteDeNegocio(negocioId, d) {
+    var bd = leerBD();
+    if (!bd.negocios[negocioId]) throw new Error("El negocio no existe.");
+    if (!rutValido(d.rut)) throw new Error("El RUT del cliente no es válido.");
+    var c = buscarPorRut(bd, d.rut);
+    if (c && c.fichas[negocioId]) throw new Error("Este cliente ya está registrado en tu negocio.");
+    if (!c) { var malRut = problemaRut(d.rut, "persona"); if (malRut) throw new Error(malRut); }
+    if (!c) {
+      var id = /^C\d{6}$/.test(d.id || "") && !bd.clientes[d.id] ? d.id : nuevoIdCliente();
+      c = { id: id, creadoEn: new Date().toISOString(), negocios: [], fichas: {}, cuenta: null };
+    }
+    c.nombre = String(d.nombre).trim();
+    c.apellido = String(d.apellido).trim();
+    c.rut = formatearRut(d.rut);
+    if (d.nacimiento) c.nacimiento = d.nacimiento;
+    c.correo = String(d.correo || "").trim().toLowerCase();
+    c.telefono = String(d.telefono || "").trim();
+    c.negocios.push(negocioId);
+    // Dos tipos de cliente: con contrato (firma en dos pasos: 1. RUT digitado y 2. firma dibujada) o sin contrato
+    // (para quien prefiere no firmar documentos: se le anotan los fiados igual y el negocio puede asignarle cupo después)
+    if (d.sinContrato) {
+      c.fichas[negocioId] = { monto: Number(d.monto) || 0, montoContrato: Number(d.monto) || 0, credito: d.credito || "no", fecha: d.fecha || "", creadoEn: new Date().toISOString(), sinContrato: true };
+    } else {
+      var fi = d.firma || {};
+      if (limpiarRut(fi.rut) !== limpiarRut(d.rut)) throw new Error("El RUT de la firma no coincide con el RUT del cliente.");
+      if (!/^data:image\/(png|jpeg);base64,/.test(fi.imagen || "")) throw new Error("Falta la firma digital del cliente.");
+      if (fi.imagen.length > 120000) throw new Error("La firma es demasiado grande. Bórrala y vuelve a firmar.");
+      c.fichas[negocioId] = { monto: Number(d.monto) || 0, montoContrato: Number(d.monto) || 0, credito: d.credito || "no", fecha: d.fecha || "", creadoEn: new Date().toISOString(),
+        firmaContrato: { modo: "rut+firma", rut: formatearRut(fi.rut), imagen: fi.imagen, fecha: new Date().toISOString(), dispositivo: String(fi.dispositivo || "").slice(0, 160) } };
+    }
+    // Copia del texto exacto del contrato que firmó (para descargarlo después en PDF)
+    var ct = d.contrato;
+    if (ct && ct.clausulas && ct.clausulas.length) {
+      var s = function (v, m) { return String(v || "").slice(0, m); };
+      c.fichas[negocioId].contrato = { titulo: s(ct.titulo, 120), lugarFecha: s(ct.lugarFecha, 120), intro: s(ct.intro, 1500),
+        // Firestore no admite listas dentro de listas: cada cláusula se guarda como objeto { titulo, texto }
+        clausulas: ct.clausulas.slice(0, 20).map(function (x) {
+          return Array.isArray(x) ? { titulo: s(x[0], 120), texto: s(x[1], 2000) } : { titulo: s(x && x.titulo, 120), texto: s(x && x.texto, 2000) };
+        }) };
+    }
+    // Vecino que lo recomendó (Puntos CrediBarrio): debe ser cliente del mismo negocio
+    if (d.referidoPor) { var rf = String(d.referidoPor).trim().toUpperCase(); if (bd.clientes[rf] && bd.clientes[rf].fichas && bd.clientes[rf].fichas[negocioId] && rf !== c.id) c.fichas[negocioId].referidoPor = rf; }
+    // Cuándo recibe su plata (opcional): sus compras fiadas vencerán ese día
+    if (d.diaPago && TIPOS_PAGO[d.diaPago.tipo]) {
+      var dp0 = { tipo: d.diaPago.tipo, desde: new Date().toISOString(), por: "negocio" };
+      if (d.diaPago.tipo === "pension" || d.diaPago.tipo === "dia-fijo") dp0.dia = Math.min(31, Math.max(1, Math.round(Number(d.diaPago.dia) || 1)));
+      if (d.diaPago.tipo === "semanal") dp0.diaSemana = Math.min(6, Math.max(0, Math.round(Number(d.diaPago.diaSemana) || 5)));
+      c.fichas[negocioId].diaPago = dp0;
+    }
+    bd.clientes[c.id] = c;
+    var cupo = "$" + String(c.fichas[negocioId].monto).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    agregarAviso(bd.negocios[negocioId], {
+      tipo: "cliente-agregado", clienteId: c.id,
+      texto: "Registraste a " + c.nombre + " " + c.apellido + " (" + c.id + ") como cliente" +
+        (c.fichas[negocioId].monto ? ", con un cupo de " + cupo : ", sin cupo inicial") +
+        (c.cuenta ? ". Ya tiene cuenta en CREDIBARRIO y verá tu negocio en su perfil." : ". Para crear su cuenta debe usar el ID de tu negocio " + negocioId + ".")
+    });
+    guardarBD(bd);
+    return publicoCliente(c);
+  }
+
+  // Cambios hechos por el negocio: datos personales y/o su ficha (cupo, actualizado, eliminado)
+  function actualizarClienteDeNegocio(negocioId, id, cambios) {
+    var bd = leerBD(), c = bd.clientes[id];
+    if (!c || !c.fichas[negocioId]) return;
+    ["nombre", "apellido", "correo", "telefono"].forEach(function (k) {
+      if (cambios[k] != null) c[k] = k === "correo" ? String(cambios[k]).trim().toLowerCase() : String(cambios[k]).trim();
+    });
+    var f = c.fichas[negocioId];
+    // El cupo ya no se cambia aquí: solo sube con aumentos firmados por el cliente y el negocio (solicitarAumento)
+    delete cambios.monto;
+    // Inactivar / reactivar: el cliente recibe un aviso
+    if (cambios.inactivo != null && !!cambios.inactivo !== !!f.inactivo && bd.negocios[negocioId]) {
+      agregarAviso(c, { tipo: "estado", texto: cambios.inactivo
+        ? bd.negocios[negocioId].nombre + " dejó tu cuenta como inactiva: no puedes comprar con Crédito F (fiado), pero sí con otros medios de pago."
+        : bd.negocios[negocioId].nombre + " reactivó tu cuenta: ya puedes volver a comprar con Crédito F (fiado)." });
+    }
+    if (cambios.inactivo != null) f.inactivo = !!cambios.inactivo;
+    ["monto", "actualizadoEn", "eliminadoEn"].forEach(function (k) {
+      if (cambios[k] === null) delete f[k];
+      else if (cambios[k] !== undefined) f[k] = cambios[k];
+    });
+    guardarBD(bd);
+  }
+
+  // Borra al cliente de un negocio (si no queda en ningún negocio y no tiene cuenta, se borra del todo)
+  function quitarClienteDeNegocio(negocioId, id) {
+    var bd = leerBD(), c = bd.clientes[id];
+    if (!c) return;
+    delete c.fichas[negocioId];
+    c.negocios = c.negocios.filter(function (n) { return n !== negocioId; });
+    if (!c.negocios.length && !c.cuenta) delete bd.clientes[id];
+    guardarBD(bd);
+  }
+
+  // Clientes de un negocio, con los datos de su ficha en ese negocio
+  function clientesDeNegocio(negocioId) {
+    var bd = leerBD();
+    return Object.keys(bd.clientes).map(function (k) { return bd.clientes[k]; })
+      .filter(function (c) { return c.fichas[negocioId]; })
+      .map(function (c) {
+        var f = c.fichas[negocioId];
+        return { id: c.id, nombre: c.nombre, apellido: c.apellido, rut: c.rut, nacimiento: c.nacimiento, correo: c.correo,
+          telefono: c.telefono, monto: f.monto, credito: f.credito, fecha: f.fecha, creadoEn: f.creadoEn,
+          actualizadoEn: f.actualizadoEn, eliminadoEn: f.eliminadoEn, inactivo: !!f.inactivo, cuentaActiva: !!c.cuenta, movs: f.movs || null,
+          montoContrato: baseContrato(f), aumentos: f.aumentos || [], firmaContrato: f.firmaContrato || null, sinContrato: !!f.sinContrato,
+          diaPago: f.diaPago || null, acuerdos: f.acuerdos || [], familia: f.familia || null, canasta: f.canasta || null, cupoGanado: f.cupoGanado || null };
+      })
+      .sort(function (a, b) { return String(a.creadoEn).localeCompare(String(b.creadoEn)); });
+  }
+
+  // ---------- Notificaciones del negocio ----------
+  // negocio.avisos = [{ id, tipo, texto, clienteId, fecha, leido }]
+  function agregarAviso(negocio, aviso) {
+    if (!negocio.avisos) negocio.avisos = [];
+    aviso.id = "A" + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+    aviso.fecha = new Date().toISOString();
+    aviso.leido = false;
+    negocio.avisos.push(aviso);
+  }
+  // Avisos de un negocio, del más reciente al más antiguo
+  function avisosDeNegocio(negocioId) {
+    var n = leerBD().negocios[negocioId];
+    return n && n.avisos ? n.avisos.slice().reverse() : [];
+  }
+  function marcarAvisosLeidos(negocioId) {
+    var bd = leerBD(), n = bd.negocios[negocioId];
+    if (!n || !n.avisos || !n.avisos.some(function (a) { return !a.leido; })) return;
+    n.avisos.forEach(function (a) { a.leido = true; });
+    guardarBD(bd);
+  }
+
+  // ¿Este RUT fue registrado como cliente por algún negocio? (sin revelar ningún otro dato)
+  function esClienteRegistrado(rut) {
+    if (!rutValido(rut)) return false;
+    var c = buscarPorRut(cache, rut);
+    return !!c && c.negocios.some(function (n) { return c.fichas[n] && !c.fichas[n].eliminadoEn; });
+  }
+
+  // Nombre del negocio de un ID (para que el cliente confirme que es su negocio)
+  function nombreNegocio(id) {
+    var n = leerBD().negocios[String(id || "").trim().toUpperCase()];
+    return n ? n.nombre : "";
+  }
+
+  // Datos para autocompletar el registro del cliente. Solo responde si el RUT es cliente de ESE negocio
+  // (el ID del negocio funciona como llave: sin él no se revela ningún dato).
+  function datosParaRegistro(negocioId, rut) {
+    var bd = leerBD(), id = String(negocioId || "").trim().toUpperCase();
+    if (!/^RNEG\d{6}$/.test(id) || !bd.negocios[id] || !rutValido(rut)) return null;
+    var c = buscarPorRut(bd, rut);
+    if (!c || !c.fichas[id] || c.fichas[id].eliminadoEn) return null;
+    if (c.cuenta) return { yaTieneCuenta: true };   // sin el ID de cliente, por seguridad
+    return { nombre: c.nombre + " " + c.apellido, correo: c.correo, telefono: c.telefono };
+  }
+
+  // Registro del cliente en el sitio: sus datos deben coincidir con los que registró el negocio
+  function registrarCliente(d) {
+    var bd = leerBD();
+    var negocioId = String(d.negocioId || "").trim().toUpperCase();
+    var NO = new Error("Tus datos no coinciden con los que registró el negocio " + negocioId +
+      ". Revisa tu nombre, RUT, correo y teléfono, o pídele al negocio que los confirme.");
+    if (!bd.negocios[negocioId]) return Promise.reject(new Error("No existe un negocio con el ID " + negocioId + ". Pídele el ID a tu negocio."));
+    if (!rutValido(d.rut)) return Promise.reject(new Error("Tu RUT no es válido. Revisa el dígito verificador."));
+    var c = buscarPorRut(bd, d.rut);
+    if (!c || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) return Promise.reject(NO);
+    if (normTexto(d.nombre) !== normTexto(c.nombre + " " + c.apellido) ||
+        normTexto(d.correo) !== normTexto(c.correo) ||
+        normTel(d.telefono) !== normTel(c.telefono)) return Promise.reject(NO);
+    if (c.cuenta) return Promise.reject(new Error("Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."));
+    if (String(d.clave || "").length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
+    var sal = nuevaSal();
+    return Promise.all([huella(d.clave, sal), cifrarClave(d.clave)]).then(function (r) {
+      c.cuenta = { clave: { sal: sal, huella: r[0], cifrada: r[1] }, activadaEn: new Date().toISOString() };
+      if (d.region) c.region = String(d.region).trim();
+      if (d.comuna) c.comuna = String(d.comuna).trim();
+      agregarAviso(bd.negocios[negocioId], {
+        tipo: "cliente-registrado", clienteId: c.id,
+        texto: c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en CREDIBARRIO con el ID de tu negocio."
+      });
+      guardarBD(bd);
+      return publicoCliente(c);
+    });
+  }
+
+  // Ingreso del cliente con su ID de cliente o RUT, y su clave
+  function iniciarSesionCliente(usuario, clave) {
+    var MAL = new Error("Los datos de ingreso o la clave no coinciden con ninguna cuenta de cliente.");
+    var bd = leerBD(), u = String(usuario || "").trim();
+    // Atajo: el número solo (ej. «0002») es el ID C000002
+    if (/^\d{1,6}$/.test(u)) u = "C" + ("000000" + u).slice(-6);
+    if (u.indexOf("@") > 0) return Promise.reject(new Error("Ingresa con tu ID de cliente o tu RUT (no con el correo)."));
+    var c = bd.clientes[u.toUpperCase()] || (rutValido(u) ? buscarPorRut(bd, u) : null);
+    if (!c || !c.cuenta) return buscarBaja(u).then(function (b) { if (b) throw errorEliminada(b.fecha); throw MAL; });
+    if (c.cuenta.estado === "eliminada") return Promise.reject(errorEliminada(c.cuenta.eliminadaEn));
+    return huella(clave, c.cuenta.clave.sal).then(function (h) {
+      if (h !== c.cuenta.clave.huella) throw MAL;
+      abrirSesionCliente(c.id);
+      return completarCifrada("cliente", c.id, clave).then(function () { return publicoCliente(c); });
+    });
+  }
+  function abrirSesionCliente(id) { guardarSesion("cliente", id); }
+  function cerrarSesionCliente() {
+    var id = idSesion("cliente");
+    if (!id) return;
+    guardarSesion(null, null);
+    marcarConexion(id, false);
+  }
+  // Cliente con la sesión abierta, con los negocios a los que está vinculado
+  function sesionCliente() {
+    var id = idSesion("cliente");
+    var bd = leerBD(), c = id ? bd.clientes[id] : null;
+    if (!c || !c.cuenta || c.cuenta.estado === "eliminada") return null;
+    var x = publicoCliente(c);
+    x.detalleNegocios = c.negocios.filter(function (n) { return bd.negocios[n] && !c.fichas[n].eliminadoEn; }).map(function (n) {
+      var f = c.fichas[n], movs = f.movs || { compras: [], pagos: [], deuda: 0 };
+      var deuda = Number(movs.deuda) || 0, rc = resumenCuotas(movs.compras, movs.pagos, acuerdoActivo(f));
+      var ng = bd.negocios[n];
+      return { id: n, nombre: ng.nombre, rut: ng.rutNegocio || "", comuna: ng.comuna, direccion: ng.direccion || "", telefono: ng.telefono || (ng.dueno && ng.dueno.telefono) || "", horario: ng.horario || "",
+        horarios: ng.horarios || null, ubicacion: ng.ubicacion || null, foto: ng.foto || "", monto: f.monto, desde: f.creadoEn, sinContrato: !!f.sinContrato, solicitudHuella: f.solicitudHuella || null, diaPago: f.diaPago || null, acuerdos: copia(f.acuerdos || []), familia: copia(f.familia || null), canasta: copia(f.canasta || null),
+        deuda: deuda, disponible: Math.max(0, (Number(f.monto) || 0) - deuda), compras: movs.compras || [], pagos: movs.pagos || [],
+        proxima: deuda > 0 ? rc.proxima : null, vencido: deuda > 0 ? rc.vencido : 0, cuotas: rc.cuotas };
+    });
+    return x;
+  }
+
+  // ===================== Inventario del negocio =====================
+  function inventarioDe(negocioId) {
+    var n = leerBD().negocios[negocioId];
+    return { items: n && n.inventario ? n.inventario : [], skuSeq: n && n.skuSeq ? n.skuSeq : 1000 };
+  }
+  function guardarInventario(negocioId, items, skuSeq) {
+    var bd = leerBD(), n = bd.negocios[negocioId];
+    if (!n) return;
+    n.inventario = JSON.parse(JSON.stringify(items));
+    n.skuSeq = skuSeq;
+    guardarBD(bd);
+  }
+
+  // ===================== Ventas y deuda de cada cliente en un negocio =====================
+  // fichas[RNEG…].movs = { compras: [...], pagos: [...], bitacora: [...], deuda }
+  function guardarMovimientos(negocioId, clienteId, movs) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c || !c.fichas[negocioId]) return;
+    // Compras fiadas nuevas de un cliente con «día de pago»: sus cuotas vencen en los días en que recibe su plata.
+    // Se fijan aquí, una sola vez (también en los objetos de la página, para que se vean al tiro).
+    var dp = c.fichas[negocioId].diaPago;
+    if (dp && dp.tipo) (movs.compras || []).forEach(function (v) {
+      if (v && !v.vencimientos && v.medio === "Crédito F" && v.cuotas && v.credito && new Date(v.fecha) >= new Date(dp.desde || 0))
+        v.vencimientos = fechasCuotas(new Date(v.fecha), v.cuotas, v.periodo, dp).map(function (f) { return f.toISOString(); });
+    });
+    c.fichas[negocioId].movs = JSON.parse(JSON.stringify(movs));
+    guardarBD(bd);
+  }
+
+  // ===================== Día de pago del cliente («cuándo recibe su plata») =====================
+  // ficha.diaPago = { tipo: "fin-mes"|"quincena"|"pension"|"dia-fijo"|"semanal", dia (1-31), diaSemana (0 dom … 6 sáb), desde, por }
+  // Si el día cae sábado o domingo, se cobra el viernes anterior (así se paga en la práctica). La primera cuota queda
+  // al menos 3 días después de la compra.
+  var TIPOS_PAGO = { "fin-mes": "Fin de mes", quincena: "Quincena (día 15 y fin de mes)", pension: "Pago de la pensión", "dia-fijo": "Un día fijo del mes", semanal: "Un día de la semana" };
+  var DIAS_SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  function textoDiaPago(dp) {
+    if (!dp || !dp.tipo) return "";
+    if (dp.tipo === "fin-mes") return "Fin de mes";
+    if (dp.tipo === "quincena") return "Quincena: el 15 y a fin de mes";
+    if (dp.tipo === "pension") return "Pensión: el día " + dp.dia + " de cada mes";
+    if (dp.tipo === "dia-fijo") return "El día " + dp.dia + " de cada mes";
+    return "Cada " + DIAS_SEMANA[Number(dp.diaSemana) || 0];
+  }
+  function soloDia(f) { return new Date(f.getFullYear(), f.getMonth(), f.getDate(), 12, 0, 0); }
+  function aHabil(f) { var d = f.getDay(); if (d === 6) f.setDate(f.getDate() - 1); else if (d === 0) f.setDate(f.getDate() - 2); return f; }
+  // Los próximos n días de pago desde la fecha «desde» (incluida)
+  function diasDePago(dp, desde, n) {
+    var lista = [], ini = soloDia(desde);
+    if (dp.tipo === "semanal") {
+      var f = new Date(ini.getTime()), ds = Number(dp.diaSemana) || 0;
+      while (f.getDay() !== ds) f.setDate(f.getDate() + 1);
+      for (var k = 0; k < n; k++) { lista.push(new Date(f.getTime())); f.setDate(f.getDate() + 7); }
+      return lista;
+    }
+    for (var m = 0; lista.length < n && m < 120; m++) {
+      var y = ini.getFullYear(), mes = ini.getMonth() + m, ultimo = new Date(y, mes + 1, 0).getDate(), dias;
+      if (dp.tipo === "fin-mes") dias = [ultimo];
+      else if (dp.tipo === "quincena") dias = [15, ultimo];
+      else dias = [Math.min(Math.max(1, Number(dp.dia) || 1), ultimo)];
+      dias.forEach(function (d) { var x = aHabil(new Date(y, mes, d, 12, 0, 0)); if (x >= ini && lista.length < n && !lista.some(function (z) { return z.getTime() === x.getTime(); })) lista.push(x); });
+    }
+    return lista;
+  }
+  // Fechas de las cuotas de una compra: en los días de pago del cliente, o una por periodo desde la compra
+  function fechasCuotas(fecha, n, periodo, dp) {
+    if (dp && dp.tipo) { var ini = new Date(fecha.getTime()); ini.setDate(ini.getDate() + 3); return diasDePago(dp, ini, n); }
+    var l = [];
+    for (var k = 1; k <= n; k++) {
+      var f = new Date(fecha.getTime());
+      if (periodo === "Semanal") f.setDate(f.getDate() + 7 * k);
+      else if (periodo === "Quincenal") f.setDate(f.getDate() + 15 * k);
+      else f.setMonth(f.getMonth() + k);
+      l.push(f);
+    }
+    return l;
+  }
+  function guardarDiaPago(negocioId, clienteId, dp, quien) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!f || !n) throw new Error("No se encontró el cliente en ese negocio.");
+    if (!dp || !dp.tipo) { delete f.diaPago; guardarBD(bd); return null; }
+    if (!TIPOS_PAGO[dp.tipo]) throw new Error("Elige cuándo recibe su plata.");
+    var nuevo = { tipo: dp.tipo, desde: new Date().toISOString(), por: quien === "cliente" ? "cliente" : "negocio" };
+    if (dp.tipo === "pension" || dp.tipo === "dia-fijo") { nuevo.dia = Math.round(Number(dp.dia)); if (!(nuevo.dia >= 1 && nuevo.dia <= 31)) throw new Error("Elige el día del mes (1 a 31)."); }
+    if (dp.tipo === "semanal") { nuevo.diaSemana = Math.round(Number(dp.diaSemana)); if (!(nuevo.diaSemana >= 0 && nuevo.diaSemana <= 6)) throw new Error("Elige el día de la semana."); }
+    f.diaPago = nuevo;
+    var nombre = [c.nombre, c.apellido].join(" ").trim();
+    if (quien === "cliente") agregarAviso(n, { tipo: "dia-pago", clienteId: c.id, texto: nombre + " (" + c.id + ") indicó su día de pago: " + textoDiaPago(nuevo) + ". Sus nuevas compras fiadas vencerán ese día." });
+    else if (c.cuenta) agregarAviso(c, { tipo: "dia-pago", texto: (n.nombre || negocioId) + " registró tu día de pago: " + textoDiaPago(nuevo) + ". Tus nuevas compras fiadas vencerán ese día; puedes cambiarlo en «Mi estado de deuda»." });
+    guardarBD(bd);
+    return copia(nuevo);
+  }
+  // Recordatorio del día de pago (una sola vez por cuota y día): lo dispara la página del negocio al abrir
+  function recordarCobro(negocioId, clienteId, clave, texto) {
+    var bd = leerBD(), c = bd.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!f || f.recordado === clave) return false;
+    f.recordado = clave;
+    agregarAviso(c, { tipo: "cobro", texto: texto });
+    guardarBD(bd);
+    return true;
+  }
+
+  // ===================== Acuerdos de pago =====================
+  // ficha.acuerdos = [{ id, estado: "propuesto" (lo propuso el negocio) | "contrapropuesta" (la propuso el cliente) | "activo" | "rechazado" | "anulado" | "reemplazado",
+  //   monto, frecuencia: "semanal"|"quincenal"|"mensual"|"dia-pago", diaSemana, dia, inicio, nota, deuda (al proponer),
+  //   aprobadoEn, pagadoAntes (abonos hasta la aprobación), plan: [{ fecha, monto }], historial: [{ fecha, quien, accion, texto }] }]
+  // Un acuerdo activo reprograma la deuda pendiente a la fecha de aprobación: las compras hasta ese día dejan sus cuotas
+  // y en su lugar quedan las del plan; los abonos anteriores se respetan y las compras posteriores siguen normales.
+  var FRECUENCIAS = { semanal: "cada semana", quincenal: "cada quincena", mensual: "cada mes", "dia-pago": "en su día de pago" };
+  function textoAcuerdo(a, dpCliente) {
+    var cuando = a.frecuencia === "semanal" ? "cada " + DIAS_SEMANA[Number(a.diaSemana) || 0] : a.frecuencia === "quincenal" ? "cada quincena (15 y fin de mes)"
+      : a.frecuencia === "mensual" ? "el día " + a.dia + " de cada mes" : "en su día de pago" + (dpCliente ? " (" + textoDiaPago(dpCliente).toLowerCase() + ")" : "");
+    return pesosTxt0(a.monto) + " " + cuando;
+  }
+  function deudaDeFicha(f) {
+    var m = f.movs || {}, fiado = 0, abonado = 0;
+    // Igual que en el perfil: lo fiado de cada venta es «credito» o, en ventas antiguas, el total si fue Crédito F
+    (m.compras || []).forEach(function (v) { if (v) fiado += v.credito != null ? Number(v.credito) || 0 : (v.medio === "Crédito F" ? Number(v.total) || 0 : 0); });
+    (m.pagos || []).forEach(function (p) { abonado += Number(p.monto) || 0; });
+    return { fiado: fiado, abonado: abonado, deuda: Math.max(0, fiado - abonado) };
+  }
+  function planAcuerdo(a, deuda, dpCliente) {
+    var monto = Math.max(1, Math.round(Number(a.monto) || 0)), n = Math.min(60, Math.ceil(deuda / monto));
+    var ini = a.inicio ? new Date(a.inicio + "T12:00:00") : new Date(Date.now() + 86400000);
+    if (ini < soloDia(new Date())) ini = soloDia(new Date());
+    var dp = a.frecuencia === "semanal" ? { tipo: "semanal", diaSemana: a.diaSemana } : a.frecuencia === "quincenal" ? { tipo: "quincena" }
+      : a.frecuencia === "mensual" ? { tipo: "dia-fijo", dia: a.dia } : (dpCliente && dpCliente.tipo ? dpCliente : { tipo: "fin-mes" });
+    var fechas = diasDePago(dp, ini, n), plan = [], resto = deuda;
+    fechas.forEach(function (f, i) { var x = i === fechas.length - 1 ? resto : Math.min(monto, resto); if (x > 0) { plan.push({ fecha: f.toISOString(), monto: x }); resto -= x; } });
+    return plan;
+  }
+  function acuerdoActivo(f) { var l = (f && f.acuerdos) || []; for (var i = l.length - 1; i >= 0; i--) if (l[i].estado === "activo") return l[i]; return null; }
+  function acuerdoAbierto(f) { var l = (f && f.acuerdos) || []; for (var i = l.length - 1; i >= 0; i--) if (l[i].estado === "propuesto" || l[i].estado === "contrapropuesta") return l[i]; return null; }
+  // quien: "negocio" | "cliente"
+  function proponerAcuerdo(negocioId, clienteId, p, quien) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!f || !n) throw new Error("No se encontró el cliente en ese negocio.");
+    var monto = Math.round(Number(p.monto) || 0), dd = deudaDeFicha(f);
+    if (!(dd.deuda > 0)) throw new Error("No hay deuda pendiente para acordar.");
+    if (!(monto >= 500)) throw new Error("El monto de cada pago debe ser de al menos $500.");
+    if (!FRECUENCIAS[p.frecuencia]) throw new Error("Elige cada cuánto se paga.");
+    var a = { id: "AC" + Date.now().toString(36).toUpperCase(), estado: quien === "cliente" ? "contrapropuesta" : "propuesto", monto: monto, frecuencia: p.frecuencia,
+      diaSemana: p.frecuencia === "semanal" ? Math.round(Number(p.diaSemana) || 5) : undefined, dia: p.frecuencia === "mensual" ? Math.min(31, Math.max(1, Math.round(Number(p.dia) || 1))) : undefined,
+      inicio: p.inicio || "", nota: String(p.nota || "").trim().slice(0, 200), deuda: dd.deuda, creadoEn: new Date().toISOString(), historial: [] };
+    if (a.diaSemana === undefined) delete a.diaSemana; if (a.dia === undefined) delete a.dia;
+    a.plan = planAcuerdo(a, dd.deuda, f.diaPago);
+    if (a.plan.length > 52) throw new Error("Con ese monto serían " + a.plan.length + " pagos: sube el monto de cada pago.");
+    // La propuesta anterior que seguía abierta queda reemplazada por esta (la conversación sigue en el historial)
+    var abierta = acuerdoAbierto(f);
+    if (abierta) { a.historial = (abierta.historial || []).concat([{ fecha: abierta.creadoEn, quien: abierta.estado === "propuesto" ? "negocio" : "cliente", accion: "propuso", texto: textoAcuerdo(abierta, f.diaPago) }]); abierta.estado = "reemplazado"; }
+    f.acuerdos = (f.acuerdos || []).concat([a]).slice(-20);
+    var nombre = [c.nombre, c.apellido].join(" ").trim(), txt = textoAcuerdo(a, f.diaPago);
+    if (quien === "cliente") agregarAviso(n, { tipo: "acuerdo", clienteId: c.id, texto: nombre + " (" + c.id + ") propone pagar su deuda de " + pesosTxt0(dd.deuda) + " con " + txt + " (" + a.plan.length + " pagos). Apruébalo o responde en «Deudas y cobros»." });
+    else agregarAviso(c, { tipo: "acuerdo", texto: (n.nombre || negocioId) + " te propone un acuerdo de pago: " + txt + " (" + a.plan.length + " pagos) para tu deuda de " + pesosTxt0(dd.deuda) + ". Acéptalo o propón otro en «Mi estado de deuda»." });
+    guardarBD(bd);
+    return copia(a);
+  }
+  // accion: "aceptar" | "rechazar" | "anular" (el negocio deja sin efecto un acuerdo activo)
+  function responderAcuerdo(negocioId, clienteId, acuerdoId, accion, quien) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    var a = f ? (f.acuerdos || []).filter(function (x) { return x.id === acuerdoId; })[0] : null;
+    if (!a) throw new Error("No se encontró el acuerdo.");
+    var nombre = [c.nombre, c.apellido].join(" ").trim(), ahora = new Date().toISOString();
+    if (accion === "anular") {
+      if (a.estado !== "activo" || quien !== "negocio") throw new Error("Solo el negocio puede anular un acuerdo activo.");
+      a.estado = "anulado"; a.anuladoEn = ahora;
+      agregarAviso(c, { tipo: "acuerdo", texto: (n.nombre || negocioId) + " dejó sin efecto el acuerdo de pago (" + textoAcuerdo(a, f.diaPago) + "). Tus cuotas vuelven a las fechas originales." });
+      guardarBD(bd); return copia(a);
+    }
+    var puede = (a.estado === "propuesto" && quien === "cliente") || (a.estado === "contrapropuesta" && quien === "negocio");
+    if (!puede) throw new Error("Esta propuesta la debe responder la otra parte.");
+    if (accion === "rechazar") {
+      a.estado = "rechazado"; a.respondidoEn = ahora;
+      if (quien === "cliente") agregarAviso(n, { tipo: "acuerdo", clienteId: c.id, texto: nombre + " (" + c.id + ") rechazó la propuesta de acuerdo de pago (" + textoAcuerdo(a, f.diaPago) + ")." });
+      else agregarAviso(c, { tipo: "acuerdo", texto: (n.nombre || negocioId) + " no aprobó tu propuesta de pago (" + textoAcuerdo(a, f.diaPago) + ")." });
+      guardarBD(bd); return copia(a);
+    }
+    // Aceptar: el plan se calcula con la deuda de hoy y reemplaza a las cuotas pendientes
+    var dd = deudaDeFicha(f);
+    if (!(dd.deuda > 0)) throw new Error("La deuda ya está pagada: no hace falta un acuerdo.");
+    (f.acuerdos || []).forEach(function (x) { if (x.estado === "activo") { x.estado = "reemplazado"; x.reemplazadoEn = ahora; } });
+    a.estado = "activo"; a.aprobadoEn = ahora; a.aprobadoPor = quien; a.deuda = dd.deuda; a.pagadoAntes = dd.abonado; a.plan = planAcuerdo(a, dd.deuda, f.diaPago);
+    var txt = textoAcuerdo(a, f.diaPago), primero = a.plan[0] ? new Date(a.plan[0].fecha) : null;
+    var cuando = primero ? " El primer pago es el " + primero.getDate() + "/" + (primero.getMonth() + 1) + "." : "";
+    if (quien === "cliente") agregarAviso(n, { tipo: "acuerdo", clienteId: c.id, texto: nombre + " (" + c.id + ") aceptó el acuerdo de pago: " + txt + " (" + a.plan.length + " pagos)." + cuando });
+    else agregarAviso(c, { tipo: "acuerdo", texto: (n.nombre || negocioId) + " aprobó tu acuerdo de pago: " + txt + " (" + a.plan.length + " pagos)." + cuando });
+    guardarBD(bd);
+    return copia(a);
+  }
+
+  // Fechas de pago de una venta con pago diferido: una cuota por periodo desde la fecha de la compra
+  // (o en los días de pago del cliente, si la compra quedó con sus fechas fijadas en «vencimientos»)
+  function vencimientos(venta) {
+    if (venta.medio !== "Crédito F" || !venta.cuotas || !venta.credito) return [];
+    var fechas = Array.isArray(venta.vencimientos) && venta.vencimientos.length === venta.cuotas
+      ? venta.vencimientos.map(function (x) { return new Date(x); }) : fechasCuotas(new Date(venta.fecha), venta.cuotas, venta.periodo, null);
+    var lista = [], monto = Math.round(venta.credito / venta.cuotas);
+    fechas.forEach(function (f, i) { var k = i + 1; lista.push({ fecha: f, monto: k === venta.cuotas ? venta.credito - monto * (venta.cuotas - 1) : monto, n: k, de: venta.cuotas }); });
+    return lista;
+  }
+  // Estado de todas las cuotas: los pagos se aplican a las cuotas en orden de vencimiento
+  // (la más antigua primero). Cada cuota queda pagada, parcial, pendiente o atrasada.
+  var DIA_MS = 86400000;
+  // acuerdo (opcional): acuerdo de pago activo; reemplaza las cuotas de las compras hasta su aprobación por las de su plan
+  function estadoCuotas(compras, pagos, acuerdo) {
+    var cuotas = [], corte = acuerdo && acuerdo.estado === "activo" && acuerdo.aprobadoEn ? new Date(acuerdo.aprobadoEn) : null;
+    (compras || []).forEach(function (v) {
+      if (corte && new Date(v.fecha) <= corte) return;
+      vencimientos(v).forEach(function (q) { q.venta = v.id; q.pagado = 0; q.pagadaEn = null; cuotas.push(q); });
+    });
+    if (corte) {
+      // Lo abonado antes del acuerdo se descuenta primero (cuota «previa» que no se muestra)
+      if (acuerdo.pagadoAntes > 0) cuotas.push({ fecha: new Date(0), monto: acuerdo.pagadoAntes, n: 0, de: 0, venta: "", pagado: 0, pagadaEn: null, previa: true });
+      (acuerdo.plan || []).forEach(function (p, i) { cuotas.push({ fecha: new Date(p.fecha), monto: p.monto, n: i + 1, de: acuerdo.plan.length, venta: "Acuerdo de pago", acuerdo: acuerdo.id, pagado: 0, pagadaEn: null }); });
+    }
+    cuotas.sort(function (a, b) { return a.fecha - b.fecha; });
+    var orden = (pagos || []).slice().sort(function (a, b) { return new Date(a.fecha) - new Date(b.fecha); });
+    var i = 0;
+    orden.forEach(function (p) {
+      var resto = Number(p.monto) || 0;
+      while (resto > 0 && i < cuotas.length) {
+        var q = cuotas[i], falta = q.monto - q.pagado, usa = Math.min(falta, resto);
+        q.pagado += usa; resto -= usa;
+        if (q.pagado >= q.monto) { q.pagadaEn = new Date(p.fecha); i++; }
+      }
+    });
+    var hoy = Date.now();
+    cuotas.forEach(function (q) {
+      q.falta = q.monto - q.pagado;
+      q.estado = q.falta <= 0 ? "pagada" : (q.fecha.getTime() < hoy ? "atrasada" : (q.pagado > 0 ? "parcial" : "pendiente"));
+      q.aTiempo = q.estado === "pagada" && q.pagadaEn <= q.fecha;
+    });
+    return cuotas.filter(function (q) { return !q.previa; });
+  }
+  // Resumen de las cuotas: próxima a pagar, monto atrasado y puntualidad
+  function resumenCuotas(compras, pagos, acuerdo) {
+    var cuotas = estadoCuotas(compras, pagos, acuerdo), hoy = Date.now();
+    var abiertas = cuotas.filter(function (q) { return q.estado !== "pagada"; });
+    var atrasadas = abiertas.filter(function (q) { return q.estado === "atrasada"; });
+    var vencidas = cuotas.filter(function (q) { return q.fecha.getTime() < hoy || q.estado === "pagada"; });
+    var p = abiertas[0];
+    return {
+      cuotas: cuotas,
+      proxima: p ? { fecha: p.fecha, monto: p.falta, n: p.n, de: p.de, venta: p.venta, atrasada: p.estado === "atrasada" } : null,
+      vencido: atrasadas.reduce(function (s, q) { return s + q.falta; }, 0),
+      diasAtraso: atrasadas.length ? Math.floor((hoy - atrasadas[0].fecha.getTime()) / DIA_MS) : 0,
+      ciclos: vencidas.length,
+      ciclosAlDia: vencidas.filter(function (q) { return q.aTiempo; }).length
+    };
+  }
+  // Próxima cuota sin pagar (puede estar atrasada) entre todas las ventas con pago diferido
+  function proximaCuota(compras, pagos, acuerdo) { return resumenCuotas(compras, pagos, acuerdo).proxima; }
+
+  // ===================== Puntos CrediBarrio (dentro de cada almacén) =====================
+  // Se ganan por ser buen pagador, no por comprar más. El negocio activa el programa (negocio.puntos) y el cliente se
+  // une aceptando el reglamento (ficha.puntos.aceptadoEn). Los puntos se calculan con sus pagos reales:
+  //   · cuota pagada a tiempo: 1 punto por cada $100 · pagada al menos 1 día antes del vencimiento: el doble
+  //   · cada 4 cuotas seguidas al día: bono de 500 · cumpleaños: 300 de regalo · vecino recomendado que paga bien: 1.000 para los dos
+  //   · Vecino de oro: puntos dobles en sus cuotas
+  // Se canjean en la vitrina del mismo almacén (productos o descuentos): el canje deja un cupón con código para la caja.
+  // negocio.puntos = { activo, desde, catalogo: [{ id, tipo: "producto"|"descuento", nombre, sku, emoji, foto, puntos, monto, stock, activo }] }
+  // ficha.puntos = { aceptadoEn, canjes: [{ id, codigo, itemId, tipo, nombre, sku, puntos, monto, estado, creadoEn, venceEn, usadoEn, ventaId }] }
+  // ficha.referidoPor = ID del cliente que lo recomendó
+  var PUNTOS_REGLA = { porCada: 100, rachaCada: 4, rachaBono: 500, cumple: 300, referido: 1000, diasCupon: 15 };
+  var NIVELES_PUNTOS = [
+    { id: "vecino", nombre: "Vecino", desc: "El inicio: ganas puntos con cada pago a tiempo." },
+    { id: "confianza", nombre: "Vecino de confianza", minGanados: 1000, minAlDia: 4, minPuntualidad: 0.75, desc: "Más cupo y más días para pagar (los otorga el almacén)." },
+    { id: "oro", nombre: "Vecino de oro", minGanados: 5000, minAlDia: 12, minPuntualidad: 0.9, desc: "Puntos dobles, prioridad en pedidos para retirar y el cupo más alto." }
+  ];
+  function nivelPuntos(ganados, alDia, pagadas, diasAtraso) {
+    var punt = pagadas ? alDia / pagadas : 0, n = "vecino";
+    if (ganados >= 1000 && alDia >= 4 && punt >= 0.75) n = "confianza";
+    if (ganados >= 5000 && alDia >= 12 && punt >= 0.9) n = "oro";
+    // Un atraso actual baja el nivel mientras dure
+    if (diasAtraso > 15) n = "vecino"; else if (diasAtraso > 0 && n === "oro") n = "confianza";
+    return n;
+  }
+  function cuotasALDia(f) {
+    var m = f.movs || {};
+    return estadoCuotas(m.compras, m.pagos, acuerdoActivo(f)).filter(function (q) { return q.estado === "pagada" && q.pagadaEn; })
+      .sort(function (a, b) { return a.pagadaEn - b.pagadaEn; });
+  }
+  function canjeVigente(cj) { return cj.estado === "usado" || (cj.estado === "pendiente" && new Date(cj.venceEn) > new Date()); }
+  function puntosDe(negocioId, clienteId) {
+    var n = cache.negocios[negocioId], c = cache.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!n || !f) return null;
+    var prog = n.puntos || {}, p = f.puntos || {}, desde = p.aceptadoEn ? new Date(p.aceptadoEn) : null, ahora = new Date();
+    var r = { activo: !!prog.activo, aceptado: !!desde, aceptadoEn: p.aceptadoEn || null, saldo: 0, ganados: 0, canjeados: 0, movimientos: [], canjes: copia(p.canjes || []),
+      nivel: "vecino", racha: 0, alDia: 0, pagadas: 0, catalogo: copia((prog.catalogo || []).filter(function (x) { return x.activo !== false; })) };
+    var todas = cuotasALDia(f), ev = [], nivel = "vecino", alDia = 0, pagadas = 0, racha = 0, ganados = 0;
+    todas.forEach(function (q) {
+      var cuenta = desde && q.pagadaEn >= desde;
+      pagadas++;
+      if (q.aTiempo) {
+        alDia++; racha++;
+        if (cuenta) {
+          var antes = q.pagadaEn.getTime() <= q.fecha.getTime() - DIA_MS, fc = factorCampana(q.pagadaEn, n), pts = Math.floor(q.monto / PUNTOS_REGLA.porCada) * (antes ? 2 : 1) * (nivel === "oro" ? 2 : 1) * fc;
+          if (pts > 0) { ev.push({ fecha: q.pagadaEn, tipo: antes ? "antes" : "a-tiempo", puntos: pts, texto: (antes ? "Pago antes del vencimiento" : "Cuota pagada a tiempo") + " · " + pesosTxt0(q.monto) + (antes ? " · puntos dobles" : "") + (nivel === "oro" ? " · ×2 Vecino de oro" : "") + (fc > 1 ? " · ×" + fc + " Semana del buen pagador" : "") }); ganados += pts; }
+          if (racha % PUNTOS_REGLA.rachaCada === 0) { ev.push({ fecha: q.pagadaEn, tipo: "racha", puntos: PUNTOS_REGLA.rachaBono, texto: "Bono por " + PUNTOS_REGLA.rachaCada + " cuotas seguidas al día" }); ganados += PUNTOS_REGLA.rachaBono; }
+        }
+      } else racha = 0;
+      nivel = nivelPuntos(ganados, alDia, pagadas, 0);
+    });
+    if (desde) {
+      // Cumpleaños desde que se unió
+      if (c.nacimiento) for (var y = desde.getFullYear(); y <= ahora.getFullYear(); y++) {
+        var cu = new Date(y + c.nacimiento.slice(4) + "T12:00:00");
+        if (cu >= desde && cu <= ahora) { ev.push({ fecha: cu, tipo: "cumple", puntos: PUNTOS_REGLA.cumple, texto: "Regalo de cumpleaños 🎂" }); ganados += PUNTOS_REGLA.cumple; }
+      }
+      // Recomendaciones: cuando el vecino recomendado paga bien (2 cuotas a tiempo), ganan los dos
+      var buenPagador = function (fx) { var l = cuotasALDia(fx).filter(function (q) { return q.aTiempo; }); return l.length >= 2 ? l[1].pagadaEn : null; };
+      Object.keys(cache.clientes).forEach(function (k) {
+        var o = cache.clientes[k], fo = o.fichas && o.fichas[negocioId];
+        if (!fo || fo.referidoPor !== clienteId || fo.eliminadoEn) return;
+        var cuando = buenPagador(fo);
+        if (cuando && cuando >= desde) { ev.push({ fecha: cuando, tipo: "referido", puntos: PUNTOS_REGLA.referido, texto: "Recomendaste a " + o.nombre + ", que paga bien" }); ganados += PUNTOS_REGLA.referido; }
+      });
+      if (f.referidoPor && cache.clientes[f.referidoPor]) {
+        var mio = buenPagador(f);
+        if (mio && mio >= desde) { ev.push({ fecha: mio, tipo: "referido", puntos: PUNTOS_REGLA.referido, texto: "Llegaste recomendado por " + cache.clientes[f.referidoPor].nombre + " y pagas bien" }); ganados += PUNTOS_REGLA.referido; }
+      }
+      // Canjes (los cupones vencidos o cancelados devuelven los puntos)
+      (p.canjes || []).forEach(function (cj) {
+        if (canjeVigente(cj)) { ev.push({ fecha: new Date(cj.creadoEn), tipo: "canje", puntos: -cj.puntos, texto: "Canje: " + cj.nombre + (cj.estado === "usado" ? " (usado)" : " · cupón " + cj.codigo) }); r.canjeados += cj.puntos; }
+      });
+    }
+    ev.sort(function (a, b) { return a.fecha - b.fecha; });
+    var saldo = 0;
+    ev.forEach(function (e) { saldo += e.puntos; e.saldo = saldo; e.fecha = e.fecha.toISOString(); });
+    var rc = resumenCuotas((f.movs || {}).compras, (f.movs || {}).pagos, acuerdoActivo(f));
+    r.ganados = ganados; r.saldo = Math.max(0, saldo); r.movimientos = ev.reverse(); r.alDia = alDia; r.pagadas = pagadas; r.racha = racha;
+    r.nivel = nivelPuntos(ganados, alDia, pagadas, rc.diasAtraso || 0);
+    // Cuánto falta para el siguiente nivel
+    var sig = r.nivel === "vecino" ? NIVELES_PUNTOS[1] : r.nivel === "confianza" ? NIVELES_PUNTOS[2] : null;
+    r.siguiente = sig ? { id: sig.id, nombre: sig.nombre, faltanPuntos: Math.max(0, sig.minGanados - ganados), faltanCuotas: Math.max(0, sig.minAlDia - alDia),
+      progreso: Math.min(100, Math.round(Math.min(ganados / sig.minGanados, alDia / sig.minAlDia) * 100)) } : null;
+    return r;
+  }
+  function duenoSesion(bd, negocioId) {
+    var s = sesionActual(), n = bd.negocios[negocioId];
+    if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut)) throw new Error("Este negocio no es tuyo.");
+    return n;
+  }
+  function activarPuntos(negocioId, activo) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId);
+    n.puntos = Object.assign({ catalogo: [] }, n.puntos || {}, { activo: !!activo });
+    if (activo && !n.puntos.desde) n.puntos.desde = new Date().toISOString();
+    guardarBD(bd);
+    return copia(n.puntos);
+  }
+  function guardarCatalogoPuntos(negocioId, items) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId);
+    n.puntos = Object.assign({ activo: false }, n.puntos || {});
+    n.puntos.catalogo = (items || []).slice(0, 60).map(function (x) {
+      var o = { id: x.id || "PR" + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 100), tipo: x.tipo === "descuento" ? "descuento" : "producto",
+        nombre: String(x.nombre || "").trim().slice(0, 80), puntos: Math.max(1, Math.round(Number(x.puntos) || 0)), activo: x.activo !== false };
+      if (o.tipo === "producto") { o.sku = String(x.sku || ""); o.emoji = x.emoji || "🎁"; if (x.foto) o.foto = String(x.foto).slice(0, 200000); }
+      else o.monto = Math.max(1, Math.round(Number(x.monto) || 0));
+      if (x.stock !== "" && x.stock != null && !isNaN(Number(x.stock))) o.stock = Math.max(0, Math.round(Number(x.stock)));
+      return o;
+    });
+    guardarBD(bd);
+    return copia(n.puntos.catalogo);
+  }
+  function aceptarPuntos(negocioId, clienteId) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!f || !n) throw new Error("No se encontró tu ficha en ese negocio.");
+    if (!n.puntos || !n.puntos.activo) throw new Error("Este negocio aún no tiene el programa de puntos.");
+    f.puntos = Object.assign({ canjes: [] }, f.puntos || {}, { aceptadoEn: new Date().toISOString() });
+    agregarAviso(n, { tipo: "puntos", clienteId: c.id, texto: [c.nombre, c.apellido].join(" ").trim() + " (" + c.id + ") se unió a Puntos CrediBarrio aceptando el reglamento." });
+    guardarBD(bd);
+  }
+  function codigoCanje(bd) {
+    var usados = {}, L = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", cod;
+    Object.keys(bd.clientes).forEach(function (k) { Object.keys(bd.clientes[k].fichas || {}).forEach(function (nid) { ((bd.clientes[k].fichas[nid].puntos || {}).canjes || []).forEach(function (x) { usados[x.codigo] = 1; }); }); });
+    do { cod = "CJ-"; for (var i = 0; i < 6; i++) cod += L.charAt(Math.floor(Math.random() * L.length)); } while (usados[cod]);
+    return cod;
+  }
+  function canjearPuntos(negocioId, clienteId, itemId) {
+    var r = puntosDe(negocioId, clienteId);
+    if (!r || !r.activo) throw new Error("Este negocio no tiene el programa de puntos activo.");
+    if (!r.aceptado) throw new Error("Primero únete al programa aceptando el reglamento.");
+    var bd = leerBD(), n = bd.negocios[negocioId], c = bd.clientes[clienteId], f = c.fichas[negocioId];
+    var it = ((n.puntos || {}).catalogo || []).filter(function (x) { return x.id === itemId && x.activo !== false; })[0];
+    if (!it) throw new Error("Ese premio ya no está en la vitrina.");
+    if (it.stock != null && it.stock <= 0) throw new Error("Ese premio está agotado.");
+    if (r.saldo < it.puntos) throw new Error("Te faltan " + (it.puntos - r.saldo) + " puntos para este canje.");
+    var ahora = new Date(), vence = new Date(ahora.getTime() + PUNTOS_REGLA.diasCupon * DIA_MS);
+    var cj = { id: "CN" + Date.now().toString(36).toUpperCase(), codigo: codigoCanje(bd), itemId: it.id, tipo: it.tipo, nombre: it.nombre, puntos: it.puntos,
+      estado: "pendiente", creadoEn: ahora.toISOString(), venceEn: vence.toISOString() };
+    if (it.tipo === "producto") cj.sku = it.sku || ""; else cj.monto = it.monto;
+    if (it.stock != null) it.stock--;
+    f.puntos = Object.assign({ canjes: [] }, f.puntos || {});
+    f.puntos.canjes = (f.puntos.canjes || []).concat([cj]).slice(-100);
+    agregarAviso(n, { tipo: "puntos", clienteId: c.id, texto: [c.nombre, c.apellido].join(" ").trim() + " (" + c.id + ") canjeó " + it.puntos + " puntos por «" + it.nombre + "». Cupón " + cj.codigo + " (vence el " + vence.getDate() + "/" + (vence.getMonth() + 1) + ")." });
+    guardarBD(bd);
+    return copia(cj);
+  }
+  function cancelarCanje(negocioId, clienteId, canjeId) {
+    var bd = leerBD(), n = bd.negocios[negocioId], c = bd.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    var cj = f && f.puntos ? (f.puntos.canjes || []).filter(function (x) { return x.id === canjeId; })[0] : null;
+    if (!cj || cj.estado !== "pendiente") throw new Error("Ese cupón ya no se puede cancelar.");
+    cj.estado = "cancelado"; cj.canceladoEn = new Date().toISOString();
+    var it = ((n.puntos || {}).catalogo || []).filter(function (x) { return x.id === cj.itemId; })[0];
+    if (it && it.stock != null) it.stock++;
+    guardarBD(bd);
+    return copia(cj);
+  }
+  // Para la caja: el cupón de un canje por su código (solo si está vigente)
+  function canjePorCodigo(negocioId, codigo) {
+    var cod = String(codigo || "").trim().toUpperCase();
+    if (!/^CJ-[A-Z0-9]{6}$/.test(cod)) return null;
+    var ids = Object.keys(cache.clientes);
+    for (var i = 0; i < ids.length; i++) {
+      var f = (cache.clientes[ids[i]].fichas || {})[negocioId], cj = f && f.puntos ? (f.puntos.canjes || []).filter(function (x) { return x.codigo === cod; })[0] : null;
+      if (cj) return { clienteId: ids[i], canje: copia(cj), vigente: cj.estado === "pendiente" && new Date(cj.venceEn) > new Date() };
+    }
+    // Cupón de la red: se ganó en otro almacén y se canjea en este
+    for (var j = 0; j < ids.length; j++) {
+      var fs = cache.clientes[ids[j]].fichas || {};
+      for (var nid in fs) {
+        var cr = ((fs[nid].puntos || {}).canjes || []).filter(function (x) { return x.codigo === cod && x.redNegocio === negocioId; })[0];
+        if (cr) return { clienteId: ids[j], canje: copia(cr), vigente: cr.estado === "pendiente" && new Date(cr.venceEn) > new Date(), red: true, origen: nid };
+      }
+    }
+    return null;
+  }
+  function usarCanje(negocioId, clienteId, codigo, ventaId) {
+    var bd = leerBD(), c = bd.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    var cj = f && f.puntos ? (f.puntos.canjes || []).filter(function (x) { return x.codigo === codigo && !x.redNegocio; })[0] : null;
+    // Cupón de la red: está en la ficha del almacén donde se ganaron los puntos
+    if (!cj && c) Object.keys(c.fichas || {}).forEach(function (nid) { var x = ((c.fichas[nid].puntos || {}).canjes || []).filter(function (y) { return y.codigo === codigo && y.redNegocio === negocioId; })[0]; if (x) cj = x; });
+    if (!cj || cj.estado !== "pendiente") return null;
+    cj.estado = "usado"; cj.usadoEn = new Date().toISOString(); cj.ventaId = ventaId || "";
+    agregarAviso(c, { tipo: "puntos", texto: "Usaste tu cupón " + codigo + " («" + cj.nombre + "») en la venta " + (ventaId || "") + ". ¡Gracias por ser buen pagador!" });
+    guardarBD(bd);
+    return copia(cj);
+  }
+
+  // ===================== Cupo que se gana =====================
+  // El cupo sube solo por pagar al día: cada «cada» pagos seguidos a tiempo, +«monto» (hasta «tope», si hay). Si el cliente
+  // está atrasado, el cupo queda congelado (no sube) hasta que se ponga al día; un pago atrasado reinicia la cuenta.
+  // negocio.cupoGanado = { activo, monto, cada, tope, desde } · ficha.cupoGanado = { subidas: [{ fecha, de, a, pasos }] }
+  var CUPO_GANADO_BASE = { monto: 5000, cada: 3, tope: 0 };
+  function reglaCupoGanado(n) {
+    var r = Object.assign({}, CUPO_GANADO_BASE, (n && n.cupoGanado) || {});
+    r.activo = !!(n && n.cupoGanado && n.cupoGanado.activo);
+    return r;
+  }
+  function cupoGanadoDe(negocioId, clienteId) {
+    var n = cache.negocios[negocioId], c = cache.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!n || !f) return null;
+    var r = reglaCupoGanado(n), subidas = (f.cupoGanado && f.cupoGanado.subidas) || [], ult = subidas[subidas.length - 1];
+    // Se cuenta desde la última subida (con el avance que sobró) o desde que se activó el programa
+    var desde = ult ? new Date(ult.fecha) : (r.desde ? new Date(r.desde) : null), racha = ult ? Number(ult.resto) || 0 : 0, ganadas = 0;
+    cuotasALDia(f).forEach(function (q) {
+      if (desde && q.pagadaEn <= desde) return;
+      if (q.aTiempo) { racha++; if (racha >= r.cada) { ganadas++; racha = 0; } } else racha = 0;
+    });
+    var aplicadas = 0;
+    var m = f.movs || {}, rc = resumenCuotas(m.compras, m.pagos, acuerdoActivo(f));
+    var cupo = Number(f.monto) || 0, tope = Number(r.tope) || 0, sig = cupo + r.monto;
+    if (tope > 0) sig = Math.min(sig, tope);
+    return { activo: r.activo, regla: copia(r), cupo: cupo, racha: racha, faltan: Math.max(1, r.cada - racha), siguiente: sig,
+      congelado: (rc.diasAtraso || 0) > 0 || !!f.inactivo, diasAtraso: rc.diasAtraso || 0, vencido: rc.vencido || 0,
+      topeAlcanzado: tope > 0 && cupo >= tope, pendientes: Math.max(0, ganadas - aplicadas), ganadas: ganadas, subidas: copia(subidas) };
+  }
+  function configurarCupoGanado(negocioId, d) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), monto = Math.round(Number(d.monto) || 0), cada = Math.round(Number(d.cada) || 0), tope = Math.round(Number(d.tope) || 0);
+    if (!(monto >= 1000)) throw new Error("Cada subida debe ser de al menos $1.000.");
+    if (!(cada >= 1 && cada <= 24)) throw new Error("Indica cada cuántos pagos al día sube el cupo (1 a 24).");
+    if (tope && tope < 10000) throw new Error("El tope debe ser de al menos $10.000 (o déjalo en 0 para no tener tope).");
+    var antes = n.cupoGanado || {};
+    n.cupoGanado = { activo: !!d.activo, monto: monto, cada: cada, tope: tope, desde: antes.desde || new Date().toISOString() };
+    // Se cuenta desde que se activa: no hay subidas retroactivas por pagos anteriores
+    if (d.activo && !antes.activo) n.cupoGanado.desde = new Date().toISOString();
+    guardarBD(bd);
+    return copia(n.cupoGanado);
+  }
+  // Lo dispara la página del negocio: aplica las subidas ganadas (una vez) y avisa al cliente
+  function aplicarCupoGanado(negocioId) {
+    var n0 = cache.negocios[negocioId];
+    if (!n0 || !n0.cupoGanado || !n0.cupoGanado.activo) return [];
+    var hechos = [];
+    Object.keys(cache.clientes).forEach(function (k) {
+      var f0 = (cache.clientes[k].fichas || {})[negocioId];
+      if (!f0 || f0.eliminadoEn || f0.inactivo) return;
+      var e = cupoGanadoDe(negocioId, k);
+      if (e && e.pendientes > 0 && !e.congelado && !e.topeAlcanzado) hechos.push({ id: k, e: e });
+    });
+    if (!hechos.length) return [];
+    var bd = leerBD(), n = bd.negocios[negocioId], out = [];
+    hechos.forEach(function (h) {
+      var c = bd.clientes[h.id], f = c.fichas[negocioId], de = Number(f.monto) || 0, tope = Number(h.e.regla.tope) || 0;
+      var a = de + h.e.pendientes * h.e.regla.monto;
+      if (tope > 0) a = Math.min(a, tope);
+      f.cupoGanado = { subidas: ((f.cupoGanado && f.cupoGanado.subidas) || []).concat([{ fecha: new Date().toISOString(), de: de, a: a, pasos: h.e.pendientes, resto: h.e.racha }]).slice(-40) };
+      if (a <= de) return;
+      f.monto = a;
+      var nombre = [c.nombre, c.apellido].join(" ").trim();
+      agregarAviso(c, { tipo: "cupo", texto: "¡Tu cupo subió! Por pagar al día, " + (n.nombre || negocioId) + " subió tu cupo de " + pesosTxt0(de) + " a " + pesosTxt0(a) + ". Sigue así." });
+      agregarAviso(n, { tipo: "cupo", clienteId: c.id, texto: "Cupo que se gana: " + nombre + " (" + c.id + ") pagó al día y su cupo subió de " + pesosTxt0(de) + " a " + pesosTxt0(a) + "." });
+      out.push({ clienteId: c.id, de: de, a: a });
+    });
+    guardarBD(bd);
+    return out;
+  }
+
+  // ===================== Libreta familiar: pago a distancia y reglas del fiado =====================
+  // El cliente (o el negocio) crea un enlace secreto para un familiar. Con él, el familiar —desde cualquier lugar y sin cuenta—
+  // ve cuánto se debe, paga por transferencia y avisa el pago (el negocio lo confirma al ver la plata), y puede poner
+  // reglas al fiado que él paga (qué se puede fiar y qué no). La caja hace cumplir las reglas.
+  // ficha.familia = { token, activo, creadoEn, por, pagos: [{ id, nombre, relacion, monto, fecha, nota, estado, resueltoEn, pagoId }],
+  //   reglas: { activo, categorias: [..], sinAlcohol, sinTabaco, tope, pagador, relacion, fecha, por } }
+  // negocio.transferencia = { titular, rut, banco, tipo, numero, correo }
+  var CATEGORIAS_FAMILIA = ["ABARROTES", "LÁCTEOS", "PANADERÍA", "CARNES Y PESCADOS", "FRUTAS Y VERDURAS", "FARMACIA Y REMEDIOS", "GAS Y COMBUSTIBLE", "ASEO Y LIMPIEZA", "BEBIDAS", "SNACKS Y DULCES"];
+  function tokenAzar(n) {
+    var L = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", a = new Uint8Array(n), s = "";
+    crypto.getRandomValues(a);
+    for (var i = 0; i < n; i++) s += L.charAt(a[i] % L.length);
+    return s;
+  }
+  function fichaDe(bd, negocioId, clienteId) {
+    var c = bd.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!f || f.eliminadoEn) throw new Error("No se encontró al cliente en ese negocio.");
+    return { c: c, f: f, n: bd.negocios[negocioId] };
+  }
+  function familiaDe(negocioId, clienteId) {
+    var c = cache.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    return f && f.familia ? copia(f.familia) : null;
+  }
+  // quien: "cliente" | "negocio". Si ya hay un enlace activo, se devuelve el mismo
+  function crearLinkFamilia(negocioId, clienteId, quien) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId), fa = x.f.familia || {};
+    if (!fa.token || !fa.activo) { fa.token = tokenAzar(22); fa.activo = true; fa.creadoEn = new Date().toISOString(); fa.por = quien === "negocio" ? "negocio" : "cliente"; }
+    x.f.familia = Object.assign({ pagos: [] }, fa);
+    guardarBD(bd);
+    return copia(x.f.familia);
+  }
+  // Desactiva el enlace (deja de funcionar; uno nuevo tendrá otra dirección). Las reglas siguen vigentes.
+  function desactivarLinkFamilia(negocioId, clienteId) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId);
+    if (x.f.familia) { x.f.familia.activo = false; x.f.familia.token = ""; }
+    guardarBD(bd);
+  }
+  function buscarToken(token) {
+    var t = String(token || "").trim();
+    if (!/^[A-Za-z0-9]{16,40}$/.test(t)) return null;
+    var ids = Object.keys(cache.clientes);
+    for (var i = 0; i < ids.length; i++) {
+      var c = cache.clientes[ids[i]], fs = c.fichas || {};
+      for (var nid in fs) if (fs[nid] && fs[nid].familia && fs[nid].familia.activo && fs[nid].familia.token === t && !fs[nid].eliminadoEn && cache.negocios[nid]) return { clienteId: c.id, negocioId: nid };
+    }
+    return null;
+  }
+  function categoriasNegocio(n) {
+    var l = CATEGORIAS_FAMILIA.slice();
+    (n.inventario || []).forEach(function (p) { var k = String(p.categoria || "").trim().toUpperCase(); if (k && l.indexOf(k) < 0 && !/ALCOH|CIGARR|TABACO/.test(k)) l.push(k); });
+    return l;
+  }
+  // Lo que ve el familiar con el enlace: lo mínimo para pagar (sin RUT, teléfono ni detalle de compras)
+  function libretaPorToken(token) {
+    var u = buscarToken(token);
+    if (!u) return null;
+    var c = cache.clientes[u.clienteId], f = c.fichas[u.negocioId], n = cache.negocios[u.negocioId], m = f.movs || {};
+    var rc = resumenCuotas(m.compras, m.pagos, acuerdoActivo(f)), deuda = Number(m.deuda) || 0, fa = f.familia || {};
+    var porConfirmar = (fa.pagos || []).filter(function (p) { return p.estado === "por-confirmar"; });
+    return { negocio: { id: n.id, nombre: n.nombre, comuna: n.comuna || "", direccion: n.direccion || "", telefono: n.telefono || (n.dueno && n.dueno.telefono) || "", transferencia: copia(n.transferencia || null) },
+      cliente: { nombre: c.nombre, inicial: String(c.apellido || "").charAt(0) },
+      deuda: deuda, vencido: deuda > 0 ? rc.vencido : 0, proxima: deuda > 0 && rc.proxima ? { fecha: rc.proxima.fecha.toISOString(), monto: rc.proxima.monto, atrasada: rc.proxima.atrasada } : null,
+      porConfirmar: porConfirmar.reduce(function (s, p) { return s + p.monto; }, 0),
+      pagos: copia((fa.pagos || []).slice(-10).reverse()), reglas: copia(fa.reglas || null), categorias: categoriasNegocio(n) };
+  }
+  function avisarPagoFamiliar(token, d) {
+    var u = buscarToken(token);
+    if (!u) throw new Error("Este enlace ya no está activo. Pide uno nuevo.");
+    var bd = leerBD(), x = fichaDe(bd, u.negocioId, u.clienteId), deuda = Number((x.f.movs || {}).deuda) || 0;
+    var nombre = String(d.nombre || "").trim().slice(0, 60), relacion = String(d.relacion || "").trim().slice(0, 30), monto = Math.round(Number(d.monto) || 0);
+    if (nombre.length < 2) throw new Error("Escribe tu nombre para que sepan quién pagó.");
+    if (!(monto >= 100)) throw new Error("Indica el monto que transferiste.");
+    var fa = x.f.familia, pend = (fa.pagos || []).filter(function (p) { return p.estado === "por-confirmar"; }).reduce(function (s, p) { return s + p.monto; }, 0);
+    if (monto + pend > deuda) throw new Error("El monto supera lo que se debe (" + pesosTxt0(Math.max(0, deuda - pend)) + (pend ? ", descontando los pagos por confirmar" : "") + ").");
+    var p = { id: "PF" + Date.now().toString(36).toUpperCase(), nombre: nombre, relacion: relacion, monto: monto, fecha: new Date().toISOString(), nota: String(d.nota || "").trim().slice(0, 140), estado: "por-confirmar" };
+    fa.pagos = (fa.pagos || []).concat([p]).slice(-60);
+    var quien = nombre + (relacion ? " (" + relacion + ")" : ""), cli = [x.c.nombre, x.c.apellido].join(" ").trim();
+    agregarAviso(x.n, { tipo: "pago-familiar", clienteId: x.c.id, texto: quien + " avisó una transferencia de " + pesosTxt0(monto) + " para pagar la libreta de " + cli + " (" + x.c.id + "). Revisa tu cuenta y confírmala en «Libreta familiar»." });
+    agregarAviso(x.c, { tipo: "pago-familiar", texto: quien + " avisó que transfirió " + pesosTxt0(monto) + " para tu libreta en " + (x.n.nombre || u.negocioId) + ". Se descontará cuando el negocio confirme la transferencia." });
+    guardarBD(bd);
+    return copia(p);
+  }
+  // estado: "confirmado" (el negocio recibió la plata y registró el pago) | "rechazado" (no llegó)
+  function resolverPagoFamiliar(negocioId, clienteId, pagoFamId, estado, pagoId) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId), p = ((x.f.familia || {}).pagos || []).filter(function (y) { return y.id === pagoFamId; })[0];
+    if (!p || p.estado !== "por-confirmar") throw new Error("Ese aviso de pago ya fue revisado.");
+    p.estado = estado === "confirmado" ? "confirmado" : "rechazado"; p.resueltoEn = new Date().toISOString();
+    if (pagoId) p.pagoId = pagoId;
+    var quien = p.nombre + (p.relacion ? " (" + p.relacion + ")" : "");
+    agregarAviso(x.c, { tipo: "pago-familiar", texto: p.estado === "confirmado"
+      ? "¡" + quien + " pagó " + pesosTxt0(p.monto) + " de tu libreta en " + (x.n.nombre || negocioId) + "! El negocio confirmó la transferencia y ya se descontó de tu deuda."
+      : (x.n.nombre || negocioId) + " no encontró la transferencia de " + pesosTxt0(p.monto) + " que avisó " + quien + ". Si se hizo, muéstrale el comprobante al negocio." });
+    guardarBD(bd);
+    return copia(p);
+  }
+  // Reglas del fiado. Las pone quien paga: el familiar (con el enlace) o el negocio en su nombre. ref = { token } o { negocioId, clienteId }
+  function guardarReglasFamilia(ref, r, quien) {
+    var u = ref.token ? buscarToken(ref.token) : { negocioId: ref.negocioId, clienteId: ref.clienteId };
+    if (!u) throw new Error("Este enlace ya no está activo. Pide uno nuevo.");
+    var bd = leerBD(), x = fichaDe(bd, u.negocioId, u.clienteId), fa = x.f.familia = Object.assign({ pagos: [] }, x.f.familia || {});
+    var cli = [x.c.nombre, x.c.apellido].join(" ").trim();
+    if (!r || r.activo === false) {
+      fa.reglas = { activo: false, quitadas: new Date().toISOString(), por: quien };
+      agregarAviso(x.c, { tipo: "reglas", texto: "Se quitaron las reglas de la familia para tu fiado en " + (x.n.nombre || u.negocioId) + "." });
+      if (quien !== "negocio") agregarAviso(x.n, { tipo: "reglas", clienteId: x.c.id, texto: "Se quitaron las reglas de la familia del fiado de " + cli + " (" + x.c.id + ")." });
+      guardarBD(bd); return copia(fa.reglas);
+    }
+    var cats = (r.categorias || []).map(function (k) { return String(k).trim().toUpperCase(); }).filter(function (k) { return k && !/ALCOH|CIGARR|TABACO/.test(k); }).slice(0, 30);
+    if (!cats.length) throw new Error("Marca al menos una categoría que se pueda fiar.");
+    var pagador = String(r.pagador || "").trim().slice(0, 60);
+    if (quien === "familiar" && pagador.length < 2) throw new Error("Escribe tu nombre: las reglas quedan a nombre de quien paga.");
+    fa.reglas = { activo: true, categorias: cats, sinAlcohol: r.sinAlcohol !== false, sinTabaco: r.sinTabaco !== false, tope: Math.max(0, Math.round(Number(r.tope) || 0)),
+      pagador: pagador || "El negocio, a pedido de la familia", relacion: String(r.relacion || "").trim().slice(0, 30), fecha: new Date().toISOString(), por: quien };
+    var txt = "fiar solo " + cats.map(function (k) { return k.toLowerCase(); }).join(", ") + (fa.reglas.sinAlcohol ? "; sin alcohol" : "") + (fa.reglas.sinTabaco ? "; sin cigarros" : "") + (fa.reglas.tope ? "; hasta " + pesosTxt0(fa.reglas.tope) + " por compra" : "");
+    agregarAviso(x.c, { tipo: "reglas", texto: fa.reglas.pagador + (fa.reglas.relacion ? " (" + fa.reglas.relacion + ")" : "") + " puso reglas a tu fiado en " + (x.n.nombre || u.negocioId) + ": " + txt + ". La caja las aplica en cada compra fiada." });
+    if (quien !== "negocio") agregarAviso(x.n, { tipo: "reglas", clienteId: x.c.id, texto: "Reglas de la familia para el fiado de " + cli + " (" + x.c.id + "): " + txt + ". La caja las aplicará sola." });
+    guardarBD(bd);
+    return copia(fa.reglas);
+  }
+  function guardarTransferencia(negocioId, t) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), s = function (v, m) { return String(v || "").trim().slice(0, m); };
+    var o = { titular: s(t.titular, 80), rut: s(t.rut, 14), banco: s(t.banco, 60), tipo: s(t.tipo, 30), numero: s(t.numero, 30), correo: s(t.correo, 120) };
+    if (!o.titular || !o.banco || !o.numero) throw new Error("Completa al menos el titular, el banco y el número de cuenta.");
+    n.transferencia = o;
+    guardarBD(bd);
+    return copia(o);
+  }
+
+  // ===================== Canasta fija del barrio =====================
+  // Una canasta programada (pan, leche…) que se anota sola como fiado los días elegidos y se paga junta en el día de pago.
+  // ficha.canasta = { estado: "propuesta"|"activa"|"pausada", items: [{ sku, nombre, cantidad }], dias: [0-6], creadaEn, por,
+  //   aceptadaEn, ultima: "AAAA-MM-DD", entregas: [{ dia, ventaId, total, entregada, entregadaEn }] }
+  function guardarCanasta(negocioId, clienteId, d, quien) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId), antes = x.f.canasta || {};
+    var items = (d.items || []).map(function (it) { return { sku: String(it.sku || ""), nombre: String(it.nombre || "").slice(0, 80), cantidad: Math.max(0.1, Math.round((Number(it.cantidad) || 1) * 100) / 100) }; })
+      .filter(function (it) { return it.sku; }).slice(0, 25);
+    var dias = (d.dias || []).map(Number).filter(function (k) { return k >= 0 && k <= 6; });
+    if (!items.length) throw new Error("Agrega al menos un producto a la canasta.");
+    if (!dias.length) throw new Error("Elige qué días se arma la canasta.");
+    var activa = quien === "cliente" || !!d.autorizada;
+    x.f.canasta = { estado: activa ? "activa" : "propuesta", items: items, dias: dias, creadaEn: antes.creadaEn || new Date().toISOString(), modificadaEn: new Date().toISOString(), por: quien,
+      aceptadaEn: activa ? new Date().toISOString() : "", autorizadaPor: quien === "negocio" && d.autorizada ? "negocio (el cliente lo autorizó en el local)" : "", ultima: antes.ultima || "", entregas: antes.entregas || [] };
+    var cli = [x.c.nombre, x.c.apellido].join(" ").trim(), txt = items.map(function (it) { return it.cantidad + " " + it.nombre; }).join(", ") + " · " + dias.map(function (k) { return DIAS_SEMANA[k]; }).join(", ");
+    if (quien === "cliente") agregarAviso(x.n, { tipo: "canasta", clienteId: x.c.id, texto: cli + " (" + x.c.id + ") programó su canasta fija: " + txt + ". Se anota sola como fiado esos días." });
+    else if (activa) agregarAviso(x.c, { tipo: "canasta", texto: (x.n.nombre || negocioId) + " programó tu canasta fija: " + txt + ". Se anota como fiado esos días y la pagas junta en tu día de pago." });
+    else agregarAviso(x.c, { tipo: "canasta", texto: (x.n.nombre || negocioId) + " te propone una canasta fija: " + txt + ". Acéptala en «Mi canasta fija»." });
+    guardarBD(bd);
+    return copia(x.f.canasta);
+  }
+  // accion: "aceptar" | "rechazar" | "pausar" | "reanudar" | "quitar"
+  function accionCanasta(negocioId, clienteId, accion, quien) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId), k = x.f.canasta;
+    if (!k) throw new Error("No hay canasta fija.");
+    var cli = [x.c.nombre, x.c.apellido].join(" ").trim(), neg = x.n.nombre || negocioId;
+    if (accion === "aceptar") { if (k.estado !== "propuesta" || quien !== "cliente") throw new Error("La propuesta la acepta el cliente."); k.estado = "activa"; k.aceptadaEn = new Date().toISOString(); agregarAviso(x.n, { tipo: "canasta", clienteId: x.c.id, texto: cli + " (" + x.c.id + ") aceptó su canasta fija." }); }
+    else if (accion === "rechazar" || accion === "quitar") {
+      delete x.f.canasta;
+      if (quien === "cliente") agregarAviso(x.n, { tipo: "canasta", clienteId: x.c.id, texto: cli + " (" + x.c.id + ") " + (accion === "rechazar" ? "no aceptó" : "quitó") + " su canasta fija." });
+      else agregarAviso(x.c, { tipo: "canasta", texto: neg + " quitó tu canasta fija." });
+    } else if (accion === "pausar" || accion === "reanudar") {
+      if (k.estado === "propuesta") throw new Error("Primero se debe aceptar la canasta.");
+      k.estado = accion === "pausar" ? "pausada" : "activa";
+      if (quien === "cliente") agregarAviso(x.n, { tipo: "canasta", clienteId: x.c.id, texto: cli + " (" + x.c.id + ") " + (accion === "pausar" ? "pausó" : "reanudó") + " su canasta fija." });
+      else agregarAviso(x.c, { tipo: "canasta", texto: neg + " " + (accion === "pausar" ? "pausó" : "reanudó") + " tu canasta fija." });
+    }
+    guardarBD(bd);
+    return x.f.canasta ? copia(x.f.canasta) : null;
+  }
+  function anotarCanasta(negocioId, clienteId, dia, v) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId), k = x.f.canasta;
+    if (!k) return;
+    k.ultima = dia;
+    if (v) k.entregas = (k.entregas || []).concat([{ dia: dia, ventaId: v.id || "", total: v.total || 0, entregada: false, nota: v.nota || "" }]).slice(-60);
+    guardarBD(bd);
+  }
+  function entregarCanasta(negocioId, clienteId, ventaId) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId), e = ((x.f.canasta || {}).entregas || []).filter(function (y) { return y.ventaId === ventaId; })[0];
+    if (!e) throw new Error("No se encontró esa canasta.");
+    e.entregada = true; e.entregadaEn = new Date().toISOString();
+    agregarAviso(x.c, { tipo: "canasta", texto: "Tu canasta fija del " + e.dia.split("-").reverse().join("/") + " (" + pesosTxt0(e.total) + ") fue entregada por " + (x.n.nombre || negocioId) + "." });
+    guardarBD(bd);
+  }
+
+  // ===================== Cuenta colectiva (club, olla común, junta de vecinos) =====================
+  // Una cuenta del negocio donde varios compran y varios pagan. negocio.colectivas = { CO…: { id, nombre, tipo, cupo, creadaEn,
+  //   miembros: [{ clienteId, nombre, rol: "compra"|"paga"|"ambos" }], compras: [{ id, fecha, monto, detalle, por, nombrePor }],
+  //   pagos: [{ id, fecha, monto, medio, por, nombrePor }], cerrada } }
+  var TIPOS_COLECTIVA = { club: "Club deportivo", olla: "Olla común", junta: "Junta de vecinos", otra: "Otra organización" };
+  function resumenColectiva(k) {
+    var o = copia(k), comp = (o.compras || []).reduce(function (s, x) { return s + x.monto; }, 0), pag = (o.pagos || []).reduce(function (s, x) { return s + x.monto; }, 0);
+    o.compras = o.compras || []; o.pagos = o.pagos || []; o.miembros = o.miembros || [];
+    o.totalCompras = comp; o.totalPagos = pag; o.saldo = Math.max(0, comp - pag); o.disponible = Math.max(0, (Number(o.cupo) || 0) - o.saldo);
+    o.porMiembro = {};
+    o.miembros.forEach(function (m) { o.porMiembro[m.clienteId] = { compro: 0, pago: 0 }; });
+    o.compras.forEach(function (x) { if (o.porMiembro[x.por]) o.porMiembro[x.por].compro += x.monto; });
+    o.pagos.forEach(function (x) { if (o.porMiembro[x.por]) o.porMiembro[x.por].pago += x.monto; });
+    return o;
+  }
+  function colectivasDe(negocioId) {
+    var n = cache.negocios[negocioId];
+    return Object.keys((n && n.colectivas) || {}).map(function (k) { return resumenColectiva(n.colectivas[k]); }).sort(function (a, b) { return String(b.creadaEn).localeCompare(String(a.creadaEn)); });
+  }
+  function colectivasDeCliente(clienteId) {
+    var out = [];
+    Object.keys(cache.negocios).forEach(function (nid) {
+      var n = cache.negocios[nid];
+      Object.keys(n.colectivas || {}).forEach(function (k) {
+        var o = n.colectivas[k];
+        if (!o.cerrada && (o.miembros || []).some(function (m) { return m.clienteId === clienteId; })) { var r = resumenColectiva(o); r.negocioId = nid; r.negocioNombre = n.nombre; out.push(r); }
+      });
+    });
+    return out;
+  }
+  function guardarColectiva(negocioId, d) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), nombre = String(d.nombre || "").trim().slice(0, 60), cupo = Math.round(Number(d.cupo) || 0);
+    if (nombre.length < 3) throw new Error("Escribe el nombre de la organización (ej.: Olla común Villa Esperanza).");
+    if (!TIPOS_COLECTIVA[d.tipo]) throw new Error("Elige el tipo de cuenta.");
+    if (!(cupo >= 1000)) throw new Error("El cupo de la cuenta debe ser de al menos $1.000.");
+    var miembros = (d.miembros || []).filter(function (m) { return bd.clientes[m.clienteId] && bd.clientes[m.clienteId].fichas[negocioId]; }).map(function (m) {
+      var c = bd.clientes[m.clienteId]; return { clienteId: c.id, nombre: [c.nombre, c.apellido].join(" ").trim(), rol: m.rol === "compra" || m.rol === "paga" ? m.rol : "ambos" };
+    });
+    if (miembros.length < 2) throw new Error("Una cuenta colectiva necesita al menos 2 integrantes.");
+    if (!miembros.some(function (m) { return m.rol !== "paga"; })) throw new Error("Al menos un integrante debe poder comprar.");
+    if (!miembros.some(function (m) { return m.rol !== "compra"; })) throw new Error("Al menos un integrante debe poder pagar.");
+    n.colectivas = n.colectivas || {};
+    var id = d.id && n.colectivas[d.id] ? d.id : "CO" + Date.now().toString(36).toUpperCase(), antes = n.colectivas[id] || {};
+    var nuevos = miembros.filter(function (m) { return !(antes.miembros || []).some(function (y) { return y.clienteId === m.clienteId; }); });
+    n.colectivas[id] = { id: id, nombre: nombre, tipo: d.tipo, cupo: cupo, miembros: miembros, compras: antes.compras || [], pagos: antes.pagos || [], creadaEn: antes.creadaEn || new Date().toISOString(), cerrada: false };
+    var ROL = { compra: "puedes comprar", paga: "puedes pagar", ambos: "puedes comprar y pagar" };
+    nuevos.forEach(function (m) { var c = bd.clientes[m.clienteId]; if (c.cuenta) agregarAviso(c, { tipo: "colectiva", texto: (n.nombre || negocioId) + " te sumó a la cuenta colectiva «" + nombre + "» (" + TIPOS_COLECTIVA[d.tipo] + "): " + ROL[m.rol] + ". Mírala en «Cuentas colectivas»." }); });
+    guardarBD(bd);
+    return resumenColectiva(n.colectivas[id]);
+  }
+  // tipo: "compra" | "pago"
+  function movColectiva(negocioId, colId, tipo, d) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), k = (n.colectivas || {})[colId];
+    if (!k || k.cerrada) throw new Error("No se encontró la cuenta colectiva.");
+    var m = (k.miembros || []).filter(function (y) { return y.clienteId === d.por; })[0], monto = Math.round(Number(d.monto) || 0), r = resumenColectiva(k);
+    if (!m) throw new Error("Elige qué integrante " + (tipo === "compra" ? "compra" : "paga") + ".");
+    if (!(monto > 0)) throw new Error("Indica un monto mayor a $0.");
+    if (tipo === "compra") {
+      if (m.rol === "paga") throw new Error(m.nombre + " solo puede pagar en esta cuenta, no comprar.");
+      if (monto > r.disponible) throw new Error("La compra supera el cupo disponible de la cuenta (" + pesosTxt0(r.disponible) + ").");
+      k.compras = (k.compras || []).concat([{ id: "CC" + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), monto: monto, detalle: String(d.detalle || "").trim().slice(0, 120), por: m.clienteId, nombrePor: m.nombre, items: d.items || undefined }]).slice(-300);
+      if (!d.items) delete k.compras[k.compras.length - 1].items;
+    } else {
+      if (m.rol === "compra") throw new Error(m.nombre + " solo puede comprar en esta cuenta, no pagar.");
+      if (monto > r.saldo) throw new Error("El pago supera la deuda de la cuenta (" + pesosTxt0(r.saldo) + ").");
+      k.pagos = (k.pagos || []).concat([{ id: "CP" + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), monto: monto, medio: String(d.medio || "Efectivo").slice(0, 30), por: m.clienteId, nombrePor: m.nombre }]).slice(-300);
+    }
+    var r2 = resumenColectiva(k), txt = "Cuenta «" + k.nombre + "» en " + (n.nombre || negocioId) + ": " + m.nombre + (tipo === "compra" ? " compró " : " pagó ") + pesosTxt0(monto) + ". Deuda de la cuenta: " + pesosTxt0(r2.saldo) + ".";
+    (k.miembros || []).forEach(function (y) { var c = bd.clientes[y.clienteId]; if (c && c.cuenta) agregarAviso(c, { tipo: "colectiva", texto: txt }); });
+    guardarBD(bd);
+    return r2;
+  }
+  function cerrarColectiva(negocioId, colId) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), k = (n.colectivas || {})[colId];
+    if (!k) throw new Error("No se encontró la cuenta colectiva.");
+    if (resumenColectiva(k).saldo > 0) throw new Error("La cuenta todavía tiene deuda: se puede cerrar cuando quede en $0.");
+    k.cerrada = true; k.cerradaEn = new Date().toISOString();
+    guardarBD(bd);
+  }
+
+  // ===================== Panel de fidelización (para el dueño) =====================
+  // Por mes: cuánto «costaron» los canjes de puntos, cuánto pagaron a tiempo los clientes y la morosidad
+  // (parte de lo que vencía en el mes que no se pagó a tiempo).
+  function claveMes(f) { return f.getFullYear() + "-" + String(f.getMonth() + 1).padStart(2, "0"); }
+  function fidelizacionDe(negocioId) {
+    var n = cache.negocios[negocioId];
+    if (!n) return null;
+    var ahora = new Date(), meses = {}, orden = [];
+    for (var i = 5; i >= 0; i--) { var f = new Date(ahora.getFullYear(), ahora.getMonth() - i, 1); var k = claveMes(f); meses[k] = { clave: k, inicio: f, vence: 0, tarde: 0, aTiempo: 0, canjes: 0, canjeValor: 0, canjePuntos: 0 }; orden.push(k); }
+    var precio = {};
+    (n.inventario || []).forEach(function (p) { precio[p.sku] = Number(p.valor) || 0; });
+    var desde = n.puntos && n.puntos.desde ? new Date(n.puntos.desde) : null, antes = { vence: 0, tarde: 0 };
+    var ini3 = desde ? new Date(desde.getFullYear(), desde.getMonth() - 3, 1) : null, fin3 = desde ? new Date(desde.getFullYear(), desde.getMonth(), 1) : null;
+    Object.keys(cache.clientes).forEach(function (cid) {
+      var fi = (cache.clientes[cid].fichas || {})[negocioId];
+      if (!fi || fi.eliminadoEn) return;
+      var m = fi.movs || {};
+      estadoCuotas(m.compras, m.pagos, acuerdoActivo(fi)).forEach(function (q) {
+        var vencida = q.fecha.getTime() < ahora.getTime(), tarde = vencida && !q.aTiempo;
+        var mm = meses[claveMes(q.fecha)];
+        if (mm && vencida) { mm.vence += q.monto; if (tarde) mm.tarde += q.monto; }
+        if (q.aTiempo && q.pagadaEn) { var mp = meses[claveMes(q.pagadaEn)]; if (mp) mp.aTiempo += q.monto; }
+        if (ini3 && vencida && q.fecha >= ini3 && q.fecha < fin3) { antes.vence += q.monto; if (tarde) antes.tarde += q.monto; }
+      });
+      ((fi.puntos || {}).canjes || []).forEach(function (cj) {
+        if (cj.estado !== "usado" || !cj.usadoEn) return;
+        var mc = meses[claveMes(new Date(cj.usadoEn))];
+        if (!mc) return;
+        mc.canjes++; mc.canjePuntos += cj.puntos || 0; mc.canjeValor += cj.tipo === "descuento" ? Number(cj.monto) || 0 : precio[cj.sku] || 0;
+      });
+    });
+    var lista = orden.map(function (k) { var x = meses[k]; x.morosidad = x.vence ? Math.round(x.tarde / x.vence * 1000) / 10 : null; x.inicio = x.inicio.toISOString(); return x; });
+    return { meses: lista, programaDesde: desde ? desde.toISOString() : null, antes: antes.vence ? Math.round(antes.tarde / antes.vence * 1000) / 10 : null };
+  }
+
+  // ===================== Etapa 4 · La red de barrio =====================
+  // Los almacenes que se adhieren (negocio.red.adherido) forman una red: canje de puntos en cualquier almacén con cámara
+  // de compensación mensual, reputación positiva del cliente (con su permiso), garantía para clientes nuevos, pulso de
+  // precios y predicción de demanda, préstamo de stock, compras en conjunto, ofertas relámpago, campañas, puntos
+  // solidarios y estrellas. CREDIBARRIO no guarda dinero: la compensación solo cruza cuentas entre almacenes.
+  // negocio.red = { adherido, desde, aceptoEn, catalogo: [{ id, tipo: "producto"|"descuento", nombre, sku, valor, cupoSemana, activo }] }
+  // negocio.redPrestamos = [{ id, a, producto, cantidad, nota, estado, creadoEn, respuesta, respondidoEn }]  (pedidos que hizo este negocio)
+  // negocio.redConjuntas = [{ id, producto, unidad, precioObjetivo, proveedor, cierre, estado, creadoEn, participantes: [{ negocioId, nombre, cantidad }] }]
+  // negocio.redOfertas = [{ id, sku, nombre, precio, antes, puntosExtra, hasta, creadaEn }]
+  // negocio.redFondo = { movs: [{ id, tipo: "donacion"|"aporte"|"entrega", monto, quien, destino, fecha }] }
+  // negocio.redCalif = { C…: { at, pr, tr, comentario, fecha } }
+  // negocio.redGarantias = [{ id, clienteId, nombre, cupo, respaldo, fecha, estado: "vigente"|"activada"|"cerrada", activadaEn }]
+  // cliente.redReputacion = { compartir, desde }
+  var RED_GARANTIA = { porcentaje: 0.5, maximo: 30000, diasAtraso: 60 };
+  var CAMPANAS_RED = [
+    { id: "buen-pagador", nombre: "Semana del buen pagador", desc: "Puntos triples por cada cuota pagada a tiempo en toda la red.", meses: [2, 5, 8, 11], desde: 1, hasta: 7, factor: 3 },
+    { id: "clases", nombre: "Vuelta a clases", desc: "Canjes especiales de útiles escolares en los almacenes de la red.", rango: [[1, 20], [2, 10]] },
+    { id: "fiestas-patrias", nombre: "Fiestas Patrias", desc: "Canje especial por carne y bebidas para celebrar en familia.", rango: [[8, 10], [8, 20]] },
+    { id: "navidad", nombre: "Navidad del barrio", desc: "Puntos solidarios dobles: lo que dones al fondo de tu almacén vale el doble.", rango: [[11, 15], [11, 24]], solidarioX: 2 }
+  ];
+  function campanaEn(f, c) {
+    var m = f.getMonth(), d = f.getDate();
+    if (c.meses) return c.meses.indexOf(m) >= 0 && d >= c.desde && d <= c.hasta;
+    var a = c.rango[0], b = c.rango[1], v = m * 100 + d;
+    return v >= a[0] * 100 + a[1] && v <= b[0] * 100 + b[1];
+  }
+  function campanasRed(fecha) {
+    var f = fecha ? new Date(fecha) : new Date(), hoy = soloDia(f);
+    return CAMPANAS_RED.map(function (c) {
+      var activa = campanaEn(hoy, c), prox = null;
+      for (var k = 0; k < 400 && !activa && !prox; k++) { var x = new Date(hoy.getTime() + k * DIA_MS); if (campanaEn(x, c)) prox = x; }
+      return { id: c.id, nombre: c.nombre, desc: c.desc, activa: activa, proxima: prox ? prox.toISOString() : null, factor: c.factor || 1 };
+    });
+  }
+  function factorCampana(f, n) {
+    if (!n || !n.red || !n.red.adherido) return 1;
+    var c = CAMPANAS_RED[0];
+    return campanaEn(f, c) ? c.factor : 1;
+  }
+  function adheridos() { return Object.keys(cache.negocios).map(function (k) { return cache.negocios[k]; }).filter(function (n) { return n.red && n.red.adherido && n.estado !== "eliminado"; }); }
+  function redDe(negocioId) { var n = cache.negocios[negocioId]; return n && n.red ? copia(n.red) : { adherido: false, catalogo: [] }; }
+  function adherirRed(negocioId, si) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId);
+    n.red = Object.assign({ catalogo: [] }, n.red || {}, { adherido: !!si });
+    if (si) { n.red.aceptoEn = new Date().toISOString(); if (!n.red.desde) n.red.desde = n.red.aceptoEn; }
+    if (si && !(n.puntos && n.puntos.activo)) n.puntos = Object.assign({ catalogo: [] }, n.puntos || {}, { activo: true, desde: (n.puntos && n.puntos.desde) || new Date().toISOString() });
+    guardarBD(bd);
+    return copia(n.red);
+  }
+  function guardarCatalogoRed(negocioId, items) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId);
+    if (!n.red || !n.red.adherido) throw new Error("Primero únete a la red.");
+    n.red.catalogo = (items || []).slice(0, 30).map(function (x) {
+      var o = { id: x.id || "RC" + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 100), tipo: x.tipo === "descuento" ? "descuento" : "producto",
+        nombre: String(x.nombre || "").trim().slice(0, 80), valor: Math.max(100, Math.round(Number(x.valor) || 0)), cupoSemana: Math.max(1, Math.round(Number(x.cupoSemana) || 5)), activo: x.activo !== false };
+      if (o.tipo === "producto") o.sku = String(x.sku || "");
+      if (!o.nombre) throw new Error("Cada premio necesita un nombre.");
+      return o;
+    });
+    guardarBD(bd);
+    return copia(n.red.catalogo);
+  }
+  function inicioSemana(f) { var d = soloDia(f); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+  // Canjes de red de un item esta semana (todas las fichas)
+  function usosSemanaRed(negocioId, itemId) {
+    var ini = inicioSemana(new Date()), n = 0;
+    Object.keys(cache.clientes).forEach(function (k) { var fs = cache.clientes[k].fichas || {}; Object.keys(fs).forEach(function (nid) {
+      ((fs[nid].puntos || {}).canjes || []).forEach(function (cj) { if (cj.redNegocio === negocioId && cj.itemId === itemId && canjeVigente(cj) && new Date(cj.creadoEn) >= ini) n++; });
+    }); });
+    return n;
+  }
+  // El cliente canjea puntos ganados en «origenId» por un premio del catálogo de red de «canjeId». 1 punto = $1.
+  function canjearEnRed(origenId, clienteId, canjeId, itemId) {
+    var nO = cache.negocios[origenId], nC = cache.negocios[canjeId];
+    if (!nO || !nC || !nO.red || !nO.red.adherido || !nC.red || !nC.red.adherido) throw new Error("Los dos almacenes deben ser parte de la red.");
+    if (origenId === canjeId) throw new Error("En tu propio almacén canjea en su vitrina (tus puntos valen más ahí).");
+    var r = puntosDe(origenId, clienteId);
+    if (!r || !r.aceptado) throw new Error("Primero únete a Puntos CrediBarrio en tu almacén.");
+    var it = (nC.red.catalogo || []).filter(function (x) { return x.id === itemId && x.activo !== false; })[0];
+    if (!it) throw new Error("Ese premio ya no está disponible en la red.");
+    if (r.saldo < it.valor) throw new Error("Te faltan " + (it.valor - r.saldo) + " puntos para este canje.");
+    if (usosSemanaRed(canjeId, itemId) >= it.cupoSemana) throw new Error("Ese almacén ya entregó todos los canjes de «" + it.nombre + "» de esta semana. Prueba la próxima.");
+    var bd = leerBD(), c = bd.clientes[clienteId], f = c.fichas[origenId], ahora = new Date(), vence = new Date(ahora.getTime() + PUNTOS_REGLA.diasCupon * DIA_MS);
+    var cj = { id: "CN" + Date.now().toString(36).toUpperCase(), codigo: codigoCanje(bd), itemId: it.id, tipo: it.tipo, nombre: it.nombre + " · en " + nC.nombre, puntos: it.valor, valor: it.valor,
+      estado: "pendiente", creadoEn: ahora.toISOString(), venceEn: vence.toISOString(), redNegocio: canjeId, redNombre: nC.nombre };
+    if (it.tipo === "producto") cj.sku = it.sku || ""; else cj.monto = it.valor;
+    f.puntos = Object.assign({ canjes: [] }, f.puntos || {});
+    f.puntos.canjes = (f.puntos.canjes || []).concat([cj]).slice(-100);
+    agregarAviso(bd.negocios[canjeId], { tipo: "red", texto: "Canje de la red: " + [c.nombre, c.apellido].join(" ").trim() + " viene a canjear «" + it.nombre + "» (" + pesosTxt0(it.valor) + ", cupón " + cj.codigo + "). Lo registras como venta normal: la red te lo compensa a fin de mes." });
+    guardarBD(bd);
+    return copia(cj);
+  }
+  // ----- Cámara de compensación: canjes de red usados (el almacén de origen le debe al que entregó) y garantías activadas
+  function compensacionRed(negocioId, mesClave) {
+    var mes = mesClave || claveMes(new Date()), flujos = [], nombres = {};
+    Object.keys(cache.negocios).forEach(function (k) { nombres[k] = cache.negocios[k].nombre; });
+    Object.keys(cache.clientes).forEach(function (cid) { var fs = cache.clientes[cid].fichas || {}; Object.keys(fs).forEach(function (nid) {
+      ((fs[nid].puntos || {}).canjes || []).forEach(function (cj) {
+        if (!cj.redNegocio || cj.estado !== "usado" || !cj.usadoEn || claveMes(new Date(cj.usadoEn)) !== mes) return;
+        flujos.push({ de: nid, a: cj.redNegocio, monto: Number(cj.valor) || Number(cj.monto) || 0, tipo: "canje", texto: cj.nombre, fecha: cj.usadoEn });
+      });
+    }); });
+    var red = adheridos().map(function (n) { return n.id; });
+    Object.keys(cache.negocios).forEach(function (nid) {
+      (cache.negocios[nid].redGarantias || []).forEach(function (g) {
+        if (g.estado !== "activada" || !g.activadaEn || claveMes(new Date(g.activadaEn)) !== mes || !red.length) return;
+        var parte = g.respaldo / red.length;
+        red.forEach(function (o) { if (o !== nid) flujos.push({ de: o, a: nid, monto: parte, tipo: "garantia", texto: "Garantía de la red · " + g.nombre, fecha: g.activadaEn }); });
+      });
+    });
+    var neto = {};
+    flujos.forEach(function (x) {
+      if (x.de === negocioId) neto[x.a] = (neto[x.a] || 0) - x.monto;
+      if (x.a === negocioId) neto[x.de] = (neto[x.de] || 0) + x.monto;
+    });
+    var lineas = Object.keys(neto).map(function (k) { return { negocioId: k, nombre: nombres[k] || k, neto: Math.round(neto[k]) }; }).filter(function (x) { return x.neto !== 0; }).sort(function (a, b) { return b.neto - a.neto; });
+    return { mes: mes, lineas: lineas, saldo: lineas.reduce(function (s, x) { return s + x.neto; }, 0),
+      movimientos: copia(flujos.filter(function (x) { return x.de === negocioId || x.a === negocioId; })).map(function (x) { x.otro = nombres[x.de === negocioId ? x.a : x.de]; x.signo = x.a === negocioId ? 1 : -1; x.monto = Math.round(x.monto); return x; }) };
+  }
+  // ----- Reputación de buen pagador (solo positiva y con permiso del cliente)
+  function compartirReputacion(clienteId, si) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c) throw new Error("No se encontró la cuenta.");
+    c.redReputacion = { compartir: !!si, desde: si ? new Date().toISOString() : "" };
+    guardarBD(bd);
+    return copia(c.redReputacion);
+  }
+  function resumenPagosCliente(c) {
+    var negs = 0, desde = null, pagadas = 0, aTiempo = 0, atrasoActual = 0;
+    Object.keys(c.fichas || {}).forEach(function (nid) {
+      var f = c.fichas[nid]; if (!f || f.eliminadoEn || !cache.negocios[nid]) return;
+      negs++; if (f.creadoEn && (!desde || f.creadoEn < desde)) desde = f.creadoEn;
+      cuotasALDia(f).forEach(function (q) { pagadas++; if (q.aTiempo) aTiempo++; });
+      var m = f.movs || {}, rc = resumenCuotas(m.compras, m.pagos, acuerdoActivo(f)); if (rc.diasAtraso > atrasoActual) atrasoActual = rc.diasAtraso;
+    });
+    var punt = pagadas ? aTiempo / pagadas : 0;
+    var nivel = aTiempo >= 12 && punt >= 0.9 ? "oro" : aTiempo >= 4 && punt >= 0.75 ? "confianza" : "vecino";
+    return { negocios: negs, desde: desde, pagadas: pagadas, aTiempo: aTiempo, puntualidad: punt, nivel: nivel, atrasoActual: atrasoActual };
+  }
+  // Lo que ve otro almacén al consultar por RUT o ID. Nunca muestra deudas ni atrasos: si no hay algo positivo que mostrar, no muestra nada.
+  function reputacionRed(dato) {
+    var bd = cache, u = String(dato || "").trim(), c = bd.clientes[u.toUpperCase()] || (rutValido(u) ? buscarPorRut(bd, u) : null);
+    if (!c) return { encontrado: false };
+    if (!c.redReputacion || !c.redReputacion.compartir) return { encontrado: true, compartida: false, nombre: c.nombre };
+    var r = resumenPagosCliente(c), mostrable = r.aTiempo >= 3 && r.puntualidad >= 0.75 && r.atrasoActual === 0;
+    if (!mostrable) return { encontrado: true, compartida: true, mostrable: false, nombre: c.nombre };
+    return { encontrado: true, compartida: true, mostrable: true, clienteId: c.id, nombre: c.nombre + " " + String(c.apellido || "").charAt(0) + ".", negocios: r.negocios, desde: r.desde,
+      aTiempo: r.aTiempo, puntualidad: Math.round(r.puntualidad * 100), nivel: r.nivel, garantia: r.nivel === "oro" };
+  }
+  function registrarGarantia(negocioId, clienteId, cupo) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), rep = reputacionRed(clienteId);
+    if (!n.red || !n.red.adherido) throw new Error("Primero únete a la red.");
+    if (!rep.mostrable || !rep.garantia) throw new Error("La garantía de la red es para clientes «Vecino de oro» que comparten su reputación.");
+    var c = bd.clientes[clienteId], cp = Math.round(Number(cupo) || 0);
+    if (!c || !c.fichas[negocioId]) throw new Error("Primero registra al cliente en tu negocio.");
+    if (!(cp >= 5000)) throw new Error("Indica el primer cupo que le darás (mínimo $5.000).");
+    if ((n.redGarantias || []).some(function (g) { return g.clienteId === clienteId && g.estado === "vigente"; })) throw new Error("Este cliente ya tiene una garantía vigente en tu negocio.");
+    var g = { id: "GR" + Date.now().toString(36).toUpperCase(), clienteId: clienteId, nombre: [c.nombre, c.apellido].join(" ").trim(), cupo: cp, respaldo: Math.min(RED_GARANTIA.maximo, Math.round(cp * RED_GARANTIA.porcentaje)), fecha: new Date().toISOString(), estado: "vigente" };
+    n.redGarantias = (n.redGarantias || []).concat([g]).slice(-100);
+    if (c.cuenta) agregarAviso(c, { tipo: "red", texto: (n.nombre || negocioId) + " te dio un primer cupo de " + pesosTxt0(cp) + " gracias a tu reputación de buen pagador en la red. ¡Bienvenido!" });
+    guardarBD(bd);
+    return copia(g);
+  }
+  function activarGarantia(negocioId, garantiaId) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), g = (n.redGarantias || []).filter(function (x) { return x.id === garantiaId; })[0];
+    if (!g || g.estado !== "vigente") throw new Error("Esa garantía no está vigente.");
+    var f = (cache.clientes[g.clienteId] || {}).fichas, fi = f ? f[negocioId] : null, m = fi ? fi.movs || {} : {}, rc = resumenCuotas(m.compras, m.pagos, fi ? acuerdoActivo(fi) : null);
+    if (!(rc.diasAtraso > RED_GARANTIA.diasAtraso)) throw new Error("La garantía se activa cuando el cliente lleva más de " + RED_GARANTIA.diasAtraso + " días de atraso.");
+    g.estado = "activada"; g.activadaEn = new Date().toISOString();
+    adheridos().forEach(function (o) { if (o.id !== negocioId) agregarAviso(bd.negocios[o.id], { tipo: "red", texto: "Garantía de la red activada por " + (n.nombre || negocioId) + ": el fondo común respalda " + pesosTxt0(g.respaldo) + ". Tu parte se cruza en la compensación de este mes." }); });
+    guardarBD(bd);
+    return copia(g);
+  }
+  function cerrarGarantia(negocioId, garantiaId) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), g = (n.redGarantias || []).filter(function (x) { return x.id === garantiaId; })[0];
+    if (!g || g.estado !== "vigente") throw new Error("Esa garantía no está vigente.");
+    g.estado = "cerrada"; g.cerradaEn = new Date().toISOString();
+    guardarBD(bd);
+  }
+  // ----- Pulso de precios: compara con el promedio anónimo de la comuna (o de toda la red si en la comuna hay pocos)
+  function normProd(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim(); }
+  function pulsoPrecios(negocioId) {
+    var n = cache.negocios[negocioId]; if (!n) return [];
+    var otros = Object.keys(cache.negocios).map(function (k) { return cache.negocios[k]; }).filter(function (o) { return o.id !== negocioId && o.estado !== "eliminado" && (o.inventario || []).length; });
+    return (n.inventario || []).filter(function (p) { return !p.inactivo && Number(p.valor) > 0; }).map(function (p) {
+      var clave = normProd(p.nombre), barra = String(p.barra || "").trim();
+      function precios(lista) { var v = []; lista.forEach(function (o) { var q = (o.inventario || []).filter(function (x) { return !x.inactivo && Number(x.valor) > 0 && ((barra && x.barra === barra) || normProd(x.nombre) === clave); })[0]; if (q) v.push(Number(q.valor)); }); return v; }
+      var comuna = precios(otros.filter(function (o) { return normProd(o.comuna) === normProd(n.comuna); })), zona = "tu comuna", v = comuna;
+      if (comuna.length < 2) { v = precios(otros); zona = "CREDIBARRIO"; }
+      if (v.length < 2) return { sku: p.sku, nombre: p.nombre, precio: Number(p.valor), muestras: v.length };
+      var prom = Math.round(v.reduce(function (s, x) { return s + x; }, 0) / v.length);
+      return { sku: p.sku, nombre: p.nombre, precio: Number(p.valor), promedio: prom, diferencia: Number(p.valor) - prom, muestras: v.length, zona: zona };
+    });
+  }
+  // ----- Predicción de demanda: ventas propias de las últimas 8 semanas + calendario (fin de mes, pensión, fiestas, calor)
+  var TEMPORADAS = [
+    { nombre: "Fiestas Patrias", rango: [[8, 10], [8, 19]], factor: 1.8, pista: /carne|longaniza|chorizo|bebida|cerveza|carbon|vino|pan|choclo/ },
+    { nombre: "Vuelta a clases", rango: [[1, 20], [2, 10]], factor: 1.6, pista: /cuaderno|lapiz|util|colacion|jugo|galleta|leche/ },
+    { nombre: "Navidad y Año Nuevo", rango: [[11, 15], [11, 31]], factor: 1.5, pista: /bebida|helado|dulce|pan|carne|vino|cerveza/ },
+    { nombre: "Calor de verano", rango: [[11, 20], [1, 28]], factor: 1.4, pista: /bebida|agua|helado|hielo|jugo|cerveza/ }
+  ];
+  function prediccionDemanda(negocioId) {
+    var n = cache.negocios[negocioId]; if (!n) return null;
+    var hoy = soloDia(new Date()), desde = new Date(hoy.getTime() - 56 * DIA_MS), vend = {};
+    function sumar(v) { if (!v || new Date(v.fecha) < desde) return; (v.items || []).forEach(function (it) { var k = it.sku || normProd(it.nombre); vend[k] = vend[k] || { sku: it.sku, nombre: it.nombre, u: 0, dias: {} }; vend[k].u += Number(it.cantidad) || 0; vend[k].dias[String(v.fecha).slice(0, 10)] = 1; }); }
+    Object.keys(cache.clientes).forEach(function (cid) { var f = (cache.clientes[cid].fichas || {})[negocioId]; if (f && f.movs) (f.movs.compras || []).forEach(sumar); });
+    (n.mostrador || []).forEach(sumar);
+    var proximos = [], temporada = null;
+    for (var k = 0; k < 7; k++) { var d = new Date(hoy.getTime() + k * DIA_MS); TEMPORADAS.forEach(function (t) { var v = d.getMonth() * 100 + d.getDate(), a = t.rango[0], b = t.rango[1], ini = a[0] * 100 + a[1], fin = b[0] * 100 + b[1]; if ((ini <= fin ? v >= ini && v <= fin : v >= ini || v <= fin) && !temporada) temporada = t; }); }
+    var finMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0), diasAFin = Math.round((finMes - hoy) / DIA_MS), quincena = hoy.getDate() <= 15 && 15 - hoy.getDate() <= 6;
+    var pago = diasAFin <= 6 || quincena;
+    var inv = {}; (n.inventario || []).forEach(function (p) { inv[p.sku] = p; });
+    var lista = Object.keys(vend).map(function (k) {
+      var x = vend[k], diario = x.u / 56, f = 1, motivos = [];
+      if (pago) { f *= 1.25; motivos.push(diasAFin <= 6 ? "fin de mes" : "quincena"); }
+      if (temporada && temporada.pista.test(normProd(x.nombre))) { f *= temporada.factor; motivos.push(temporada.nombre); }
+      var semana = Math.ceil(diario * 7 * f), p = inv[x.sku], stock = p ? Number(p.stock) || 0 : null;
+      return { sku: x.sku, nombre: p ? p.nombre : x.nombre, semana: semana, stock: stock, comprar: stock == null ? null : Math.max(0, semana - stock), motivos: motivos, dias: Object.keys(x.dias).length };
+    }).filter(function (x) { return x.semana > 0; }).sort(function (a, b) { return (b.comprar || 0) - (a.comprar || 0) || b.semana - a.semana; }).slice(0, 25);
+    // Tendencia de la red: lo que más sube en las últimas 2 semanas en todos los almacenes (anónimo)
+    var hace14 = new Date(hoy.getTime() - 14 * DIA_MS), hace28 = new Date(hoy.getTime() - 28 * DIA_MS), red = {};
+    Object.keys(cache.clientes).forEach(function (cid) { var fs = cache.clientes[cid].fichas || {}; Object.keys(fs).forEach(function (nid) { ((fs[nid].movs || {}).compras || []).forEach(function (v) {
+      var f = new Date(v.fecha); if (f < hace28) return; (v.items || []).forEach(function (it) { var k = normProd(it.nombre); red[k] = red[k] || { nombre: it.nombre, ahora: 0, antes: 0 }; if (f >= hace14) red[k].ahora += Number(it.cantidad) || 0; else red[k].antes += Number(it.cantidad) || 0; });
+    }); }); });
+    var tendencias = Object.keys(red).map(function (k) { return red[k]; }).filter(function (x) { return x.ahora >= 5 && x.ahora > x.antes * 1.2; }).sort(function (a, b) { return (b.ahora - b.antes) - (a.ahora - a.antes); }).slice(0, 6);
+    return { lista: lista, temporada: temporada ? temporada.nombre : "", pago: pago, diasAFin: diasAFin, tendencias: tendencias };
+  }
+  // ----- Préstamo de stock entre vecinos
+  function buscarStockRed(negocioId, texto) {
+    var q = normProd(texto); if (q.length < 2) return [];
+    var n = cache.negocios[negocioId] || {}, out = [];
+    adheridos().forEach(function (o) {
+      if (o.id === negocioId) return;
+      (o.inventario || []).forEach(function (p) { if (!p.inactivo && Number(p.stock) > 0 && normProd(p.nombre).indexOf(q) >= 0) out.push({ negocioId: o.id, negocio: o.nombre, comuna: o.comuna || "", direccion: o.direccion || "", telefono: o.telefono || (o.dueno && o.dueno.telefono) || "", producto: p.nombre, hay: Number(p.stock) > 10 ? "Hay harto" : "Quedan pocos", mismaComuna: normProd(o.comuna) === normProd(n.comuna) }); });
+    });
+    return out.sort(function (a, b) { return b.mismaComuna - a.mismaComuna; }).slice(0, 20);
+  }
+  function pedirPrestamo(negocioId, a, d) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), o = bd.negocios[a];
+    if (!o || !o.red || !o.red.adherido) throw new Error("Ese almacén no está en la red.");
+    var cant = Math.max(1, Math.round(Number(d.cantidad) || 1)), prod = String(d.producto || "").trim().slice(0, 80);
+    if (!prod) throw new Error("Indica el producto.");
+    var p = { id: "PS" + Date.now().toString(36).toUpperCase(), a: a, aNombre: o.nombre, producto: prod, cantidad: cant, nota: String(d.nota || "").trim().slice(0, 160), estado: "pendiente", creadoEn: new Date().toISOString() };
+    n.redPrestamos = (n.redPrestamos || []).concat([p]).slice(-100);
+    agregarAviso(o, { tipo: "red", texto: (n.nombre || negocioId) + " (red de barrio) te pide " + cant + " × " + prod + (p.nota ? " · «" + p.nota + "»" : "") + ". Respóndele en «Préstamos entre vecinos»." });
+    guardarBD(bd);
+    return copia(p);
+  }
+  function prestamosRecibidos(negocioId) {
+    var out = [];
+    Object.keys(cache.negocios).forEach(function (k) { (cache.negocios[k].redPrestamos || []).forEach(function (p) { if (p.a === negocioId) { var x = copia(p); x.de = k; x.deNombre = cache.negocios[k].nombre; x.deTelefono = cache.negocios[k].telefono || (cache.negocios[k].dueno && cache.negocios[k].dueno.telefono) || ""; out.push(x); } }); });
+    return out.sort(function (a, b) { return String(b.creadoEn).localeCompare(String(a.creadoEn)); });
+  }
+  function responderPrestamo(negocioId, de, prestamoId, acepta, respuesta) {
+    var bd = leerBD(); duenoSesion(bd, negocioId);
+    var o = bd.negocios[de], p = o ? (o.redPrestamos || []).filter(function (x) { return x.id === prestamoId && x.a === negocioId; })[0] : null;
+    if (!p || p.estado !== "pendiente") throw new Error("Ese pedido ya fue respondido.");
+    p.estado = acepta ? "aceptado" : "rechazado"; p.respuesta = String(respuesta || "").trim().slice(0, 160); p.respondidoEn = new Date().toISOString();
+    agregarAviso(o, { tipo: "red", texto: (bd.negocios[negocioId].nombre || negocioId) + (acepta ? " aceptó prestarte " : " no puede prestarte ") + p.cantidad + " × " + p.producto + (p.respuesta ? ": «" + p.respuesta + "»" : ".") + (acepta ? " Coordinen el retiro por teléfono." : "") });
+    guardarBD(bd);
+  }
+  // ----- Compras en conjunto a proveedores
+  function crearConjunta(negocioId, d) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId);
+    if (!n.red || !n.red.adherido) throw new Error("Primero únete a la red.");
+    var prod = String(d.producto || "").trim().slice(0, 80), cant = Math.max(1, Math.round(Number(d.cantidad) || 0));
+    if (!prod) throw new Error("Indica el producto.");
+    if (!d.cierre) throw new Error("Indica hasta cuándo se suman pedidos.");
+    var k = { id: "CJ" + Date.now().toString(36).toUpperCase(), producto: prod, unidad: String(d.unidad || "unidades").slice(0, 30), precioObjetivo: Math.max(0, Math.round(Number(d.precioObjetivo) || 0)),
+      proveedor: String(d.proveedor || "").trim().slice(0, 80), cierre: d.cierre, estado: "abierta", creadoEn: new Date().toISOString(), participantes: [{ negocioId: negocioId, nombre: n.nombre, cantidad: cant }] };
+    n.redConjuntas = (n.redConjuntas || []).concat([k]).slice(-60);
+    adheridos().forEach(function (o) { if (o.id !== negocioId && normProd(o.comuna) === normProd(n.comuna)) agregarAviso(bd.negocios[o.id], { tipo: "red", texto: "Compra en conjunto: " + (n.nombre || negocioId) + " junta pedidos de " + prod + " hasta el " + d.cierre.split("-").reverse().join("/") + ". Súmate en «Compras en conjunto»." }); });
+    guardarBD(bd);
+    return copia(k);
+  }
+  function conjuntasRed() {
+    var out = [];
+    Object.keys(cache.negocios).forEach(function (k) { (cache.negocios[k].redConjuntas || []).forEach(function (c) { var x = copia(c); x.organizador = k; x.organizadorNombre = cache.negocios[k].nombre; x.comuna = cache.negocios[k].comuna || ""; x.total = x.participantes.reduce(function (s, p) { return s + p.cantidad; }, 0); out.push(x); }); });
+    return out.sort(function (a, b) { return String(b.creadoEn).localeCompare(String(a.creadoEn)); });
+  }
+  function sumarseConjunta(negocioId, organizador, conjuntaId, cantidad) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), o = bd.negocios[organizador], k = o ? (o.redConjuntas || []).filter(function (x) { return x.id === conjuntaId; })[0] : null;
+    if (!k || k.estado !== "abierta") throw new Error("Esa compra en conjunto ya cerró.");
+    var cant = Math.round(Number(cantidad) || 0), ya = k.participantes.filter(function (p) { return p.negocioId === negocioId; })[0];
+    if (cant <= 0) { k.participantes = k.participantes.filter(function (p) { return p.negocioId !== negocioId || negocioId === organizador; }); }
+    else if (ya) ya.cantidad = cant; else k.participantes.push({ negocioId: negocioId, nombre: n.nombre, cantidad: cant });
+    if (organizador !== negocioId) agregarAviso(o, { tipo: "red", texto: (n.nombre || negocioId) + (cant > 0 ? " se sumó con " + cant + " " + k.unidad : " se retiró") + " a la compra en conjunto de " + k.producto + "." });
+    guardarBD(bd);
+  }
+  function cerrarConjunta(negocioId, conjuntaId) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), k = (n.redConjuntas || []).filter(function (x) { return x.id === conjuntaId; })[0];
+    if (!k || k.estado !== "abierta") throw new Error("Esa compra ya está cerrada.");
+    k.estado = "cerrada"; k.cerradaEn = new Date().toISOString();
+    var total = k.participantes.reduce(function (s, p) { return s + p.cantidad; }, 0);
+    k.participantes.forEach(function (p) { if (p.negocioId !== negocioId && bd.negocios[p.negocioId]) agregarAviso(bd.negocios[p.negocioId], { tipo: "red", texto: "Se cerró la compra en conjunto de " + k.producto + ": " + total + " " + k.unidad + " entre " + k.participantes.length + " almacenes. Tu parte: " + p.cantidad + ". " + (n.nombre || negocioId) + " te contactará para el pedido." }); });
+    guardarBD(bd);
+  }
+  // ----- Ofertas relámpago
+  function publicarOferta(negocioId, d) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId);
+    if (!n.red || !n.red.adherido) throw new Error("Primero únete a la red.");
+    var p = (n.inventario || []).filter(function (x) { return x.sku === d.sku; })[0];
+    if (!p) throw new Error("Elige un producto de tu inventario.");
+    var precio = Math.round(Number(d.precio) || 0), extra = Math.max(0, Math.round(Number(d.puntosExtra) || 0));
+    if (!(precio > 0 && precio < Number(p.valor)) && !extra) throw new Error("Pon un precio menor al normal (" + pesosTxt0(p.valor) + ") o puntos extra.");
+    var horas = Math.min(72, Math.max(1, Number(d.horas) || 6));
+    var o = { id: "OF" + Date.now().toString(36).toUpperCase(), sku: p.sku, nombre: p.nombre, emoji: p.emoji || "", antes: Number(p.valor), precio: precio > 0 && precio < Number(p.valor) ? precio : Number(p.valor),
+      puntosExtra: extra, nota: String(d.nota || "").trim().slice(0, 80), hasta: new Date(Date.now() + horas * 3600000).toISOString(), creadaEn: new Date().toISOString() };
+    n.redOfertas = (n.redOfertas || []).filter(function (x) { return new Date(x.hasta) > new Date(); }).concat([o]).slice(-30);
+    Object.keys(bd.clientes).forEach(function (k) { var c = bd.clientes[k], f = (c.fichas || {})[negocioId]; if (f && !f.eliminadoEn && c.cuenta) agregarAviso(c, { tipo: "red", texto: "⚡ Oferta relámpago en " + (n.nombre || negocioId) + ": " + p.nombre + (o.precio < o.antes ? " a " + pesosTxt0(o.precio) + " (antes " + pesosTxt0(o.antes) + ")" : "") + (extra ? " + " + extra + " puntos extra" : "") + ". Válida por " + horas + " h." }); });
+    guardarBD(bd);
+    return copia(o);
+  }
+  function quitarOferta(negocioId, ofertaId) { var bd = leerBD(), n = duenoSesion(bd, negocioId); n.redOfertas = (n.redOfertas || []).filter(function (x) { return x.id !== ofertaId; }); guardarBD(bd); }
+  function ofertasVigentes(n) { return (n.redOfertas || []).filter(function (x) { return new Date(x.hasta) > new Date(); }); }
+  // ----- Puntos solidarios y fondo solidario de cada almacén
+  function donarPuntos(negocioId, clienteId, puntos, destino) {
+    var r = puntosDe(negocioId, clienteId), pts = Math.round(Number(puntos) || 0);
+    if (!r || !r.aceptado) throw new Error("Primero únete a Puntos CrediBarrio en ese almacén.");
+    if (!(pts >= 100)) throw new Error("Dona al menos 100 puntos.");
+    if (pts > r.saldo) throw new Error("Tienes " + r.saldo + " puntos disponibles.");
+    var bd = leerBD(), c = bd.clientes[clienteId], f = c.fichas[negocioId], n = bd.negocios[negocioId], ahora = new Date().toISOString();
+    var x2 = campanaEn(new Date(), CAMPANAS_RED[3]) ? 2 : 1, dest = String(destino || "Fondo solidario").trim().slice(0, 60);
+    f.puntos = Object.assign({ canjes: [] }, f.puntos || {});
+    f.puntos.canjes = (f.puntos.canjes || []).concat([{ id: "DN" + Date.now().toString(36).toUpperCase(), codigo: "DONACION", tipo: "donacion", nombre: "Donación solidaria · " + dest, puntos: pts, estado: "usado", creadoEn: ahora, venceEn: ahora, usadoEn: ahora }]).slice(-100);
+    n.redFondo = n.redFondo || { movs: [] };
+    n.redFondo.movs = (n.redFondo.movs || []).concat([{ id: "FD" + Date.now().toString(36).toUpperCase(), tipo: "donacion", monto: pts * x2, quien: c.nombre + " " + String(c.apellido || "").charAt(0) + ".", destino: dest, fecha: ahora }]).slice(-300);
+    agregarAviso(n, { tipo: "red", texto: "💛 " + c.nombre + " donó " + pts + " puntos" + (x2 > 1 ? " (valen el doble por la campaña)" : "") + " al fondo solidario: «" + dest + "»." });
+    guardarBD(bd);
+    return pts * x2;
+  }
+  function movFondo(negocioId, tipo, d) {
+    var bd = leerBD(), n = duenoSesion(bd, negocioId), monto = Math.round(Number(d.monto) || 0);
+    if (!(monto > 0)) throw new Error("Indica un monto.");
+    n.redFondo = n.redFondo || { movs: [] };
+    var saldo = (n.redFondo.movs || []).reduce(function (s, m) { return s + (m.tipo === "entrega" ? -m.monto : m.monto); }, 0);
+    if (tipo === "entrega" && monto > saldo) throw new Error("El fondo tiene " + pesosTxt0(saldo) + ".");
+    n.redFondo.movs = (n.redFondo.movs || []).concat([{ id: "FD" + Date.now().toString(36).toUpperCase(), tipo: tipo === "entrega" ? "entrega" : "aporte", monto: monto, quien: tipo === "entrega" ? "" : (n.nombre || ""), destino: String(d.destino || "").trim().slice(0, 80), fecha: new Date().toISOString() }]).slice(-300);
+    guardarBD(bd);
+  }
+  function fondoDe(negocioId) {
+    var n = cache.negocios[negocioId], movs = copia(((n && n.redFondo) || {}).movs || []);
+    return { saldo: movs.reduce(function (s, m) { return s + (m.tipo === "entrega" ? -m.monto : m.monto); }, 0), donado: movs.filter(function (m) { return m.tipo === "donacion"; }).reduce(function (s, m) { return s + m.monto; }, 0), movs: movs.reverse() };
+  }
+  // ----- Estrellas del negocio
+  function calificar(negocioId, clienteId, d) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId];
+    if (!c || !c.fichas[negocioId]) throw new Error("Solo puedes calificar almacenes donde eres cliente.");
+    var v = function (x) { var k = Math.round(Number(x) || 0); if (k < 1 || k > 5) throw new Error("Califica de 1 a 5 estrellas cada aspecto."); return k; };
+    n.redCalif = n.redCalif || {};
+    n.redCalif[clienteId] = { at: v(d.at), pr: v(d.pr), tr: v(d.tr), comentario: String(d.comentario || "").trim().slice(0, 200), fecha: new Date().toISOString() };
+    guardarBD(bd);
+  }
+  function estrellasDe(negocioId) {
+    var n = cache.negocios[negocioId], m = (n && n.redCalif) || {}, l = Object.keys(m).map(function (k) { return m[k]; });
+    if (!l.length) return { n: 0, prom: 0, at: 0, pr: 0, tr: 0, comentarios: [] };
+    var p = function (k) { return Math.round(l.reduce(function (s, x) { return s + x[k]; }, 0) / l.length * 10) / 10; };
+    var at = p("at"), pr = p("pr"), tr = p("tr");
+    return { n: l.length, prom: Math.round((at + pr + tr) / 3 * 10) / 10, at: at, pr: pr, tr: tr,
+      comentarios: l.filter(function (x) { return x.comentario; }).sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)); }).slice(0, 10).map(function (x) { return { texto: x.comentario, fecha: x.fecha, prom: Math.round((x.at + x.pr + x.tr) / 3 * 10) / 10 }; }) };
+  }
+  // ----- Mapa de la red para el cliente
+  function mapaRed(clienteId) {
+    var c = cache.clientes[clienteId] || {}, mias = Object.keys(c.fichas || {}), comunas = mias.map(function (k) { return cache.negocios[k] ? normProd(cache.negocios[k].comuna) : ""; });
+    return adheridos().map(function (n) {
+      var e = estrellasDe(n.id);
+      return { id: n.id, nombre: n.nombre, comuna: n.comuna || "", direccion: n.direccion || "", telefono: n.telefono || (n.dueno && n.dueno.telefono) || "", horario: n.horario || "", ubicacion: copia(n.ubicacion || null),
+        foto: n.foto || "", estrellas: e, catalogo: copia((n.red.catalogo || []).filter(function (x) { return x.activo !== false; })), ofertas: copia(ofertasVigentes(n)),
+        soyCliente: mias.indexOf(n.id) >= 0, cerca: comunas.indexOf(normProd(n.comuna)) >= 0, miCalif: copia(((n.redCalif || {})[clienteId]) || null) };
+    }).sort(function (a, b) { return (b.cerca - a.cerca) || (b.estrellas.prom - a.estrellas.prom) || a.nombre.localeCompare(b.nombre); });
+  }
+
+  // ===================== Conexión del cliente =====================
+  // Mientras el cliente tiene su perfil abierto, avisa cada 30 s (c.vistoEn). Se considera conectado
+  // si el último aviso fue hace menos de 75 s.
+  var CONECTADO_MS = 75000;
+  function marcarConexion(clienteId, conectado) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c) return;
+    if (conectado) c.vistoEn = new Date().toISOString();
+    else { c.ultimaConexion = c.vistoEn || c.ultimaConexion; c.vistoEn = null; }
+    guardarBD(bd);
+  }
+  function estadoConexion(clienteId) {
+    var c = leerBD().clientes[clienteId];
+    if (!c) return { conectado: false, ultima: null };
+    var visto = c.vistoEn ? new Date(c.vistoEn) : null;
+    var on = !!visto && Date.now() - visto.getTime() < CONECTADO_MS;
+    return { conectado: on, ultima: on ? visto : (visto || (c.ultimaConexion ? new Date(c.ultimaConexion) : null)), cuenta: !!c.cuenta };
+  }
+
+  // ===================== Notificaciones del cliente =====================
+  function avisarCliente(clienteId, texto, tipo) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c) return;
+    agregarAviso(c, { tipo: tipo || "movimiento", texto: texto });
+    guardarBD(bd);
+  }
+  function avisosDeCliente(clienteId) {
+    var c = leerBD().clientes[clienteId];
+    return c && c.avisos ? c.avisos.slice().reverse() : [];
+  }
+  // ===================== Pedidos para retiro en el local (pickup) =====================
+  // negocio.pedidos = [{ id, clienteId, cliente, items: [{ sku, nombre, cantidad, valor, emoji, medida }], total, pago: "Efectivo al retirar",
+  //   nota, estado: "solicitado"|"preparacion"|"listo"|"retirado"|"cancelado", historial: [{ estado, fecha, quien }], creadoEn, ventaId }]
+  var ESTADOS_PEDIDO = ["solicitado", "preparacion", "listo", "retirado", "cancelado"];
+  // Productos que el cliente puede pedir: activos y con stock (o todos si el negocio vende sin stock)
+  function catalogoNegocio(negocioId) {
+    var n = leerBD().negocios[negocioId];
+    if (!n) return [];
+    return (n.inventario || []).filter(function (p) { return !p.inactivo && (n.venderSinStock || (Number(p.stock) || 0) > 0); })
+      .map(function (p) { return { sku: p.sku, nombre: p.nombre, valor: Number(p.valor) || 0, stock: Number(p.stock) || 0, emoji: p.emoji || "📦", foto: p.foto || "", categoria: p.categoria || "", medida: p.medida || "un" }; });
+  }
+  function pedidosDeNegocio(negocioId) { var n = leerBD().negocios[negocioId]; return n && n.pedidos ? copia(n.pedidos) : []; }
+  function pedidosDeCliente(clienteId) {
+    var bd = leerBD(), l = [];
+    Object.keys(bd.negocios).forEach(function (k) {
+      (bd.negocios[k].pedidos || []).forEach(function (p) { if (p.clienteId === clienteId) l.push(Object.assign(copia(p), { negocioId: k, negocio: bd.negocios[k].nombre })); });
+    });
+    return l.sort(function (a, b) { return a.creadoEn < b.creadoEn ? 1 : -1; });
+  }
+  // El cliente (con sesión) pide productos a un negocio al que está vinculado. Pago: solo efectivo al retirar.
+  function crearPedido(negocioId, items, nota) {
+    var cid = idSesion("cliente"), bd = leerBD(), c = cid ? bd.clientes[cid] : null, n = bd.negocios[negocioId];
+    if (!c || !c.cuenta) throw new Error("Inicia sesión como cliente para hacer un pedido.");
+    if (!n || c.negocios.indexOf(negocioId) < 0 || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) throw new Error("Solo puedes pedir en tus negocios vinculados.");
+    var inv = {}; (n.inventario || []).forEach(function (p) { inv[p.sku] = p; });
+    var lineas = (items || []).map(function (z) {
+      var p = inv[z.sku], cant = Math.max(1, Math.min(999, Math.round(Number(z.cantidad) || 0)));
+      if (!p || p.inactivo) throw new Error("Un producto ya no está disponible. Actualiza tu pedido.");
+      if (!n.venderSinStock && cant > (Number(p.stock) || 0)) throw new Error("No hay stock suficiente de " + p.nombre + " (quedan " + (Number(p.stock) || 0) + ").");
+      return { sku: p.sku, nombre: p.nombre, cantidad: cant, valor: Number(p.valor) || 0, emoji: p.emoji || "📦", medida: p.medida || "un", ubicacion: p.ubicacion || "" };
+    });
+    if (!lineas.length) throw new Error("Agrega al menos un producto a tu pedido.");
+    var ahora = new Date().toISOString();
+    var pedido = { id: "PK-" + Date.now().toString(36).toUpperCase().slice(-6), clienteId: c.id, cliente: (c.nombre + " " + (c.apellido || "")).trim(),
+      telefono: c.telefono || "", items: lineas, total: lineas.reduce(function (s, z) { return s + z.cantidad * z.valor; }, 0), pago: "Efectivo al retirar",
+      nota: String(nota || "").trim().slice(0, 300), estado: "solicitado", historial: [{ estado: "solicitado", fecha: ahora, quien: "Cliente" }], creadoEn: ahora };
+    n.pedidos = (n.pedidos || []).concat([pedido]).slice(-300);
+    agregarAviso(n, { tipo: "pedido", pedidoId: pedido.id, texto: "Nuevo pedido " + pedido.id + " de " + pedido.cliente + " por " + pesosTxt0(pedido.total) + " para retiro (pago en efectivo)." });
+    guardarBD(bd);
+    return copia(pedido);
+  }
+  // El negocio (o el cliente, solo para cancelar mientras está «solicitado») cambia el estado del pedido
+  function cambiarEstadoPedido(negocioId, pedidoId, estado, quien, extra) {
+    if (ESTADOS_PEDIDO.indexOf(estado) < 0) throw new Error("Estado no válido.");
+    var bd = leerBD(), n = bd.negocios[negocioId], cid = idSesion("cliente");
+    if (!n) throw new Error("El negocio no existe.");
+    if (!cid) duenoDe(bd, negocioId);
+    var p = (n.pedidos || []).filter(function (x) { return x.id === pedidoId; })[0];
+    if (!p) throw new Error("El pedido no existe.");
+    if (cid && (p.clienteId !== cid || estado !== "cancelado" || p.estado !== "solicitado")) throw new Error("Solo puedes cancelar tu pedido mientras está solicitado.");
+    if (p.estado === "retirado" || p.estado === "cancelado") throw new Error("Este pedido ya está cerrado.");
+    p.estado = estado;
+    p.historial = (p.historial || []).concat([{ estado: estado, fecha: new Date().toISOString(), quien: String(quien || "").slice(0, 60) }]);
+    if (extra && extra.ventaId) p.ventaId = extra.ventaId;
+    if (extra && extra.motivo) p.motivo = String(extra.motivo).slice(0, 200);
+    var txt = { preparacion: "está en preparación", listo: "está listo para retiro. ¡Te esperamos!", retirado: "fue retirado. ¡Gracias por tu compra!", cancelado: "fue cancelado" }[estado];
+    var cli = bd.clientes[p.clienteId];
+    if (cli && txt && !cid) agregarAviso(cli, { tipo: "pedido", pedidoId: p.id, texto: "Tu pedido " + p.id + " en " + n.nombre + " " + txt + (p.motivo && estado === "cancelado" ? " (" + p.motivo + ")" : "") });
+    if (cid) agregarAviso(n, { tipo: "pedido", pedidoId: p.id, texto: "El cliente " + p.cliente + " canceló el pedido " + p.id + "." });
+    guardarBD(bd);
+    return copia(p);
+  }
+  // Pedido abierto sobre el que puede actuar el cliente dueño del pedido (con sesión) o el dueño del negocio
+  function pedidoAbierto(bd, negocioId, pedidoId) {
+    var n = bd.negocios[negocioId], cid = idSesion("cliente");
+    if (!n) throw new Error("El negocio no existe.");
+    if (!cid) duenoDe(bd, negocioId);
+    var p = (n.pedidos || []).filter(function (x) { return x.id === pedidoId; })[0];
+    if (!p || (cid && p.clienteId !== cid)) throw new Error("El pedido no existe.");
+    if (p.estado === "retirado" || p.estado === "cancelado") throw new Error("Este pedido ya está cerrado.");
+    return { n: n, p: p, cid: cid };
+  }
+  function notaChat(p, texto) {
+    p.chat = (p.chat || []).concat([{ de: "sistema", quien: "", texto: texto, fecha: new Date().toISOString() }]).slice(-150);
+  }
+  // Lista de recolección: el negocio marca cada producto a medida que lo junta. Al marcar el primero, el pedido pasa a «En preparación».
+  // pedido.items[i].recogido = true|false · recogidoEn (ISO) · recogidoPor
+  function recolectarItemPedido(negocioId, pedidoId, sku, recogido, quien) {
+    var bd = leerBD(), r = pedidoAbierto(bd, negocioId, pedidoId), p = r.p;
+    if (r.cid) throw new Error("Solo el negocio marca los productos recolectados.");
+    if (p.estado === "listo") throw new Error("El pedido ya está listo para retiro.");
+    var z = p.items.filter(function (x) { return x.sku === sku; })[0];
+    if (!z) throw new Error("Ese producto ya no está en el pedido (el cliente lo cambió).");
+    z.recogido = !!recogido;
+    z.recogidoEn = recogido ? new Date().toISOString() : "";
+    z.recogidoPor = recogido ? String(quien || "").slice(0, 60) : "";
+    if (recogido && p.estado === "solicitado") {
+      p.estado = "preparacion";
+      p.historial = (p.historial || []).concat([{ estado: "preparacion", fecha: new Date().toISOString(), quien: String(quien || "").slice(0, 60) }]);
+      var cli = bd.clientes[p.clienteId];
+      if (cli) agregarAviso(cli, { tipo: "pedido", pedidoId: p.id, texto: "Tu pedido " + p.id + " en " + r.n.nombre + " está en preparación" });
+    }
+    guardarBD(bd);
+    return copia(p);
+  }
+  // El cliente cambia, agrega o quita productos que el negocio todavía no recolecta (solo con el pedido solicitado o en preparación).
+  // items = [{ sku, cantidad }] (la lista completa como debe quedar)
+  function editarItemsPedido(negocioId, pedidoId, items) {
+    var bd = leerBD(), r = pedidoAbierto(bd, negocioId, pedidoId), p = r.p, n = r.n;
+    if (!r.cid) throw new Error("Solo el cliente puede cambiar los productos de su pedido.");
+    if (p.estado !== "solicitado" && p.estado !== "preparacion") throw new Error("El pedido ya está listo: no se pueden cambiar los productos. Escríbele al negocio por el chat.");
+    var inv = {}; (n.inventario || []).forEach(function (x) { inv[x.sku] = x; });
+    var antes = {}; p.items.forEach(function (z) { antes[z.sku] = z; });
+    var pedidos = {};
+    (items || []).forEach(function (z) { var c = Math.round(Number(z.cantidad) || 0); if (z.sku && c > 0) pedidos[z.sku] = Math.min(999, (pedidos[z.sku] || 0) + c); });
+    // Lo que el negocio ya recolectó no se puede tocar
+    p.items.forEach(function (z) {
+      if (z.recogido && pedidos[z.sku] !== z.cantidad) throw new Error("El negocio ya recolectó " + z.nombre + ": ese producto no se puede cambiar ni quitar.");
+    });
+    var lineas = Object.keys(pedidos).map(function (sku) {
+      var a = antes[sku], x = inv[sku], cant = pedidos[sku];
+      if (a && a.recogido) return a;
+      if (!x || x.inactivo) throw new Error("Un producto ya no está disponible. Actualiza tu pedido.");
+      if (!n.venderSinStock && cant > (Number(x.stock) || 0)) throw new Error("No hay stock suficiente de " + x.nombre + " (quedan " + (Number(x.stock) || 0) + ").");
+      return { sku: x.sku, nombre: x.nombre, cantidad: cant, valor: a ? a.valor : Number(x.valor) || 0, emoji: x.emoji || "📦", medida: x.medida || "un", ubicacion: x.ubicacion || "", recogido: false, recogidoEn: "", recogidoPor: "" };
+    });
+    if (!lineas.length) throw new Error("Tu pedido quedaría vacío. Si ya no lo necesitas, cancélalo.");
+    var partes = [];
+    lineas.forEach(function (z) {
+      var a = antes[z.sku];
+      if (!a) partes.push("agregó " + z.cantidad + " × " + z.nombre);
+      else if (a.cantidad !== z.cantidad) partes.push(z.nombre + ": " + a.cantidad + " → " + z.cantidad);
+    });
+    p.items.forEach(function (a) { if (!pedidos[a.sku]) partes.push("quitó " + a.nombre); });
+    if (!partes.length) throw new Error("No hiciste cambios en el pedido.");
+    var totalAntes = p.total;
+    p.items = lineas;
+    p.total = lineas.reduce(function (s, z) { return s + z.cantidad * z.valor; }, 0);
+    p.editadoEn = new Date().toISOString();
+    var txt = "El cliente cambió el pedido: " + partes.join(" · ") + ". Nuevo total: " + pesosTxt0(p.total) + (totalAntes !== p.total ? " (antes " + pesosTxt0(totalAntes) + ")" : "") + ".";
+    notaChat(p, txt);
+    agregarAviso(n, { tipo: "pedido", pedidoId: p.id, texto: "Pedido " + p.id + " de " + p.cliente + ": " + txt.replace("El cliente cambió el pedido: ", "") });
+    guardarBD(bd);
+    return copia(p);
+  }
+  // Chat del pedido entre el cliente y el negocio, mientras el pedido está abierto. pedido.chat = [{ de: "cliente"|"negocio"|"sistema", quien, texto, fecha }]
+  function mensajePedido(negocioId, pedidoId, texto, quien) {
+    var t = String(texto || "").trim().slice(0, 400);
+    if (!t) throw new Error("Escribe un mensaje.");
+    var bd = leerBD(), r = pedidoAbierto(bd, negocioId, pedidoId), p = r.p;
+    p.chat = (p.chat || []).concat([{ de: r.cid ? "cliente" : "negocio", quien: String(quien || (r.cid ? p.cliente : r.n.nombre)).slice(0, 60), texto: t, fecha: new Date().toISOString() }]).slice(-150);
+    guardarBD(bd);
+    return copia(p);
+  }
+  // ===================== Ventas de mostrador (sin cliente), registradas desde el Libro diario =====================
+  // negocio.mostrador = [{ id, fecha, total, medio, asistente, items, libro: true }]
+  function mostradorDe(negocioId) { var n = leerBD().negocios[negocioId]; return n && n.mostrador ? copia(n.mostrador) : []; }
+  function guardarMostrador(negocioId, ventas) {
+    var bd = leerBD(), n = bd.negocios[negocioId];
+    if (!n) return;
+    n.mostrador = JSON.parse(JSON.stringify(ventas)).slice(0, 5000);
+    guardarBD(bd);
+  }
+  // ===================== Turno del negocio: cajero asignado =====================
+  // negocio.turno = { cajero, rut, inicio } (el turno abierto) · negocio.turnos = [{ cajero, rut, inicio, fin }] · negocio.cajeros = [nombres]
+  function duenoDe(bd, negocioId) {
+    var s = sesionActual(), n = bd.negocios[negocioId];
+    if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut)) throw new Error("Este negocio no es tuyo.");
+    return n;
+  }
+  // apertura (opcional) = { fondo, detalle: { "10": n, "50": n, … } }: dinero con que parte la caja del turno
+  function resumenTurno(t, fin) {
+    var r = { cajero: t.cajero, rut: t.rut || "", inicio: t.inicio, fin: fin };
+    if (t.fondo != null) r.fondo = t.fondo;
+    if (t.cierreId) r.cierreId = t.cierreId;
+    return r;
+  }
+  function iniciarTurno(negocioId, cajero, rut, apertura) {
+    cajero = String(cajero || "").trim().slice(0, 60);
+    if (!cajero) throw new Error("Escribe el nombre del cajero de turno.");
+    var bd = leerBD(), n = duenoDe(bd, negocioId), ahora = new Date().toISOString();
+    if (n.turno) n.turnos = (n.turnos || []).concat([resumenTurno(n.turno, ahora)]).slice(-200);
+    n.turno = { cajero: cajero, rut: String(rut || "").trim().slice(0, 12), inicio: ahora };
+    if (apertura) {
+      n.turno.fondo = Math.max(0, Math.round(Number(apertura.fondo) || 0));
+      n.turno.apertura = {};
+      Object.keys(apertura.detalle || {}).forEach(function (k) { var c = Math.max(0, Math.round(Number(apertura.detalle[k]) || 0)); if (c) n.turno.apertura[k] = c; });
+    }
+    var lista = n.cajeros || [];
+    if (lista.indexOf(cajero) < 0) n.cajeros = lista.concat([cajero]).slice(-50);
+    guardarBD(bd);
+    return n.turno;
+  }
+  // cierreId (opcional): el cierre de caja con que terminó el turno (queda en el registro de turnos del cajero)
+  function terminarTurno(negocioId, cierreId) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    if (!n.turno) return;
+    if (cierreId) n.turno.cierreId = String(cierreId).slice(0, 30);
+    n.turnos = (n.turnos || []).concat([resumenTurno(n.turno, new Date().toISOString())]).slice(-200);
+    delete n.turno;
+    guardarBD(bd);
+  }
+  function quitarCajero(negocioId, nombre) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    n.cajeros = (n.cajeros || []).filter(function (x) { return x !== nombre; });
+    guardarBD(bd);
+  }
+  // ===================== Datos varios del negocio =====================
+  // negocio.cupones = [{ id, codigo, tipo: "general"|"producto"|"cumpleanos", descuento: { modo: "%"|"$", valor }, sku, desde, hasta,
+  //   usosMax, usos, activo, para: "todos"|"elegidos", clientes: [ids], enviadoA, enviadoEn, creadoEn }]
+  // negocio.stockMinimo = 5 · negocio.horarios = [{ dia: 1..7, abre, cierra, cerrado }] · negocio.ubicacion = { referencia, mapa }
+  // negocio.documentos = [{ id, nombre, categoria, mime, tamano, fecha, nota, subidoEn }] (el archivo va en la colección «archivos»)
+  // negocio.cierres = [{ id, fecha, desde, cajero, ventas, total, medios: { medio: monto }, descuentos, fondo, abonosEfectivo, esperado, contado, diferencia, nota }]
+  // negocio.proveedores = [{ id, nombre, rut, contacto, telefono, correo, direccion, rubro, notas, creadoEn }]
+  // negocio.recepciones = [{ id, fecha, proveedorId, proveedor, documento: { tipo, numero }, docId, items: [{ sku, nombre, cantidad, costo, stockAntes, stockDespues }],
+  //   total, recibidoPor, pago: { estado: "pagada"|"por pagar", vence, pagadaEn }, nota, registradaEn }]
+  var CLAVES_NEGOCIO = ["cupones", "stockMinimo", "horarios", "ubicacion", "documentos", "cierres", "proveedores", "recepciones", "venderSinStock"];
+  function guardarDatoNegocio(negocioId, clave, valor) {
+    if (CLAVES_NEGOCIO.indexOf(clave) < 0) throw new Error("Dato no permitido.");
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    n[clave] = JSON.parse(JSON.stringify(valor));
+    guardarBD(bd);
+    return n[clave];
+  }
+  // Envía un cupón a clientes del negocio: les llega como aviso en su cuenta
+  function enviarCupon(negocioId, cuponId, clienteIds) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId), cu = (n.cupones || []).filter(function (x) { return x.id === cuponId; })[0];
+    if (!cu) throw new Error("El cupón no existe.");
+    var ok = [];
+    (clienteIds || []).forEach(function (id) {
+      var c = bd.clientes[id];
+      if (!c || !c.fichas || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) return;
+      agregarAviso(c, { tipo: "cupon", negocioId: negocioId, codigo: cu.codigo,
+        texto: n.nombre + " te envía el cupón " + cu.codigo + ": " + (cu.descuento.modo === "%" ? cu.descuento.valor + "% de descuento" : pesosTxt0(cu.descuento.valor) + " de descuento") +
+          (cu.tipo === "cumpleanos" ? " por tu cumpleaños 🎂" : "") + (cu.hasta ? ". Válido hasta el " + cu.hasta.split("-").reverse().join("-") : "") + ". Muéstralo al pagar." });
+      ok.push(id);
+    });
+    cu.enviadoA = (cu.enviadoA || []).concat(ok).filter(function (x, i, l) { return l.indexOf(x) === i; }).slice(-1000);
+    cu.enviadoEn = new Date().toISOString();
+    guardarBD(bd);
+    return ok.length;
+  }
+  // Archivos del local: el contenido va en la colección «archivos» (un documento por archivo, se lee solo al abrirlo)
+  var MAX_ARCHIVO = 700000;
+  function subirArchivo(negocioId, meta, dataUrl) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos: no se puede subir el archivo."));
+    if (String(dataUrl).length > MAX_ARCHIVO) return Promise.reject(new Error("El archivo es muy grande (máximo cerca de 500 KB). Usa una foto más liviana o un PDF comprimido."));
+    var id = "DOC" + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+    var m = { id: id, nombre: String(meta.nombre || "Documento").slice(0, 120), categoria: String(meta.categoria || "Otro").slice(0, 40), mime: String(meta.mime || "").slice(0, 60),
+      tamano: Number(meta.tamano) || 0, fecha: String(meta.fecha || "").slice(0, 10), nota: String(meta.nota || "").slice(0, 300), monto: Number(meta.monto) || 0, subidoEn: new Date().toISOString() };
+    return nube.collection("archivos").doc(id).set({ negocioId: negocioId, nombre: m.nombre, mime: m.mime, data: dataUrl, subidoEn: m.subidoEn }).then(function () {
+      var bd2 = leerBD(), n2 = bd2.negocios[negocioId];
+      n2.documentos = (n2.documentos || []).concat([m]).slice(-300);
+      guardarBD(bd2);
+      return m;
+    });
+  }
+  function leerArchivo(id) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos."));
+    return nube.collection("archivos").doc(id).get().then(function (d) { if (!d.exists) throw new Error("El archivo ya no existe."); return d.data(); });
+  }
+  function borrarArchivo(negocioId, id) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    n.documentos = (n.documentos || []).filter(function (x) { return x.id !== id; });
+    guardarBD(bd);
+    return nube ? nube.collection("archivos").doc(id).delete() : Promise.resolve();
+  }
+  // ===================== Documentos emitidos (descargados) y su verificación pública =====================
+  // Cada PDF o Excel que se descarga queda registrado con su N.º de documento (folio):
+  //   «emitidos/{folio}»       copia completa: solo la abre el negocio, después de la clave del administrador
+  //   «verificaciones/{folio}» copia SIN datos personales (se reemplazan antes de guardarse): la ve cualquiera en «Verificar documentos»
+  //   negocio.emitidos          lista liviana para la sección Documentos → Documentos emitidos (los últimos 500)
+  // Ambas copias llevan la huella SHA-256 del documento completo: si alguien altera una copia impresa, no coincide.
+  function registrarEmitido(negocioId, meta, completo, publico) {
+    if (!nube) return Promise.resolve(null);
+    var datos = JSON.stringify(completo);
+    if (datos.length > 800000) datos = JSON.stringify(Object.assign({}, completo, { filas: completo.filas.slice(0, 1500), recortado: true }));
+    return sha(datos).then(function (huella) {
+      var m = { folio: String(meta.folio).slice(0, 40), titulo: String(meta.titulo || "Documento").slice(0, 120), tipo: String(meta.tipo || "").slice(0, 30),
+        categoria: String(meta.categoria || "Otros").slice(0, 40), formato: meta.formato === "pdf" ? "PDF" : "Excel", filas: Number(meta.filas) || 0,
+        responsable: String(meta.responsable || "").slice(0, 80), emitidoEn: new Date().toISOString(), huella: huella };
+      var bd = leerBD(), n = bd.negocios[negocioId];
+      var pub = JSON.stringify(publico);
+      return Promise.all([
+        nube.collection("emitidos").doc(m.folio).set(Object.assign({ negocioId: negocioId, datos: datos }, m)),
+        nube.collection("verificaciones").doc(m.folio).set({ folio: m.folio, titulo: m.titulo, tipo: m.tipo, categoria: m.categoria, formato: m.formato, emitidoEn: m.emitidoEn,
+          huella: huella, negocio: n ? n.nombre : "", datos: pub.length > 800000 ? JSON.stringify(Object.assign({}, publico, { filas: publico.filas.slice(0, 1500), recortado: true })) : pub })
+      ]).then(function () {
+        var bd2 = leerBD(), n2 = bd2.negocios[negocioId];
+        if (n2) { n2.emitidos = (n2.emitidos || []).concat([m]).slice(-500); guardarBD(bd2); }
+        return m;
+      });
+    });
+  }
+  // Copia completa (para el negocio dueño del documento)
+  function leerEmitido(negocioId, folio) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos."));
+    return nube.collection("emitidos").doc(String(folio).trim().toUpperCase()).get().then(function (d) {
+      if (!d.exists) throw new Error("No existe un documento con ese número.");
+      var x = d.data();
+      if (x.negocioId !== negocioId) throw new Error("Ese documento lo emitió otro negocio.");
+      x.datos = JSON.parse(x.datos || "{}");
+      return x;
+    });
+  }
+  // Verificación pública: solo la copia sin datos personales
+  function verificarDocumento(folio) {
+    var f = String(folio || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (!/^[A-Z]{2}-[0-9A-Z-]{6,36}$/.test(f)) return Promise.reject(new Error("Escribe el número del documento tal como aparece en su pie (por ejemplo CB-20261107-153012-K7Q)."));
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos. Revisa tu internet e intenta de nuevo."));
+    return nube.collection("verificaciones").doc(f).get().then(function (d) {
+      if (!d.exists) throw new Error("No encontramos un documento con el número " + f + ". Revisa que esté bien escrito.");
+      var x = d.data(); x.datos = JSON.parse(x.datos || "{}");
+      return x;
+    });
+  }
+  // ===================== Firma del cliente en cada compra fiada (Crédito F) =====================
+  // La imagen de la firma va en su propia colección «firmas_ventas/{negocioId}_{ventaId}» (así la ficha del cliente,
+  // que guarda todas sus compras, no crece con cada firma). En la venta queda solo la referencia: RUT, fecha y huella.
+  function guardarFirmaVenta(negocioId, clienteId, ventaId, f) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos: no se pudo guardar la firma."));
+    var ref = String(negocioId) + "_" + String(ventaId);
+    var doc = { ref: ref, negocioId: String(negocioId), clienteId: String(clienteId), ventaId: String(ventaId),
+      rut: String(f.rut || "").slice(0, 14), imagen: String(f.imagen || ""), fecha: f.fecha || new Date().toISOString(),
+      huella: String(f.huella || ""), monto: Number(f.monto) || 0, texto: String(f.texto || "").slice(0, 1200), modo: String(f.modo || "pantalla") };
+    // Firma con huella: la prueba criptográfica del teléfono (WebAuthn) para poder verificarla después
+    if (f.webauthn) doc.webauthn = { credencial: String(f.webauthn.credencial || "").slice(0, 400), datosAutenticador: String(f.webauthn.datosAutenticador || "").slice(0, 2000),
+      datosCliente: String(f.webauthn.datosCliente || "").slice(0, 3000), firma: String(f.webauthn.firma || "").slice(0, 1000), desafio: String(f.webauthn.desafio || "").slice(0, 200) };
+    if (doc.imagen.length > 200000) return Promise.reject(new Error("La imagen de la firma es demasiado grande."));
+    return nube.collection("firmas_ventas").doc(ref).set(doc).then(function () { return ref; });
+  }
+  function leerFirmaVenta(ref) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos."));
+    return nube.collection("firmas_ventas").doc(String(ref)).get().then(function (d) {
+      if (!d.exists) throw new Error("No se encontró la imagen de esta firma.");
+      return d.data();
+    });
+  }
+  // Firma posterior de una compra que quedó «pendiente de firma» (venta antigua registrada sin el cliente presente).
+  // La usa el cliente desde su cuenta; queda la firma en la compra y un aviso para el negocio.
+  function firmarCompraPendiente(negocioId, clienteId, ventaId, firma) {
+    var bd = leerBD(), c = bd.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!f || !f.movs || !Array.isArray(f.movs.compras)) throw new Error("No se encontró la compra.");
+    var v = f.movs.compras.filter(function (x) { return x && x.id === ventaId; })[0];
+    if (!v) throw new Error("No se encontró la compra " + ventaId + ".");
+    if (v.firma) throw new Error("Esta compra ya está firmada.");
+    v.firma = firma; delete v.firmaPendiente;
+    if (bd.negocios[negocioId]) agregarAviso(bd.negocios[negocioId], { tipo: "firma-compra", clienteId: clienteId,
+      texto: [c.nombre, c.apellido].join(" ").trim() + " (" + clienteId + ") firmó la compra " + ventaId + " que estaba pendiente de firma." });
+    guardarBD(bd);
+    return copia(v);
+  }
+  // Compras fiadas firmadas de todos los clientes (para la pestaña «Firmas» de la base de datos)
+  function firmasDeCompras() {
+    var bd = leerBD(), l = [];
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k];
+      Object.keys(c.fichas || {}).forEach(function (nid) {
+        var f = c.fichas[nid], n = bd.negocios[nid] || {}, movs = f.movs || {};
+        (movs.compras || []).forEach(function (v) {
+          if (!v || !v.firma) return;
+          l.push({ clienteId: c.id, cliente: [c.nombre, c.apellido].join(" ").trim(), rutCliente: c.rut, negocioId: nid, negocio: n.nombre || nid,
+            documento: "Compra con pago diferido " + v.id, folio: v.id, monto: v.credito || v.total, firma: v.firma, fechaDoc: v.fecha });
+        });
+      });
+    });
+    return l;
+  }
+
+  // ===================== Ventas activas (compra en curso, en vivo) =====================
+  // «ventas_activas/{negocioId}_{numero}». La crea la caja (cada venta que se está cobrando, con su QR) o el cliente
+  // (autoservicio desde su cuenta). Estados:
+  //   «cliente»: el cliente agrega los productos desde su teléfono · «caja»: la maneja el cajero (el cliente solo mira)
+  //   «cerrada»: se cobró (ventaId) · «cancelada»: se anuló
+  // { id, negocioId, negocioNombre, numero, origen, estado, clienteId, clienteNombre, items, total, creadoEn, actualizadoEn,
+  //   autorizacion: { firma, credito, cuotas, periodo, total, clave, fecha } (Crédito F autorizado por el cliente desde su cuenta) }
+  function nuevaVentaActiva(negocioId, op) {
+    op = op || {};
+    var bd = leerBD(), n = bd.negocios[negocioId];
+    if (!n) throw new Error("No se encontró el negocio.");
+    var c = op.clienteId ? bd.clientes[op.clienteId] : null;
+    if (op.clienteId && (!c || !c.fichas || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn)) throw new Error("No estás registrado como cliente en ese negocio.");
+    var numero, id, intentos = 0;
+    do { numero = "VA-" + String(Math.floor(1000 + Math.random() * 9000)); id = negocioId + "_" + numero; intentos++; } while (bd.ventas_activas[id] && intentos < 50);
+    var ahora = new Date().toISOString();
+    // origen «firma»: solicitud de firma con huella para una venta registrada fuera de la caja (Registrar ventas, Libro diario…)
+    bd.ventas_activas[id] = { id: id, negocioId: negocioId, negocioNombre: n.nombre || negocioId, numero: numero, origen: op.origen === "cliente" || op.origen === "firma" ? op.origen : "caja",
+      estado: op.origen === "cliente" ? "cliente" : "caja", clienteId: c ? c.id : "", clienteNombre: c ? [c.nombre, c.apellido].join(" ").trim() : "",
+      items: [], total: 0, cajero: op.cajero || "", creadoEn: ahora, actualizadoEn: ahora };
+    guardarBD(bd);
+    return copia(bd.ventas_activas[id]);
+  }
+  function ventaActiva(id) { var v = cache.ventas_activas && cache.ventas_activas[id]; return v ? copia(v) : null; }
+  function porActualizacion(a, b) { return String(b.actualizadoEn).localeCompare(String(a.actualizadoEn)); }
+  // Ventas que los clientes están armando en su teléfono (para el botón «Ventas activas» de la caja)
+  function ventasActivasDe(negocioId) {
+    var l = cache.ventas_activas || {};
+    return Object.keys(l).map(function (k) { return l[k]; }).filter(function (v) { return v.negocioId === negocioId && v.estado === "cliente"; }).map(copia).sort(porActualizacion);
+  }
+  function ventasActivasDeCliente(clienteId) {
+    var l = cache.ventas_activas || {};
+    return Object.keys(l).map(function (k) { return l[k]; }).filter(function (v) { return v.clienteId === clienteId; }).map(copia).sort(porActualizacion);
+  }
+  // cambios: campos a reemplazar (undefined = quitar el campo)
+  function actualizarVentaActiva(id, cambios) {
+    var bd = leerBD(), v = bd.ventas_activas[id];
+    if (!v) return null;
+    Object.keys(cambios || {}).forEach(function (k) { if (cambios[k] === undefined) delete v[k]; else v[k] = copia(cambios[k]); });
+    v.actualizadoEn = new Date().toISOString();
+    guardarBD(bd);
+    return copia(v);
+  }
+  // El cliente escanea el QR de la caja: la compra queda a su nombre (la caja completa sus datos sola)
+  function vincularVentaActiva(id, clienteId) {
+    var bd = leerBD(), v = bd.ventas_activas[id], c = bd.clientes[clienteId];
+    if (!v || v.estado === "cerrada" || v.estado === "cancelada") throw new Error("Esta compra ya terminó o no existe. Pide al cajero que muestre el código de la venta actual.");
+    if (!c || !c.fichas || !c.fichas[v.negocioId] || c.fichas[v.negocioId].eliminadoEn) throw new Error("No estás registrado como cliente en " + (v.negocioNombre || "este negocio") + ". Pide que te registren para usar tu cuenta en su caja.");
+    if (v.clienteId && v.clienteId !== clienteId) throw new Error("Esta compra ya está a nombre de otro cliente.");
+    v.clienteId = clienteId; v.clienteNombre = [c.nombre, c.apellido].join(" ").trim(); v.vinculadaEn = new Date().toISOString();
+    v.actualizadoEn = v.vinculadaEn;
+    guardarBD(bd);
+    return copia(v);
+  }
+  function borrarVentaActiva(id) {
+    var bd = leerBD();
+    if (!bd.ventas_activas[id]) return;
+    delete bd.ventas_activas[id];
+    guardarBD(bd);
+  }
+
+  // ===================== Firma con huella (voluntaria) =====================
+  // La huella NUNCA sale del teléfono: el lector del teléfono la compara y, si coincide, firma con una llave que vive
+  // dentro del teléfono (estándar WebAuthn / llaves de acceso). Aquí solo se guarda la llave PÚBLICA de esa firma:
+  //   clientes/{id}.huellas = [{ id, clave (SPKI en base64), alg, rpId, dispositivo, creadoEn }]
+  //   negocios/{id}.huellasClientes[clienteId] = { credenciales: [id…], registradaEn }   (copia de referencia para el negocio)
+  // Con la llave pública cualquiera puede comprobar que una autorización la hizo ese teléfono, pero nadie puede firmar con ella.
+  function huellasDe(clienteId) {
+    var c = cache.clientes[clienteId];
+    return c && Array.isArray(c.huellas) ? copia(c.huellas) : [];
+  }
+  function registrarHuella(clienteId, h) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c || !c.cuenta) throw new Error("Inicia sesión en tu cuenta para activar la huella.");
+    if (!h || !h.id || !h.clave) throw new Error("El teléfono no entregó la llave de la huella.");
+    var nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
+      dispositivo: String(h.dispositivo || "").slice(0, 120), creadoEn: new Date().toISOString() };
+    c.huellas = (c.huellas || []).filter(function (x) { return x.id !== nueva.id; }).concat([nueva]).slice(-3);
+    var nombre = [c.nombre, c.apellido].join(" ").trim();
+    Object.keys(c.fichas || {}).forEach(function (nid) {
+      var n = bd.negocios[nid], f = c.fichas[nid];
+      if (!n || f.eliminadoEn) return;
+      delete f.solicitudHuella;
+      if (!n.huellasClientes) n.huellasClientes = {};
+      n.huellasClientes[clienteId] = { credenciales: c.huellas.map(function (x) { return x.id; }), registradaEn: nueva.creadoEn, dispositivo: nueva.dispositivo };
+      agregarAviso(n, { tipo: "huella", clienteId: clienteId, texto: nombre + " (" + clienteId + ") activó la firma con huella: ahora puede autorizar sus compras fiadas con la huella de su teléfono." });
+    });
+    guardarBD(bd);
+    return copia(nueva);
+  }
+  function quitarHuella(clienteId, credId) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c) return;
+    c.huellas = (c.huellas || []).filter(function (x) { return credId && x.id !== credId; });
+    Object.keys(c.fichas || {}).forEach(function (nid) {
+      var n = bd.negocios[nid];
+      if (!n || !n.huellasClientes) return;
+      if (c.huellas.length) n.huellasClientes[clienteId] = Object.assign({}, n.huellasClientes[clienteId], { credenciales: c.huellas.map(function (x) { return x.id; }) });
+      else delete n.huellasClientes[clienteId];
+    });
+    if (!c.huellas.length) delete c.huellas;
+    guardarBD(bd);
+  }
+  // ===================== Tarjeta del cliente (QR + código de barra) =====================
+  // clientes/{id}.tarjeta = { numero: "TK12345678", estado: "activa"|"bloqueada", emitidaEn, emitidaPor, bloqueadaEn, motivo,
+  //   anteriores: [{ numero, emitidaEn, bloqueadaEn, motivo, por }], solicitudes: [{ id, negocioId, negocioNombre, fecha, nota, estado, atendidaEn, por }] }
+  // La tarjeta solo IDENTIFICA al cliente en la caja (reemplaza escribir el RUT); las compras fiadas se siguen firmando.
+  // Sirve en todos los negocios CREDIBARRIO donde el cliente está registrado. No lleva el RUT.
+  function nombreCli(c) { return [c.nombre, c.apellido].join(" ").trim(); }
+  function numeroTarjetaNuevo(bd) {
+    var usados = {};
+    Object.keys(bd.clientes).forEach(function (k) { var t = bd.clientes[k].tarjeta; if (t) { usados[t.numero] = 1; (t.anteriores || []).forEach(function (a) { usados[a.numero] = 1; }); } });
+    var n; do { n = "TK" + String(Math.floor(10000000 + Math.random() * 90000000)); } while (usados[n]);
+    return n;
+  }
+  function tarjetaDe(clienteId) { var c = cache.clientes[clienteId]; return c && c.tarjeta ? copia(c.tarjeta) : null; }
+  // Avisos a la otra parte: lo que hace el cliente lo ven sus negocios, y lo que hace un negocio lo ve el cliente
+  function avisosTarjeta(bd, c, texto, por) {
+    if (por.tipo !== "cliente") agregarAviso(c, { tipo: "tarjeta", texto: texto });
+    Object.keys(c.fichas || {}).forEach(function (nid) {
+      var n = bd.negocios[nid];
+      if (n && !c.fichas[nid].eliminadoEn && (por.tipo === "cliente" || nid !== por.negocioId)) agregarAviso(n, { tipo: "tarjeta", clienteId: c.id, texto: texto });
+    });
+  }
+  // por = { tipo: "cliente"|"negocio", nombre, negocioId }
+  function emitirTarjeta(clienteId, por, motivo) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c) throw new Error("No se encontró el cliente.");
+    var ahora = new Date().toISOString(), t = c.tarjeta || { anteriores: [], solicitudes: [] };
+    if (t.numero) t.anteriores = (t.anteriores || []).concat([{ numero: t.numero, emitidaEn: t.emitidaEn, bloqueadaEn: t.bloqueadaEn || ahora, motivo: t.motivo || motivo || "Reemplazada por una tarjeta nueva", por: t.bloqueadaPor || por.nombre }]).slice(-20);
+    t.numero = numeroTarjetaNuevo(bd); t.estado = "activa"; t.emitidaEn = ahora; t.emitidaPor = por.nombre || "";
+    delete t.bloqueadaEn; delete t.motivo; delete t.bloqueadaPor;
+    c.tarjeta = t;
+    avisosTarjeta(bd, c, (por.tipo === "cliente" ? nombreCli(c) + " (" + c.id + ") emitió" : (por.nombre || "Tu negocio") + " emitió") + " una tarjeta CREDIBARRIO nueva" + (por.tipo === "cliente" ? "" : " para ti") + " (N.º " + t.numero + ")." + (t.anteriores.length ? " La tarjeta anterior quedó bloqueada." : ""), por);
+    guardarBD(bd);
+    return copia(t);
+  }
+  function bloquearTarjeta(clienteId, por, motivo) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c || !c.tarjeta || !c.tarjeta.numero) throw new Error("Este cliente aún no tiene tarjeta.");
+    if (c.tarjeta.estado === "bloqueada") throw new Error("La tarjeta ya está bloqueada.");
+    var ahora = new Date().toISOString();
+    c.tarjeta.estado = "bloqueada"; c.tarjeta.bloqueadaEn = ahora; c.tarjeta.motivo = String(motivo || "Bloqueada").slice(0, 120); c.tarjeta.bloqueadaPor = por.nombre || "";
+    avisosTarjeta(bd, c, (por.tipo === "cliente" ? nombreCli(c) + " (" + c.id + ") bloqueó su tarjeta" : (por.nombre || "Tu negocio") + " bloqueó tu tarjeta") + " N.º " + c.tarjeta.numero + " (" + c.tarjeta.motivo + "). Ya no sirve en la caja.", por);
+    guardarBD(bd);
+    return copia(c.tarjeta);
+  }
+  function reactivarTarjeta(clienteId, por) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c || !c.tarjeta || c.tarjeta.estado !== "bloqueada") throw new Error("No hay una tarjeta bloqueada para reactivar.");
+    c.tarjeta.estado = "activa"; delete c.tarjeta.bloqueadaEn; delete c.tarjeta.motivo; delete c.tarjeta.bloqueadaPor;
+    avisosTarjeta(bd, c, (por.tipo === "cliente" ? nombreCli(c) + " (" + c.id + ") reactivó su tarjeta" : (por.nombre || "Tu negocio") + " reactivó tu tarjeta") + " N.º " + c.tarjeta.numero + ".", por);
+    guardarBD(bd);
+    return copia(c.tarjeta);
+  }
+  // El cliente pide a uno de sus negocios que le imprima la tarjeta (ideal para quien no tiene impresora)
+  function solicitarImpresionTarjeta(clienteId, negocioId, nota) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId];
+    if (!c || !n || !c.fichas || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) throw new Error("Solo puedes pedirla a un negocio donde estás registrado.");
+    if (!c.tarjeta || !c.tarjeta.numero || c.tarjeta.estado !== "activa") throw new Error("Primero necesitas una tarjeta activa.");
+    var t = c.tarjeta;
+    if ((t.solicitudes || []).some(function (s) { return s.negocioId === negocioId && s.estado === "pendiente"; })) throw new Error("Ya tienes una solicitud pendiente en " + (n.nombre || negocioId) + ".");
+    var s = { id: "TS" + Date.now().toString(36).toUpperCase(), negocioId: negocioId, negocioNombre: n.nombre || negocioId, fecha: new Date().toISOString(), nota: String(nota || "").trim().slice(0, 200), estado: "pendiente", numero: t.numero };
+    t.solicitudes = (t.solicitudes || []).concat([s]).slice(-30);
+    agregarAviso(n, { tipo: "tarjeta", clienteId: c.id, texto: nombreCli(c) + " (" + c.id + ") te pide imprimir su tarjeta CREDIBARRIO N.º " + t.numero + (s.nota ? ": «" + s.nota + "»" : ".") + " Está en su ficha, en «Tarjeta del cliente»." });
+    guardarBD(bd);
+    return copia(s);
+  }
+  // El negocio marca la solicitud: «lista» (impresa, para retirar), «entregada» o «rechazada»; el cliente recibe el aviso
+  function atenderSolicitudTarjeta(clienteId, solicitudId, estado, negocioId) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId];
+    var s = c && c.tarjeta ? (c.tarjeta.solicitudes || []).filter(function (x) { return x.id === solicitudId; })[0] : null;
+    if (!s) throw new Error("No se encontró la solicitud.");
+    if (["lista", "entregada", "rechazada", "cancelada"].indexOf(estado) < 0) throw new Error("Estado no válido.");
+    s.estado = estado; s.atendidaEn = new Date().toISOString();
+    var txt = { lista: "Tu tarjeta CREDIBARRIO está impresa y lista para retirar en " + s.negocioNombre + ".", entregada: s.negocioNombre + " marcó tu tarjeta como entregada.",
+      rechazada: s.negocioNombre + " no pudo imprimir tu tarjeta por ahora.", cancelada: "" }[estado];
+    if (estado === "cancelada") { if (n) agregarAviso(n, { tipo: "tarjeta", clienteId: c.id, texto: nombreCli(c) + " (" + c.id + ") canceló su solicitud de impresión de tarjeta." }); }
+    else agregarAviso(c, { tipo: "tarjeta", texto: txt });
+    guardarBD(bd);
+    return copia(s);
+  }
+  // Cliente activo con esa tarjeta (para escanearla en la caja); null si no existe o está bloqueada
+  function clientePorTarjeta(numero) {
+    var t = String(numero || "").trim().toUpperCase().replace(/^CREDIBARRIO:TK:/, "");
+    if (!/^TK\d{8}$/.test(t)) return null;
+    var ids = Object.keys(cache.clientes);
+    for (var i = 0; i < ids.length; i++) { var x = cache.clientes[ids[i]].tarjeta; if (x && x.numero === t) return { id: ids[i], estado: x.estado }; }
+    for (var j = 0; j < ids.length; j++) { var y = cache.clientes[ids[j]].tarjeta; if (y && (y.anteriores || []).some(function (a) { return a.numero === t; })) return { id: ids[j], estado: "reemplazada" }; }
+    return null;
+  }
+
+  // Huella del administrador del negocio (cuenta empresa): reemplaza la clave de administrador en las acciones protegidas.
+  // Se guarda igual que la del cliente (solo la llave pública), en el dueño de cada uno de sus negocios: negocios/{id}.dueno.huellas
+  function huellasDueno(negocioId) {
+    var n = cache.negocios[negocioId];
+    return n && n.dueno && Array.isArray(n.dueno.huellas) ? copia(n.dueno.huellas) : [];
+  }
+  function registrarHuellaDueno(h) {
+    var cta = miCuenta();
+    if (!cta || cta.tipo !== "negocio") throw new Error("Inicia sesión con tu cuenta de negocio para activar la huella.");
+    if (!h || !h.id || !h.clave) throw new Error("El teléfono no entregó la llave de la huella.");
+    var bd = leerBD(), nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
+      dispositivo: String(h.dispositivo || "").slice(0, 120), creadoEn: new Date().toISOString() };
+    negociosDelDueno(bd, cta.rut).forEach(function (n) { n.dueno.huellas = (n.dueno.huellas || []).filter(function (x) { return x.id !== nueva.id; }).concat([nueva]).slice(-3); });
+    guardarBD(bd);
+    return copia(nueva);
+  }
+  function quitarHuellaDueno(credId) {
+    var cta = miCuenta();
+    if (!cta || cta.tipo !== "negocio") return;
+    var bd = leerBD();
+    negociosDelDueno(bd, cta.rut).forEach(function (n) {
+      n.dueno.huellas = (n.dueno.huellas || []).filter(function (x) { return x.id !== credId; });
+      if (!n.dueno.huellas.length) delete n.dueno.huellas;
+    });
+    guardarBD(bd);
+  }
+  // El negocio invita al cliente a activar la huella (la activación siempre la hace el cliente, en su propio teléfono)
+  function pedirHuella(negocioId, clienteId) {
+    var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId];
+    if (!c || !n || !c.fichas || !c.fichas[negocioId]) throw new Error("No se encontró el cliente.");
+    if (!c.cuenta) throw new Error("Este cliente aún no crea su cuenta en CREDIBARRIO: la huella se activa desde su cuenta, en su teléfono.");
+    c.fichas[negocioId].solicitudHuella = { fecha: new Date().toISOString() };
+    agregarAviso(c, { tipo: "huella", texto: (n.nombre || negocioId) + " te invita a activar la firma con huella: así autorizas tus compras fiadas con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT. Es voluntario: actívala en Mi cuenta › Ajustes de seguridad." });
+    guardarBD(bd);
+  }
+
+  // ===================== Suscripciones (página Precios) =====================
+  // «suscripciones/{SUS-…}»: plan reservado, estado «pendiente-pago». Todavía no hay cobro ni medio de pago.
+  function solicitarSuscripcion(d) {
+    var corto = function (v, m) { return String(v || "").trim().slice(0, m); };
+    var correo = corto(d.correo, 120).toLowerCase(), tel = corto(d.telefono, 20);
+    if (corto(d.nombre, 80).length < 3) return Promise.reject(new Error("Escribe tu nombre completo."));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return Promise.reject(new Error("Revisa el correo: no parece válido."));
+    if (tel.replace(/\D/g, "").length < 8) return Promise.reject(new Error("Revisa el teléfono: debe tener al menos 8 dígitos."));
+    if (!corto(d.negocio, 80)) return Promise.reject(new Error("Escribe el nombre de tu negocio."));
+    if (["barrio", "pro"].indexOf(d.plan) < 0) return Promise.reject(new Error("Elige un plan."));
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos. Revisa tu internet e intenta de nuevo."));
+    var ahora = new Date(), p2 = function (x) { return String(x).padStart(2, "0"); };
+    var id = "SUS-" + ahora.getFullYear() + p2(ahora.getMonth() + 1) + p2(ahora.getDate()) + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+    var s = idSesion("negocio");
+    var doc = { id: id, plan: d.plan, nombrePlan: corto(d.nombrePlan, 40), precio: d.plan === "pro" ? 9990 : 5990, moneda: "CLP", periodo: "mensual",
+      nombre: corto(d.nombre, 80), correo: correo, telefono: tel, negocio: corto(d.negocio, 80), negocioId: s || null,
+      estado: "pendiente-pago", creadaEn: ahora.toISOString() };
+    return nube.collection("suscripciones").doc(id).set(doc).then(function () { return doc; });
+  }
+  // Ficha de cada cajero: negocio.fichasCajeros = [{ nombre, rut, telefono, correo, direccion, cargo, ingreso, notas,
+  //   horarios: [{ desde, hasta, dias: [1..7], entrada, salida }] }]. Las ventas se enlazan por el nombre (venta.asistente).
+  function guardarFichaCajero(negocioId, ficha) {
+    var nombre = String(ficha.nombre || "").trim().slice(0, 60);
+    if (!nombre) throw new Error("Escribe el nombre del cajero.");
+    var bd = leerBD(), n = duenoDe(bd, negocioId), corto = function (v, m) { return String(v || "").trim().slice(0, m); };
+    // Horario «fijo»: días de la semana + entrada/salida (con periodo opcional). Horario «periodo»: fechas puntuales del calendario,
+    // cada una con su entrada/salida (o la misma para todas)
+    var horarios = (ficha.horarios || []).slice(0, 20).map(function (h) {
+      if (h.modo === "periodo") return { modo: "periodo", fechas: (h.fechas || []).slice(0, 120).map(function (x) { return { f: corto(x.f, 10), entrada: corto(x.entrada, 5), salida: corto(x.salida, 5) }; }).filter(function (x) { return x.f; }) };
+      return { modo: "fijo", desde: corto(h.desde, 10), hasta: corto(h.hasta, 10), dias: (h.dias || []).filter(function (d) { return d >= 1 && d <= 7; }), entrada: corto(h.entrada, 5), salida: corto(h.salida, 5) };
+    });
+    var previa = (n.fichasCajeros || []).filter(function (f) { return f.nombre === nombre; })[0] || {};
+    var contrato = ficha.contrato === null ? null : (ficha.contrato || previa.contrato || null);
+    var nueva = { nombre: nombre, rut: corto(ficha.rut, 12), telefono: corto(ficha.telefono, 20), correo: corto(ficha.correo, 80), direccion: corto(ficha.direccion, 120),
+      cargo: corto(ficha.cargo, 40), ingreso: corto(ficha.ingreso, 10), notas: corto(ficha.notas, 400), horarios: horarios, actualizado: new Date().toISOString() };
+    if (contrato) nueva.contrato = { id: corto(contrato.id, 40), nombre: corto(contrato.nombre, 120), mime: corto(contrato.mime, 60), subidoEn: corto(contrato.subidoEn, 30) };
+    // Se guarda como lista (no como mapa) para que nombres con puntos no rompan las rutas de Firestore
+    n.fichasCajeros = (n.fichasCajeros || []).filter(function (f) { return f.nombre !== nombre; }).concat([nueva]).slice(-100);
+    if ((n.cajeros || []).indexOf(nombre) < 0) n.cajeros = (n.cajeros || []).concat([nombre]).slice(-50);
+    guardarBD(bd);
+    return nueva;
+  }
+  // ===================== Aumentos de cupo con autorización firmada =====================
+  // fichas[RNEG].montoContrato = cupo firmado en el contrato de registro (la base; nunca cambia)
+  // fichas[RNEG].aumentos = [{ id, monto, base, cupoAntes, cupoNuevo, solicitadoEn, estado: "pendiente" | "aprobado" | "rechazado" | "anulado",
+  //   firmaCliente: { modo: "rut" | "dibujo", rut, imagen, fecha } | null, firmaNegocio: {…} | null, resueltoEn, motivo }]
+  // El cupo vigente = base del contrato + suma de los aumentos aprobados (firmados por el cliente y por el negocio).
+  var AUMENTO_MAX = 500000;
+  function pesosTxt0(n) { return "$" + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function baseContrato(f) { return f.montoContrato != null ? Number(f.montoContrato) || 0 : Number(f.monto) || 0; }
+  function cupoConAumentos(f) {
+    return baseContrato(f) + (f.aumentos || []).filter(function (a) { return a.estado === "aprobado"; }).reduce(function (s, a) { return s + a.monto; }, 0);
+  }
+  // autorizado = true cuando el administrador del negocio confirmó su clave para pasar el máximo permitido
+  function solicitarAumento(negocioId, clienteId, monto, autorizado) {
+    var bd = leerBD(), n = bd.negocios[negocioId], c = bd.clientes[clienteId], f = c && c.fichas[negocioId];
+    if (!n || !f) throw new Error("El cliente no pertenece a este negocio.");
+    monto = Math.round(Number(monto));
+    if (!(monto >= 1000)) throw new Error("El aumento mínimo es de $1.000.");
+    if (monto > AUMENTO_MAX && !autorizado) throw new Error("El aumento máximo permitido es de " + pesosTxt0(AUMENTO_MAX) + " por solicitud. Para pasarlo se necesita la clave del administrador del negocio.");
+    if (monto % 1000) throw new Error("Indica el aumento en miles de pesos (número entero, ej.: 75000).");
+    if (f.eliminadoEn) throw new Error("El cliente está eliminado.");
+    if ((f.aumentos || []).some(function (a) { return a.estado === "pendiente"; })) throw new Error("Ya hay un aumento esperando firmas. Espera a que se resuelva o anúlalo en Autorizaciones.");
+    if (f.montoContrato == null) f.montoContrato = Number(f.monto) || 0;
+    var max = n.condiciones && n.condiciones.cupoMaximo;
+    var antes = cupoConAumentos(f);
+    if (max && antes + monto > max && !autorizado) throw new Error("Con este aumento el cupo quedaría sobre el máximo de " + pesosTxt0(max) + " de tus Condiciones de pago diferido.");
+    var a = { id: "AU" + Date.now().toString(36) + Math.floor(Math.random() * 1000), monto: monto, base: f.montoContrato, cupoAntes: antes, cupoNuevo: antes + monto,
+      solicitadoEn: new Date().toISOString(), estado: "pendiente", firmaCliente: null, firmaNegocio: null, sobreMaximo: !!autorizado && monto > AUMENTO_MAX };
+    f.aumentos = (f.aumentos || []).concat([a]);
+    agregarAviso(c, { tipo: "autorizacion", texto: n.nombre + " te ofrece un aumento de cupo de " + pesosTxt0(monto) + " (de " + pesosTxt0(antes) + " a " + pesosTxt0(antes + monto) + "). Revísalo y fírmalo en Autorizaciones." });
+    guardarBD(bd);
+    return a;
+  }
+  // Clientes sin contrato: el negocio fija su cupo directamente (no hay contrato que firmar). Lo autoriza el administrador con su clave.
+  function asignarCupoSinContrato(negocioId, clienteId, monto, autorizado) {
+    var bd = leerBD(), n = bd.negocios[negocioId], c = bd.clientes[clienteId], f = c && c.fichas[negocioId];
+    if (!n || !f) throw new Error("El cliente no pertenece a este negocio.");
+    duenoDe(bd, negocioId);
+    if (!f.sinContrato) throw new Error("Este cliente tiene contrato: su cupo se sube con una solicitud de aumento firmada.");
+    if (f.eliminadoEn) throw new Error("El cliente está eliminado.");
+    monto = Math.round(Number(monto));
+    if (!(monto >= 0) || monto % 1000) throw new Error("Indica el cupo en miles de pesos (número entero, ej.: 50000). Usa 0 para dejarlo sin cupo.");
+    var max = n.condiciones && n.condiciones.cupoMaximo;
+    if (max && monto > max && !autorizado) throw new Error("El cupo supera el máximo de " + pesosTxt0(max) + " de tus Condiciones de pago diferido.");
+    var antes = Number(f.monto) || 0;
+    if (monto === antes) throw new Error("El cupo ya es " + pesosTxt0(monto) + ".");
+    f.monto = monto; f.montoContrato = monto; f.credito = monto > 0 ? "si" : "no"; f.actualizadoEn = new Date().toISOString();
+    f.cupoCambios = (f.cupoCambios || []).concat([{ antes: antes, monto: monto, fecha: f.actualizadoEn }]).slice(-50);
+    agregarAviso(c, { tipo: "cupo", texto: n.nombre + " " + (monto > antes ? "te asignó" : "ajustó") + " un cupo de compras de " + pesosTxt0(monto) + " (antes " + pesosTxt0(antes) + ")." });
+    guardarBD(bd);
+    return { antes: antes, monto: monto };
+  }
+  function firmarAumento(negocioId, clienteId, aumentoId, quien, firma) {
+    var bd = leerBD(), n = bd.negocios[negocioId], c = bd.clientes[clienteId], f = c && c.fichas[negocioId];
+    var a = f && (f.aumentos || []).filter(function (x) { return x.id === aumentoId; })[0];
+    if (!a) throw new Error("La solicitud no existe.");
+    if (a.estado !== "pendiente") throw new Error("Esta solicitud ya fue resuelta.");
+    firma = firma || {};
+    // Siempre las dos: 1. RUT digitado y 2. firma digital dibujada
+    var esperado = quien === "cliente" ? c.rut : n.rutNegocio;
+    if (limpiarRut(firma.rut) !== limpiarRut(esperado)) throw new Error(quien === "cliente" ? "El RUT no coincide con el RUT del cliente." : "El RUT no coincide con el RUT del negocio.");
+    if (!/^data:image\/(png|jpeg);base64,/.test(firma.imagen || "")) throw new Error("Falta la firma digital.");
+    if (firma.imagen.length > 120000) throw new Error("La firma es demasiado grande. Bórrala y vuelve a firmar.");
+    var registro = { modo: "rut+firma", rut: esperado, imagen: firma.imagen, fecha: new Date().toISOString() };
+    if (quien === "cliente") a.firmaCliente = registro; else a.firmaNegocio = registro;
+    if (a.firmaCliente && a.firmaNegocio) {
+      a.estado = "aprobado"; a.resueltoEn = registro.fecha;
+      f.monto = cupoConAumentos(f);
+      a.cupoNuevo = f.monto;
+      f.actualizadoEn = registro.fecha;
+      agregarAviso(c, { tipo: "cupo", texto: "Aumento de cupo aprobado en " + n.nombre + ": tu cupo ahora es " + pesosTxt0(f.monto) + " (base del contrato " + pesosTxt0(baseContrato(f)) + " + aumentos)." });
+      agregarAviso(n, { tipo: "cupo", clienteId: c.id, texto: "Aumento de cupo aprobado para " + c.nombre + " " + c.apellido + ": +" + pesosTxt0(a.monto) + ", nuevo cupo " + pesosTxt0(f.monto) + "." });
+    } else if (quien === "cliente") {
+      agregarAviso(n, { tipo: "autorizacion", clienteId: c.id, texto: c.nombre + " " + c.apellido + " firmó el aumento de cupo de " + pesosTxt0(a.monto) + ". Falta tu firma en Autorizaciones." });
+    }
+    guardarBD(bd);
+    return a;
+  }
+  function rechazarAumento(negocioId, clienteId, aumentoId, quien, motivo) {
+    var bd = leerBD(), n = bd.negocios[negocioId], c = bd.clientes[clienteId], f = c && c.fichas[negocioId];
+    var a = f && (f.aumentos || []).filter(function (x) { return x.id === aumentoId; })[0];
+    if (!a || a.estado !== "pendiente") return;
+    a.estado = quien === "cliente" ? "rechazado" : "anulado"; a.resueltoEn = new Date().toISOString(); a.motivo = String(motivo || "").slice(0, 200);
+    if (quien === "cliente") agregarAviso(n, { tipo: "autorizacion", clienteId: c.id, texto: c.nombre + " " + c.apellido + " rechazó el aumento de cupo de " + pesosTxt0(a.monto) + "." });
+    else agregarAviso(c, { tipo: "autorizacion", texto: n.nombre + " anuló la solicitud de aumento de cupo de " + pesosTxt0(a.monto) + "." });
+    guardarBD(bd);
+  }
+  // Solicitudes de un negocio (todas sus fichas) o de un cliente (todos sus negocios), pendientes primero
+  function aumentosDe(rol, id) {
+    var bd = leerBD(), l = [];
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k];
+      Object.keys(c.fichas || {}).forEach(function (neg) {
+        if (rol === "negocio" ? neg !== id : c.id !== id) return;
+        var f = c.fichas[neg], n = bd.negocios[neg];
+        (f.aumentos || []).forEach(function (a) {
+          l.push({ a: copia(a), negocioId: neg, negocio: n ? n.nombre : neg, rutNegocio: n ? n.rutNegocio : "", clienteId: c.id, cliente: c.nombre + " " + c.apellido, rutCliente: c.rut,
+            base: baseContrato(f), cupo: Number(f.monto) || 0 });
+        });
+      });
+    });
+    return l.sort(function (x, y) {
+      var px = x.a.estado === "pendiente", py = y.a.estado === "pendiente";
+      return px !== py ? (px ? -1 : 1) : String(y.a.solicitadoEn).localeCompare(String(x.a.solicitadoEn));
+    });
+  }
+  // ===================== Blog del sitio (colección "blog"), lo gestiona el equipo desde base-de-datos.html =====================
+  // blog[id] = { titulo, resumen, cuerpo, categoria, autor, imagen (emoji), destacado, publicadoEn, actualizadoEn }
+  function listarBlog() {
+    var bd = leerBD();
+    return Object.keys(bd.blog || {}).map(function (k) { var p = copia(bd.blog[k]); p.id = k; return p; })
+      .sort(function (a, b) { return String(b.publicadoEn).localeCompare(String(a.publicadoEn)); });
+  }
+  function guardarPost(p) {
+    if (!p || !String(p.titulo || "").trim()) throw new Error("El artículo necesita un título.");
+    if (!String(p.cuerpo || "").trim()) throw new Error("Escribe el contenido del artículo.");
+    var bd = leerBD(), id = p.id || nuevaId("B"), ahora = new Date().toISOString(), antes = bd.blog[id] || {};
+    bd.blog[id] = { titulo: String(p.titulo).trim().slice(0, 140), resumen: String(p.resumen || "").trim().slice(0, 300), cuerpo: String(p.cuerpo).trim().slice(0, 20000),
+      categoria: String(p.categoria || "Novedades").slice(0, 40), autor: String(p.autor || "Equipo CREDIBARRIO").slice(0, 60), imagen: String(p.imagen || "📰").slice(0, 8),
+      destacado: !!p.destacado, publicadoEn: antes.publicadoEn || ahora, actualizadoEn: ahora };
+    guardarBD(bd);
+    return id;
+  }
+  function borrarPost(id) { var bd = leerBD(); if (bd.blog[id]) { delete bd.blog[id]; guardarBD(bd); } }
+  // ===================== Equipo del sitio (colección "equipo"): usuarios de la base de datos, permisos y turnos =====================
+  // equipo[id] = { nombre, correo, rol: "jefe" | "asistente" | "editor", permisos: { negocios, clientes, borrar, chat, asignar, blog, ia, equipo },
+  //   clave: { sal, huella }, activo, creadoEn, turno: { inicio } | null, turnos: [{ inicio, fin }] }
+  var PERMISOS_ROL = {
+    jefe: { negocios: true, clientes: true, borrar: false, chat: true, asignar: true, blog: true, ia: true, equipo: false },
+    asistente: { negocios: true, clientes: true, borrar: false, chat: true, asignar: false, blog: false, ia: true, equipo: false },
+    editor: { negocios: false, clientes: false, borrar: false, chat: false, asignar: false, blog: true, ia: true, equipo: false }
+  };
+  function listarEquipo() {
+    var bd = leerBD();
+    return Object.keys(bd.equipo || {}).map(function (k) { var m = copia(bd.equipo[k]); m.id = k; delete m.clave; return m; })
+      .sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), "es"); });
+  }
+  function guardarMiembro(m) {
+    var nombre = String(m.nombre || "").trim(), correo = String(m.correo || "").trim().toLowerCase();
+    if (!nombre) return Promise.reject(new Error("Escribe el nombre del miembro del equipo."));
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) return Promise.reject(new Error("El correo no es válido."));
+    var bd = leerBD(), id = m.id || nuevaId("E"), antes = bd.equipo[id];
+    if (Object.keys(bd.equipo).some(function (k) { return k !== id && bd.equipo[k].correo === correo; })) return Promise.reject(new Error("Ese correo ya lo usa otro miembro."));
+    if (!antes && String(m.clave || "").length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
+    var rol = PERMISOS_ROL[m.rol] ? m.rol : "asistente";
+    var dato = { nombre: nombre.slice(0, 60), correo: correo, rol: rol, permisos: m.permisos || copia(PERMISOS_ROL[rol]), activo: m.activo !== false,
+      creadoEn: antes ? antes.creadoEn : new Date().toISOString(), turno: antes ? antes.turno || null : null, turnos: antes ? antes.turnos || [] : [], clave: antes ? antes.clave : null };
+    if (!m.clave) { bd.equipo[id] = dato; guardarBD(bd); return Promise.resolve(id); }
+    var sal = nuevaSal();
+    return huella(m.clave, sal).then(function (h) { dato.clave = { sal: sal, huella: h }; var bd2 = leerBD(); bd2.equipo[id] = dato; guardarBD(bd2); return id; });
+  }
+  function borrarMiembro(id) { var bd = leerBD(); if (bd.equipo[id]) { delete bd.equipo[id]; guardarBD(bd); } }
+  // Ingreso de un miembro a la base de datos con su correo y su clave
+  function verificarMiembro(correo, clave) {
+    var bd = leerBD(), c = String(correo || "").trim().toLowerCase();
+    var id = Object.keys(bd.equipo).filter(function (k) { return bd.equipo[k].correo === c; })[0], m = id && bd.equipo[id];
+    var MAL = new Error("El correo o la clave no coinciden con ningún miembro del equipo.");
+    if (!m || !m.clave) return Promise.reject(MAL);
+    if (m.activo === false) return Promise.reject(new Error("Este usuario está desactivado. Pídele al administrador del sitio que lo active."));
+    return huella(clave, m.clave.sal).then(function (h) { if (h !== m.clave.huella) throw MAL; var r = copia(m); r.id = id; delete r.clave; return r; });
+  }
+  function turnoMiembro(id, abrir) {
+    var bd = leerBD(), m = bd.equipo[id];
+    if (!m) throw new Error("El miembro no existe.");
+    var ahora = new Date().toISOString();
+    if (abrir) { if (!m.turno) m.turno = { inicio: ahora }; }
+    else if (m.turno) { m.turnos = (m.turnos || []).concat([{ inicio: m.turno.inicio, fin: ahora }]).slice(-200); m.turno = null; }
+    guardarBD(bd);
+  }
+  // El jefe de asistentes asigna un chat a un asistente de turno: el usuario ve "<nombre> tomó tu conversación"
+  function asignarConversacion(convId, miembroId, porNombre) {
+    var bd = leerBD(), m = bd.equipo[miembroId];
+    if (!m) throw new Error("Elige un asistente de turno.");
+    tomarConversacion(convId, m.nombre);
+    var bd2 = leerBD(), meta = bd2.conversaciones[convId];
+    if (meta) { meta.asignadoId = miembroId; meta.asignadoPor = String(porNombre || "").slice(0, 60); guardarBD(bd2); }
+  }
+  // Valoración del chat que deja el usuario al terminar (1 a 5 estrellas y un comentario)
+  function valorarConversacion(convId, estrellas, comentario) {
+    var bd = leerBD(), meta = bd.conversaciones[convId];
+    if (!meta) return;
+    meta.valoracion = { estrellas: Math.max(1, Math.min(5, Math.round(Number(estrellas) || 0))), comentario: String(comentario || "").trim().slice(0, 300), fecha: new Date().toISOString() };
+    guardarBD(bd);
+  }
+  // Detalle de las sesiones de chat: tiempo de respuesta (hasta la primera respuesta del equipo), duración y valoración
+  function detalleSesiones() {
+    var bd = leerBD();
+    return listarConversaciones().filter(function (c) { return c.tipo !== "interno"; }).map(function (c) {
+      var msgs = mensajesDe(c.id), primeroU = msgs.filter(function (m) { return m.de === "usuario"; })[0];
+      var resp = msgs.filter(function (m) { return m.de === "asistente" && (!primeroU || m.fecha >= primeroU.fecha); })[0];
+      var ini = c.creadaEn || (msgs[0] && msgs[0].fecha), meta = bd.conversaciones[c.id] || {};
+      return { id: c.id, cuenta: c.cuenta, tipo: c.tipo, estado: c.estado, motivo: c.motivo, asignado: c.asignado, asignadoId: meta.asignadoId, asignadoPor: meta.asignadoPor,
+        inicio: ini, fin: c.cerradaEn || null, respuestaSeg: resp && ini ? Math.max(0, Math.round((new Date(resp.fecha) - new Date(ini)) / 1000)) : null,
+        mensajes: msgs.filter(function (m) { return m.de !== "sistema"; }).length, valoracion: meta.valoracion || null };
+    });
+  }
+  // Marca como leída una sola notificación (del negocio o del cliente)
+  function marcarAvisoLeido(rol, cuentaId, avisoId) {
+    var bd = leerBD(), d = rol === "cliente" ? bd.clientes[cuentaId] : bd.negocios[cuentaId];
+    var a = d && d.avisos ? d.avisos.filter(function (x) { return x.id === avisoId; })[0] : null;
+    if (!a || a.leido) return;
+    a.leido = true;
+    guardarBD(bd);
+  }
+  function marcarAvisosClienteLeidos(clienteId) {
+    var bd = leerBD(), c = bd.clientes[clienteId];
+    if (!c || !c.avisos || !c.avisos.some(function (a) { return !a.leido; })) return;
+    c.avisos.forEach(function (a) { a.leido = true; });
+    guardarBD(bd);
+  }
+
+  // ===================== Administración (página base-de-datos.html) =====================
+  // Elimina un negocio y lo desvincula de sus clientes (los que quedan sin negocios y sin cuenta se borran)
+  function eliminarNegocio(id) {
+    var bd = leerBD();
+    if (!bd.negocios[id]) return;
+    delete bd.negocios[id];
+    borrarChatsDe(bd, id);
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k];
+      if (!c.fichas || !c.fichas[id]) return;
+      delete c.fichas[id];
+      c.negocios = (c.negocios || []).filter(function (n) { return n !== id; });
+      if (!c.negocios.length && !c.cuenta) delete bd.clientes[k];
+    });
+    guardarBD(bd);
+  }
+  // Elimina un cliente por completo (de todos sus negocios, con su cuenta y sus chats de soporte)
+  function eliminarCliente(id) {
+    var bd = leerBD();
+    if (!bd.clientes[id]) return;
+    delete bd.clientes[id];
+    borrarChatsDe(bd, id);
+    guardarBD(bd);
+  }
+  function borrarChatsDe(bd, cuenta) {
+    Object.keys(bd.chats).forEach(function (k) { if (bd.chats[k].cuenta === cuenta) delete bd.chats[k]; });
+    Object.keys(bd.conversaciones).forEach(function (k) { if (bd.conversaciones[k].cuenta === cuenta) delete bd.conversaciones[k]; });
+  }
+  // ===================== Conversaciones de soporte (colección "conversaciones") =====================
+  // conv[id] = { cuenta, tipo: "normal" | "emergencia" | "interno", estado: "activa" | "cerrada",
+  //   creadaEn, creadaPor: "usuario" | "asistente", cerradaEn, ultimo: { fecha, de, texto },
+  //   pendienteAdmin: true si el usuario escribió y el equipo no lo ha visto,
+  //   pendienteUsuario: n.º de mensajes del equipo que el usuario no ha visto }
+  // Cada mensaje (colección "chats") lleva conv = id de su conversación. Los mensajes antiguos sin
+  // conversación se agrupan solos en "L-<cuenta>" (y "L-general" es el canal interno del equipo).
+  function idConv(m) { return m.conv || ("L-" + m.cuenta); }
+  function nuevaId(p) { return p + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+  function convDe(bd, id) {
+    var c = bd.conversaciones[id];
+    if (c) return c;
+    var cuenta = id.indexOf("L-") === 0 ? id.slice(2) : null;
+    return cuenta ? { cuenta: cuenta, tipo: cuenta === "general" ? "interno" : "normal", estado: "activa" } : null;
+  }
+  function resumenConvs(bd) {
+    var r = {};
+    Object.keys(bd.chats).forEach(function (k) {
+      var m = bd.chats[k], id = idConv(m), c = r[id];
+      if (!c) { c = r[id] = copia(convDe(bd, id) || { cuenta: m.cuenta, tipo: "normal", estado: "activa" }); c.id = id; c.n = 0; }
+      c.n++;
+      if (!c.ultimo || m.fecha > c.ultimo.fecha) c.ultimo = { fecha: m.fecha, de: m.de || "asistente", texto: m.texto };
+      if (!c.creadaEn || m.fecha < c.creadaEn) c.creadaEn = c.creadaEn && c.creadaEn < m.fecha ? c.creadaEn : m.fecha;
+    });
+    Object.keys(bd.conversaciones).forEach(function (id) { if (!r[id]) { r[id] = copia(bd.conversaciones[id]); r[id].id = id; r[id].n = 0; } });
+    return r;
+  }
+  // Todas las conversaciones (o las de una cuenta): primero emergencias activas, luego por último mensaje
+  function listarConversaciones(cuenta) {
+    var r = resumenConvs(leerBD());
+    return Object.keys(r).map(function (k) { return r[k]; })
+      .filter(function (c) { return !cuenta || c.cuenta === cuenta; })
+      .sort(function (a, b) {
+        var ea = a.tipo === "emergencia" && a.estado === "activa", eb = b.tipo === "emergencia" && b.estado === "activa";
+        if (ea !== eb) return ea ? -1 : 1;
+        return String((b.ultimo || {}).fecha || b.creadaEn).localeCompare(String((a.ultimo || {}).fecha || a.creadaEn));
+      });
+  }
+  function mensajesDe(convId) {
+    var bd = leerBD();
+    return Object.keys(bd.chats).map(function (k) { var m = bd.chats[k]; m.id = k; return m; })
+      .filter(function (m) { return idConv(m) === convId; })
+      .sort(function (a, b) { return String(a.fecha).localeCompare(String(b.fecha)); });
+  }
+  // Abre una conversación nueva (desde el perfil o desde la base de datos), con un primer mensaje opcional
+  function abrirConversacion(d) {
+    if (!d.cuenta) throw new Error("Falta la cuenta.");
+    // Un usuario tiene un solo chat abierto a la vez (normal o de emergencia)
+    if (d.de === "usuario" && listarConversaciones(d.cuenta).some(function (c) { return c.tipo !== "interno" && c.estado === "activa"; }))
+      throw new Error("Ya tienes un chat abierto con soporte. Termínalo antes de abrir otro.");
+    var bd = leerBD(), id = nuevaId("V"), ahora = new Date().toISOString(), de = d.de === "usuario" ? "usuario" : "asistente";
+    bd.conversaciones[id] = { cuenta: d.cuenta, tipo: d.tipo === "emergencia" ? "emergencia" : "normal", estado: "activa",
+      creadaEn: ahora, creadaPor: de, pendienteAdmin: de === "usuario", pendienteUsuario: de === "usuario" ? 0 : 1 };
+    if (d.motivo) bd.conversaciones[id].motivo = String(d.motivo).slice(0, 120);
+    // Si la abre el equipo, quien la abre ya queda a cargo
+    if (de === "asistente" && d.autor) { bd.conversaciones[id].asignado = String(d.autor).trim().slice(0, 60); bd.conversaciones[id].asignadoEn = ahora; }
+    if (de === "usuario") {
+      var txt0 = d.tipo === "emergencia" ? "Emergencia" + (d.motivo ? " · " + d.motivo : "") + ". Conectando con soporte de emergencia…" : "Chat iniciado. Conectando con soporte…";
+      bd.chats[nuevaId("M")] = { conv: id, cuenta: d.cuenta, autor: "Sistema", texto: txt0, fecha: ahora, de: "sistema" };
+      bd.conversaciones[id].ultimo = { fecha: ahora, de: "sistema", texto: txt0 };
+    }
+    guardarBD(bd);
+    if (d.texto && String(d.texto).trim()) enviarMensaje({ conv: id, de: de, autor: d.autor, texto: d.texto });
+    return id;
+  }
+  // Envía un mensaje a una conversación activa y deja el aviso de no leído al otro lado
+  function enviarMensaje(d) {
+    var texto = String(d.texto || "").trim();
+    if (!texto) throw new Error("Escribe un mensaje.");
+    var bd = leerBD(), c = convDe(bd, d.conv);
+    if (!c) throw new Error("La conversación no existe.");
+    if (c.estado === "cerrada") throw new Error("Esta conversación está cerrada. Inicia un chat nuevo.");
+    var de = d.de === "usuario" ? "usuario" : "asistente", ahora = new Date().toISOString();
+    if (de === "asistente" && !c.asignado && c.tipo !== "interno") { tomarConversacion(d.conv, d.autor); bd = leerBD(); c = convDe(bd, d.conv); }
+    bd.chats[nuevaId("M")] = { conv: d.conv, cuenta: c.cuenta, autor: String(d.autor || (de === "usuario" ? "Usuario" : "Soporte")).trim().slice(0, 60),
+      texto: texto.slice(0, 2000), fecha: ahora, de: de, emergencia: c.tipo === "emergencia" };
+    var meta = bd.conversaciones[d.conv] || (bd.conversaciones[d.conv] = copia(c));
+    meta.ultimo = { fecha: ahora, de: de, texto: texto.slice(0, 140) };
+    if (de === "usuario") { meta.pendienteAdmin = true; meta.escUsuario = null; }
+    else { meta.pendienteUsuario = (meta.pendienteUsuario || 0) + 1; meta.escAsistente = null; }
+    guardarBD(bd);
+  }
+  // "Escribiendo…": cada lado marca que está escribiendo (se renueva cada ~2,5 s mientras teclea)
+  function marcarEscribiendo(convId, lado, nombre, activo) {
+    var bd = leerBD(), meta = bd.conversaciones[convId];
+    if (!meta || meta.estado === "cerrada") return;
+    var campo = lado === "usuario" ? "escUsuario" : "escAsistente";
+    if (!activo && !meta[campo]) return;
+    meta[campo] = activo ? { nombre: String(nombre || "").trim().slice(0, 60), fecha: new Date().toISOString() } : null;
+    guardarBD(bd);
+  }
+  // ¿Está escribiendo el otro lado? Se mide con la hora en que llegó el aviso a este equipo
+  // (no con el reloj del otro dispositivo), y se apaga solo si deja de renovarse.
+  var vistoEsc = {};
+  function escribiendo(convId, quienMira) {
+    var meta = leerBD().conversaciones[convId];
+    if (!meta || meta.estado === "cerrada") return null;
+    var campo = quienMira === "usuario" ? "escAsistente" : "escUsuario", x = meta[campo];
+    if (!x || Math.abs(Date.now() - new Date(x.fecha).getTime()) > 120000) return null;
+    var k = convId + campo, v = vistoEsc[k];
+    if (!v || v.fecha !== x.fecha) v = vistoEsc[k] = { fecha: x.fecha, local: Date.now() };
+    return Date.now() - v.local < 6000 ? x : null;
+  }
+  // Un ejecutivo toma la conversación: al usuario le aparece "<nombre> tomó tu conversación" y el punto de conectado
+  function tomarConversacion(convId, autor) {
+    autor = String(autor || "").trim().slice(0, 60);
+    if (!autor) throw new Error("Escribe tu nombre de asistente para tomar la conversación.");
+    var bd = leerBD(), c = convDe(bd, convId);
+    if (!c) throw new Error("La conversación no existe.");
+    if (c.estado === "cerrada") throw new Error("Esta conversación está cerrada.");
+    if (c.asignado === autor) return;
+    var meta = bd.conversaciones[convId] || (bd.conversaciones[convId] = copia(c)), ahora = new Date().toISOString();
+    var txt = autor + (c.asignado ? " continúa con tu conversación (antes: " + c.asignado + ")." : " tomó tu conversación.");
+    meta.asignado = autor; meta.asignadoEn = ahora;
+    bd.chats[nuevaId("M")] = { conv: convId, cuenta: c.cuenta, autor: "Sistema", texto: txt, fecha: ahora, de: "sistema" };
+    meta.ultimo = { fecha: ahora, de: "sistema", texto: txt };
+    meta.pendienteUsuario = (meta.pendienteUsuario || 0) + 1;
+    guardarBD(bd);
+  }
+  // Notificaciones de soporte de una cuenta (avisos, no chats): chat activo, chat recibido, tomado, mensajes nuevos, cerrado
+  // Cada aviso tiene su clave y se marca como leído uno por uno (meta.leidosUsuario). Los anteriores a
+  // AVISOS_DESDE (cuando empezó este sistema) cuentan como leídos.
+  var AVISOS_DESDE = "2026-10-28T06:30:00.000Z";
+  function avisosSoporte(cuenta) {
+    var bd = leerBD(), l = [];
+    listarConversaciones(cuenta).filter(function (c) { return c.tipo !== "interno"; }).forEach(function (c) {
+      var nombre = c.tipo === "emergencia" ? "emergencia" + (c.motivo ? " (" + c.motivo + ")" : "") : "chat con soporte";
+      var leidos = (bd.conversaciones[c.id] || {}).leidosUsuario || [];
+      function poner(clave, fecha, tipo, texto) {
+        var contable = tipo !== "activo" && tipo !== "iniciado";
+        l.push({ clave: clave, conv: c.id, convTipo: c.tipo, fecha: fecha, tipo: tipo, texto: texto,
+          nuevo: contable && String(fecha) > AVISOS_DESDE && leidos.indexOf(clave) < 0 });
+      }
+      if (c.creadaPor === "asistente") poner("r-" + c.id, c.creadaEn, "recibido", "Recibiste un chat de soporte" + (c.asignado ? " de " + c.asignado : "") + ".");
+      else poner("i-" + c.id, c.creadaEn, "iniciado", "Iniciaste un " + nombre + ".");
+      mensajesDe(c.id).forEach(function (m) {
+        if (m.de === "sistema" && / tomó tu conversación| continúa con tu conversación/.test(m.texto)) poner("t-" + m.id, m.fecha, "tomado", m.texto);
+        else if (m.de === "sistema" && / cerró la conversación/.test(m.texto)) poner("c-" + m.id, m.fecha, "cerrado", "Tu " + nombre + " se ha cerrado. " + m.texto);
+        else if (m.de === "asistente") poner("m-" + m.id, m.fecha, "mensaje", m.autor + " te escribió: «" + String(m.texto).slice(0, 80) + (m.texto.length > 80 ? "…" : "") + "»");
+      });
+      if (c.estado === "activa") poner("a-" + c.id, new Date().toISOString(), "activo", "Tienes un " + nombre + " activo · " + (c.asignado ? "te atiende " + c.asignado : "esperando a un ejecutivo") + ".");
+    });
+    return l.sort(function (a, b) { return a.tipo === "activo" && b.tipo !== "activo" ? -1 : b.tipo === "activo" && a.tipo !== "activo" ? 1 : String(b.fecha).localeCompare(String(a.fecha)); });
+  }
+  function marcarAvisoSoporte(convId, clave) {
+    var bd = leerBD(), c = convDe(bd, convId);
+    if (!c) return;
+    var meta = bd.conversaciones[convId] || (bd.conversaciones[convId] = copia(c));
+    var l = (meta.leidosUsuario || []).slice();
+    if (l.indexOf(clave) >= 0) return;
+    l.push(clave);
+    meta.leidosUsuario = l.slice(-300);
+    guardarBD(bd);
+  }
+  function cerrarConversacion(convId, autor, quien) {
+    var bd = leerBD(), c = convDe(bd, convId);
+    if (!c || c.estado === "cerrada") return;
+    var meta = bd.conversaciones[convId] || (bd.conversaciones[convId] = copia(c)), ahora = new Date().toISOString();
+    meta.estado = "cerrada"; meta.cerradaEn = ahora;
+    var txt = (quien === "usuario" ? "El usuario" : String(autor || "Soporte")) + " cerró la conversación.";
+    bd.chats[nuevaId("M")] = { conv: convId, cuenta: c.cuenta, autor: "Sistema", texto: txt, fecha: ahora, de: "sistema" };
+    meta.ultimo = { fecha: ahora, de: "sistema", texto: txt };
+    if (quien !== "usuario") meta.pendienteUsuario = (meta.pendienteUsuario || 0) + 1;
+    guardarBD(bd);
+  }
+  function marcarLeida(convId, lado) {
+    var bd = leerBD(), meta = bd.conversaciones[convId];
+    if (!meta) return;
+    if (lado === "admin" && meta.pendienteAdmin) { meta.pendienteAdmin = false; guardarBD(bd); }
+    if (lado === "usuario" && (meta.pendienteUsuario || !meta.vistoUsuario || (meta.ultimo && meta.ultimo.fecha > meta.vistoUsuario))) {
+      meta.pendienteUsuario = 0; meta.vistoUsuario = new Date().toISOString(); guardarBD(bd);
+    }
+  }
+  // Compatibilidad: notas sueltas del equipo (canal General o registro de una cuenta)
+  function agregarMensajeChat(m) {
+    var conv = m.conv || ("L-" + (m.cuenta || "general"));
+    enviarMensaje({ conv: conv, de: m.de, autor: m.autor, texto: m.texto });
+    return conv;
+  }
+  // Emergencias sin cerrar (alerta roja en la página de base de datos)
+  function emergenciasActivas() {
+    return listarConversaciones().filter(function (c) { return c.tipo === "emergencia" && c.estado === "activa"; });
+  }
+  function atenderEmergencia(convId, autor) { cerrarConversacion(convId, autor, "asistente"); }
+  // ===================== Aprendizaje de la IA (colección "ia") =====================
+  // ia[id] = { tipo: "pregunta", texto, fecha, veces }                 → lo que no supo responder
+  //        | { tipo: "aprendida", pregunta, respuesta, autor, fecha }  → lo que le enseñó el equipo
+  function normPregunta(t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim(); }
+  function iaRegistrarPregunta(texto) {
+    var bd = leerBD(), n = normPregunta(texto);
+    if (!n) return;
+    var ya = Object.keys(bd.ia).filter(function (k) { return bd.ia[k].tipo === "pregunta" && normPregunta(bd.ia[k].texto) === n; })[0];
+    if (ya) { bd.ia[ya].veces = (bd.ia[ya].veces || 1) + 1; bd.ia[ya].fecha = new Date().toISOString(); }
+    else bd.ia["Q" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36)] = { tipo: "pregunta", texto: String(texto).trim().slice(0, 500), fecha: new Date().toISOString(), veces: 1 };
+    guardarBD(bd);
+  }
+  function iaAprendido() {
+    var bd = leerBD();
+    return Object.keys(bd.ia).map(function (k) { var x = bd.ia[k]; x.id = k; return x; }).filter(function (x) { return x.tipo === "aprendida"; });
+  }
+  function iaPendientes() {
+    var bd = leerBD();
+    return Object.keys(bd.ia).map(function (k) { var x = bd.ia[k]; x.id = k; return x; }).filter(function (x) { return x.tipo === "pregunta"; })
+      .sort(function (a, b) { return (b.veces || 1) - (a.veces || 1) || String(b.fecha).localeCompare(String(a.fecha)); });
+  }
+  // El equipo enseña: responde una pregunta pendiente (o agrega una nueva) y la IA la usa desde ese momento
+  function iaEnsenar(d) {
+    var pregunta = String(d.pregunta || "").trim(), respuesta = String(d.respuesta || "").trim();
+    if (!pregunta || !respuesta) throw new Error("Escribe la pregunta y la respuesta.");
+    var bd = leerBD();
+    if (d.id && bd.ia[d.id]) delete bd.ia[d.id];
+    bd.ia["A" + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36)] =
+      { tipo: "aprendida", pregunta: pregunta.slice(0, 500), respuesta: respuesta.slice(0, 2000), autor: String(d.autor || "Equipo").slice(0, 60), fecha: new Date().toISOString() };
+    guardarBD(bd);
+  }
+  function iaBorrar(id) { var bd = leerBD(); if (bd.ia[id]) { delete bd.ia[id]; guardarBD(bd); } }
+
+  // Cuenta del usuario con la sesión abierta, para el chat de soporte (el negocio en uso o el cliente)
+  function cuentaSoporte() {
+    var s = leerSesion();
+    if (!s) return null;
+    var cta = miCuenta();
+    var nombre = cta ? [cta.nombre, cta.apellido].join(" ").trim() : s.id;
+    if (s.tipo === "negocio") { var n = cache.negocios[s.id]; return n ? { id: n.id, tipo: "negocio", nombre: nombre, titulo: n.nombre } : null; }
+    return { id: s.id, tipo: "cliente", nombre: nombre, titulo: nombre };
+  }
+  function eliminarMensajeChat(id) {
+    var bd = leerBD();
+    if (!bd.chats[id]) return;
+    delete bd.chats[id];
+    guardarBD(bd);
+  }
+  // Mensajes del chat (de una cuenta o todos), del más antiguo al más nuevo, como una conversación
+  function listarChat(cuenta) {
+    var bd = leerBD();
+    return Object.keys(bd.chats).map(function (k) { var m = bd.chats[k]; m.id = k; return m; })
+      .filter(function (m) { return !cuenta || m.cuenta === cuenta; })
+      .sort(function (a, b) { return String(a.fecha).localeCompare(String(b.fecha)); });
+  }
+
+  // Claves cifradas (solo se pueden leer con la llave privada de base-de-datos.html)
+  function clavesCifradas() {
+    var bd = leerBD(), r = { negocios: {}, clientes: {} };
+    Object.keys(bd.negocios).forEach(function (k) { r.negocios[k] = bd.negocios[k].clave.cifrada || null; });
+    Object.keys(bd.clientes).forEach(function (k) { var c = bd.clientes[k]; r.clientes[k] = c.cuenta && c.cuenta.clave.cifrada || null; });
+    return r;
+  }
+
+  // Listados para la página de administración (sin claves), del más reciente al más antiguo
+  function porFecha(a, b) { return String(b.creadoEn).localeCompare(String(a.creadoEn)); }
+  function listarNegocios() {
+    var bd = leerBD();
+    return Object.keys(bd.negocios).map(function (k) { return publico(bd.negocios[k]); }).sort(porFecha);
+  }
+  function listarClientes() {
+    var bd = leerBD();
+    return Object.keys(bd.clientes).map(function (k) { return publicoCliente(bd.clientes[k]); }).sort(porFecha);
+  }
+
+  // ===================== Registro de firmas =====================
+  // Todas las firmas de los clientes: contrato de registro (fichas[RNEG].firmaContrato) y aumentos de cupo (aumentos[].firmaCliente)
+  function listarFirmas() {
+    var bd = leerBD(), l = [];
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k];
+      Object.keys(c.fichas || {}).forEach(function (nid) {
+        var f = c.fichas[nid], n = bd.negocios[nid] || {};
+        var base = { clienteId: c.id, cliente: [c.nombre, c.apellido].join(" ").trim(), rutCliente: c.rut, negocioId: nid, negocio: n.nombre || nid };
+        if (!f.sinContrato) l.push(Object.assign({ documento: "Contrato de registro", folio: "CT-" + c.id + "-" + nid, cupo: baseContrato(f), firma: f.firmaContrato || null, fechaDoc: f.creadoEn || c.creadoEn }, base));
+        (f.aumentos || []).forEach(function (a) {
+          if (a.firmaCliente) l.push(Object.assign({ documento: "Aumento de cupo +" + pesosTxt0(a.monto), folio: "AU-" + c.id + "-" + String(a.id).toUpperCase().replace(/[^0-9A-Z]/g, "").slice(-8),
+            cupo: a.cupoNuevo, firma: a.firmaCliente, fechaDoc: a.solicitadoEn, estado: a.estado }, base));
+        });
+      });
+    });
+    return l.sort(function (a, b) { return String((b.firma && b.firma.fecha) || b.fechaDoc).localeCompare(String((a.firma && a.firma.fecha) || a.fechaDoc)); });
+  }
+  // Documentos firmados por un cliente (contratos de registro y autorizaciones de aumento), del más nuevo al más antiguo.
+  // Cada uno trae lo necesario para generar su PDF (js/contrato.js).
+  function documentosDeCliente(clienteId) {
+    var bd = leerBD(), c = bd.clientes[clienteId], l = [];
+    if (!c) return l;
+    var cli = { id: c.id, nombre: [c.nombre, c.apellido].join(" ").trim(), rut: c.rut, correo: c.correo || "", telefono: c.telefono || "", nacimiento: c.nacimiento || "" };
+    Object.keys(c.fichas || {}).forEach(function (nid) {
+      var f = c.fichas[nid], n = bd.negocios[nid] || {};
+      var neg = { id: nid, nombre: n.nombre || nid, rut: n.rutNegocio || "", direccion: n.direccion || "", comuna: n.comuna || "", admin: n.dueno ? n.dueno.nombre : "", foto: n.foto || "" };
+      var fc = f.firmaContrato || null;
+      if (!f.sinContrato) l.push({ tipo: "contrato", folio: "CT-" + c.id + "-" + nid, titulo: "Contrato de registro de cliente y compras con pago diferido", negocio: neg, cliente: cli,
+        monto: baseContrato(f), credito: f.credito || (baseContrato(f) > 0 ? "si" : "no"), fecha: (fc && fc.modo !== "anterior" && fc.fecha) || f.creadoEn || c.creadoEn,
+        firma: fc, contrato: f.contrato ? copia(f.contrato) : null, reconstruido: !f.contrato, eliminado: !!f.eliminadoEn });
+      (f.aumentos || []).forEach(function (a) {
+        if (!a.firmaCliente) return;
+        l.push({ tipo: "aumento", folio: "AU-" + c.id + "-" + String(a.id).toUpperCase().replace(/[^0-9A-Z]/g, "").slice(-8), titulo: "Autorización de aumento de cupo +" + pesosTxt0(a.monto),
+          negocio: neg, cliente: cli, monto: a.monto, fecha: a.firmaCliente.fecha, firma: a.firmaCliente, firmaNegocio: a.firmaNegocio || null, aumento: copia(a), estado: a.estado, contrato: null });
+      });
+      // Consentimientos firmados de las compras fiadas (en la caja, en Registrar ventas o desde la cuenta del cliente)
+      ((f.movs && f.movs.compras) || []).forEach(function (v) {
+        if (!v || !v.firma) return;
+        l.push({ tipo: "fiado", folio: "CF-" + c.id + "-" + String(v.id).toUpperCase().replace(/[^0-9A-Z]/g, ""), titulo: "Compra con pago diferido " + v.id + " · " + pesosTxt0(v.credito || v.total),
+          negocio: neg, cliente: cli, monto: v.credito || v.total, fecha: v.firma.fecha || v.fecha, firma: copia(v.firma), compra: copia(v), contrato: null, eliminado: !!f.eliminadoEn });
+      });
+    });
+    return l.sort(function (x, y) { return String(y.fecha).localeCompare(String(x.fecha)); });
+  }
+  // Clientes registrados antes de guardar las firmas: se deja constancia de la firma del contrato con lo que sí se conoce
+  // (fecha del registro y RUT del cliente). No se inventa una imagen: esa firma no se guardó en su momento.
+  function registrarFirmasAntiguas() {
+    var bd = leerBD(), n = 0, ahora = new Date().toISOString();
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k];
+      Object.keys(c.fichas || {}).forEach(function (nid) {
+        var f = c.fichas[nid];
+        if (f.firmaContrato || f.sinContrato) return;   // los clientes sin contrato no tienen firma que registrar
+        f.firmaContrato = { modo: "anterior", rut: c.rut || "", imagen: null, fecha: f.creadoEn || c.creadoEn || ahora, fechaTexto: f.fecha || "", registradoEn: ahora,
+          nota: "Contrato firmado antes de que CREDIBARRIO guardara las firmas (en ese momento se firmaba con el RUT o en pantalla). Se registra la fecha y el RUT del cliente; la imagen no se guardó." };
+        n++;
+      });
+    });
+    if (n) guardarBD(bd);
+    return n;
+  }
+
+  window.CREDI_DB = {
+    listo: listo,
+    modo: function () { return modo; },
+    estadoSync: estadoSync,
+    listarNegocios: listarNegocios,
+    listarClientes: listarClientes,
+    clavesCifradas: clavesCifradas,
+    eliminarNegocio: eliminarNegocio,
+    eliminarCliente: eliminarCliente,
+    agregarMensajeChat: agregarMensajeChat,
+    eliminarMensajeChat: eliminarMensajeChat,
+    listarChat: listarChat,
+    emergenciasActivas: emergenciasActivas,
+    listarConversaciones: listarConversaciones,
+    mensajesDe: mensajesDe,
+    abrirConversacion: abrirConversacion,
+    enviarMensaje: enviarMensaje,
+    cerrarConversacion: cerrarConversacion,
+    marcarLeida: marcarLeida,
+    atenderEmergencia: atenderEmergencia,
+    tomarConversacion: tomarConversacion,
+    marcarEscribiendo: marcarEscribiendo,
+    escribiendo: escribiendo,
+    avisosSoporte: avisosSoporte,
+    cuentaSoporte: cuentaSoporte,
+    iaRegistrarPregunta: iaRegistrarPregunta,
+    iaAprendido: iaAprendido,
+    iaPendientes: iaPendientes,
+    iaEnsenar: iaEnsenar,
+    iaBorrar: iaBorrar,
+    nuevoIdNegocio: nuevoIdNegocio,
+    registrarNegocio: trasCargar(registrarNegocio),
+    iniciarSesion: trasCargar(iniciarSesion),
+    verificarClaveNegocio: verificarClaveNegocio,
+    negociosDeSesion: negociosDeSesion,
+    cambiarNegocio: cambiarNegocio,
+    agregarNegocioDeDueno: agregarNegocioDeDueno,
+    miCuenta: miCuenta,
+    actualizarMiCuenta: actualizarMiCuenta,
+    cambiarMiClave: cambiarMiClave,
+    estadoMiCuenta: estadoMiCuenta,
+    actualizarNegocio: actualizarNegocio,
+    guardarCondiciones: guardarCondiciones,
+    estadoNegocio: estadoNegocio,
+    clientesDeNegocioCuenta: clientesDeNegocioCuenta,
+    verificarClaveSesion: verificarClaveSesion,
+    abrirSesion: abrirSesion,
+    cerrarSesion: cerrarSesion,
+    sesionActual: sesionActual,
+    rolSesion: rolSesion,
+    haySesion: haySesion,
+    renovarSesion: renovarSesion,
+    nuevoIdCliente: nuevoIdCliente,
+    clientePorRut: clientePorRut,
+    guardarClienteDeNegocio: guardarClienteDeNegocio,
+    actualizarClienteDeNegocio: actualizarClienteDeNegocio,
+    quitarClienteDeNegocio: quitarClienteDeNegocio,
+    clientesDeNegocio: clientesDeNegocio,
+    nombreNegocio: nombreNegocio,
+    esClienteRegistrado: esClienteRegistrado,
+    inventarioDe: inventarioDe,
+    guardarInventario: guardarInventario,
+    guardarMovimientos: guardarMovimientos,
+    vencimientos: vencimientos,
+    TIPOS_PAGO: TIPOS_PAGO,
+    textoDiaPago: textoDiaPago,
+    diasDePago: diasDePago,
+    fechasCuotas: fechasCuotas,
+    guardarDiaPago: guardarDiaPago,
+    recordarCobro: recordarCobro,
+    textoAcuerdo: textoAcuerdo,
+    planAcuerdo: planAcuerdo,
+    acuerdoActivo: acuerdoActivo,
+    acuerdoAbierto: acuerdoAbierto,
+    proponerAcuerdo: proponerAcuerdo,
+    responderAcuerdo: responderAcuerdo,
+    PUNTOS_REGLA: PUNTOS_REGLA,
+    NIVELES_PUNTOS: NIVELES_PUNTOS,
+    puntosDe: puntosDe,
+    activarPuntos: activarPuntos,
+    guardarCatalogoPuntos: guardarCatalogoPuntos,
+    aceptarPuntos: aceptarPuntos,
+    canjearPuntos: canjearPuntos,
+    cancelarCanje: cancelarCanje,
+    cupoGanadoDe: cupoGanadoDe, configurarCupoGanado: configurarCupoGanado, aplicarCupoGanado: aplicarCupoGanado, reglaCupoGanado: function (id) { return reglaCupoGanado(cache.negocios[id]); },
+    familiaDe: familiaDe, crearLinkFamilia: crearLinkFamilia, desactivarLinkFamilia: desactivarLinkFamilia, libretaPorToken: libretaPorToken, avisarPagoFamiliar: avisarPagoFamiliar,
+    resolverPagoFamiliar: resolverPagoFamiliar, guardarReglasFamilia: guardarReglasFamilia, guardarTransferencia: guardarTransferencia, CATEGORIAS_FAMILIA: CATEGORIAS_FAMILIA,
+    guardarCanasta: guardarCanasta, accionCanasta: accionCanasta, anotarCanasta: anotarCanasta, entregarCanasta: entregarCanasta,
+    TIPOS_COLECTIVA: TIPOS_COLECTIVA, colectivasDe: colectivasDe, colectivasDeCliente: colectivasDeCliente, guardarColectiva: guardarColectiva, movColectiva: movColectiva, cerrarColectiva: cerrarColectiva,
+    fidelizacionDe: fidelizacionDe, transferenciaDe: function (id) { var n = cache.negocios[id]; return n && n.transferencia ? copia(n.transferencia) : null; },
+    campanasRed: campanasRed, adheridos: function () { return copia(adheridos()); }, redDe: redDe, adherirRed: adherirRed, guardarCatalogoRed: guardarCatalogoRed, canjearEnRed: canjearEnRed, usosSemanaRed: usosSemanaRed,
+    compensacionRed: compensacionRed, compartirReputacion: compartirReputacion, reputacionRed: reputacionRed, registrarGarantia: registrarGarantia, activarGarantia: activarGarantia, cerrarGarantia: cerrarGarantia,
+    garantiasDe: function (id) { return copia(((cache.negocios[id] || {}).redGarantias) || []); }, pulsoPrecios: pulsoPrecios, prediccionDemanda: prediccionDemanda, buscarStockRed: buscarStockRed, pedirPrestamo: pedirPrestamo,
+    prestamosEnviados: function (id) { return copia(((cache.negocios[id] || {}).redPrestamos) || []).reverse(); }, prestamosRecibidos: prestamosRecibidos, responderPrestamo: responderPrestamo,
+    crearConjunta: crearConjunta, conjuntasRed: conjuntasRed, sumarseConjunta: sumarseConjunta, cerrarConjunta: cerrarConjunta, publicarOferta: publicarOferta, quitarOferta: quitarOferta,
+    ofertasDe: function (id) { return copia(ofertasVigentes(cache.negocios[id] || {})); }, donarPuntos: donarPuntos, movFondo: movFondo, fondoDe: fondoDe, calificar: calificar, estrellasDe: estrellasDe, mapaRed: mapaRed, RED_GARANTIA: RED_GARANTIA,
+    canjePorCodigo: canjePorCodigo,
+    usarCanje: usarCanje,
+    proximaCuota: proximaCuota,
+    estadoCuotas: estadoCuotas,
+    resumenCuotas: resumenCuotas,
+    avisarCliente: avisarCliente,
+    marcarConexion: marcarConexion,
+    estable: estable,
+    estadoConexion: estadoConexion,
+    avisosDeCliente: avisosDeCliente,
+    marcarAvisosClienteLeidos: marcarAvisosClienteLeidos,
+    marcarAvisoLeido: marcarAvisoLeido,
+    cambiarFoto: cambiarFoto,
+    PERMISOS_ROL: PERMISOS_ROL,
+    listarFirmas: listarFirmas,
+    documentosDeCliente: documentosDeCliente,
+    nuevaVentaActiva: nuevaVentaActiva,
+    huellasDe: huellasDe,
+    huellasDueno: huellasDueno,
+    tarjetaDe: tarjetaDe,
+    emitirTarjeta: emitirTarjeta,
+    bloquearTarjeta: bloquearTarjeta,
+    reactivarTarjeta: reactivarTarjeta,
+    solicitarImpresionTarjeta: solicitarImpresionTarjeta,
+    atenderSolicitudTarjeta: atenderSolicitudTarjeta,
+    clientePorTarjeta: clientePorTarjeta,
+    registrarHuellaDueno: registrarHuellaDueno,
+    quitarHuellaDueno: quitarHuellaDueno,
+    registrarHuella: registrarHuella,
+    quitarHuella: quitarHuella,
+    pedirHuella: pedirHuella,
+    ventaActiva: ventaActiva,
+    ventasActivasDe: ventasActivasDe,
+    ventasActivasDeCliente: ventasActivasDeCliente,
+    actualizarVentaActiva: actualizarVentaActiva,
+    vincularVentaActiva: vincularVentaActiva,
+    borrarVentaActiva: borrarVentaActiva,
+    registrarFirmasAntiguas: registrarFirmasAntiguas,
+    listarEquipo: listarEquipo,
+    guardarMiembro: guardarMiembro,
+    borrarMiembro: borrarMiembro,
+    verificarMiembro: verificarMiembro,
+    turnoMiembro: turnoMiembro,
+    asignarConversacion: asignarConversacion,
+    valorarConversacion: valorarConversacion,
+    detalleSesiones: detalleSesiones,
+    listarBlog: listarBlog,
+    guardarPost: guardarPost,
+    borrarPost: borrarPost,
+    solicitarAumento: solicitarAumento,
+    iniciarTurno: iniciarTurno,
+    mostradorDe: mostradorDe,
+    guardarMostrador: guardarMostrador,
+    terminarTurno: terminarTurno,
+    quitarCajero: quitarCajero,
+    guardarFichaCajero: guardarFichaCajero,
+    catalogoNegocio: catalogoNegocio,
+    pedidosDeNegocio: pedidosDeNegocio,
+    pedidosDeCliente: pedidosDeCliente,
+    crearPedido: crearPedido,
+    cambiarEstadoPedido: cambiarEstadoPedido,
+    recolectarItemPedido: recolectarItemPedido,
+    editarItemsPedido: editarItemsPedido,
+    mensajePedido: mensajePedido,
+    guardarDatoNegocio: guardarDatoNegocio,
+    cuentasParaRecuperar: cuentasParaRecuperar,
+    crearRecuperacion: crearRecuperacion,
+    verificarRecuperacion: verificarRecuperacion,
+    restablecerClave: restablecerClave,
+    enviarCupon: enviarCupon,
+    subirArchivo: subirArchivo,
+    leerArchivo: leerArchivo,
+    borrarArchivo: borrarArchivo,
+    firmarAumento: firmarAumento,
+    rechazarAumento: rechazarAumento,
+    aumentosDe: aumentosDe,
+    AUMENTO_MAX: AUMENTO_MAX,
+    marcarAvisoSoporte: marcarAvisoSoporte,
+    pesos: pesosTxt,
+    avisosDeNegocio: avisosDeNegocio,
+    marcarAvisosLeidos: marcarAvisosLeidos,
+    datosParaRegistro: datosParaRegistro,
+    registrarCliente: trasCargar(registrarCliente),
+    iniciarSesionCliente: trasCargar(iniciarSesionCliente),
+    abrirSesionCliente: abrirSesionCliente,
+    cerrarSesionCliente: cerrarSesionCliente,
+    sesionCliente: sesionCliente,
+    rutValido: rutValido,
+    problemaRut: problemaRut,
+    registrarEmitido: registrarEmitido,
+    leerEmitido: leerEmitido,
+    verificarDocumento: verificarDocumento,
+    solicitarSuscripcion: solicitarSuscripcion,
+    guardarFirmaVenta: guardarFirmaVenta,
+    leerFirmaVenta: leerFirmaVenta,
+    firmasDeCompras: firmasDeCompras,
+    firmarCompraPendiente: firmarCompraPendiente,
+    configurarNegocio: configurarNegocio,
+    TIPOS_SOCIEDAD: TIPOS_SOCIEDAD,
+    asignarCupoSinContrato: asignarCupoSinContrato,
+    formatearRut: formatearRut
+  };
+})();
