@@ -3149,3 +3149,7 @@ html body #perfil-contenido .cx-alerta-fiado.grave:not(#_) { background: rgba(22
 #perfil-contenido .cl-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 #perfil-contenido .cl-acc .rc-sec { font-size: .72rem; padding: 4px 10px; }
 #perfil-contenido .cl-pago { color: #0E9F6E !important; font-weight: 600; }
+/* La ficha del negocio ocupa el ancho disponible (con un solo negocio no se queda en una columna angosta)
+   y sus tres columnas se reparten segun el ancho real de la ficha, no del navegador. */
+#perfil-contenido .hz-fichas:not(#_) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+#perfil-contenido .hz-cols:not(#_) { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
