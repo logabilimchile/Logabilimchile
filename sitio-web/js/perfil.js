@@ -6764,21 +6764,6 @@
     "Crédito F": "Fiado (cliente con acuerdo)", "Fiado Lite": "Fiado Lite (cliente sin acuerdo)" };
   function mismoDia(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
   function ventasDelDia(dia) { return todasLasVentas().filter(function (o) { return mismoDia(o.x.fecha, dia); }); }
-  function clienteDeTexto(txt) {
-    var v = String(txt || "").trim();
-    if (!v) return null;
-    var i = buscarClientePorDato(v.split(" · ")[0]);
-    if (i >= 0) return clientes[i];
-    var q = v.toLowerCase();
-    var l = clientes.filter(function (x) { return !x.eliminadoEn && ((x.nombre + " " + x.apellido).toLowerCase().indexOf(q) >= 0 || (x.rut || "").indexOf(v) >= 0); });
-    return l.length === 1 ? l[0] : null;
-  }
-  function productoDeTexto(txt) {
-    var v = String(txt || "").trim();
-    if (!v) return null;
-    var sku = v.split(" · ")[0].trim();
-    return buscarEnInventario(sku) || INVENTARIO.filter(function (p) { return p.nombre.toLowerCase() === v.toLowerCase(); })[0] || null;
-  }
   function tablaVentasDia(lista) {
     if (!lista.length) return '<div class="perfil-vacio">No hay ventas registradas este día.</div>';
     var porMedio = {}, total = 0;
