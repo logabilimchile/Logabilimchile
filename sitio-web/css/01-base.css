@@ -734,7 +734,7 @@ button[type="submit"]:active { transform: translateY(1px); }
 @keyframes aparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes panelEntra { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 #vista { display: none; }
-body.ver-pagina > :not(#vista):not(#ia-widget):not(#ajustes-pop):not(#bienvenida) { display: none !important; }
+body.ver-pagina > :not(#vista):not(#ia-widget):not(#ajustes-pop):not(#bienvenida):not(#publicidad) { display: none !important; }
 body.ver-pagina > #vista {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
   width: 100%; min-height: 100dvh; padding: 0 0 clamp(12px, 3vh, 32px); text-align: center;

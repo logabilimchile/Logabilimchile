@@ -1,7 +1,7 @@
 /* ===== Registro de usuarios ===== */
 #vista-registro, #vista-perfil { display: none; }
-body.ver-registro > :not(#vista-registro):not(#ia-widget):not(#ajustes-pop):not(#bienvenida) { display: none !important; }
-body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso) { display: none !important; }
+body.ver-registro > :not(#vista-registro):not(#ia-widget):not(#ajustes-pop):not(#bienvenida):not(#publicidad) { display: none !important; }
+body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo) { display: none !important; }
 body.ver-registro, body.ver-perfil { display: block; gap: 0; padding: 0; }
 body.ver-registro > #vista-registro { display: block; width: 100%; }
 body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dvh; background: var(--fondo); }
@@ -408,3 +408,16 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
   }
 }
 
+
+/* ===== Ingreso y registro con Google (14-nov-2026) ===== */
+.o-sep { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: #6B7593; font-size: .8rem; }
+.o-sep::before, .o-sep::after { content: ""; flex: 1; height: 1px; background: rgba(30, 42, 74, .12); }
+html body .btn-google:not(#_) { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; margin: 0 0 12px; padding: 10px 16px !important;
+  border-radius: 14px !important; border: 1px solid rgba(30, 42, 74, .16) !important; background: #FFFFFF !important; color: #1E2A4A !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .06) !important;
+  font: 600 .92rem/1 Montserrat, system-ui, sans-serif; cursor: pointer; }
+html body .btn-google:not(#_):hover { border-color: #4285F4 !important; background: #F8FAFF !important; }
+html body .btn-google:not(#_):disabled { opacity: .6; cursor: wait; }
+.btn-google .g-logo { width: 20px; height: 20px; flex: none; }
+.g-nota { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(66, 133, 244, .08); color: #1E2A4A; }
+.g-ico { font-weight: 800; color: #4285F4; }
+html[data-credi-modo="oscuro"] body .btn-google:not(#_) { background: #1B1D27 !important; color: #E7EAF6 !important; border-color: rgba(255, 255, 255, .16) !important; }

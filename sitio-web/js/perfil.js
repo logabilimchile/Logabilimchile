@@ -43,9 +43,11 @@
       { id: "caja", t: "Caja", i: "caja", d: "Vende rápido: escanea o digita el producto, ajusta la cantidad con el teclado, aplica un cupón, elige el medio de pago y calcula el vuelto." },
       { id: "cierres", t: "Cierres de caja", i: "reportes", padre: "caja", d: "Historial de cuadraturas de caja: lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó. Descárgalo como informe en PDF o Excel." },
       { id: "pedidos", t: "Pedidos (pickup)", i: "pedidos", d: "Los pedidos que tus clientes hacen desde su cuenta para retirar en el local: recíbelos, prepáralos, avisa cuando estén listos y entrégalos cobrando en efectivo." },
-      { id: "compras", t: "Registrar ventas", i: "compras", d: "Registra las ventas que haces a tus clientes en pocos segundos y consulta el historial de ventas realizadas.",
+      { id: "historial-neg", t: "Historial de ventas", i: "historial", d: "Todas las ventas de tu negocio: primero las de hoy y después el resto del historial, con filtros por periodo, cliente, medio de pago y orden, y descarga por filtros.",
         vacio: "" },
-      { id: "libro", t: "Libro diario", i: "libro", d: "Las ventas del día: se abre con el cajero de turno y queda abierto durante la jornada para ir anotando cada venta. Todo queda también en Registrar ventas." },
+      { id: "compras", t: "Registrar ventas antiguas", i: "compras", padre: "historial-neg", d: "Para las ventas que no se pudieron registrar en su momento (un corte de luz, se cayó internet, se olvidó). Las del día se registran en la Caja.",
+        vacio: "" },
+      { id: "libro", t: "Libro diario", i: "libro", d: "El registro contable de tu negocio, día por día y en orden cronológico, con asientos de partida doble según el Código de Comercio. Incluye el informe de ventas del día o del periodo." },
       { id: "inventario", t: "Inventario", i: "inventario", d: "Tu lista de productos con su SKU, su código de barra y su valor. Desde aquí agregas, modificas o eliminas productos: en el registro de venta los datos no se pueden cambiar.",
         vacio: "" },
       { id: "recepcion", t: "Recepción de productos", i: "recepcion", d: "Registra la mercadería que llega: proveedor, factura o guía, productos, cantidades y costos. El stock sube solo y todo queda en el historial de cada producto." },
@@ -65,7 +67,7 @@
       { id: "reportes", t: "Reportes", i: "reportes", d: "Ventas con pago diferido, pagos recibidos y clientes con atraso, para decidir con datos.",
         vacio: "Los reportes se generarán a partir de tus ventas y pagos registrados." },
       { id: "documentos-local", t: "Documentos", i: "carpeta", d: "Guarda las facturas de tus proveedores, notas de crédito, boletas y cuentas de luz, agua, gas o arriendo del local, ordenadas por tipo." },
-      { id: "herramientas", t: "Herramientas", i: "herramientas", d: "Calculadora, etiquetas con código de barra, stickers para los stands, precio y margen, arqueo de caja y precio por kilo." },
+      { id: "herramientas", t: "Herramientas", i: "herramientas", d: "Calculadora, etiquetas con código de barra, stickers para los stands, precio y margen, arqueo de caja y precio por cantidad." },
       { id: "negocio", t: "Mi negocio", i: "negocio", d: "Los datos de tu negocio: nombre, RUT, rubro, dirección y el ID CREDIBARRIO que usan tus clientes para vincularse.",
         vacio: "Aquí podrás ver y editar la información de tu negocio." },
       { id: "cuenta", t: "Mi cuenta", i: "cuenta", d: "Tus datos personales y los ajustes de seguridad: clave de acceso y huella.",
@@ -78,7 +80,7 @@
       { id: "vitrina-cli", t: "Vitrina de canjes", i: "vitrina", padre: "puntos-cli", d: "Los productos y descuentos que puedes canjear con tus puntos en tu almacén." },
       { id: "tarjeta-cli", t: "Mi tarjeta", i: "tarjeta", d: "Tu tarjeta CREDIBARRIO con QR y código de barra: muéstrala en la caja y tu compra queda a tu nombre sin dictar el RUT. Imprímela, bloquéala si la pierdes, emite una nueva o pide que te la impriman." },
       { id: "compras-cli", t: "Compras", i: "qr", d: "Escanea el código QR de la caja para ver en vivo lo que estás comprando y autorizarla con fiado, o compra en autoservicio escaneando tú los productos. La venta siempre se paga en la caja." },
-      { id: "pedir", t: "Pedir para retirar", i: "pedidos", d: "Pide tus productos a tu negocio desde aquí y retíralos en el local cuando estén listos. Pagas en efectivo al retirar." },
+      { id: "pedir", t: "Pedir para retirar", i: "pedidos", d: "Pide tus productos a tu negocio desde aquí y retíralos en el local cuando estén listos. Realizas el pago en el negocio al retirar en el local." },
       { id: "negocios", t: "Mis negocios", i: "negocio", d: "Los negocios de confianza vinculados a tu cuenta, con el cupo que te otorgó cada uno.",
         vacio: "Aún no tienes negocios vinculados. Aquí podrás agregar el ID de tu negocio de confianza." },
       { id: "deuda", t: "Mi estado de deuda", i: "deudas", d: "Cuánto debes en cada negocio, siempre al día y sin sorpresas.",
@@ -180,11 +182,29 @@
     var mapa = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     return String(t).replace(/[&<>"']/g, function (c) { return mapa[c]; });
   }
-  // CLP siempre entero (en Chile no se usan decimales) y con punto como separador de miles
-  function pesos(n) {
-    var v = Math.round(Number(n) || 0), neg = v < 0;
-    return (neg ? "-$" : "$") + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  // (14-nov-2026) Los montos se muestran con la moneda del negocio (Configuración › Mi negocio): su símbolo, sus
+  // separadores y sus decimales. Lo guardado ya está en esa moneda —se convierte una sola vez al cambiarla, con un
+  // valor fijo— así que aquí solo se le da formato. Sin negocio (o en la cuenta del cliente) se usa el peso chileno.
+  var MON = { codigo: "CLP", simbolo: "$", miles: ".", dec: ",", decimales: 0 };
+  function aplicarMoneda(aj) {
+    aj = aj || {};
+    var cod = String(aj.moneda || "CLP").toUpperCase();
+    MON.codigo = cod;
+    MON.simbolo = String(aj.unidadMoneda || "$").slice(0, 4) || "$";
+    MON.miles = aj.miles === "," ? "," : ".";
+    MON.dec = aj.decimales === "." ? "." : ",";
+    if (MON.dec === MON.miles) MON.dec = MON.miles === "." ? "," : ".";
+    MON.decimales = aj.decimalesMoneda != null ? Math.max(0, Math.min(4, Number(aj.decimalesMoneda) || 0))
+      : (window.CREDI_DB && window.CREDI_DB.decimalesMoneda ? window.CREDI_DB.decimalesMoneda(cod) : 0);
   }
+  function pesos(n) {
+    var x = Number(n) || 0, neg = x < 0, v = Math.abs(x);
+    var t = MON.decimales > 0 ? v.toFixed(MON.decimales) : String(Math.round(v));
+    var p = t.split("."), ent = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u0001");
+    return (neg ? "-" : "") + MON.simbolo + ent.replace(/\u0001/g, MON.miles) + (p[1] ? MON.dec + p[1] : "");
+  }
+  // Redondea un monto a los decimales de la moneda: el peso chileno no usa decimales; el dólar o el euro, dos
+  function redMonto(n) { var f = Math.pow(10, MON.decimales); return Math.round((Number(n) || 0) * f) / f; }
   function limpiarRut(v) { return String(v).replace(/[^0-9kK]/g, "").toUpperCase(); }
   function dvRut(c) {
     var suma = 0, m = 2;
@@ -716,10 +736,12 @@
 
   var CATEGORIAS = ["ABARROTES", "LÁCTEOS", "CARNES Y PESCADOS", "PANADERÍA", "FRUTAS Y VERDURAS",
     "BEBIDAS", "SNACKS Y DULCES", "ASEO Y LIMPIEZA", "FERRETERÍA", "OTROS"];
+  var CATEGORIAS_BASE = CATEGORIAS.slice();   // las que vienen con el sitio; las demás las crea cada negocio
   function normalizarCategoria(t) { return String(t || "").trim().replace(/\s+/g, " ").toUpperCase(); }
   function guardarCategoria(t) {
     var c = normalizarCategoria(t);
-    if (c && CATEGORIAS.indexOf(c) < 0) CATEGORIAS.push(c);
+    // (12-nov-2026) las categorías nuevas quedan guardadas en el negocio: aparecen al registrar los próximos productos
+    if (c && CATEGORIAS.indexOf(c) < 0) { CATEGORIAS.push(c); try { persistirCategorias(); } catch (e) {} }
     return c;
   }
 
@@ -773,6 +795,7 @@
     NEGOCIO.correo = n ? (n.correo || n.dueno.correo) : "";
     NEGOCIO.horario = n ? (n.horario || "") : "";
     NEGOCIO.foto = n ? (n.foto || "") : "";
+    aplicarMoneda(n ? n.ajustes : null);   // (14-nov-2026) símbolo, separadores y decimales de la moneda del negocio
     aplicarCondiciones(n ? n.condiciones : null);
     NEGOCIO.turno = n && n.turno ? n.turno : null;
     NEGOCIO.turnos = n && n.turnos ? n.turnos : [];
@@ -780,6 +803,16 @@
     NEGOCIO.fichasCajeros = n && Array.isArray(n.fichasCajeros) ? n.fichasCajeros : [];
     NEGOCIO.cupones = n && Array.isArray(n.cupones) ? n.cupones : [];
     NEGOCIO.stockMinimo = n && n.stockMinimo != null ? Number(n.stockMinimo) : 5;
+    // (13-nov-2026) Vencimientos, meta de ventas, gastos e indicadores financieros
+    NEGOCIO.diasVence = n && n.diasVence != null ? Number(n.diasVence) : 15;
+    NEGOCIO.metaVentas = n && n.metaVentas ? n.metaVentas : null;
+    NEGOCIO.gastos = n && Array.isArray(n.gastos) ? n.gastos : [];
+    NEGOCIO.datosFinancieros = n && n.datosFinancieros ? n.datosFinancieros : {};
+    NEGOCIO.indicadores = n && Array.isArray(n.indicadores) ? n.indicadores : null;
+    // (14-nov-2026) Tipo de negocio, servicios y agenda
+    NEGOCIO.tipoNegocio = n && n.tipoNegocio ? n.tipoNegocio : "";
+    NEGOCIO.servicios = n && Array.isArray(n.servicios) ? n.servicios : [];
+    NEGOCIO.agenda = n && n.agenda ? n.agenda : {};
     NEGOCIO.horarios = n && Array.isArray(n.horarios) ? n.horarios : null;
     NEGOCIO.ubicacion = n && n.ubicacion ? n.ubicacion : null;
     NEGOCIO.documentos = n && Array.isArray(n.documentos) ? n.documentos : [];
@@ -788,6 +821,13 @@
     NEGOCIO.proveedores = n && Array.isArray(n.proveedores) ? n.proveedores : [];
     NEGOCIO.venderSinStock = !!(n && n.venderSinStock);
     NEGOCIO.recepciones = n && Array.isArray(n.recepciones) ? n.recepciones : [];
+    // (19-nov-2026) Recordatorio de cierre, Libro diario contable, puestos de venta, canastas y fiado Lite
+    NEGOCIO.avisoCierre = n && n.avisoCierre ? n.avisoCierre : { activo: true, minutos: 60 };
+    NEGOCIO.asientos = n && Array.isArray(n.asientos) ? n.asientos : [];
+    NEGOCIO.puestos = n && Array.isArray(n.puestos) ? n.puestos : [];
+    NEGOCIO.canastasReglas = n && n.canastasReglas ? n.canastasReglas : { antes: 60, despues: 60, aviso: true };
+    NEGOCIO.fiadoLite = n && Array.isArray(n.fiadoLite) ? n.fiadoLite : [];
+    NEGOCIO.cuentasEquipo = n && Array.isArray(n.cuentasEquipo) ? n.cuentasEquipo : [];
     NEGOCIO.estado = n ? (n.estado || "activo") : "";
     // Cuentas nuevas: el negocio se registra dentro del perfil (las anteriores no tienen la marca y ya están completas)
     NEGOCIO.configurado = !n || n.configurado !== false;
@@ -1126,6 +1166,22 @@
   }
   // Los avisos que estaban sin leer siguen marcados «Nuevo» mientras no salgas de Notificaciones
   var avisosNuevos = {};
+  // (19-nov-2026) Categorías de las notificaciones: cada una con su bolita de color y su filtro
+  var CAT_AVISO = [
+    { id: "ventas", t: "Ventas y pedidos", tipos: ["compra", "venta", "ventas", "pedido", "reserva", "canasta", "tarjeta", "libro"] },
+    { id: "cobranza", t: "Pagos y cobranza", tipos: ["pago", "pagos", "abonos", "cobro", "promesa", "deuda", "deudas", "pago-familiar", "dia-pago", "dia-fijo", "quincena"] },
+    { id: "fiado", t: "Fiado y firmas", tipos: ["fiado", "firma", "firma-compra", "firma-pendiente", "autorizacion", "cupo", "aumento", "acuerdo", "contrato", "huella", "garantia", "reglas"] },
+    { id: "clientes", t: "Clientes", tipos: ["cliente", "clientes", "cliente-agregado", "cliente-registrado", "referido", "colectiva", "cumple", "persona"] },
+    { id: "productos", t: "Productos", tipos: ["producto", "inventario", "stock", "vencimiento"] },
+    { id: "beneficios", t: "Puntos y cupones", tipos: ["puntos", "canje", "cupon", "donacion", "racha"] },
+    { id: "cuenta", t: "Cuenta y negocio", tipos: ["negocio", "seguridad", "estado", "suscripcion", "red", "informe"] }
+  ];
+  function catAviso(tipo) {
+    var t = String(tipo || "").toLowerCase();
+    for (var i = 0; i < CAT_AVISO.length; i++) if (CAT_AVISO[i].tipos.indexOf(t) >= 0) return CAT_AVISO[i];
+    return { id: "otras", t: "Otras" };
+  }
+  var avisoFiltro = "";
   function vistaAvisos(sec) {
     var lista = rol === "cliente" ? window.CREDI_DB.avisosDeCliente(CLIENTE.id) : window.CREDI_DB.avisosDeNegocio(NEGOCIO.id);
     lista.forEach(function (a) { if (!a.leido) avisosNuevos[a.id] = true; });
@@ -1140,20 +1196,36 @@
         : '<li class="aviso nuevo"><span class="rc-ejemplo">' + (dias <= 7 ? "Pronto a vencer" : "Próximo pago") + '</span><p>Tu cuota ' + p.n + ' de ' + p.de + ' en ' + esc(p.negocio) +
           ' por <b>' + pesos(p.monto) + '</b> vence el ' + fechaLarga(new Date(p.fecha)) + (dias <= 1 ? " (mañana o antes)" : " (en " + dias + " días)") + '.</p></li>';
     }
-    if (!lista.length && !aviso) return cabSec(sec) + '<div class="perfil-vacio">' + sec.vacio + '</div>';
+    // (12-nov-2026) todo el contenido va dentro de un contenedor (.cont-caja): ningún texto queda suelto sobre el fondo
+    if (!lista.length && !aviso) return cabSec(sec) + '<section class="cont-caja"><div class="perfil-vacio">' + sec.vacio + '</div></section>';
     var sinLeer = lista.filter(function (a) { return !a.leido; }).length;
     var cab = '<div class="avisos-cab permitir"><p class="db-sub">' + (sinLeer ? "Tienes <b>" + sinLeer + "</b> " + (sinLeer === 1 ? "notificación sin leer" : "notificaciones sin leer") +
       ". Toca cada una para marcarla como leída." : "Estás al día: no tienes notificaciones sin leer.") + '</p>' +
       (sinLeer > 1 ? '<button type="button" class="rc-sec permitir" id="avisos-todas">Marcar todas como leídas</button>' : '') + '</div>';
-    return cabSec(sec) + cab + '<ul class="avisos">' + aviso + lista.map(function (a) {
+    // (19-nov-2026) Filtros por categoría: cada notificación lleva una bolita de color que la identifica
+    var cuenta = {};
+    lista.forEach(function (a) { var k = catAviso(a.tipo).id; cuenta[k] = (cuenta[k] || 0) + 1; });
+    var cats = CAT_AVISO.concat([{ id: "otras", t: "Otras" }]).filter(function (c) { return cuenta[c.id]; });
+    if (avisoFiltro && !cuenta[avisoFiltro]) avisoFiltro = "";
+    var filtros = '<div class="avisos-cats" role="group" aria-label="Filtrar por categoría">' +
+      '<button type="button" class="av-cat permitir" data-av-cat="" aria-pressed="' + (avisoFiltro === "") + '"><i class="av-dot av-todas"></i>Todas <b>' + lista.length + '</b></button>' +
+      cats.map(function (c) {
+        return '<button type="button" class="av-cat permitir" data-av-cat="' + c.id + '" aria-pressed="' + (avisoFiltro === c.id) + '">' +
+          '<i class="av-dot av-' + c.id + '"></i>' + esc(c.t) + ' <b>' + cuenta[c.id] + '</b></button>';
+      }).join("") + '</div>';
+    var visibles = avisoFiltro ? lista.filter(function (a) { return catAviso(a.tipo).id === avisoFiltro; }) : lista;
+    return cabSec(sec) + '<section class="cont-caja">' + cab + filtros + '<ul class="avisos">' + (avisoFiltro ? "" : aviso) + visibles.map(function (a) {
       var i = -1;
       clientes.forEach(function (c, k) { if (c.id === a.clienteId) i = k; });
       var ver = i >= 0 ? ' <a href="#perfil-cliente-' + i + '" data-perfil="cliente-' + i + '">Ver ficha</a>' : "";
-      var nuevo = !a.leido;
-      return '<li class="aviso' + (nuevo ? " nuevo por-leer permitir" : " leido") + '"' + (nuevo ? ' data-leer="' + esc(a.id) + '" role="button" tabindex="0" title="Marcar como leída"' : '') + '>' +
+      var nuevo = !a.leido, cat = catAviso(a.tipo);
+      return '<li class="aviso av-cat-' + cat.id + (nuevo ? " nuevo por-leer permitir" : " leido") + '"' + (nuevo ? ' data-leer="' + esc(a.id) + '" role="button" tabindex="0" title="Marcar como leída"' : '') + '>' +
+        '<i class="av-dot av-' + cat.id + '" title="' + esc(cat.t) + '" aria-label="' + esc(cat.t) + '"></i>' +
         (nuevo ? '<span class="rc-ejemplo">Nuevo</span>' : '<span class="aviso-leido">Leída</span>') +
+        '<span class="av-cat-et">' + esc(cat.t) + '</span>' +
         '<p>' + esc(a.texto) + ver + '</p><time datetime="' + esc(a.fecha) + '">' + fechaHora(new Date(a.fecha)) + '</time></li>';
-    }).join("") + '</ul>';
+    }).join("") + '</ul>' +
+    (visibles.length ? "" : '<div class="perfil-vacio">No hay notificaciones en esta categoría.</div>') + '</section>';
   }
   // Cada notificación se marca como leída al tocarla: el contador baja de a una hasta quedar en cero
   function iniciarAvisos() {
@@ -1168,6 +1240,15 @@
     contenido.querySelectorAll("[data-leer]").forEach(function (li) {
       li.addEventListener("click", function (e) { if (!e.target.closest("a")) leer(li.getAttribute("data-leer")); });
       li.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); leer(li.getAttribute("data-leer")); } });
+    });
+    // (19-nov-2026) Filtros por categoría
+    contenido.querySelectorAll("[data-av-cat]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        avisoFiltro = b.getAttribute("data-av-cat");
+        var y = scroll.scrollTop;
+        dibujar("notificaciones");
+        scroll.scrollTop = y;
+      });
     });
     var todas = document.getElementById("avisos-todas");
     if (todas) todas.addEventListener("click", function () {
@@ -1526,13 +1607,36 @@
             '<div class="campo"><label for="seg-nueva2">Repetir nueva clave</label><input id="seg-nueva2" type="password" autocomplete="new-password"></div></div>' +
             '<p class="mdl-error" id="seg-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" id="seg-cancelar">Cancelar</button><button type="submit" class="rc-btn">Guardar nueva clave</button></div></form>') +
       '</div>';
+    if (!trabajador()) h += bloqueGoogle();
     h += bloqueHuella(c);
     return h + '</section>';
   }
+  // (14-nov-2026) Ingreso con Google: vincular o quitar la cuenta de Google con la que se entra sin escribir ID ni clave
+  function bloqueGoogle() {
+    var g = window.CREDI_DB.googleDeMiCuenta ? window.CREDI_DB.googleDeMiCuenta() : null;
+    return '<div class="seg-bloque" id="seg-google"><div class="hu-cab"><span class="hu-ico g-ico" aria-hidden="true">G</span><div><h3>Ingreso con Google</h3><p class="db-sub">' +
+      (g ? 'Vinculado a <b>' + esc(g.correo) + '</b> desde el ' + fechaCorta(new Date(g.vinculadoEn)) + '. Entras tocando «Continuar con Google», sin escribir tu ID ni tu clave.'
+        : 'Vincula tu cuenta de Google para entrar con un toque, sin escribir tu ID ni tu clave. Tu clave sigue sirviendo para confirmar acciones importantes.') + '</p></div></div>' +
+      '<p class="mdl-error" id="seg-g-err" role="alert"></p><div class="mdl-acc">' +
+      (g ? '<button type="button" class="rc-sec permitir" id="seg-g-quitar">Quitar Google</button>' : '<button type="button" class="rc-btn permitir" id="seg-g-vincular">Vincular mi cuenta de Google</button>') + '</div></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#seg-g-vincular, #seg-g-quitar");
+    if (!b) return;
+    var err = document.getElementById("seg-g-err"); if (err) err.textContent = "";
+    if (b.id === "seg-g-quitar") {
+      if (!confirm("¿Quitar el ingreso con Google? Desde ahora entrarás con tu ID o RUT y tu clave.")) return;
+      try { window.CREDI_DB.desvincularGoogle(); } catch (ex) { if (err) err.textContent = ex.message; return; }
+      redibujarSeguridad(); return;
+    }
+    b.disabled = true;
+    window.CREDI_DB.vincularGoogle().then(function () { redibujarSeguridad(); var ok = document.getElementById("seg-ok"); if (ok) { ok.textContent = "✓ Google vinculado: ya puedes entrar con «Continuar con Google»."; ok.hidden = false; } })
+      .catch(function (ex) { b.disabled = false; if (err) err.textContent = ex.message; });
+  });
   function iniciarSeguridad() {
     var $s = function (id) { return document.getElementById(id); };
-    if ($s("seg-clave-btn")) $s("seg-clave-btn").addEventListener("click", function () { segClaveAbierta = true; dibujar("cuenta"); irASeguridad(); setTimeout(function () { var i = $s("seg-actual"); if (i) i.focus({ preventScroll: true }); }, 80); });
-    if ($s("seg-cancelar")) $s("seg-cancelar").addEventListener("click", function () { segClaveAbierta = false; dibujar("cuenta"); irASeguridad(); });
+    if ($s("seg-clave-btn")) $s("seg-clave-btn").addEventListener("click", function () { segClaveAbierta = true; redibujarSeguridad(); setTimeout(function () { var i = $s("seg-actual"); if (i) i.focus({ preventScroll: true }); }, 80); });
+    if ($s("seg-cancelar")) $s("seg-cancelar").addEventListener("click", function () { segClaveAbierta = false; redibujarSeguridad(); });
     if ($s("seg-clave-form")) $s("seg-clave-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var err = $s("seg-error"), b = this.querySelector('button[type="submit"]');
@@ -1541,12 +1645,17 @@
       if ($s("seg-nueva").value !== $s("seg-nueva2").value) { err.textContent = "Las claves nuevas no coinciden."; return; }
       b.disabled = true;
       window.CREDI_DB.cambiarMiClave($s("seg-actual").value, $s("seg-nueva").value).then(function () {
-        segClaveAbierta = false; dibujar("cuenta"); irASeguridad();
+        segClaveAbierta = false; redibujarSeguridad();
         var ok = $s("seg-ok"); if (ok) { ok.textContent = "✓ Tu clave se cambió. Úsala la próxima vez que ingreses."; ok.hidden = false; }
       }).catch(function (x) { err.textContent = x.message; b.disabled = false; });
     });
   }
   function irASeguridad() { var s = document.getElementById("seg"); if (s) s.scrollIntoView({ block: "start" }); }
+  // (12-nov-2026) Seguridad también se ve dentro de la ventana «Configuración»: se vuelve a dibujar donde esté abierta
+  function redibujarSeguridad() {
+    if (typeof cfg !== "undefined" && cfg && cfg.velo && !cfg.velo.hidden && cfg.sec === "seguridad") { pintarConfig(); return; }
+    dibujar("cuenta"); irASeguridad();
+  }
   function iniciarMiCuenta() {
     var $c = function (id) { return document.getElementById(id); };
     iniciarSeguridad();
@@ -1770,26 +1879,33 @@
   var IVA_MODO = "sobre_valor";
   var ASISTENTES = [];   // vendedores del negocio (se cargarán desde la base de datos)
   function asistentesVenta() { return ASISTENTES.length ? ASISTENTES : ["Administrador"]; }
-  var MEDIOS_COMPRA = ["Crédito", "Crédito F", "Débito", "Efectivo", "Transferencia"];
+  // (19-nov-2026) El fiado tiene dos modos:
+  //   · «Crédito F» = fiado completo: el cliente tiene un acuerdo de compras con pago diferido (cupo y contrato firmado).
+  //   · «Fiado Lite» = fiado sin acuerdo previo: el negocio lo anota en la venta digitando el RUT del cliente.
+  // Los dos quedan como deuda del cliente, con sus cuotas y periodos, y los dos se miden en los indicadores,
+  // en el Libro diario y en los reportes.
+  var MEDIOS_COMPRA = ["Crédito", "Crédito F", "Fiado Lite", "Débito", "Efectivo", "Transferencia"];
   var PERIODOS = ["Semanal", "Quincenal", "Mensual"];
   var PERIODO_TXT = { "Semanal": "semanales", "Quincenal": "quincenales", "Mensual": "mensuales" };
   var CUOTAS_OPC = [1, 2, 3, 4, 6, 8, 12];
   var CUOTA_BASE = 1, PERIODO_BASE = "Mensual";
-  function esCredito(m) { return m === "Crédito" || m === "Crédito F"; }
-  // Solo el Crédito F (fiado) usa el cupo que otorga el negocio; el «Crédito» es tarjeta de crédito bancaria
+  function esCredito(m) { return m === "Crédito" || m === "Crédito F" || m === "Fiado Lite"; }
+  // «Crédito F» usa el cupo del acuerdo; el «Crédito» es tarjeta de crédito bancaria
   function esFiado(m) { return m === "Crédito F"; }
-  function creditoDe(x) { return x.credito != null ? x.credito : (esFiado(x.medio) ? x.total : 0); }
+  function esFiadoLite(m) { return m === "Fiado Lite"; }
+  function esFiadoAlguno(m) { return esFiado(m) || esFiadoLite(m); }
+  function creditoDe(x) { return x.credito != null ? x.credito : (esFiadoAlguno(x.medio) ? x.total : 0); }
   function claseMedio(m) {
-    return { "Crédito": "credito-a", "Crédito F": "credito-f", "Débito": "debito", "Efectivo": "efectivo", "Transferencia": "transf" }[m] || "efectivo";
+    return { "Crédito": "credito-a", "Crédito F": "credito-f", "Fiado Lite": "fiado-lite", "Débito": "debito", "Efectivo": "efectivo", "Transferencia": "transf" }[m] || "efectivo";
   }
   function claseGm(m) {
-    return { "Crédito": "gm-ca", "Crédito F": "gm-cf", "Débito": "gm-deb", "Efectivo": "gm-efe", "Transferencia": "gm-tra" }[m] || "gm-efe";
+    return { "Crédito": "gm-ca", "Crédito F": "gm-cf", "Fiado Lite": "gm-fl", "Débito": "gm-deb", "Efectivo": "gm-efe", "Transferencia": "gm-tra" }[m] || "gm-efe";
   }
-  function ivaDe(sub) { return IVA_MODO === "incluido" ? sub - Math.round(sub / (1 + IVA)) : Math.round(sub * IVA); }
-  // Cada línea se redondea al peso (en las ventas por peso, 0,2 kg × $1.290 = $258)
-  function totalItems(items) { return items.reduce(function (s, it) { return s + Math.round(it.cantidad * it.valor); }, 0); }
+  function ivaDe(sub) { return IVA_MODO === "incluido" ? sub - redMonto(sub / (1 + IVA)) : redMonto(sub * IVA); }
+  // Cada línea se redondea a la unidad más chica de la moneda (en las ventas por peso, 0,2 kg × $1.290 = $258)
+  function totalItems(items) { return items.reduce(function (s, it) { return s + redMonto(it.cantidad * it.valor); }, 0); }
   function textoCuotas(x) {
-    if (x.medio !== "Crédito F" || !x.cuotas) return "";
+    if (!esFiadoAlguno(x.medio) || !x.cuotas) return "";
     return x.cuotas + " cuotas " + (PERIODO_TXT[x.periodo] || "") + " de " + pesos(Math.round(creditoDe(x) / x.cuotas));
   }
   function aLocal(d) {
@@ -2075,6 +2191,8 @@
       // Nivel de vecino y puntos (Puntos CrediBarrio)
       (function () { var rp = puntosCliNeg(c); return rp && rp.activo ? '<tr><th scope="row">Nivel de vecino</th><td colspan="3">' + chipNivel(rp) + (rp.aceptado ? ' <span class="db-sub">' + fmtPts(rp.saldo) + ' puntos · racha de ' + rp.racha + (rp.racha === 1 ? ' cuota' : ' cuotas') + ' al día' + (rp.siguiente ? ' · ' + rp.siguiente.progreso + '% hacia ' + esc(rp.siguiente.nombre) : '') + '</span>' : ' <span class="db-sub">Aún no se une a Puntos CrediBarrio</span>') + '</td></tr>' : ''; })() +
       '</tbody></table></div></section>';
+    // (14-nov-2026) Confianza para fiar y promesas de pago
+    try { h += confianzaHtml(c); } catch (e) {}
 
     h += '<p class="db-aviso">' + (d.compras.length || d.pagos.length ? 'Ventas y pagos registrados para este cliente.' :
       'Cliente recién registrado: todavía no tiene ventas ni pagos. Aquí aparecerán a medida que los registres.') + '</p>';
@@ -2218,7 +2336,11 @@
     // Datos de la venta ordenados en una grilla de dos columnas (etiqueta / valor), fáciles de leer
     function d2(et, v) { return '<div><dt>' + et + '</dt><dd>' + v + '</dd></div>'; }
     return '<div class="db-des"><div class="db-des-cab"><strong>Desglose de la venta ' + esc(x.id) + '</strong>' + (x.antigua ? ' <span class="rc-ejemplo">Venta antigua</span>' : '') +
-      (rol === "negocio" ? ' <button type="button" class="rc-sec permitir db-reimp" data-reimprimir="' + esc(x.id) + '">🖨 Comprobante</button>' : '') + '</div>' +
+      (rol === "negocio" ? ' <button type="button" class="rc-sec permitir db-reimp" data-reimprimir="' + esc(x.id) + '">🖨 Comprobante</button>' : '') +
+      (rol === "negocio" && devolvibles(x).length ? ' <button type="button" class="rc-sec db-reimp" data-devolver="' + esc(x.id) + '" title="Devolver productos de esta venta">↩ Devolver</button>' : '') + '</div>' +
+      (x.devoluciones && x.devoluciones.length ? '<div class="dv-lista">' + x.devoluciones.map(function (dv) {
+        return '<p>↩ <b>Devolución ' + esc(dv.id) + '</b> · ' + fechaCorta(new Date(dv.fecha)) + ' · ' + esc(dv.items.map(function (z) { return z.cantidad + " × " + z.nombre; }).join(", ")) + ' · <b>' + pesos(dv.monto) + '</b> ' +
+          (dv.reembolso === "deuda" ? "descontado de la deuda" : "devuelto en " + esc(dv.reembolso)) + (dv.motivo ? ' · ' + esc(dv.motivo) : '') + '</p>'; }).join("") + '</div>' : '') +
       '<dl class="db-des-datos">' +
         d2("Fecha", fechaCorta(x.fecha) + ' · ' + horaDe(x.fecha) + ' h') +
         d2("Medio de pago", '<b class="db-medio ' + claseMedio(x.medio) + '">' + x.medio + '</b>') +
@@ -2240,6 +2362,99 @@
       '<tr class="sub"><td colspan="4" class="num">Total menos IVA</td><td class="num">' + pesos(x.total - ivaT) + '</td></tr>' +
       '<tr class="sub"><td colspan="4" class="num">Total IVA (19%)</td><td class="num">' + pesos(ivaT) + '</td></tr>' +
       '<tr class="tot"><td colspan="4" class="num">Total de la venta (IVA incluido en el valor)</td><td class="num">' + pesos(x.total) + '</td></tr></tfoot></table></div></div>';
+  }
+
+  // ===================== Devoluciones de venta (13-nov-2026) =====================
+  // venta.devoluciones = [{ id, fecha, items: [{ sku, nombre, cantidad, monto }], monto, reembolso: "deuda"|medio, motivo, repone, quien }]
+  // Se puede devolver toda la venta o parte. El monto de cada producto es su parte del total (respeta descuentos y cupones).
+  // El stock vuelve (salvo que el producto esté dañado o vencido) y el dinero se devuelve con un medio de pago o, si la
+  // venta fue fiada, se descuenta de la deuda del cliente (queda como un pago «Devolución»).
+  var MOTIVOS_DEV = ["Error en la venta", "El cliente se arrepintió", "Cambio por otro producto", "Producto en mal estado", "Producto vencido", "Otro"];
+  function devueltoDe(x, i) { return (x.devoluciones || []).reduce(function (s, dv) { return s + dv.items.filter(function (z) { return z.linea === i; }).reduce(function (a, z) { return a + z.cantidad; }, 0); }, 0); }
+  function devolvibles(x) {
+    if (!x || !x.items) return [];
+    var bruto = x.items.reduce(function (s, it) { return s + subtotalLinea(it); }, 0), k = bruto ? (Number(x.total) || 0) / bruto : 0;
+    return x.items.map(function (it, i) {
+      var queda = redCant((Number(it.cantidad) || 0) - devueltoDe(x, i));
+      return { it: it, i: i, queda: queda, unit: (Number(it.valor) || 0) * k };
+    }).filter(function (o) { return o.queda > 0 && (Number(o.it.valor) || 0) > 0; });
+  }
+  function devolucionesEntre(d0, d1) {
+    var l = [];
+    todasLasVentas().forEach(function (o) { (o.x.devoluciones || []).forEach(function (dv) { var f = new Date(dv.fecha); if (f >= d0 && f < d1) l.push({ dv: dv, x: o.x, c: o.c }); }); });
+    return l;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-devolver]");
+    if (!b || rol !== "negocio") return;
+    var v = todasLasVentas().filter(function (z) { return z.x.id === b.getAttribute("data-devolver"); })[0];
+    if (v) abrirDevolucion(v.x, v.c);
+  });
+  function abrirDevolucion(x, c) {
+    var lineas = devolvibles(x);
+    if (!lineas.length) return alert("Todos los productos de esta venta ya fueron devueltos.");
+    var real = c && !c.mostrador, d = real ? generarDatos(c) : null, fiada = real && creditoDe(x) > 0 && d.deuda > 0;
+    var medios = (fiada ? [["deuda", "Descontar de su deuda (" + pesos(d.deuda) + ")"]] : []).concat(MEDIOS_PAGO.map(function (m) { return [m, "Devolver en " + m.toLowerCase()]; }));
+    var m = abrirModal('<h2>↩ Devolver productos</h2><p class="mdl-p">Venta <b>' + esc(x.id) + '</b> del ' + fechaCorta(x.fecha) + ' · ' + esc(real ? c.nombre + " " + c.apellido : "Cliente de mostrador") + '. Elige qué y cuánto se devuelve.</p>' +
+      '<form class="mdl-form" novalidate><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Vendido</th><th class="num">Puede devolver</th><th class="num">Devolver</th><th class="num">Monto</th></tr></thead><tbody>' +
+        lineas.map(function (o, j) {
+          var peso = porPeso(o.it);
+          return '<tr><td>' + esc(o.it.nombre) + '</td><td class="num">' + textoCant(o.it) + '</td><td class="num">' + (peso ? redCant(o.queda) + " " + medidaCorta(o.it) : o.queda) + '</td>' +
+            '<td class="num"><input type="number" class="dv-cant" data-dv="' + j + '" min="0" max="' + o.queda + '" step="' + (peso ? "0.001" : "1") + '" value="0" aria-label="Cantidad a devolver de ' + esc(o.it.nombre) + '"></td>' +
+            '<td class="num db-monto" data-dv-monto="' + j + '">$0</td></tr>';
+        }).join("") + '</tbody></table></div>' +
+      '<div class="cu-acc"><button type="button" class="rc-sec" id="dv-todo">Devolver todo</button></div>' +
+      '<div class="mdl-grid"><div class="campo"><label for="dv-motivo">Motivo</label><select id="dv-motivo">' + MOTIVOS_DEV.map(function (t) { return '<option>' + t + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="dv-reemb">¿Cómo se devuelve el dinero?</label><select id="dv-reemb">' + medios.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join("") + '</select></div></div>' +
+      '<label class="cd-chk"><input type="checkbox" id="dv-repone" checked> Volver a poner los productos en el stock (desmárcalo si están dañados o vencidos)</label>' +
+      '<div class="cx-totales"><div class="cx-total"><span>Total a devolver</span><b id="dv-total">$0</b></div></div>' +
+      '<p class="mdl-error" id="dv-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Registrar devolución</button></div></form>', "mdl-ancha");
+    var q = function (s) { return m.el.querySelector(s); };
+    function elegidos() {
+      return lineas.map(function (o, j) { var n = Math.min(o.queda, Math.max(0, Number(m.el.querySelector('[data-dv="' + j + '"]').value) || 0)); n = porPeso(o.it) ? redCant(n) : Math.floor(n); return { o: o, n: n, monto: Math.round(o.unit * n) }; })
+        .filter(function (z) { return z.n > 0; });
+    }
+    function total() {
+      lineas.forEach(function (o, j) { var n = Number(m.el.querySelector('[data-dv="' + j + '"]').value) || 0; q('[data-dv-monto="' + j + '"]').textContent = pesos(Math.round(o.unit * Math.min(o.queda, Math.max(0, n)))); });
+      var t = elegidos().reduce(function (s, z) { return s + z.monto; }, 0); q("#dv-total").textContent = pesos(t); return t;
+    }
+    m.el.addEventListener("input", function (e) { if (e.target.classList.contains("dv-cant")) total(); });
+    q("#dv-todo").addEventListener("click", function () { lineas.forEach(function (o, j) { m.el.querySelector('[data-dv="' + j + '"]').value = o.queda; }); total(); });
+    q("#dv-motivo").addEventListener("change", function () { q("#dv-repone").checked = !/mal estado|vencido/i.test(this.value); });
+    q("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var sel = elegidos(), monto = total(), reemb = q("#dv-reemb").value, motivo = q("#dv-motivo").value, repone = q("#dv-repone").checked;
+      if (!sel.length) return (q("#dv-error").textContent = "Escribe cuánto se devuelve de al menos un producto.");
+      m.cerrar();
+      pedirClave({ titulo: "Confirmar devolución", texto: "Se devolverán " + pesos(monto) + (reemb === "deuda" ? " descontándolos de la deuda del cliente." : " en " + reemb.toLowerCase() + ".") + (repone ? " Los productos vuelven al stock." : " Los productos no vuelven al stock."), boton: "Registrar devolución",
+        alOk: function () {
+          var n = 0; todasLasVentas().forEach(function (o) { (o.x.devoluciones || []).forEach(function (dv) { n = Math.max(n, idNum(dv.id)); }); });
+          var quien = NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || "Administrador");
+          var dv = { id: "D-" + ("0000" + (n + 1)).slice(-4), fecha: new Date().toISOString(), monto: monto, reembolso: reemb, motivo: motivo, repone: repone, quien: quien,
+            items: sel.map(function (z) { return { linea: z.o.i, sku: z.o.it.sku || "", nombre: z.o.it.nombre, cantidad: z.n, monto: z.monto }; }) };
+          x.devoluciones = (x.devoluciones || []).concat([dv]);
+          if (repone) sel.forEach(function (z) {
+            var pr = INVENTARIO.filter(function (p) { return p.sku === z.o.it.sku; })[0]; if (!pr) return;
+            var antes = Number(pr.stock) || 0; pr.stock = redCant(antes + z.n);
+            anotarBitacora(pr, "Devolución " + dv.id + " de la venta " + x.id + " (" + motivo.toLowerCase() + "): +" + z.n + " (stock " + antes + " → " + pr.stock + ").");
+          });
+          if (real) {
+            if (reemb === "deuda") {
+              var dd = generarDatos(c), abono = Math.min(monto, dd.deuda), seq = 5000;
+              todosLosPagos().forEach(function (o) { var k = idNum(o.p.id); if (k > seq) seq = k; });
+              if (abono > 0) { dd.pagos.push({ id: "P-" + (seq + 1), fecha: new Date(), monto: abono, medio: "Devolución", saldoAntes: dd.deuda, saldo: dd.deuda - abono, tipo: "Devolución " + dv.id, registradoPor: quien });
+                dd.pagos.sort(function (a, b2) { return b2.fecha - a.fecha || idNum(b2.id) - idNum(a.id); }); recalcular(dd); }
+            }
+            guardarMovs(c);
+            if (window.CREDI_DB && window.CREDI_DB.avisarCliente) window.CREDI_DB.avisarCliente(c.id, NEGOCIO.nombre + " registró la devolución " + dv.id + " de tu compra " + x.id + " por " + pesos(monto) +
+              (reemb === "deuda" ? ": se descontó de tu deuda." : ": te lo devolvieron en " + reemb.toLowerCase() + "."), "compra");
+          } else guardarMostrador();
+          guardarInv();
+          dibujar(secActual || "compras");
+          abrirModal('<h2>✓ Devolución ' + esc(dv.id) + ' registrada</h2><p class="mdl-p">' + pesos(monto) + (reemb === "deuda" ? " descontados de la deuda del cliente." : " devueltos en " + esc(reemb.toLowerCase()) + ".") +
+            (repone ? " Los productos volvieron al stock." : " Los productos no volvieron al stock.") + '</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Listo</button></div>', "mdl-chica");
+        } });
+    });
   }
 
   // Código de recuperación de clave para un cliente: el negocio donde está registrado lo genera y se lo envía por WhatsApp
@@ -2351,18 +2566,34 @@
         : "No se pudo abrir la cámara (" + ((e && e.message) || "sin cámara") + "). Escribe el código o usa un lector.";
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fallo({ message: "este navegador no permite usar la cámara" }); return; }
-    // La primera vez el navegador pregunta si permite usar la cámara, y en pantalla completa esa pregunta no se ve
-    // (la cámara quedaba esperando hasta salir de la pantalla completa). Si el permiso aún no está dado, se sale
-    // de la pantalla completa del navegador para que aparezca; la caja sigue ocupando toda la ventana igual.
-    var permiso = navigator.permissions && navigator.permissions.query
-      ? navigator.permissions.query({ name: "camera" }).then(function (s) { return s.state; }, function () { return "prompt"; })
-      : Promise.resolve("prompt");
-    permiso.then(function (estado) {
-      if (estado !== "granted" && document.fullscreenElement && document.exitFullscreen) {
-        window.CREDI_SALIDA_POR_CAMARA = true;
-        return document.exitFullscreen().catch(function () {});
-      }
-    }).then(abrirCamara);
+    // (12-nov-2026) El escáner se abre DENTRO de la pantalla completa (Caja, Libro diario): ya no se sale de ella al
+    // apretar «Escanear» o el QR. Antes se salía siempre que el navegador no informaba el permiso de la cámara (iPhone,
+    // Firefox). Ahora solo se sale si, tras 3 segundos, la cámara sigue sin abrir (el navegador está preguntando por el
+    // permiso y en pantalla completa esa pregunta no se ve); apenas se da el permiso, se vuelve a la pantalla completa.
+    var pcEl = document.fullscreenElement, salio = false, camaraLista = false, espera = null;
+    function volverACompleta() {
+      if (!pcEl || !pcEl.isConnected || document.fullscreenElement || !pcEl.requestFullscreen) return Promise.resolve();
+      return pcEl.requestFullscreen().then(function () {
+        if (pcEl === contenido) { contenido.classList.add("ld-completa"); var bl = document.getElementById("ld-full"); if (bl) bl.textContent = "✕ Salir de pantalla completa"; }
+        var bv = m.el.querySelector("#esc-full"); if (bv) bv.hidden = true;
+      });
+    }
+    v.addEventListener("playing", function () {
+      camaraLista = true; clearTimeout(espera);
+      // El navegador solo deja volver a pantalla completa justo después de un toque: si no lo permite, queda el botón
+      if (salio) volverACompleta().catch(function () { var bv = m.el.querySelector("#esc-full"); if (bv) bv.hidden = false; });
+    }, { once: true });
+    if (pcEl && document.exitFullscreen) {
+      var bv0 = document.createElement("button"); bv0.type = "button"; bv0.className = "rc-btn"; bv0.id = "esc-full"; bv0.hidden = true; bv0.textContent = "Volver a pantalla completa";
+      bv0.addEventListener("click", function () { volverACompleta().catch(function () {}); });
+      m.el.querySelector(".mdl-acc").appendChild(bv0);
+      espera = setTimeout(function () {
+        if (!activo || camaraLista || err.textContent || !document.fullscreenElement) return;
+        salio = true; window.CREDI_SALIDA_POR_CAMARA = true;
+        document.exitFullscreen().catch(function () {});
+      }, 3000);
+    }
+    abrirCamara();
     function abrirCamara() {
     if (!activo) return;
     if ("BarcodeDetector" in window) {
@@ -2433,7 +2664,7 @@
   var intentosClave = 0, bloqueoHasta = 0;
   function pedirClave(o) {
     var m = abrirModal('<h2>' + o.titulo + '</h2><p class="mdl-p">' + o.texto + '</p>' + (o.resumen || "") +
-      '<form class="mdl-form" novalidate><div class="campo"><label for="mdl-clave">Clave del administrador del negocio</label>' +
+      '<form class="mdl-form" novalidate><div class="campo"><label for="mdl-clave">' + (trabajador() ? "Tu clave de trabajador" : "Clave del administrador del negocio") + '</label>' +
       '<input type="password" id="mdl-clave" autocomplete="current-password"></div>' +
       '<p class="mdl-error" id="mdl-error" role="alert"></p>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">' + o.boton + '</button></div></form>', "mdl-chica");
@@ -2611,7 +2842,7 @@
         var medio = q("#ed-medio").value, asis = q("#ed-asis").value, total = totalItems(it);
         var cuotas = medio === "Crédito F" ? +q("#ed-cuotas").value : null, periodo = medio === "Crédito F" ? q("#ed-per").value : null;
         if (medio === "Crédito F" && x.medio !== "Crédito F" && c.inactivo) return falla("Este cliente está inactivo: no puede comprar con Crédito F (fiado).");
-        var delta = (esFiado(medio) ? total : 0) - creditoDe(x);
+        var delta = (esFiadoAlguno(medio) ? total : 0) - creditoDe(x);
         if (delta > 0 && d.deuda + delta > d.cupo) return falla("Con este cambio la deuda del cliente sería " + pesos(d.deuda + delta) + " y supera su cupo de " + pesos(d.cupo) + ".");
 
         var cambios = [];
@@ -2625,7 +2856,7 @@
         if (!cambios.length) { m.cerrar(); return; }
 
         x.items = it; x.total = total; x.medio = medio; x.asistente = asis; x.fecha = fecha; x.modificada = true;
-        if (esFiado(medio)) x.credito = total; else delete x.credito;
+        if (esFiadoAlguno(medio)) x.credito = total; else delete x.credito;
         delete x.resto; delete x.efectivo;
         if (medio === "Crédito F") { x.cuotas = cuotas; x.periodo = periodo; } else { delete x.cuotas; delete x.periodo; }
         d.deuda = Math.max(0, d.deuda + delta);
@@ -2767,11 +2998,11 @@
       d.compras.forEach(function (x) {
         t.nVentas++; t.totalVentas += x.total;
         t.medios[x.medio].n++; t.medios[x.medio].monto += x.total;
-        if (esFiado(x.medio)) { fiadoCli += creditoDe(x); if (!ultimaFiada || x.fecha > ultimaFiada) ultimaFiada = x.fecha; }
+        if (esFiadoAlguno(x.medio)) { fiadoCli += creditoDe(x); if (!ultimaFiada || x.fecha > ultimaFiada) ultimaFiada = x.fecha; }
         t.meses.forEach(function (m) {
           if (m.mes === x.fecha.getMonth() && m.y === x.fecha.getFullYear()) {
             m.total += x.total; m.n++;
-            if (esFiado(x.medio)) m.fiado += creditoDe(x);
+            if (esFiadoAlguno(x.medio)) m.fiado += creditoDe(x);
           }
         });
         x.items.forEach(function (i2) { prod[i2.nombre] = (prod[i2.nombre] || 0) + i2.cantidad; });
@@ -2783,7 +3014,7 @@
       d.pagos.forEach(function (x) { t.pagado += x.monto; t.nPagos++; });
 
       // Días que tarda en recuperarse lo fiado: de cada venta fiada al primer pago posterior
-      d.compras.filter(function (x) { return esFiado(x.medio); }).forEach(function (x) {
+      d.compras.filter(function (x) { return esFiadoAlguno(x.medio); }).forEach(function (x) {
         var pg = d.pagos.filter(function (y) { return y.fecha > x.fecha; }).sort(function (a, b) { return a.fecha - b.fecha; })[0];
         if (pg) demoras.push((pg.fecha - x.fecha) / 86400000);
       });
@@ -3469,10 +3700,47 @@
     return isNaN(n) ? [17, 17, 132] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
+  // =====================================================================================================
+  // (19-nov-2026) Formato enfocado por tipo de documento.
+  // El encabezado y el pie son siempre los mismos (logo del negocio, su nombre y dirección, el logo de
+  // CREDIBARRIO, el folio, el área, el responsable y la fecha): eso le da imagen a todos los documentos.
+  // Lo que cambia es el resto: el rótulo, el color de acento, la orientación de la hoja, si lleva
+  // indicadores y gráficos, qué dice el bloque de cierre y cómo se llaman los totales.
+  // =====================================================================================================
+  var FORMATO_DOC = {
+    ventas:      { rotulo: "INFORME DE VENTAS", acento: "0.055 0.624 0.431", orientacion: "auto", indicadores: true, graficos: true,
+                   totales: "Resumen de la venta", cierre: "Informe de ventas emitido por el negocio. Los montos incluyen IVA salvo que la columna diga lo contrario. Las ventas con pago diferido quedan registradas como deuda del cliente hasta su pago." },
+    libro:       { rotulo: "LIBRO DIARIO · REGISTRO CONTABLE", acento: "0.145 0.388 0.922", orientacion: "horizontal", indicadores: false, graficos: false,
+                   totales: "Sumas del periodo", cierre: "Registro llevado en orden cronológico, día por día, mediante asientos de partida doble, expresando el carácter y las circunstancias de cada operación, conforme a los artículos 25 a 28 del Código de Comercio." },
+    abonos:      { rotulo: "INFORME DE PAGOS Y ABONOS", acento: "0.055 0.624 0.431", orientacion: "auto", indicadores: true, graficos: true,
+                   totales: "Total cobrado", cierre: "Comprobante de los pagos y abonos recibidos en el periodo. Cada abono rebaja la deuda del cliente desde la cuota más antigua." },
+    deudas:      { rotulo: "ESTADO DE DEUDA", acento: "0.831 0.141 0.094", orientacion: "auto", indicadores: true, graficos: true,
+                   totales: "Deuda total", cierre: "Estado de deuda a la fecha de emisión. Los montos vencidos se cobran en el local; el cliente puede acordar un plan de pago con el negocio." },
+    informe:     { rotulo: "INFORME DE COBRANZA", acento: "0.851 0.467 0.024", orientacion: "vertical", indicadores: true, graficos: false,
+                   totales: "Resumen de la deuda", cierre: "Documento entregado al cliente como detalle de su deuda, cuota por cuota. Sin intereses ni recargos: el precio con pago diferido es el mismo que al contado." },
+    clientes:    { rotulo: "INFORME DE CLIENTES", acento: "0.486 0.227 0.929", orientacion: "auto", indicadores: true, graficos: true,
+                   totales: "Resumen de la cartera", cierre: "Información de clientes del negocio. Contiene datos personales: consérvala con el cuidado que exige la ley 19.628 sobre protección de la vida privada." },
+    inventario:  { rotulo: "INFORME DE INVENTARIO", acento: "0.031 0.569 0.698", orientacion: "horizontal", indicadores: true, graficos: true,
+                   totales: "Valorización", cierre: "Inventario a la fecha de emisión. Las existencias salen por orden de vencimiento y de llegada (FIFO); los lotes y sus fechas quedan anotados en cada producto." },
+    recepciones: { rotulo: "RECEPCIÓN DE MERCADERÍA", acento: "0.031 0.569 0.698", orientacion: "vertical", indicadores: false, graficos: false,
+                   totales: "Total de la recepción", cierre: "Comprobante de la mercadería recibida y revisada por el negocio. Hace fe de las cantidades, los lotes y los costos frente al proveedor." },
+    proveedores: { rotulo: "PROPUESTA A PROVEEDOR", acento: "0.145 0.388 0.922", orientacion: "vertical", indicadores: false, graficos: false,
+                   totales: "Total de la propuesta", cierre: "Propuesta comercial sin valor de orden de compra hasta su aceptación por escrito. Precios y plazos válidos por 15 días desde la fecha de emisión." },
+    contrato:    { rotulo: "CONTRATO", acento: "0.043 0.165 0.235", orientacion: "vertical", indicadores: false, graficos: false,
+                   totales: "Condiciones acordadas", cierre: "Las partes declaran haber leído y aceptado este documento. La firma electrónica queda registrada con su fecha, su hora y su huella de verificación." },
+    indicador:   { rotulo: "REPORTE DE INDICADORES", acento: "0.486 0.227 0.929", orientacion: "auto", indicadores: true, graficos: true,
+                   totales: "Resumen", cierre: "Reporte calculado con los datos registrados en el sistema a la fecha de emisión." }
+  };
+  function formatoDoc(tipo) {
+    return FORMATO_DOC[tipo] || { rotulo: "DOCUMENTO", acento: "", orientacion: "auto", indicadores: true, graficos: true, totales: "", cierre: "" };
+  }
   function pdfDocumento(o, logos) {
-    var horizontal = o.columnas.length > 6;
+    // (19-nov-2026) Cada tipo de informe trae su propio formato; el encabezado y el pie no cambian
+    var fd = formatoDoc(o.tipo);
+    var horizontal = fd.orientacion === "horizontal" ? true : fd.orientacion === "vertical" ? false : o.columnas.length > 6;
     var W = horizontal ? 841.89 : 595.28, H = horizontal ? 595.28 : 841.89, M = 34;
-    var rgb = hexRgb(logos.color).map(function (x) { return (x / 255).toFixed(3); }).join(" ");
+    // El acento del tipo de documento manda; si no tiene, se usa el color del logo del negocio
+    var rgb = fd.acento || hexRgb(logos.color).map(function (x) { return (x / 255).toFixed(3); }).join(" ");
     function txt(t) {
       var out = "";
       String(t == null ? "" : t).split("").forEach(function (ch) {
@@ -3591,7 +3859,8 @@
     var filaH = 17, cabeceraH = 22;
     var paginas = [], i = 0, primera = true;
     // Panel de indicadores (tarjetas) y gráficos: van en la primera hoja, entre los datos del documento y la tabla
-    var kpis = (o.kpis || []).slice(0, 4), graficos = (o.graficos || []).filter(function (g) { return g && g.datos && g.datos.length; }).slice(0, horizontal ? 3 : 2);
+    var kpis = fd.indicadores === false ? [] : (o.kpis || []).slice(0, 4);
+    var graficos = fd.graficos === false ? [] : (o.graficos || []).filter(function (g) { return g && g.datos && g.datos.length; }).slice(0, horizontal ? 3 : 2);
     var KPI_H = horizontal ? 46 : 52, GRAF_H = horizontal ? 124 : 150, altoAnalisis = (kpis.length ? KPI_H + 12 : 0) + (graficos.length ? GRAF_H + 14 : 0) + (kpis.length || graficos.length ? 16 : 0);
     // Datos del documento en 3 columnas en hojas horizontales y en 2 en las verticales
     var colsInfo = horizontal ? 3 : 2, altoInfo0 = o.info.length ? Math.ceil(o.info.length / colsInfo) * 20 + 24 : 0;
@@ -3621,7 +3890,7 @@
       c += texto(W - M - 150, y - 48, "Documento generado con CREDIBARRIO", 6.5, false, SUAVE);
       y -= 74;
       // Título: rótulo pequeño en celeste, título grande en tinta y una barra corta de acento (sin franja de color)
-      c += texto(M, y - 6, "DOCUMENTO" + (idx ? "  ·  CONTINUACIÓN" : ""), 6.8, true, OSCURO);
+      c += texto(M, y - 6, fd.rotulo + (idx ? "  ·  CONTINUACIÓN" : ""), 6.8, true, rgb);
       c += texto(M, y - 26, String(o.titulo), 17, true);
       c += redondo(M, y - 37, 34, 3.2, 1.6, rgb);
       y -= 50;
@@ -3666,17 +3935,32 @@
         y -= filaH;
       });
       }
-      // Totales al final del documento, en un bloque claro a la derecha
+      // Totales al final del documento, en un bloque claro a la derecha (con el nombre propio de cada tipo)
       if (idx === paginas.length - 1 && o.totales && o.totales.length) {
         y -= 12;
-        var w2 = 300, x2 = W - M - w2, altoT = o.totales.length * filaH + 10;
+        var w2 = 300, x2 = W - M - w2, altoT = o.totales.length * filaH + 10 + (fd.totales ? 15 : 0);
         c += redondo(x2, y - altoT, w2, altoT, 9, CLARO);
         y -= 5;
+        if (fd.totales) { c += texto(x2 + 12, y - 12, String(fd.totales).toUpperCase(), 6.2, true, rgb); y -= 15; }
         o.totales.forEach(function (t, k) {
           var ultimo = k === o.totales.length - 1, fsT = ultimo ? fs + 1.6 : fs + .4;
           c += texto(x2 + 12, y - 12, t[0], fs, !!ultimo, SUAVE) + texto(x2 + w2 - 12 - ancho(t[1], fsT), y - 12, t[1], fsT, true, ultimo ? OSCURO : TINTA);
           y -= filaH;
         });
+      }
+      // Cierre propio del tipo de documento (lo que lo hace un contrato, una propuesta o un informe)
+      if (idx === paginas.length - 1 && fd.cierre) {
+        var yc = Math.max(M + (o.pie ? 62 : 20), y - 16), lineasC = [], palabras = String(fd.cierre).split(" "), linea1 = "";
+        var maxC = Math.floor((util - 24) / (6.6 * 0.53));
+        palabras.forEach(function (p) {
+          if ((linea1 + " " + p).trim().length > maxC) { lineasC.push(linea1.trim()); linea1 = p; } else linea1 += " " + p;
+        });
+        if (linea1.trim()) lineasC.push(linea1.trim());
+        lineasC = lineasC.slice(0, 4);
+        var altoC = lineasC.length * 11 + 22;
+        c += redondo(M, yc - altoC, util, altoC, 8, CELESTE);
+        c += texto(M + 12, yc - 14, "CONDICIONES DE ESTE DOCUMENTO", 6, true, rgb);
+        lineasC.forEach(function (lx, k) { c += texto(M + 12, yc - 26 - k * 11, lx, 6.6, false, SUAVE); });
       }
       // Pie del documento: línea de acento, N.º de documento, área, responsable, fecha y código de barras del folio
       if (o.pie) {
@@ -3920,7 +4204,7 @@
     });
     registrarDescarga(o, filasTxt, totales, pie, an);
     return logosDocumento().then(function (logos) {
-      if (o.formato === "pdf") return guardarArchivo(o.archivo + ".pdf", pdfDocumento({ titulo: o.titulo, info: o.info, columnas: o.columnas, filas: filasTxt, totales: totales, pie: pie, kpis: an.kpis, graficos: an.graficos }, logos));
+      if (o.formato === "pdf") return guardarArchivo(o.archivo + ".pdf", pdfDocumento({ titulo: o.titulo, tipo: o.tipo, info: o.info, columnas: o.columnas, filas: filasTxt, totales: totales, pie: pie, kpis: an.kpis, graficos: an.graficos }, logos));
       return cargarExcelJs().then(function (X) {
         return excelDocumento({ titulo: o.titulo, info: o.info, columnas: o.columnas, filas: o.filas, esPesos: o.esPesos, totales: totales, pie: pie, kpis: an.kpis, graficos: an.graficos }, logos, X).then(function (b) { guardarArchivo(o.archivo + ".xlsx", b); });
       }).catch(function () {
@@ -4160,9 +4444,16 @@
       dias.push({ et: i === 0 ? "Hoy" : d0.toLocaleDateString("es-CL", { weekday: "short" }), v: l.filter(function (o) { return o.x.fecha >= d0 && o.x.fecha < d1; }).reduce(function (s, o) { return s + o.x.total; }, 0) });
     }
     var max = Math.max.apply(null, dias.map(function (x) { return x.v; }).concat([1])), sem = dias.reduce(function (s, x) { return s + x.v; }, 0);
-    return '<div class="hoy-graf"><div class="hoy-graf-cab"><span>Últimos 7 días</span><b>' + pesos(sem) + '</b></div><div class="hoy-barras">' + dias.map(function (x) {
-      return '<div class="hoy-barra" title="' + esc(x.et) + ': ' + pesos(x.v) + '"><i style="height:' + Math.max(3, Math.round(x.v / max * 100)) + '%"></i><span>' + esc(x.et) + '</span></div>';
-    }).join("") + '</div></div>';
+    // (19-nov-2026) Cada barra muestra su monto (también el de hoy) y el gráfico completo lleva al Historial de ventas.
+    // Las barras van de la más antigua a la más nueva, con «Hoy» destacada al final.
+    var prom = Math.round(sem / 7);
+    return '<a class="hoy-graf hoy-graf-link" href="#perfil-historial-neg" data-perfil="historial-neg" title="Ver el historial de ventas">' +
+      '<div class="hoy-graf-cab"><span>Últimos 7 días</span><b>' + pesos(sem) + '</b><small>promedio ' + pesos(prom) + ' al día · ver historial →</small></div>' +
+      '<div class="hoy-barras">' + dias.map(function (x) {
+        return '<div class="hoy-barra' + (x.et === "Hoy" ? " es-hoy" : "") + (x.v ? "" : " sin-venta") + '" title="' + esc(x.et) + ': ' + pesos(x.v) + '">' +
+          '<b class="hoy-barra-val">' + (x.v ? pesos(x.v) : "$0") + '</b>' +
+          '<i style="height:' + Math.max(3, Math.round(x.v / max * 100)) + '%"></i><span>' + esc(x.et) + '</span></div>';
+      }).join("") + '</div></a>';
   }
   // Franja «Hoy»: lo más importante del día y accesos rápidos
   function hoyHtml() {
@@ -4174,10 +4465,26 @@
     var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= h0; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
     var bajos = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).length;
     var cumple = clientes.filter(function (c) { return !c.eliminadoEn && cumpleEsteMes(c); }).length;
-    var tarjetas = [["Vendido hoy", pesos(total), hoy.length + (hoy.length === 1 ? " venta" : " ventas"), "compras"], ["Efectivo hoy", pesos(ef), "para el arqueo de caja", "herramientas"],
+    // (19-nov-2026) «Vendido hoy» lleva al Historial de ventas, que se abre con las ventas del día arriba
+    var tarjetas = [["Vendido hoy", pesos(total), hoy.length + (hoy.length === 1 ? " venta · ver historial" : " ventas · ver historial"), "historial-neg"], ["Efectivo hoy", pesos(ef), "para el arqueo de caja", "herramientas"],
       ["Fiado hoy", pesos(fiado), "con Crédito F", "deudas"], ["Abonos hoy", pesos(abonos), "pagos recibidos", "pagos"],
       ["Stock bajo", String(bajos), bajos ? "productos por reponer" : "todo en orden", "inventario"]];
     if (cumple) tarjetas.push(["Cumpleaños del mes", "🎂 " + cumple, "envíales un cupón", "cupones"]);
+    // (13-nov-2026) Meta de hoy y productos por vencer
+    try {
+      var ma = metaAvance();
+      if (ma.diaria) tarjetas.unshift(["Meta de hoy", (ma.pctHoy >= 100 ? "🎉 " : "") + ma.pctHoy + "%", ma.pctHoy >= 100 ? "¡cumplida! " + pesos(ma.hoy) : "faltan " + pesos(ma.diaria - ma.hoy), "finanzas"]);
+      var pv = vendeProductos() ? productosPorVencer() : 0;
+      if (pv) tarjetas.push(["Por vencer", "⏰ " + pv, pv === 1 ? "producto vencido o por vencer" : "productos vencidos o por vencer", "inventario"]);
+      // (14-nov-2026) Reservas de hoy y promesas de pago que vencen hoy
+      if (vendeServicios()) {
+        var h0r = isoDia(new Date()), rh = window.CREDI_DB.reservasDeNegocio(NEGOCIO.id).filter(function (r) { return isoDia(new Date(r.inicio)) === h0r && (r.estado === "reservada" || r.estado === "confirmada"); });
+        var prox = rh.filter(function (r) { return new Date(r.fin) > new Date(); }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; })[0];
+        tarjetas.unshift(["Agenda de hoy", "🛠️ " + rh.length, prox ? "próxima " + horaCorta(new Date(prox.inicio)) + " h · " + prox.servicio : "sin más horas hoy", "agenda"]);
+      }
+      var ph = promesasDeHoy();
+      if (ph.length) tarjetas.push(["Promesas de pago hoy", "💬 " + ph.length, pesos(ph.reduce(function (s, o) { return s + o.p.monto; }, 0)) + " prometidos para hoy", "deudas"]);
+    } catch (e) {}
     var porPagar = porPagarProveedores(), vencidas = porPagar.filter(function (r) { return r.pago.vence && r.pago.vence <= hoyIso(); });
     if (porPagar.length) tarjetas.push(["Por pagar a proveedores", pesos(porPagar.reduce(function (s, r) { return s + r.total; }, 0)), vencidas.length ? vencidas.length + " vencen hoy o antes" : porPagar.length + " recepciones", "recepcion"]);
     var d = new Date(), hh = d.getHours(), saludo = hh >= 5 && hh < 12 ? "Buenos días" : hh >= 12 && hh < 20 ? "Buenas tardes" : "Buenas noches";
@@ -4194,7 +4501,7 @@
     if (e.target.classList && e.target.classList.contains("neg-ficha")) { try { localStorage.setItem("credi_ficha_negocio", e.target.open ? "1" : "0"); } catch (er) {} }
   }, true);
   function vistaResumenNegocio(sec) {
-    cargarTablero();
+    try { sincronizarFinTablero(); } catch (e) { cargarTablero(); }   // suma los indicadores financieros al tablero
     var h = '<h1 class="sec-titulo"><span class="sec-ico" aria-hidden="true">' + icono("resumen") + '</span><span>' + sec.t + '</span></h1>';
     // Ficha del negocio al principio y plegable (contraída por defecto): a la vista logo, nombre, RUT y horario de hoy
     var abierta = false;
@@ -4214,7 +4521,11 @@
           '<tr><th scope="row">Dirección</th><td>' + dato(NEGOCIO.direccion) + '</td><th scope="row">Localidad</th><td>' + dato([NEGOCIO.comuna, NEGOCIO.region].filter(Boolean).join(", ")) + '</td></tr>' +
           '<tr><th scope="row">Correo</th><td>' + dato(NEGOCIO.correo) + '</td><th scope="row">Atención</th><td>' + (hs ? hs.map(function (x) { return DIAS_LARGOS[x.dia].slice(0, 3) + " " + (x.cerrado ? "cerrado" : x.abre + "–" + x.cierra); }).join(" · ") : dato(NEGOCIO.horario)) + '</td></tr>' +
         '</tbody></table></div></details>';
+    // (14-nov-2026) Si el negocio aún no dice qué vende, se le pregunta aquí (el menú se adapta a su respuesta)
+    if (!NEGOCIO.tipoNegocio) h += '<section class="db-card tn-tipo-aviso"><h2>¿Qué vende tu negocio?</h2><p class="mdl-p">Así te mostramos las herramientas que te sirven: inventario y pedidos para productos; agenda y reservas para servicios.</p>' +
+      '<div class="tn-tipos">' + TIPOS_NEGOCIO.map(function (t) { return '<button type="button" class="tn-tipo" data-tipo-neg="' + t[0] + '"><span class="tn-tipo-ico" aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small></button>'; }).join("") + '</div></section>';
     h += hoyHtml();
+    try { h += sucursalesHtml(); } catch (e) {}
 
     // Barra del tablero ordenada como una tabla: cada celda con su título y su control, del mismo alto
     h += '<div class="tb-barra">' +
@@ -4459,12 +4770,115 @@
   function stockMin() { var v = Number(NEGOCIO.stockMinimo); return isFinite(v) && v >= 0 ? v : 5; }
   function claseStock(n) { return n <= stockMin() ? "bajo" : (n <= stockMin() * 3 ? "medio" : "ok"); }
 
+  // ===================== Vencimiento de productos (13-nov-2026) =====================
+  // Cada producto guarda sus partidas con fecha de vencimiento: pr.lotes = [{ vence: "AAAA-MM-DD", lote, cantidad, rec }]
+  // (rec = recepción de donde vino; sin rec = se escribió en la ficha del producto). El producto «vence» en la fecha
+  // más próxima de sus partidas. La cantidad es la recibida (informativa): cuando una partida se vendió o se botó,
+  // se retira en Productos › Vencimientos. NEGOCIO.diasVence = con cuántos días de anticipación se avisa.
+  function diasAvisoVence() { var v = Number(NEGOCIO.diasVence); return isFinite(v) && v >= 1 ? Math.round(v) : 15; }
+  // (19-nov-2026) Todas las partidas del producto (con o sin fecha de vencimiento), ordenadas como salen: FIFO.
+  // Primero las que vencen antes y, entre las que no vencen, las que llegaron primero.
+  function lotesFIFO(pr) {
+    return (pr && Array.isArray(pr.lotes) ? pr.lotes : []).filter(function (l) { return l && (l.lote || l.vence); })
+      .slice().sort(function (a, b) {
+        var va = a.vence || "9999-12-31", vb = b.vence || "9999-12-31";
+        if (va !== vb) return va < vb ? -1 : 1;
+        return String(a.desde || "") < String(b.desde || "") ? -1 : 1;
+      });
+  }
+  function quedaLote(l) { return l.queda != null ? Number(l.queda) || 0 : Number(l.cantidad) || 0; }
+  // Partida que sale primero (la que el negocio debe vender antes)
+  function loteActual(pr) { return lotesFIFO(pr).filter(function (l) { return quedaLote(l) > 0; })[0] || lotesFIFO(pr)[0] || null; }
+  // Al vender, lo que sale se descuenta de las partidas más antiguas (FIFO)
+  function salirFIFO(pr, cantidad) {
+    var falta = Number(cantidad) || 0;
+    if (!pr || falta <= 0 || !Array.isArray(pr.lotes)) return;
+    lotesFIFO(pr).forEach(function (l) {
+      if (falta <= 0) return;
+      var q = quedaLote(l);
+      if (q <= 0) return;
+      var usa = Math.min(q, falta);
+      l.queda = redCant(q - usa);
+      falta = redCant(falta - usa);
+    });
+  }
+  function lotesDe(pr) {
+    return (pr && Array.isArray(pr.lotes) ? pr.lotes : []).filter(function (l) { return l && /^\d{4}-\d{2}-\d{2}$/.test(l.vence || ""); })
+      .sort(function (a, b) { return a.vence < b.vence ? -1 : a.vence > b.vence ? 1 : 0; });
+  }
+  function venceDe(pr) { var l = lotesDe(pr); return l.length ? l[0].vence : ""; }
+  function estadoVence(iso) {
+    if (!iso) return null;
+    var d = Math.round((desdeIso(iso).getTime() - desdeIso(hoyIso()).getTime()) / 86400000);
+    return { dias: d, clase: d < 0 ? "vencido" : d <= diasAvisoVence() ? "pronto" : "aldia",
+      texto: d < 0 ? "Venció hace " + (-d) + (d === -1 ? " día" : " días") : d === 0 ? "Vence hoy" : d === 1 ? "Vence mañana" : "Vence en " + d + " días" };
+  }
+  // (19-nov-2026) Número de lote del producto: el que sale primero (FIFO) y cuántas partidas abiertas tiene
+  function chipLote(pr) {
+    var l = lotesFIFO(pr).filter(function (x) { return quedaLote(x) > 0; });
+    var act = l[0];
+    if (!act) return "";
+    return '<span class="inv-lote" title="Lote que sale primero (FIFO)' + (l.length > 1 ? " · " + l.length + " partidas abiertas" : "") + '">🏷 Lote ' +
+      esc(act.lote || "sin número") + (act.vence ? ' · vence ' + fechaCorta(desdeIso(act.vence)) : '') +
+      (l.length > 1 ? ' <b>+' + (l.length - 1) + '</b>' : '') + '</span>';
+  }
+  function chipVence(pr) {
+    var v = venceDe(pr), e = estadoVence(v);
+    return e ? '<span class="estado-chip ' + e.clase + ' inv-vence" title="Fecha de vencimiento más próxima: ' + fechaCorta(desdeIso(v)) + '">⏰ ' + e.texto + '</span>' : "";
+  }
+  // Partidas vencidas o por vencer (dentro del plazo de aviso) de los productos activos, la más urgente primero
+  function partidasPorVencer(todas) {
+    var l = [];
+    INVENTARIO.forEach(function (pr) {
+      if (pr.inactivo) return;
+      lotesDe(pr).forEach(function (lo) { var e = estadoVence(lo.vence); if (todas || e.clase !== "aldia") l.push({ pr: pr, lote: lo, e: e }); });
+    });
+    return l.sort(function (a, b) { return a.e.dias - b.e.dias; });
+  }
+  function productosPorVencer() { var v = {}; partidasPorVencer().forEach(function (o) { v[o.pr.sku] = 1; }); return Object.keys(v).length; }
+  function abrirVencimientos() {
+    var m = abrirModal('<div class="fl-cab"><div><h2>⏰ Vencimientos</h2><p class="mdl-p">Las partidas de productos con fecha de vencimiento, la más urgente primero. Cuando una partida ya se vendió o se retiró de la venta, quítala de la lista.</p></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
+      '<div class="vc-ajuste"><label for="vc-dias">Avisar cuando falten</label><input type="number" id="vc-dias" min="1" max="365" step="1" value="' + diasAvisoVence() + '"><span>días o menos</span></div>' +
+      '<div id="vc-lista"></div>', "mdl-ancha");
+    var q = function (x) { return m.el.querySelector(x); };
+    function pintar() {
+      var l = partidasPorVencer(true), urg = l.filter(function (o) { return o.e.clase !== "aldia"; }).length;
+      q("#vc-lista").innerHTML = l.length ? '<p class="mdl-p"><b>' + urg + '</b> ' + (urg === 1 ? "partida vencida o por vencer" : "partidas vencidas o por vencer") + ' de ' + l.length + ' con fecha registrada.</p>' +
+        '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th>Lote</th><th class="num">Cantidad recibida</th><th class="num">Stock actual</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>' +
+        l.map(function (o, i) {
+          return '<tr><td>' + esc(o.pr.nombre) + '<span class="db-cuotas">' + esc(o.pr.sku) + '</span></td><td>' + esc(o.lote.lote || "—") + (o.lote.rec ? '<span class="db-cuotas">' + esc(o.lote.rec) + '</span>' : '') + '</td>' +
+            '<td class="num">' + (o.lote.cantidad != null ? esc(String(o.lote.cantidad)) + " " + medidaCorta(o.pr) : "—") + '</td><td class="num">' + (Number(o.pr.stock) || 0) + " " + medidaCorta(o.pr) + '</td>' +
+            '<td>' + fechaCorta(desdeIso(o.lote.vence)) + '</td><td><span class="estado-chip ' + o.e.clase + '">' + o.e.texto + '</span></td>' +
+            '<td class="cu-acc">' + (o.e.clase === "pronto" ? '<a class="rc-btn" href="#perfil-tienda-ofertas" data-perfil="tienda-ofertas" data-vc-oferta="' + esc(o.pr.sku) + '" title="Ponle precio de oferta en tu tienda para venderlo antes de que venza">Crear oferta</a>' : '') +
+              '<button type="button" class="rc-sec" data-vc-quitar="' + i + '">Quitar</button></td></tr>';
+        }).join("") + '</tbody></table></div>'
+        : '<div class="perfil-vacio">Aún no hay productos con fecha de vencimiento. Escríbela al agregar o modificar un producto, o al registrar una Recepción de productos.</div>';
+      q("#vc-lista").querySelectorAll("[data-vc-quitar]").forEach(function (b) { b.addEventListener("click", function () {
+        var o = l[+b.getAttribute("data-vc-quitar")];
+        if (!confirm("¿Quitar la partida de " + o.pr.nombre + " que vence el " + fechaCorta(desdeIso(o.lote.vence)) + "?\nSolo se quita el aviso de vencimiento: el stock no cambia.")) return;
+        o.pr.lotes.splice(o.pr.lotes.indexOf(o.lote), 1);
+        anotarBitacora(o.pr, "Se quitó el aviso de vencimiento de la partida" + (o.lote.lote ? " " + o.lote.lote : "") + " (vencía el " + fechaCorta(desdeIso(o.lote.vence)) + ").");
+        guardarInv(); pintar();
+      }); });
+      q("#vc-lista").querySelectorAll("[data-vc-oferta]").forEach(function (a) { a.addEventListener("click", function () { tnOfertaSku = a.getAttribute("data-vc-oferta"); m.cerrar(); }); });
+    }
+    q("#vc-dias").addEventListener("change", function () {
+      var v = Math.max(1, Math.min(365, Math.round(Number(this.value) || 15))); this.value = v;
+      try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "diasVence", v); NEGOCIO.diasVence = v; } catch (e) { alert(e.message); return; }
+      pintar();
+    });
+    pintar();
+    // Al cerrar, la lista de productos se vuelve a dibujar con los avisos al día
+    var velo = m.el.parentNode, mo = new MutationObserver(function () { if (!velo.isConnected) { mo.disconnect(); if (secActual === "inventario") dibujar("inventario"); } });
+    mo.observe(document.body, { childList: true });
+  }
+
   function filaInv(pr) {
     var f = finanzasProducto(pr);
     var st = Number(pr.stock) || 0;
     return '<tr class="inv-fila' + (pr.inactivo ? " inv-inactivo" : "") + '" data-fila-sku="' + esc(pr.sku) + '" title="' + (pr.inactivo ? "Desactivado: no se puede vender. " : "") + 'Toca para ver la ficha del producto"><td class="inv-col-foto">' + miniProducto(pr) + '</td>' +
       '<td class="inv-sku">' + esc(pr.sku) + '</td><td class="inv-sku">' + esc(pr.barra || "—") + '</td>' +
-      '<td>' + esc(pr.nombre) + (pr.inactivo ? ' <span class="estado-chip neutro">Desactivado</span>' : '') + (infoEnvase(pr) ? '<span class="inv-envase">' + esc(infoEnvase(pr)) + '</span>' : '') + '<span class="db-cuotas"><span class="inv-cat">' + esc(pr.categoria || "SIN CATEGORÍA") + '</span> · por ' + medidaCorta(pr) + '</span></td>' +
+      '<td>' + esc(pr.nombre) + (pr.inactivo ? ' <span class="estado-chip neutro">Desactivado</span>' : '') + (infoEnvase(pr) ? '<span class="inv-envase">' + esc(infoEnvase(pr)) + '</span>' : '') + '<span class="db-cuotas"><span class="inv-cat">' + esc(pr.categoria || "SIN CATEGORÍA") + '</span> · por ' + medidaCorta(pr) + '</span>' + chipProveedor(pr) + chipLote(pr) + chipVence(pr) + '</td>' +
       '<td class="num inv-stock ' + claseStock(st) + '">' + st + ' ' + medidaCorta(pr) + '<span class="db-cuotas">' + (st <= stockMin() ? "stock bajo" : "disponibles") + '</span></td>' +
       '<td class="num">' + pesos(f.costo) + '</td>' +
       '<td class="num">' + pesos(f.neto) + '</td><td class="num">' + pesos(f.iva) + '</td><td class="num db-monto">' + pesos(f.valor) + '</td>' +
@@ -4492,7 +4906,7 @@
   function cantDeGramos(pr, g) { g = Math.max(0, Math.round(Number(g) || 0)); return pr.medida === "g" ? g : redCant(g / 1000); }
   function textoGramos(g) { return g >= 1000 ? (g / 1000).toLocaleString("es-CL", { maximumFractionDigits: 3 }) + " kg" : g + " g"; }
   function textoCant(z) { return porPeso(z) ? textoGramos(gramosDe(z)) : String(z.cantidad); }
-  function subtotalLinea(z) { return Math.round((Number(z.cantidad) || 0) * (Number(z.valor) || 0)); }
+  function subtotalLinea(z) { return redMonto((Number(z.cantidad) || 0) * (Number(z.valor) || 0)); }
   function precioUnidad(pr) { return pesos(pr.valor) + (pr.medida === "kg" ? " el kg" : pr.medida === "g" ? " el g" : ""); }
   function precioPeso(pr, g) { return Math.round(cantDeGramos(pr, g) * (Number(pr.valor) || 0)); }
   // Etiqueta impresa por una balanza (EAN-13 que empieza con 2): 2 + código del producto (6 dígitos) + peso en gramos (5) + dígito verificador.
@@ -4564,6 +4978,7 @@
       '<div class="barra-herr inv-herr"><div class="inv-herr-acc"><button type="button" class="rc-btn" id="inv-nuevo">+ Agregar producto</button>' +
         (INVENTARIO.length ? '<button type="button" class="rc-sec permitir" id="inv-etiquetas">🏷 Imprimir etiquetas</button>' : '') +
         (INVENTARIO.length ? menuDescarga("inv-dl", ["csv", "pdf"]) : '') +
+        (INVENTARIO.length ? '<button type="button" class="rc-sec permitir" id="inv-vencimientos" title="Productos vencidos o por vencer">⏰ Vencimientos' + (productosPorVencer() ? ' <b class="inv-vence-n">' + productosPorVencer() + '</b>' : '') + '</button>' : '') +
         '<button type="button" class="rc-sec permitir filtro-btn" id="inv-filtro-btn" aria-expanded="false">' + ICO_FILTRO + '<span>Filtro</span></button></div>' +
         '<div class="inv-ajustes"><label class="inv-ajuste" title="Los productos con esta cantidad o menos se marcan como stock bajo"><span>Alerta de stock mínimo</span>' +
           '<span class="inv-num"><button type="button" class="inv-num-b" data-min="-1" aria-label="Bajar">−</button><input type="number" id="inv-minimo" min="0" max="9999" step="1" value="' + stockMin() + '" aria-label="Alerta de stock mínimo"><button type="button" class="inv-num-b" data-min="1" aria-label="Subir">+</button></span></label>' +
@@ -4574,7 +4989,7 @@
           '<div class="campo"><label for="inv-orden">Ordenar por</label><select id="inv-orden"><option value="">Último agregado primero</option>' +
             '<option value="vendidos">Más vendidos</option><option value="menos">Menos vendidos</option><option value="stock">Menor stock</option>' +
             '<option value="valor">Mayor valor de venta</option><option value="margen">Mayor margen</option><option value="nombre">Nombre (A–Z)</option></select></div>' +
-          '<div class="campo"><label for="inv-stock-f">Stock</label><select id="inv-stock-f"><option value="">Todos</option><option value="bajo">Stock bajo (' + stockMin() + ' o menos)</option><option value="cero">Sin stock</option><option value="inactivos">Desactivados</option><option value="activos">Solo activos</option></select></div>' +
+          '<div class="campo"><label for="inv-stock-f">Stock</label><select id="inv-stock-f"><option value="">Todos</option><option value="bajo">Stock bajo (' + stockMin() + ' o menos)</option><option value="cero">Sin stock</option><option value="vence">Vencidos o por vencer</option><option value="inactivos">Desactivados</option><option value="activos">Solo activos</option></select></div>' +
         '</div></div>' +
       '<div class="inv-buscar-caja"><input type="search" id="inv-buscar" placeholder="🔎 Buscar producto por SKU, código de barra, nombre o categoría" aria-label="Buscar producto" autocomplete="off"></div>' +
       '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th><span class="solo-lector">Imagen</span></th><th>SKU</th><th>Código de barra</th><th>Producto</th>' +
@@ -4682,9 +5097,31 @@
   }
   function verHistorialProducto(pr) {
     var lista = (pr.bitacora || []).slice().sort(function (a, b) { return b.fecha - a.fecha; });
-    abrirModal('<div class="fl-cab"><div><h2>Historial de modificaciones</h2>' +
+    // (19-nov-2026) Recepciones de este producto, cada una con su descarga por RC, y sus lotes con el orden de salida
+    var recs = (NEGOCIO.recepciones || []).filter(function (r) { return (r.items || []).some(function (z) { return z.sku === pr.sku; }); }).slice().reverse();
+    var lt = lotesFIFO(pr);
+    var m = abrirModal('<div class="fl-cab"><div><h2>Historial del producto</h2>' +
       '<p class="mdl-p">' + (pr.emoji || "") + ' ' + esc(pr.nombre) + ' · ' + esc(pr.sku) + '</p></div>' +
       '<button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
+      '<h3 class="cj-sub">Lotes y orden de salida (FIFO)</h3>' +
+      (lt.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>#</th><th>Lote</th><th>Vence</th><th class="num">Recibido</th><th class="num">Queda</th><th>Recepción</th></tr></thead><tbody>' +
+        lt.map(function (l, i) {
+          return '<tr' + (i === 0 && quedaLote(l) > 0 ? ' class="hv-hoy"' : '') + '><td>' + (i + 1) + (i === 0 && quedaLote(l) > 0 ? ' <span class="hv-chip-hoy">Sale primero</span>' : '') + '</td>' +
+            '<td>' + esc(l.lote || "—") + '</td><td>' + (l.vence ? fechaCorta(desdeIso(l.vence)) : "—") + '</td>' +
+            '<td class="num">' + (l.cantidad != null ? l.cantidad : "—") + '</td><td class="num">' + quedaLote(l) + '</td>' +
+            '<td>' + (l.rec ? '<button type="button" class="hp-rec" data-hp-rec="' + esc(l.rec) + '">' + esc(l.rec) + '</button>' : "—") + '</td></tr>';
+        }).join("") + '</tbody></table></div>'
+        : '<div class="perfil-vacio">Este producto aún no tiene lotes registrados. Al recibir mercadería puedes anotarle su número de lote y su fecha de vencimiento.</div>') +
+      '<h3 class="cj-sub">Recepciones de este producto</h3>' +
+      (recs.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Recepción</th><th>Fecha</th><th>Proveedor</th><th class="num">Cantidad</th><th>Lote</th><th>Descargar</th></tr></thead><tbody>' +
+        recs.map(function (r) {
+          var z = (r.items || []).filter(function (x) { return x.sku === pr.sku; })[0] || {};
+          return '<tr><td><b>' + esc(r.id) + '</b></td><td>' + fechaCorta(new Date(r.fecha)) + '</td><td>' + esc(r.proveedor || "—") + '</td>' +
+            '<td class="num">' + (z.cantidad != null ? z.cantidad : "—") + '</td><td>' + esc(z.lote || "—") + '</td>' +
+            '<td><button type="button" class="rc-sec" data-hp-rec="' + esc(r.id) + '">Ver y descargar</button></td></tr>';
+        }).join("") + '</tbody></table></div>'
+        : '<div class="perfil-vacio">Este producto no viene de ninguna recepción registrada.</div>') +
+      '<h3 class="cj-sub">Modificaciones</h3>' +
       (lista.length
         ? '<div class="hist-lista">' + lista.map(function (x, i) {
             return '<div class="hist-item"><div class="hist-cab"><span>#' + (i + 1) + ' · <b>' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h</b></span>' +
@@ -4693,7 +5130,13 @@
           }).join("") + '</div>'
         : '<div class="perfil-vacio">Este producto todavía no tiene modificaciones registradas.</div>') +
       '<p class="perfil-nota">Del registro más reciente al más antiguo.</p>',
-      "mdl-vidrio");
+      "mdl-vidrio mdl-ancha");
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-hp-rec]");
+      if (!b) return;
+      var r = (NEGOCIO.recepciones || []).filter(function (x) { return x.id === b.getAttribute("data-hp-rec"); })[0];
+      if (r) detalleRecepcion(r);
+    });
   }
 
   function iniciarInventario() {
@@ -4738,6 +5181,8 @@
     });
     var etqBtn = document.getElementById("inv-etiquetas");
     if (etqBtn) etqBtn.addEventListener("click", function () { abrirEtiquetas(null); });
+    var vcBtn = document.getElementById("inv-vencimientos");
+    if (vcBtn) vcBtn.addEventListener("click", abrirVencimientos);
     // Descargar ▾ → listado de productos enfocado en el stock (PDF o Excel)
     iniciarDescarga(contenido, "inv-dl", function (fmt) {
       var cats = INVENTARIO.map(function (p) { return p.categoria || ""; }).filter(function (c, i, l) { return c && l.indexOf(c) === i; }).sort();
@@ -4781,6 +5226,7 @@
         if (st === "inactivos" && !pr.inactivo) return false;
         if (st === "activos" && pr.inactivo) return false;
         if (st === "cero" && s > 0) return false;
+        if (st === "vence") { var ev = estadoVence(venceDe(pr)); if (!ev || ev.clase === "aldia") return false; }
         return true;
       });
       var u = function (pr) { return ven[pr.sku] || ven[pr.nombre] || 0; };
@@ -4841,6 +5287,8 @@
         '<div class="campo"><label for="inv-ubic">Ubicación en el local</label><input type="text" id="inv-ubic" maxlength="60" value="' + esc(d0.ubicacion || "") + '" autocomplete="off" placeholder="Ej: Pasillo 2 · Estante B">' +
           '<p class="campo-ayuda">Aparece en la lista de recolección de los pedidos para retirar.</p></div>' +
         '<div class="campo"><label for="inv-stock">' + (nuevo ? "Stock inicial" : "Stock disponible") + ' <span class="inv-u" data-inv-u></span></label><input type="number" id="inv-stock" min="0" step="any" value="' + (d0.stock === "" ? "" : Number(d0.stock) || 0) + '"></div>' +
+        '<div class="campo"><label for="inv-vence">Fecha de vencimiento (opcional)</label><input type="date" id="inv-vence" value="' + esc(venceDe(pr)) + '">' +
+          '<p class="campo-ayuda">' + (lotesDe(pr).length > 1 ? 'Este producto tiene ' + lotesDe(pr).length + ' partidas con fecha: aquí ves la más próxima. El resto está en ⏰ Vencimientos.' : 'Sirve para avisarte antes de que venza y crear ofertas. Si llegan partidas con fechas distintas, anótalas en Recepción de productos.') + '</p></div>' +
         '<div class="campo"><label for="inv-costo">Costo unitario (neto) <span class="inv-u" data-inv-u></span></label><input type="number" id="inv-costo" min="0" step="1" value="' + (d0.costo || "") + '"><p class="campo-ayuda">Lo que te cuesta a ti, sin IVA.</p></div>' +
         '<div class="campo"><label for="inv-valor">Valor de venta (con IVA) <span class="inv-u" data-inv-u></span></label><input type="number" id="inv-valor" min="1" step="1" value="' + (d0.valor || "") + '"></div>' +
         '</div><div class="inv-calc" id="inv-calc"></div><p class="mdl-error" id="inv-error" role="alert"></p>' +
@@ -4966,7 +5414,7 @@
       pintarCats();
 
       function calc() {
-        var f = finanzasProducto({ valor: Math.round(Number(q("#inv-valor").value)) || 0, costo: Math.round(Number(q("#inv-costo").value)) || 0 });
+        var f = finanzasProducto({ valor: redMonto(q("#inv-valor").value) || 0, costo: redMonto(q("#inv-costo").value) || 0 });
         var clase = f.sobreVenta >= 30 ? "alto" : (f.sobreVenta < 15 ? "bajo" : "");
         var st = Math.round(Number(q("#inv-stock").value)) || 0;
         q("#inv-calc").innerHTML =
@@ -4990,8 +5438,8 @@
         var sku = q("#inv-sku").value.trim().toUpperCase();
         var barra = q("#inv-barra").value.replace(/\D/g, "");
         var nombre = q("#inv-nombre").value.trim();
-        var valor = Math.round(Number(q("#inv-valor").value));
-        var costo = Math.round(Number(q("#inv-costo").value)) || 0;
+        var valor = redMonto(q("#inv-valor").value);
+        var costo = redMonto(q("#inv-costo").value) || 0;
         // Por peso el stock admite decimales (ej. 12,5 kg); por unidad es entero
         var medidaSel = q("#inv-medida").value;
         var stock = (medidaSel === "kg" || medidaSel === "g") ? redCant(q("#inv-stock").value) : (Math.round(Number(q("#inv-stock").value)) || 0);
@@ -5020,6 +5468,15 @@
           anotarBitacora(pr, relatoCambios(antes, ahora));
           pr.sku = sku; pr.barra = barra; pr.nombre = nombre; pr.valor = valor;
           pr.costo = costo; pr.stock = stock; pr.emoji = emoji; pr.categoria = cat; pr.medida = medida; pr.foto = foto; pr.ubicacion = ubicacion; pr.marca = marca; pr.contenido = contenido;
+        }
+        // Fecha de vencimiento: crea, cambia o quita la partida más próxima del producto
+        var prV = nuevo ? nuevoPr : pr, venceAntes = venceDe(prV), venceAhora = q("#inv-vence").value;
+        if (venceAhora !== venceAntes) {
+          var loteV = lotesDe(prV)[0];
+          if (venceAhora && loteV) loteV.vence = venceAhora;
+          else if (venceAhora) { prV.lotes = (prV.lotes || []).concat([{ vence: venceAhora, lote: "", cantidad: stock }]); }
+          else if (loteV) prV.lotes.splice(prV.lotes.indexOf(loteV), 1);
+          anotarBitacora(prV, venceAhora ? "Fecha de vencimiento: " + fechaCorta(desdeIso(venceAhora)) + (venceAntes ? " (antes " + fechaCorta(desdeIso(venceAntes)) + ")" : "") + "." : "Se quitó la fecha de vencimiento (" + fechaCorta(desdeIso(venceAntes)) + ").");
         }
         guardarInv();
         m.cerrar();
@@ -5084,8 +5541,8 @@
 
   function textoPago(x) {
     var t = [];
-    if (esFiado(x.medio)) t.push("Fiado " + pesos(creditoDe(x)) + (x.cuotas ? " en " + textoCuotas(x) : ""));
-    if (x.resto) t.push((esFiado(x.medio) ? "Resto " : "Otra parte ") + pesos(x.resto.monto) + " en " + x.resto.medio);
+    if (esFiadoAlguno(x.medio)) t.push("Fiado " + pesos(creditoDe(x)) + (x.cuotas ? " en " + textoCuotas(x) : ""));
+    if (x.resto) t.push((esFiadoAlguno(x.medio) ? "Resto " : "Otra parte ") + pesos(x.resto.monto) + " en " + x.resto.medio);
     if (x.efectivo) t.push("Efectivo: paga con " + pesos(x.efectivo.paga) + ", vuelto " + pesos(x.efectivo.vuelto));
     if (x.transferencia) t.push("Transferencia por " + pesos(x.transferencia.monto));
     return t.join(" · ");
@@ -5127,8 +5584,12 @@
   }
   function vistaVentas(sec) {
     var h = cabSec(sec);
-    h += '<div class="vt-accion barra-herr"><button type="button" class="rc-btn" id="vt-nueva" aria-expanded="false" aria-controls="vt-panel">+ Registrar venta nueva</button>' +
-      '<button type="button" class="rc-sec" id="vt-antigua" aria-expanded="false" aria-controls="vt-panel" title="Para ventas que se olvidaron de registrar en su momento">🕘 Registrar venta antigua</button></div>';
+    // (19-nov-2026) Aquí solo se registran ventas antiguas: las del día se registran en la Caja.
+    h += '<p class="vt-aviso">🕘 Esta sección es para las ventas que <b>no se pudieron registrar en su momento</b>: un corte de luz, se cayó internet, se olvidó anotarla. ' +
+      'Las ventas del día se registran en la <a href="#perfil-caja" data-perfil="caja">Caja</a> y se consultan en el <a href="#perfil-historial-neg" data-perfil="historial-neg">Historial de ventas</a>.</p>';
+    h += '<div class="vt-accion barra-herr">' +
+      '<button type="button" class="rc-btn" id="vt-antigua" aria-expanded="false" aria-controls="vt-panel" title="Una venta pasada que no se registró a tiempo">🕘 Registrar una venta antigua</button>' +
+      '<button type="button" class="rc-sec" id="vt-varias" aria-expanded="false" aria-controls="vt-lote">📋 Registrar varias ventas antiguas</button></div>';
     h += '<div class="vt-ok" id="vt-ok" role="status" hidden></div>';
     h += '<div class="vt-panel" id="vt-panel" hidden>' +
       '<form class="sii" id="vt-form" novalidate>' +
@@ -5222,37 +5683,10 @@
         '<div class="sii-acciones"><button type="button" class="rc-sec" id="vt-cancelar">Cancelar</button><button type="submit" class="rc-btn">Registrar venta</button></div>' +
       '</form></div>';
 
-    h += '<section class="db-card vt-hist" aria-label="Historial de ventas realizadas">' +
-      '<div class="gm-cab"><div><h2>Historial de ventas realizadas</h2><p class="db-sub" id="vt-sub"></p></div>' +
-      '<div class="vt-desc">' + menuDescarga("vt-dl", ["csv", "pdf"]) + '</div></div>' +
-      '<div class="vt-filtros">' +
-        '<div class="campo"><label for="vt-f-q">Buscar</label><input type="search" id="vt-f-q" placeholder="ID de venta, cliente, producto, asistente…"></div>' +
-        '<div class="campo"><label for="vt-f-ord">Ordenar por</label><select id="vt-f-ord"><option value="">Más recientes primero</option><option value="antiguas">Más antiguas primero</option><option value="mayor">Mayor total</option><option value="menor">Menor total</option></select></div>' +
-        '<div class="campo"><label for="vt-f-per">Periodo</label><select id="vt-f-per">' +
-          '<option value="todo" selected>Todo el historial</option>' +
-          '<option value="semana">Última semana</option>' +
-          '<option value="mes">Mes actual</option>' +
-          '<option value="mes-ant">Mes anterior</option>' +
-          '<option value="sem-act">Semestre actual</option>' +
-          '<option value="sem-ant">Semestre anterior</option>' +
-          '<option value="anual">Año actual</option>' +
-          '<option value="rango">Elegir fechas…</option>' +
-        '</select></div>' +
-        '<div class="campo" id="vt-f-cd" hidden><label for="vt-f-d1">Desde</label><input type="date" id="vt-f-d1"></div>' +
-        '<div class="campo" id="vt-f-ch" hidden><label for="vt-f-d2">Hasta</label><input type="date" id="vt-f-d2"></div>' +
-        '<div class="campo"><label for="vt-f-cli">Cliente</label><select id="vt-f-cli"><option value="">Todos los clientes</option>' +
-          clientes.map(function (c, i) { return '<option value="' + i + '">' + idCliente(c) + ' · ' + esc(c.nombre + " " + c.apellido) + '</option>'; }).join("") + '</select></div>' +
-        '<div class="campo"><label for="vt-f-med">Método de pago</label><select id="vt-f-med"><option value="">Todos los métodos</option>' +
-          MEDIOS_COMPRA.map(function (m) { return '<option>' + m + '</option>'; }).join("") + '</select></div>' +
-        '<div class="campo"><label for="vt-f-hoja">Ventas por hoja</label><select id="vt-f-hoja">' +
-          '<option value="10" selected>10</option><option value="50">50</option><option value="100">100</option><option value="otro">Otra cantidad…</option></select></div>' +
-        '<div class="campo" id="vt-f-otra" hidden><label for="vt-f-n">¿Cuántas por hoja?</label>' +
-          '<input type="number" id="vt-f-n" min="1" step="1" value="25"><p class="campo-ayuda" id="vt-f-nota"></p></div>' +
-      '</div>' +
-      '<div class="rc-tabla-wrap"><table class="rc-tabla db-tabla" data-filtro="propio"><thead><tr><th>ID de venta</th><th>Cliente</th><th>Fecha</th><th>Método de pago</th><th>Asistente</th><th class="num">Total</th></tr></thead><tbody id="vt-cuerpo"></tbody></table></div>' +
-      '<div class="vt-pag"><button type="button" id="vt-prev">\u2190 Anterior</button>' +
-      '<span class="vt-pag-txt" id="vt-pag-txt" aria-live="polite"></span>' +
-      '<button type="button" id="vt-next">Siguiente \u2192</button></div></section>';
+    // (19-nov-2026) Varias ventas antiguas de una vez: se elige cuántas filas y se arma un formulario compacto
+    h += loteAntiguasHtml();
+    h += '<p class="perfil-nota">Lo que registres aquí queda marcado como «venta antigua» en el ' +
+      '<a href="#perfil-historial-neg" data-perfil="historial-neg">Historial de ventas</a> y en el Libro diario.</p>';
     return h;
   }
 
@@ -5266,7 +5700,7 @@
       antigua = !!esAntigua;
       panel.hidden = !abrir;
       panel.classList.toggle("vt-antigua", abrir && antigua);
-      boton.setAttribute("aria-expanded", String(abrir && !antigua));
+      if (boton) boton.setAttribute("aria-expanded", String(abrir && !antigua));
       $("vt-antigua").setAttribute("aria-expanded", String(abrir && antigua));
       var aviso = $("vt-antigua-aviso");
       if (aviso) aviso.remove();
@@ -5283,7 +5717,8 @@
         panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
     }
-    boton.addEventListener("click", function () { abrirPanel(panel.hidden || antigua, false); });
+    if (boton) boton.addEventListener("click", function () { abrirPanel(panel.hidden || antigua, false); });
+    // (19-nov-2026) Aquí solo hay ventas antiguas: el panel siempre se abre en ese modo
     $("vt-antigua").addEventListener("click", function () { abrirPanel(panel.hidden || !antigua, true); });
     $("vt-cancelar").addEventListener("click", function () { limpiarForm(); abrirPanel(false); });
 
@@ -5339,7 +5774,7 @@
       });
     });
     // Sin cliente registrado no existe Crédito F: se quita de los medios de pago
-    function mediosPermitidos() { return MEDIOS_COMPRA.filter(function (m) { return !(esFiado(m) && sinCliente()); }); }
+    function mediosPermitidos() { return MEDIOS_COMPRA.filter(function (m) { return !(esFiadoAlguno(m) && sinCliente()); }); }
     function opcionesMedios() {
       [["vt-medio", "Efectivo"], ["vt-medio2", "Débito"]].forEach(function (p) {
         var sel = $(p[0]), antes = sel.value, l = mediosPermitidos();
@@ -5460,8 +5895,11 @@
         if (medio2 === medio) r.error = "Elige dos medios de pago distintos.";
         else if (total && (m1 <= 0 || m1 >= total)) r.error = "El monto con el primer medio debe ser mayor que $0 y menor que el total (" + pesos(total) + ").";
         r.partes = [{ medio: medio, monto: Math.max(0, Math.min(total, m1)) }, { medio: medio2, monto: Math.max(0, total - Math.max(0, Math.min(total, m1))) }];
+      } else if (esFiadoLite(medio)) {
+        // (19-nov-2026) Fiado Lite: no usa cupo, queda fiado el total
+        r.partes = [{ medio: medio, monto: total }];
       } else if (esFiado(medio)) {
-        // Solo Crédito F: si el cupo no alcanza, el resto se paga con otro medio
+        // Fiado con acuerdo: si el cupo no alcanza, el resto se paga con otro medio
         r.disp = cupoDisponible();
         var cf = Math.max(0, Math.min(total, r.disp == null ? 0 : r.disp));
         r.partes = [{ medio: medio, monto: cf }];
@@ -5469,12 +5907,12 @@
       } else r.partes = [{ medio: medio, monto: total }];
       if (r.disp == null) r.disp = cupoDisponible();
       r.partes.forEach(function (p) {
-        if (esFiado(p.medio)) r.credito += p.monto;
+        if (esFiadoAlguno(p.medio)) r.credito += p.monto;
         if (p.medio === "Efectivo") r.efectivo += p.monto;
         if (p.medio === "Transferencia") r.transf += p.monto;
       });
       // La venta queda con el medio Crédito F si una parte es fiada (así se calcula la deuda); la otra parte va en «resto»
-      var fiada = r.partes.filter(function (p) { return esFiado(p.medio); })[0], otra = r.partes.filter(function (p) { return !esFiado(p.medio); });
+      var fiada = r.partes.filter(function (p) { return esFiadoAlguno(p.medio); })[0], otra = r.partes.filter(function (p) { return !esFiadoAlguno(p.medio); });
       r.medio = fiada ? fiada.medio : r.partes[0].medio;
       var resto = fiada ? otra[0] : r.partes[1];
       if (resto && resto.monto > 0) { r.resto = resto.monto; r.restoMedio = resto.medio; }
@@ -5503,12 +5941,21 @@
       if (r.dos) $("vt-resto2").value = r.partes[1] ? pesos(r.partes[1].monto) : "—";
       var ay = $("vt-medio-ayuda");
       ay.className = r.error ? "vt-msg mal" : "campo-ayuda";
-      ay.textContent = r.error || "Las cuotas solo existen en Crédito F: los demás medios se pagan completos en el momento.";
+      ay.textContent = r.error || "Las cuotas solo existen en el fiado: los demás medios se pagan completos en el momento.";
       $("vt-cf").hidden = !r.conFiado;
       $("vt-ef").hidden = r.efectivo <= 0;
       $("vt-tr").hidden = r.transf <= 0;
 
-      if (r.conFiado) {
+      // (19-nov-2026) El Fiado Lite no usa cupo: se informa el monto fiado y sus cuotas, sin revisar el cupo
+      var soloLite = r.conFiado && r.partes.every(function (p) { return !esFiado(p.medio); });
+      if (r.conFiado && soloLite) {
+        var infoL = $("vt-cf-info"), msgL = $("vt-cf-msg"), cuoL = parseInt($("vt-cuotas").value, 10) || 1;
+        infoL.innerHTML = '<b>Fiado Lite (cliente sin acuerdo).</b> No usa cupo: queda anotado como deuda del cliente.<br>' +
+          'Se fía ahora: <b>' + pesos(r.credito) + '</b><br>' + cuoL + ' cuotas ' + (PERIODO_TXT[$("vt-per").value] || "") + ' de <b>' + pesos(cuoL ? Math.round(r.credito / cuoL) : 0) + '</b>';
+        msgL.className = "vt-msg";
+        msgL.textContent = "Al terminar se pide el monto, el RUT y la firma del cliente como respaldo para ambas partes.";
+        $("vt-cf-resto").hidden = true;
+      } else if (r.conFiado) {
         var info = $("vt-cf-info"), msg = $("vt-cf-msg");
         if (r.disp == null) {
           info.textContent = "Digita primero el ID o el RUT del cliente para revisar su cupo.";
@@ -5635,11 +6082,14 @@
       var paga = Math.round(Number($("vt-ef-paga").value));
       if (r.error) return falla(r.error);
       if (r.conFiado) {
-        if (mostrador) return falla("Una venta sin cliente no puede pagarse con Crédito F.");
-        if (c.inactivo) return falla("Este cliente está inactivo: no puede comprar con Crédito F (fiado). Elige otro método de pago.");
-        if (d.cupo <= 0) return falla("Este cliente no tiene cupo de compra asignado. Elige otro método de pago.");
-        if (r.credito <= 0) return falla("Este cliente no tiene cupo disponible. Elige otro método de pago.");
-        if (r.credito > d.disponible) return falla("La parte con Crédito F (" + pesos(r.credito) + ") supera el cupo disponible (" + pesos(d.disponible) + ").");
+        if (mostrador) return falla("Una venta sin cliente no puede pagarse con fiado: elige un cliente registrado.");
+        if (c.inactivo) return falla("Este cliente está inactivo: no se le puede fiar. Elige otro método de pago.");
+        // El cupo solo manda en el fiado con acuerdo; el Fiado Lite no usa cupo
+        if (r.partes.some(function (p) { return esFiado(p.medio); })) {
+          if (d.cupo <= 0) return falla("Este cliente no tiene un acuerdo de pago diferido con cupo. Usa «Fiado Lite (cliente sin acuerdo)» o elige otro método de pago.");
+          if (r.credito <= 0) return falla("Este cliente no tiene cupo disponible. Usa «Fiado Lite» o elige otro método de pago.");
+          if (r.credito > d.disponible) return falla("La parte fiada (" + pesos(r.credito) + ") supera el cupo disponible (" + pesos(d.disponible) + ").");
+        }
       }
       if (r.efectivo > 0) {
         if (!$("vt-ef-paga").value || !isFinite(paga)) return falla("Indica con cuánto paga el cliente en efectivo.");
@@ -5698,6 +6148,7 @@
         var prV = INVENTARIO.filter(function (p) { return p.sku === z.sku; })[0];
         if (!prV || !descontar) return;
         prV.stock = redCant((Number(prV.stock) || 0) - z.cantidad);
+        salirFIFO(prV, z.cantidad);
         anotarBitacora(prV, "Venta " + venta.id + (mostrador ? " sin cliente" : " a " + c.nombre + " " + c.apellido) + ": se descontaron " + z.cantidad + " unidades (quedan " + prV.stock + ").");
       });
       guardarInv();
@@ -5710,155 +6161,14 @@
       abrirPanel(false);
       ok.textContent = resumen;
       ok.hidden = false;
-      pagina = 1;
-      pintarHist();
       }
     });
 
     // ----- Historial -----
-    var pagina = 1, porHoja = 10;
-    var MAX_HOJA = 100;
-
-    function filaVenta(v) {
-      var x = v.x, c = v.c, cuo = textoCuotas(x);
-      return '<tr class="db-compra" data-id="' + esc(x.id) + '"><td><button type="button" class="db-fila-btn" aria-expanded="false" aria-label="Ver el desglose de la venta ' + esc(x.id) + '">' + icono("chevron") + '<span class="db-id">' + esc(x.id) + '</span></button>' + (x.modificada ? '<span class="rc-ejemplo">Modificada</span>' : '') + (x.antigua ? '<span class="rc-ejemplo">Venta antigua</span>' : '') + (x.firma ? '<span class="ff-chip" title="Firmada por el cliente">✍ Firmada</span>' : x.firmaPendiente ? '<span class="ff-chip pend" title="El cliente aún no firma esta compra">⏳ Por firmar</span>' : '') + '</td>' +
-        '<td>' + esc(c.nombre + " " + c.apellido) + '<span class="db-cuotas">ID de cliente ' + idCliente(c) + '</span></td>' +
-        '<td>' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h</td>' +
-        '<td><span class="db-medio ' + claseMedio(x.medio) + '">' + x.medio + '</span>' + (cuo ? '<span class="db-cuotas">' + cuo + '</span>' : '') +
-        (x.resto ? '<span class="db-cuotas">+ ' + pesos(x.resto.monto) + ' en ' + x.resto.medio + '</span>' : '') + '</td>' +
-        '<td>' + esc(x.asistente || "—") + '</td><td class="num db-monto">' + pesos(x.total) + '</td></tr>';
-    }
-
-    // Rango de fechas según el periodo elegido
-    function rangoPeriodo() {
-      var p = $("vt-f-per").value, hoy = new Date();
-      var y = hoy.getFullYear(), m = hoy.getMonth();
-      function d(a, b2, c2) { return new Date(a, b2, c2, 0, 0, 0, 0); }
-      function fin(a, b2, c2) { return new Date(a, b2, c2, 23, 59, 59, 999); }
-      if (p === "semana") { var de = new Date(hoy.getTime() - 7 * 86400000); de.setHours(0, 0, 0, 0); return [de, hoy]; }
-      if (p === "mes") return [d(y, m, 1), fin(y, m + 1, 0)];
-      if (p === "mes-ant") return [d(y, m - 1, 1), fin(y, m, 0)];
-      if (p === "sem-act") return m < 6 ? [d(y, 0, 1), fin(y, 5, 30)] : [d(y, 6, 1), fin(y, 11, 31)];
-      if (p === "sem-ant") return m < 6 ? [d(y - 1, 6, 1), fin(y - 1, 11, 31)] : [d(y, 0, 1), fin(y, 5, 30)];
-      if (p === "anual") return [d(y, 0, 1), fin(y, 11, 31)];
-      if (p === "rango") {
-        var v1 = $("vt-f-d1").value, v2 = $("vt-f-d2").value;
-        var de2 = v1 ? desdeIso(v1) : null, a2 = v2 ? desdeIso(v2) : null;
-        if (a2) a2.setHours(23, 59, 59, 999);
-        if (!de2 && !a2) return null;
-        return [de2 || new Date(1970, 0, 1), a2 || new Date(2999, 0, 1)];
-      }
-      return null;
-    }
-
-    function listaFiltrada() {
-      var fc = $("vt-f-cli").value, fm = $("vt-f-med").value, r = rangoPeriodo();
-      var q = $("vt-f-q").value.trim().toLowerCase(), ord = $("vt-f-ord").value;
-      var l = todasLasVentas().filter(function (v) {
-        if (fc !== "" && clientes.indexOf(v.c) !== +fc) return false;
-        if (fm !== "" && v.x.medio !== fm) return false;
-        if (r && (v.x.fecha < r[0] || v.x.fecha > r[1])) return false;
-        if (q && (v.x.id + " " + v.c.nombre + " " + v.c.apellido + " " + idCliente(v.c) + " " + (v.x.asistente || "") + " " + v.x.items.map(function (z) { return z.nombre; }).join(" ")).toLowerCase().indexOf(q) < 0) return false;
-        return true;
-      });
-      if (ord === "antiguas") l.reverse();
-      if (ord === "mayor") l.sort(function (a, b) { return b.x.total - a.x.total; });
-      if (ord === "menor") l.sort(function (a, b) { return a.x.total - b.x.total; });
-      return l;
-    }
-
-    function tamanoHoja(total) {
-      var pedido = $("vt-f-hoja").value === "otro" ? Math.round(Number($("vt-f-n").value)) : parseInt($("vt-f-hoja").value, 10);
-      if (!isFinite(pedido) || pedido < 1) pedido = 10;
-      // Nunca más de 100 por hoja, y nunca más de lo que hay registrado
-      return Math.max(1, Math.min(pedido, MAX_HOJA, Math.max(1, total)));
-    }
-
-    function pintarHist() {
-      var lista = listaFiltrada();
-      var porH = tamanoHoja(lista.length);
-      porHoja = porH;
-      var hojas = Math.max(1, Math.ceil(lista.length / porH));
-      if (pagina > hojas) pagina = hojas;
-      if (pagina < 1) pagina = 1;
-      var vis = lista.slice((pagina - 1) * porH, pagina * porH);
-
-      $("vt-cuerpo").innerHTML = vis.map(filaVenta).join("") ||
-        '<tr><td colspan="6" class="db-sin">' + (todasLasVentas().length ? "No hay ventas con esos filtros." : "Aún no hay ventas registradas. Usa el botón «Registrar venta».") + '</td></tr>';
-      $("vt-sub").textContent = lista.length
-        ? lista.length + (lista.length === 1 ? " venta" : " ventas") + " en el periodo elegido · " + porH + " por hoja · " + hojas + (hojas === 1 ? " hoja" : " hojas")
-        : "Sin ventas en el periodo elegido.";
-      $("vt-pag-txt").innerHTML = 'Hoja <b>' + pagina + '</b> de <b>' + hojas + '</b> · mostrando ' + vis.length + ' de ' + lista.length;
-      $("vt-prev").disabled = pagina <= 1;
-      $("vt-next").disabled = pagina >= hojas;
-
-      var pedido = $("vt-f-hoja").value === "otro" ? Math.round(Number($("vt-f-n").value)) : porH;
-      var nota = $("vt-f-nota");
-      if (nota) {
-        nota.textContent = pedido > MAX_HOJA
-          ? "El máximo por hoja es 100: tus " + pedido + " se reparten en hojas de 100."
-          : (pedido > lista.length && lista.length
-              ? "Solo hay " + lista.length + " ventas en el periodo: eso es lo máximo por hoja."
-              : "Hasta 100 por hoja.");
-      }
-    }
-
-    function filasExport() {
-      return listaFiltrada().map(function (v) {
-        var x = v.x;
-        return [x.id, v.c.nombre + " " + v.c.apellido, idCliente(v.c), fechaCorta(x.fecha) + " " + horaDe(x.fecha),
-          x.medio, textoCuotas(x) || "", x.asistente || "", x.total];
-      });
-    }
-    var COLS_HIST = ["ID de venta", "Cliente", "ID de cliente", "Fecha y hora", "Método de pago", "Cuotas", "Asistente", "Total"];
-
-    // Descargar \u25be \u2192 CSV o PDF \u2192 ventana para filtrar por periodo (o de fecha a fecha), cliente y medio de pago
-    iniciarDescarga(contenido, "vt-dl", function (fmt) {
-      var c0 = $("vt-f-cli").value !== "" ? clientes[+$("vt-f-cli").value] : null;
-      filtrarDescarga({ titulo: "Historial de ventas", tipo: "ventas", formato: fmt, archivo: "credibarrio-ventas", columnas: COLS_HIST,
-        campos: ["periodo", "cliente"], inicial: { cliente: c0 ? c0.id : "", medio: $("vt-f-med").value },
-        extra: [{ id: "medio", et: "M\u00e9todo de pago", opciones: [["", "Todos los m\u00e9todos"]].concat(MEDIOS_COMPRA.map(function (m) { return [m, m]; })) }],
-        esPesos: function (i) { return i === 7; },
-        filas: function (v) {
-          return todasLasVentas().filter(function (z) { return v.dentro(z.x.fecha) && (!v.cliente || z.c.id === v.cliente) && (!v.medio || z.x.medio === v.medio); })
-            .map(function (z) { var x = z.x; return [x.id + (x.antigua ? " (antigua)" : ""), z.c.nombre + " " + z.c.apellido, idCliente(z.c), fechaCorta(x.fecha) + " " + horaDe(x.fecha), x.medio, textoCuotas(x) || "", x.asistente || "", x.total]; });
-        } });
-    });
-
-    ["vt-f-per", "vt-f-cli", "vt-f-med", "vt-f-hoja"].forEach(function (id) {
-      $(id).addEventListener("change", function () {
-        if (id === "vt-f-per") {
-          var r = $("vt-f-per").value === "rango";
-          $("vt-f-cd").hidden = !r;
-          $("vt-f-ch").hidden = !r;
-        }
-        if (id === "vt-f-hoja") $("vt-f-otra").hidden = $("vt-f-hoja").value !== "otro";
-        pagina = 1;
-        pintarHist();
-      });
-    });
-    $("vt-f-n").addEventListener("input", function () { pagina = 1; pintarHist(); });
-    $("vt-f-q").addEventListener("input", function () { pagina = 1; pintarHist(); });
-    $("vt-f-ord").addEventListener("change", function () { pagina = 1; pintarHist(); });
-    $("vt-f-d1").addEventListener("change", function () { pagina = 1; pintarHist(); });
-    $("vt-f-d2").addEventListener("change", function () { pagina = 1; pintarHist(); });
-    $("vt-prev").addEventListener("click", function () { pagina--; pintarHist(); });
-    $("vt-next").addEventListener("click", function () { pagina++; pintarHist(); });
-
-    $("vt-cuerpo").addEventListener("click", function (e) {
-      var tr = e.target.closest("tr.db-compra");
-      if (!tr) return;
-      var btn = tr.querySelector(".db-fila-btn"), sig = tr.nextElementSibling;
-      if (sig && sig.classList.contains("db-des-fila")) { sig.remove(); btn.setAttribute("aria-expanded", "false"); tr.classList.remove("abierta"); return; }
-      var v = todasLasVentas().filter(function (z) { return z.x.id === tr.getAttribute("data-id"); })[0];
-      if (!v) return;
-      var fila = document.createElement("tr"), td = document.createElement("td");
-      fila.className = "db-des-fila"; td.colSpan = 6; td.innerHTML = desgloseHtml(v.x, v.c);
-      fila.appendChild(td); tr.parentNode.insertBefore(fila, tr.nextSibling);
-      btn.setAttribute("aria-expanded", "true"); tr.classList.add("abierta");
-    });
-
-    pintarHist();
+    // (19-nov-2026) El historial de ventas vive ahora en su propia sección (menú Ventas › Historial de ventas):
+    // allí se ven primero las ventas del día y después el resto, con filtros, resumen por ID y descarga filtrada.
+    // Aquí queda, además, el registro de varias ventas antiguas de una vez.
+    try { iniciarLoteAntiguas(); } catch (e) {}
   }
 
   // ===================== Condiciones de pago diferido =====================
@@ -5891,6 +6201,16 @@
       }).join("");
     }
     var h = cabSec(sec) + '<p class="vt-msg ok" id="cd-ok" role="status" hidden></p>';
+    // (19-nov-2026) Los dos modos de fiado del sistema, explicados donde se configuran sus cuotas y periodos
+    h += '<section class="db-card cd-modos"><h2>Los dos modos de fiado</h2>' +
+      '<p class="db-sub">Los dos quedan como deuda del cliente, los dos se cobran en cuotas y los dos piden la verificación del monto, el RUT y la firma del cliente al terminar la compra. Esa firma es el respaldo para las dos partes y queda en los registros del cliente y del negocio.</p>' +
+      '<div class="cd-modo-grid">' +
+        '<div class="cd-modo"><span class="cd-modo-chip">Fiado Lite</span><b>Cliente sin acuerdo</b>' +
+          '<p>El negocio simplemente anota lo fiado en la venta. No necesita acuerdo previo ni cupo: en la Caja, al digitar el RUT de un cliente que no está registrado, se crea su perfil y la venta queda fiada a su nombre.</p></div>' +
+        '<div class="cd-modo"><span class="cd-modo-chip completo">Fiado completo</span><b>Cliente con acuerdo</b>' +
+          '<p>El fiado se respalda en un <b>acuerdo de compras con pago diferido</b>: el cliente firma su contrato, se le asigna un cupo y cada compra descuenta de ese cupo.</p></div>' +
+      '</div>' +
+      '<p class="campo-ayuda">Las cuotas y los periodos de abajo se usan en los dos modos, para gestionar el cobro y el pago de los acuerdos.</p></section>';
     h += '<section class="db-card"><h2>Condiciones vigentes</h2><div class="perfil-tarjetas">' +
       '<div class="perfil-tarjeta"><span class="et">Cupo predeterminado</span><span class="val">' + pesos(c.montoBase) + '</span></div>' +
       '<div class="perfil-tarjeta"><span class="et">Cuotas por defecto</span><span class="val">' + c.cuotaBase + ' ' + (PERIODO_TXT[c.periodoBase] || "") + '</span></div>' +
@@ -5915,6 +6235,7 @@
       '<div class="campo"><label for="cd-notas">Nota para el contrato (opcional)</label><textarea id="cd-notas" rows="3" maxlength="500" placeholder="Ej.: Los pagos se reciben de lunes a sábado en el local.">' + esc(c.notas) + '</textarea></div>' +
       '<p class="mdl-error" id="cd-error" role="alert"></p>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" id="cd-restaurar">Volver a los valores iniciales</button><button type="submit" class="rc-btn">Guardar condiciones</button></div></form></section>';
+    h += fiadosLiteHtml();
     return h;
   }
   function iniciarCondiciones() {
@@ -6411,11 +6732,11 @@
     }
   }
 
-  // ===================== Libro diario: las ventas del día, siempre con un cajero =====================
-  // Se abre con el cajero de turno y queda abierto durante el día para ir anotando ventas rápidas.
-  // Cada venta también queda en «Registrar ventas» (historial general), en los reportes y en el Resumen.
-  var libroVista = "hoy", libroItems = [], libroDiaVisto = null;
-  var NOMBRE_MEDIO = { "Efectivo": "Efectivo", "Débito": "Tarjeta de débito", "Crédito": "Crédito", "Transferencia": "Transferencia", "Crédito F": "Crédito F (fiado)" };
+  // ===================== Ventas del día: utilidades compartidas =====================
+  // (19-nov-2026) El Libro diario pasó a ser el registro contable; estas utilidades las usan el informe de ventas,
+  // los cierres de caja y los asientos.
+  var NOMBRE_MEDIO = { "Efectivo": "Efectivo", "Débito": "Tarjeta de débito", "Crédito": "Crédito", "Transferencia": "Transferencia",
+    "Crédito F": "Fiado (cliente con acuerdo)", "Fiado Lite": "Fiado Lite (cliente sin acuerdo)" };
   function mismoDia(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
   function ventasDelDia(dia) { return todasLasVentas().filter(function (o) { return mismoDia(o.x.fecha, dia); }); }
   function clienteDeTexto(txt) {
@@ -6448,220 +6769,9 @@
       '<div class="ld-totales">' + Object.keys(porMedio).map(function (m) { return '<span><small>' + esc(NOMBRE_MEDIO[m] || m) + '</small><b>' + pesos(porMedio[m]) + '</b></span>'; }).join("") +
       '<span class="ld-total"><small>Total del día (' + lista.length + (lista.length === 1 ? ' venta' : ' ventas') + ')</small><b>' + pesos(total) + '</b></span></div>';
   }
-  function vistaLibro(sec) {
-    var hoy = new Date(), t = NEGOCIO.turno;
-    var h = cabSec(sec) + '<p class="vt-msg ok" id="ld-ok" role="status" hidden></p>';
-    h += '<div class="barra-herr ld-herr"><div class="pg-tabs ld-tabs" role="tablist"><button type="button" role="tab" data-ld-vista="hoy" aria-selected="' + (libroVista === "hoy") + '">📒 Hoy · ' + fechaCorta(hoy) + '</button>' +
-      '<button type="button" role="tab" data-ld-vista="historial" aria-selected="' + (libroVista === "historial") + '">🗂 Historial de ventas</button></div>' + menuDescarga("ld-dl", ["csv", "pdf"]) + '</div>';
-    if (libroVista === "historial") {
-      // Días con ventas (los más recientes primero) y el detalle del día elegido
-      var dias = {};
-      todasLasVentas().forEach(function (o) {
-        var k = o.x.fecha.getFullYear() + "-" + ("0" + (o.x.fecha.getMonth() + 1)).slice(-2) + "-" + ("0" + o.x.fecha.getDate()).slice(-2);
-        var d = dias[k] || (dias[k] = { k: k, fecha: new Date(o.x.fecha.getFullYear(), o.x.fecha.getMonth(), o.x.fecha.getDate()), n: 0, total: 0, fiado: 0, cajeros: {} });
-        d.n++; d.total += o.x.total; if (o.x.medio === "Crédito F") d.fiado += o.x.total; if (o.x.asistente) d.cajeros[o.x.asistente] = true;
-      });
-      var lista = Object.keys(dias).sort().reverse().map(function (k) { return dias[k]; });
-      h += '<section class="db-card"><h2>Historial del libro diario</h2>' + (lista.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th>Día</th><th class="num">Ventas</th><th class="num">Total</th><th class="num">Fiado</th><th>Cajeros</th><th></th></tr></thead><tbody>' +
-        lista.slice(0, 120).map(function (d) {
-          return '<tr' + (libroDiaVisto === d.k ? ' class="ld-sel"' : '') + '><td>' + fechaCorta(d.fecha) + '</td><td class="num">' + d.n + '</td><td class="num db-monto">' + pesos(d.total) + '</td><td class="num">' + pesos(d.fiado) + '</td>' +
-            '<td>' + esc(Object.keys(d.cajeros).join(", ") || "—") + '</td><td><button type="button" class="rc-sec" data-ld-dia="' + d.k + '">' + (libroDiaVisto === d.k ? "Ocultar" : "Ver ventas") + '</button></td></tr>';
-        }).join("") + '</tbody></table></div>' : '<div class="perfil-vacio">Todavía no hay ventas registradas.</div>') + '</section>';
-      if (libroDiaVisto && dias[libroDiaVisto]) h += '<section class="db-card"><h2>Ventas del ' + fechaLarga(dias[libroDiaVisto].fecha) + '</h2>' + tablaVentasDia(ventasDelDia(dias[libroDiaVisto].fecha)) + '</section>';
-      return h;
-    }
-    if (!t) {
-      h += '<section class="db-card ld-abrir"><h2>Abrir el libro de hoy</h2><p class="db-sub">Toda sesión de ventas se hace con un cajero de turno: se pide su RUT, la apertura de caja (fondo inicial) y la clave del administrador.</p>' +
-        '<div class="mdl-acc" style="justify-content:flex-start"><button type="button" class="rc-btn" id="ld-abrir">Iniciar turno y abrir el libro</button></div></section>';
-    } else {
-      h += '<section class="db-card ld-cajero"><div class="au-cab"><div><span class="pg-ent">Libro abierto</span><h2>Cajero: ' + esc(t.cajero) + '</h2><p class="db-sub">Desde las ' + horaDe(new Date(t.inicio)) + ' del ' + fechaCorta(new Date(t.inicio)) + (t.fondo != null ? ' · Apertura de caja ' + pesos(t.fondo) : '') + '</p></div>' +
-        '<button type="button" class="rc-sec" id="ld-cerrar">Cierre de caja (terminar turno)</button></div></section>';
-      var subtotal = totalItems(libroItems);
-      h += '<section class="db-card ld-venta"><div class="dc-cab"><h2>Nueva venta · <span class="id-cli">V-' + (ventaSeq + 1) + '</span></h2>' +
-        '<button type="button" class="rc-sec permitir" id="ld-full">' + (document.fullscreenElement ? "✕ Salir de pantalla completa" : "⛶ Pantalla completa") + '</button></div><form class="mdl-form" id="ld-form" novalidate>' +
-        '<div class="mdl-grid ld-linea"><div class="campo ld-prod"><label for="ld-prod">Producto</label><input id="ld-prod" list="ld-productos" placeholder="Busca por nombre, SKU o código de barra" autocomplete="off">' +
-        '<datalist id="ld-productos">' + INVENTARIO.map(function (p) { return '<option value="' + esc(p.sku + " · " + p.nombre) + '">' + esc(pesos(p.valor) + " · stock " + (Number(p.stock) || 0)) + '</option>'; }).join("") + '</datalist></div>' +
-        '<div class="campo"><label for="ld-cant">Cantidad</label><input id="ld-cant" type="number" min="1" step="1" value="1" inputmode="numeric"></div>' +
-        '<div class="campo ld-agregar"><button type="button" class="rc-sec" id="ld-agregar">+ Agregar producto</button></div></div>' +
-        '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Valor</th><th class="num">Subtotal</th><th></th></tr></thead><tbody>' +
-          (libroItems.length ? libroItems.map(function (z, i) { return '<tr><td>' + esc(z.nombre) + '</td><td class="num">' + textoCant(z) + '</td><td class="num">' + (porPeso(z) ? precioUnidad(z) : pesos(z.valor)) + '</td><td class="num">' + pesos(subtotalLinea(z)) + '</td><td><button type="button" class="db-acc borrar" data-ld-quitar="' + i + '" aria-label="Quitar">' + icono("borrar") + '</button></td></tr>'; }).join("")
-            : '<tr><td colspan="5" class="db-sin">Agrega los productos de la venta.</td></tr>') + '</tbody></table></div>' +
-        '<div class="mdl-grid"><div class="campo"><label for="ld-cli">Cliente <small>(opcional; obligatorio para Crédito F)</small></label><input id="ld-cli" placeholder="Digita el ID o el RUT" autocomplete="off" maxlength="14"><p class="campo-ayuda" id="ld-cli-info"></p></div>' +
-          '<div class="campo"><label for="ld-medio">Medio de pago</label><select id="ld-medio">' + ["Efectivo", "Débito", "Crédito", "Transferencia", "Crédito F"].map(function (m) { return '<option value="' + m + '">' + NOMBRE_MEDIO[m] + '</option>'; }).join("") + '</select></div>' +
-          '<div class="campo ld-cf" hidden><label for="ld-cuotas">Cuotas</label><select id="ld-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (n === CUOTA_BASE ? " selected" : "") + '>' + n + (n === 1 ? " cuota" : " cuotas") + '</option>'; }).join("") + '</select></div>' +
-          '<div class="campo ld-cf" hidden><label for="ld-per">Periodo</label><select id="ld-per">' + PERIODOS.map(function (x) { return '<option' + (x === PERIODO_BASE ? " selected" : "") + '>' + x + '</option>'; }).join("") + '</select></div></div>' +
-        // Segundo medio de pago (opcional): se digita cuánto paga con el primero y el faltante se paga con el otro
-        '<label class="cd-chk"><input type="checkbox" id="ld-dos"> Agregar otro medio de pago</label>' +
-        '<div class="ld-dos" id="ld-dos-caja" hidden><div class="mdl-grid">' +
-          '<div class="campo"><label for="ld-monto1">Paga con el primer medio</label><span class="cmp-num cmp-pesos"><i>$</i><input id="ld-monto1" type="number" min="1" step="1" inputmode="numeric" placeholder="0"></span></div>' +
-          '<div class="campo"><label for="ld-medio2">Otro medio (paga el faltante)</label><select id="ld-medio2">' + ["Débito", "Efectivo", "Crédito", "Transferencia", "Crédito F"].map(function (m) { return '<option value="' + m + '">' + NOMBRE_MEDIO[m] + '</option>'; }).join("") + '</select></div></div>' +
-          '<div class="ld-faltante" id="ld-faltante" role="status"></div></div>' +
-        '<div class="ld-pie"><b>Total: ' + pesos(subtotal) + '</b><span class="db-sub">Cajero: ' + esc(t.cajero) + '</span></div>' +
-        '<p class="mdl-error" id="ld-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" id="ld-limpiar">Limpiar</button><button type="submit" class="rc-btn">Registrar venta</button></div></form></section>';
-    }
-    h += '<section class="db-card"><h2>Ventas de hoy</h2>' + tablaVentasDia(ventasDelDia(hoy)) + '</section>';
-    return h;
-  }
-  function iniciarLibro() {
-    var $ = function (id) { return document.getElementById(id); };
-    function ok(txt) { var m = $("ld-ok"); if (m) { m.textContent = txt; m.hidden = false; } }
-    contenido.querySelectorAll("[data-ld-vista]").forEach(function (b) { b.addEventListener("click", function () { libroVista = b.getAttribute("data-ld-vista"); dibujar("libro"); }); });
-    contenido.querySelectorAll("[data-ld-dia]").forEach(function (b) { b.addEventListener("click", function () { var k = b.getAttribute("data-ld-dia"); libroDiaVisto = libroDiaVisto === k ? null : k; dibujar("libro"); }); });
-    // Descargar ▾ (CSV para Excel o PDF) con filtros: por defecto el día de hoy
-    iniciarDescarga(contenido, "ld-dl", function (fmt) {
-      filtrarDescarga({ titulo: "Libro diario", tipo: "libro", formato: fmt, archivo: "libro-diario-" + NEGOCIO.id, campos: ["periodo", "cliente"], inicial: { periodo: "hoy" },
-        columnas: ["N.º de venta", "Fecha", "Hora", "Productos", "Cantidad", "Cliente", "Medio de pago", "Cajero", "Total"],
-        extra: [{ id: "medio", et: "Medio de pago", opciones: [["", "Todos"]].concat(MEDIOS_COMPRA.map(function (m) { return [m, NOMBRE_MEDIO[m] || m]; })) }],
-        esPesos: function (i) { return i === 8; },
-        filas: function (v) {
-          return todasLasVentas().filter(function (o) { return v.dentro(o.x.fecha) && (!v.cliente || o.c.id === v.cliente) && (!v.medio || o.x.medio === v.medio); })
-            .map(function (o) { var x = o.x; return [x.id, fechaCorta(x.fecha), horaDe(x.fecha), x.items.map(function (z) { return z.nombre; }).join(", "), x.items.reduce(function (s, z) { return s + z.cantidad; }, 0),
-              o.c.mostrador ? "Sin cliente" : o.c.nombre + " " + o.c.apellido + " (" + o.c.id + ")", x.medio, x.asistente || "", x.total]; });
-        } });
-    });
-    if ($("ld-abrir")) $("ld-abrir").addEventListener("click", function () {
-      modalAperturaTurno({}, function (txt) { dibujar("libro"); ok(txt); });
-    });
-    // Cerrar el libro = cierre de caja del turno (cuadra el efectivo y termina el turno)
-    if ($("ld-cerrar")) $("ld-cerrar").addEventListener("click", function () { abrirCierreCaja(); });
-    // Nueva venta en pantalla completa del computador
-    if ($("ld-full")) $("ld-full").addEventListener("click", function () {
-      if (document.fullscreenElement) { document.exitFullscreen(); return; }
-      var el = contenido;
-      if (el.requestFullscreen) el.requestFullscreen().then(function () { contenido.classList.add("ld-completa"); var b = $("ld-full"); if (b) b.textContent = "✕ Salir de pantalla completa"; }, function () {});
-    });
-    var form = $("ld-form");
-    if (!form) return;
-    function pintarMedio() {
-      var cf = $("ld-medio").value === "Crédito F" || ($("ld-dos").checked && $("ld-medio2").value === "Crédito F");
-      contenido.querySelectorAll(".ld-cf").forEach(function (x) { x.hidden = !cf; });
-      pintarDos();
-      var c = clienteDeTexto($("ld-cli").value), info = $("ld-cli-info");
-      if (!c) { info.textContent = $("ld-cli").value.trim() ? (avisoTarjetaInvalida($("ld-cli").value) || "No hay un cliente con ese ID o RUT.") : (cf ? "Crédito F necesita un cliente." : "Sin cliente: quedará como venta de mostrador."); return; }
-      var d = generarDatos(c);
-      info.textContent = c.nombre + " " + c.apellido + " · cupo disponible " + pesos(d.disponible) + (c.inactivo ? " · inactivo (no puede comprar con Crédito F)" : "");
-    }
-    function totalLibro() { return totalItems(libroItems); }
-    // Dos medios: lo digitado va al primer medio y el faltante, al segundo
-    function partesLibro() {
-      var t = totalLibro(), m1 = $("ld-medio").value;
-      if (!$("ld-dos").checked) return [{ medio: m1, monto: t }];
-      var a = Math.max(0, Math.min(t, Math.round(Number($("ld-monto1").value) || 0)));
-      return [{ medio: m1, monto: a }, { medio: $("ld-medio2").value, monto: t - a }];
-    }
-    function pintarDos() {
-      $("ld-dos-caja").hidden = !$("ld-dos").checked;
-      if (!$("ld-dos").checked) return;
-      var t = totalLibro(), p = partesLibro(), f = $("ld-faltante");
-      f.className = "ld-faltante" + (p[0].monto > 0 && p[1].monto > 0 ? "" : " mal");
-      f.innerHTML = !t ? "Agrega productos para calcular el faltante." :
-        '<span>' + esc(NOMBRE_MEDIO[p[0].medio] || p[0].medio) + ': <b>' + pesos(p[0].monto) + '</b></span><span class="ld-falta">Faltante: <b>' + pesos(p[1].monto) + '</b> con ' + esc(NOMBRE_MEDIO[p[1].medio] || p[1].medio) + '</span>';
-    }
-    $("ld-medio").addEventListener("change", pintarMedio);
-    $("ld-medio2").addEventListener("change", pintarMedio);
-    $("ld-dos").addEventListener("change", function () { pintarMedio(); if (this.checked) $("ld-monto1").focus(); });
-    $("ld-monto1").addEventListener("input", pintarDos);
-    $("ld-cli").addEventListener("input", pintarMedio);
-    botonEscanear($("ld-cli"), "Escanear la tarjeta del cliente", true);
-    pintarMedio();
-    function agregar() {
-      var bal = leerEtiquetaBalanza($("ld-prod").value);
-      var p = bal ? bal.pr : productoDeTexto($("ld-prod").value), cant = Math.round(Number($("ld-cant").value));
-      $("ld-error").textContent = "";
-      if (!p) { $("ld-error").textContent = "Elige un producto del inventario (por nombre, SKU o código de barra)."; return; }
-      // Por peso: la etiqueta de balanza trae los gramos; si no, se pregunta cuánto pesa
-      if (porPeso(p)) {
-        var conPeso = function (cantP) {
-          var yaP = libroItems.filter(function (z) { return z.sku === p.sku; })[0];
-          if (yaP) yaP.cantidad = redCant(yaP.cantidad + cantP); else libroItems.push({ sku: p.sku, nombre: p.nombre, cantidad: cantP, valor: Number(p.valor) || 0, medida: p.medida });
-          redibujarLibro();
-        };
-        if (bal) conPeso(cantDeGramos(p, bal.gramos)); else pedirPeso(p, 0, conPeso);
-        return;
-      }
-      if (!(cant >= 1)) { $("ld-error").textContent = "La cantidad debe ser 1 o más."; return; }
-      var ya = libroItems.filter(function (z) { return z.sku === p.sku; })[0];
-      if (ya) ya.cantidad += cant; else libroItems.push({ sku: p.sku, nombre: p.nombre, cantidad: cant, valor: Number(p.valor) || 0 });
-      redibujarLibro();
-    }
-    // Vuelve a dibujar la venta en curso conservando el cliente y el medio de pago elegidos
-    function redibujarLibro() {
-      var cli = $("ld-cli").value, medio = $("ld-medio").value, dos = $("ld-dos").checked, m1 = $("ld-monto1").value, medio2 = $("ld-medio2").value;
-      dibujar("libro");
-      $("ld-cli").value = cli; $("ld-medio").value = medio; $("ld-dos").checked = dos; $("ld-monto1").value = m1; $("ld-medio2").value = medio2;
-      $("ld-medio").dispatchEvent(new Event("change"));
-      $("ld-prod").focus();
-    }
-    $("ld-agregar").addEventListener("click", agregar);
-    $("ld-prod").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); agregar(); } });
-    botonEscanear($("ld-prod"));
-    contenido.querySelectorAll("[data-ld-quitar]").forEach(function (b) { b.addEventListener("click", function () { libroItems.splice(+b.getAttribute("data-ld-quitar"), 1); dibujar("libro"); }); });
-    $("ld-limpiar").addEventListener("click", function () { libroItems = []; dibujar("libro"); });
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      function falla(txt) { $("ld-error").textContent = txt; }
-      if (!NEGOCIO.turno) return falla("Abre el libro con un cajero antes de vender.");
-      if ($("ld-prod").value.trim() && !libroItems.length) agregar();
-      if (!libroItems.length) return falla("Agrega al menos un producto.");
-      var medio = $("ld-medio").value, c = clienteDeTexto($("ld-cli").value);
-      if ($("ld-cli").value.trim() && !c) return falla("No encontramos un cliente con ese ID o RUT: revísalo o deja el campo vacío.");
-      var total = totalLibro(), d = c ? generarDatos(c) : null, p = partesLibro();
-      if (p.length > 1) {
-        if (!(p[0].monto > 0)) return falla("Digita cuánto paga con el primer medio.");
-        if (!(p[1].monto > 0)) return falla("El monto del primer medio cubre todo el total: desmarca «Agregar otro medio de pago».");
-        if (p[0].medio === p[1].medio) return falla("Elige un medio distinto para pagar el faltante.");
-      }
-      var credito = p.filter(function (x) { return esFiado(x.medio); }).reduce(function (s, x) { return s + x.monto; }, 0);
-      if (credito > 0) {
-        if (!c) return falla("Para vender con Crédito F (fiado) debes indicar el cliente.");
-        if (c.inactivo) return falla("Este cliente está inactivo: no puede comprar con Crédito F.");
-        if (d.cupo <= 0) return falla("Este cliente no tiene cupo de compra.");
-        if (credito > d.disponible) return falla("La parte con Crédito F (" + pesos(credito) + ") supera el cupo disponible del cliente (" + pesos(d.disponible) + ").");
-      }
-      for (var s = 0; s < libroItems.length; s++) {
-        var pr = INVENTARIO.filter(function (p) { return p.sku === libroItems[s].sku; })[0];
-        if (pr && pr.inactivo) return falla(pr.nombre + " está desactivado: actívalo en Inventario para venderlo.");
-        if (pr && !NEGOCIO.venderSinStock && libroItems[s].cantidad > (Number(pr.stock) || 0)) return falla("No hay stock suficiente de " + pr.nombre + ": quedan " + (Number(pr.stock) || 0) + ".");
-      }
-      // Con dos medios, la venta se guarda igual que en la caja: medio principal (el fiado si lo hay), resto y partes
-      var fiada = p.filter(function (x) { return esFiado(x.medio); })[0], otra = p.filter(function (x) { return !esFiado(x.medio); });
-      var venta = { id: "V-" + (ventaSeq + 1), fecha: new Date(), total: total, medio: fiada ? fiada.medio : p[0].medio, asistente: NEGOCIO.turno.cajero, libro: true,
-        items: libroItems.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }) };
-      if (p.length > 1) {
-        var resto = fiada ? otra[0] : p[1];
-        if (resto && resto.monto > 0) venta.resto = { medio: resto.medio, monto: resto.monto };
-        venta.pagos = p.map(function (x) { return { medio: x.medio, monto: x.monto }; });
-      }
-      if (credito > 0) { venta.credito = credito; venta.cuotas = parseInt($("ld-cuotas").value, 10) || 1; venta.periodo = $("ld-per").value; }
-      medio = venta.pagos ? venta.pagos.map(function (x) { return NOMBRE_MEDIO[x.medio] || x.medio; }).join(" + ") : medio;
-      // Compra fiada: firma del cliente antes de registrarla
-      if (credito > 0) { firmarCompraFiada(c, venta, function (firma) { venta.firma = firma; concluirLibro(); }); return; }
-      concluirLibro();
-      function concluirLibro() {
-      ventaSeq++;
-      if (c) {
-        d.compras.push(venta);
-        d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); });
-        recalcular(d);
-        guardarMovs(c);
-        avisarCompra(c, d, venta, "nueva");
-      } else {
-        MOSTRADOR.unshift(venta);
-        guardarMostrador();
-      }
-      venta.items.forEach(function (z) {
-        var p2 = INVENTARIO.filter(function (p) { return p.sku === z.sku; })[0];
-        if (!p2) return;
-        p2.stock = redCant((Number(p2.stock) || 0) - z.cantidad);
-        anotarBitacora(p2, "Venta " + venta.id + " (libro diario, cajero " + venta.asistente + "): se descontaron " + z.cantidad + " unidades (quedan " + p2.stock + ").");
-      });
-      guardarInv();
-      libroItems = [];
-      dibujar("libro");
-      ok("Venta " + venta.id + " registrada por " + pesos(total) + " · " + (NOMBRE_MEDIO[medio] || medio) + (c ? " · " + c.nombre + " " + c.apellido : " · sin cliente") + (venta.firma ? " · ✍ firmada por el cliente" : "") + ". También quedó en Registrar ventas.");
-      }
-    });
-  }
+  // (19-nov-2026) El Libro diario dejó de ser un segundo registrador de ventas: ahora es el registro contable
+  // (asientos de partida doble, en orden cronológico y día por día) más el informe de ventas del día o del periodo.
+  // Las ventas se registran en la Caja; las antiguas, en «Registrar ventas antiguas».
 
   // ===================== Turno: cajero asignado =====================
   function ventasEntre(nombre, ini, fin) {
@@ -6693,9 +6803,11 @@
   // ---------- Monedas y billetes de Chile: conteo de la caja (apertura y cierre) ----------
   var DENOM = [[10, "Moneda"], [50, "Moneda"], [100, "Moneda"], [500, "Moneda"], [1000, "Billete"], [2000, "Billete"], [5000, "Billete"], [10000, "Billete"], [20000, "Billete"]];
   // Filas de la más chica a la más grande: $ · cantidad · total
-  function tablaDenom(pref, valores) {
+  // (19-nov-2026) sinFiltro: en la herramienta «Arqueo de caja» el buscador y el orden estorban (son 9 filas fijas);
+  // en el cierre de caja la tabla es la misma, pero ahí el arqueo sí es esencial y conserva su panel.
+  function tablaDenom(pref, valores, sinFiltro) {
     valores = valores || {};
-    return '<table class="rc-tabla den-tabla"><thead><tr><th>Valor</th><th class="num">Cantidad</th><th class="num">Total</th></tr></thead><tbody>' +
+    return '<table class="rc-tabla den-tabla"' + (sinFiltro ? ' data-filtro="propio"' : '') + '><thead><tr><th>Valor</th><th class="num">Cantidad</th><th class="num">Total</th></tr></thead><tbody>' +
       DENOM.map(function (d) {
         var n = Number(valores[d[0]]) || 0;
         return '<tr><td><span class="den-ico ' + (d[1] === "Moneda" ? "moneda" : "billete") + '" aria-hidden="true"></span>' + pesos(d[0]) + ' <small>' + d[1].toLowerCase() + '</small></td>' +
@@ -7496,6 +7608,58 @@
     cargarQR().then(function (ok) { var b = m.el.querySelector("#va-qr-g"); if (ok && b) new window.QRCode(b, { text: textoQRVenta(v), width: 240, height: 240, correctLevel: window.QRCode.CorrectLevel.M }); });
   }
   function avisoVA(t) { var p = document.getElementById("cx-va-aviso"); if (p) { p.textContent = t; p.hidden = !t; } }
+  // (19-nov-2026) Botón de la caja para ofrecerle el fiado al cliente en su teléfono. Mientras no lo ofrezca,
+  // el cliente no ve la opción de autorizar con fiado. La firma en la caja sigue disponible (si no trae teléfono).
+  function pintarOfrecerFiado() {
+    var caja = document.getElementById("cx-of-fiado");
+    if (!caja) return;
+    var v = cx.va && window.CREDI_DB ? window.CREDI_DB.ventaActiva(cx.va) : null;
+    if (!v || !v.clienteId || v.estado !== "caja") { caja.hidden = true; return; }
+    caja.hidden = false;
+    var txt = document.getElementById("cx-of-txt"), btn = document.getElementById("cx-of-btn");
+    if (autorizacionVigente(v, cx.items)) {
+      txt.innerHTML = '✍ <b>' + esc(v.clienteNombre || "El cliente") + '</b> ya autorizó el fiado desde su cuenta.';
+      btn.hidden = true;
+    } else if (v.ofreceFiado) {
+      txt.innerHTML = '📲 Esperando que <b>' + esc(v.clienteNombre || "el cliente") + '</b> autorice el fiado en su teléfono…';
+      btn.hidden = false; btn.textContent = "Quitar el ofrecimiento";
+    } else {
+      txt.textContent = "¿El cliente va a pagar con fiado?";
+      btn.hidden = false; btn.textContent = "Ofrecer fiado en su teléfono";
+    }
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#cx-of-btn");
+    if (!b || !cx.va || !window.CREDI_DB) return;
+    var v = window.CREDI_DB.ventaActiva(cx.va);
+    if (!v) return;
+    window.CREDI_DB.actualizarVentaActiva(cx.va, { ofreceFiado: !v.ofreceFiado, ofrecidoEn: new Date().toISOString() });
+    pintarOfrecerFiado();
+    avisoVA(!v.ofreceFiado ? "📲 Se le ofreció el fiado a " + (v.clienteNombre || "el cliente") + ": ya puede autorizarlo y firmarlo desde su teléfono."
+      : "Se quitó el ofrecimiento de fiado. Puedes firmar la compra aquí en la caja.");
+  });
+  // Cuando el cliente autoriza, la venta se genera sola en la caja y se avisa al centro de la pantalla
+  var avisoAutAbierto = false;
+  function avisoAutorizacionCentro(v, a, alSeguir) {
+    if (avisoAutAbierto) return;
+    avisoAutAbierto = true;
+    var m = abrirModal('<div class="rc-cierre-aviso cx-aut-aviso">' +
+      '<div class="rc-cierre-ico" aria-hidden="true">✍</div>' +
+      '<h2>' + esc(v.clienteNombre || "El cliente") + ' realizó la autorización de la venta a fiado</h2>' +
+      '<p class="mdl-p">Autorizó y firmó desde su cuenta. La venta se registra con el fiado ya autorizado: en la caja no se pide otra firma.</p>' +
+      '<div class="rc-cierre-datos">' +
+        '<div><span>Compra</span><b>' + esc(v.numero) + '</b></div>' +
+        '<div><span>Fiado</span><b>' + pesos(a.credito) + '</b></div>' +
+        '<div><span>Cuotas</span><b>' + a.cuotas + ' ' + esc(String(a.periodo || PERIODO_BASE).toLowerCase()) + '</b></div>' +
+        '<div><span>Total</span><b>' + pesos(v.total) + '</b></div></div>' +
+      '<div class="rc-tabla-wrap">' + tablaItemsVA(v, false) + '</div>' +
+      '<div class="mdl-acc rc-cierre-acc"><button type="button" class="rc-sec" data-cerrar>Revisar antes de cobrar</button>' +
+      '<button type="button" class="rc-btn" id="cx-aut-cobrar">Generar la venta ahora</button></div></div>', "mdl-ancha mdl-cierre-aviso");
+    var cerrarTodo = function () { avisoAutAbierto = false; m.cerrar(); };
+    m.el.querySelector("[data-cerrar]").addEventListener("click", function () { avisoAutAbierto = false; });
+    m.el.querySelector("#cx-aut-cobrar").addEventListener("click", function () { cerrarTodo(); if (alSeguir) alSeguir(); });
+    if (window.CREDI_SONIDO && window.CREDI_SONIDO.aviso) { try { window.CREDI_SONIDO.aviso(); } catch (ex) {} }
+  }
   function pintarContadorActivas() {
     var b = document.getElementById("cx-va-n");
     if (!b || !window.CREDI_DB || !window.CREDI_DB.ventasActivasDe) return;
@@ -7532,10 +7696,24 @@
           med.value = [].filter.call(med.options, function (o) { return esFiado(o.value); })[0].value; med.dispatchEvent(new Event("change"));
         }
         if (cuo) { cuo.value = String(a.cuotas); cuo.dispatchEvent(new Event("change")); }
-        avisoVA((a.firma && a.firma.modo === "huella" ? "👆 " + v.clienteNombre + " autorizó con su huella" : "✍ " + v.clienteNombre + " autorizó y firmó") + " desde su cuenta el pago con Crédito F por " + pesos(a.credito) + " en " + a.cuotas + (a.cuotas === 1 ? " cuota" : " cuotas") + ". Al cobrar no se pide otra firma.");
+        avisoVA((a.firma && a.firma.modo === "huella" ? "👆 " + v.clienteNombre + " autorizó con su huella" : "✍ " + v.clienteNombre + " autorizó y firmó") + " desde su cuenta el pago con fiado por " + pesos(a.credito) + " en " + a.cuotas + (a.cuotas === 1 ? " cuota" : " cuotas") + ". Al cobrar no se pide otra firma.");
+        // (19-nov-2026) Aviso al centro de la pantalla con el resumen de la operación y la venta lista para generarse
+        pintarOfrecerFiado();
+        avisoAutorizacionCentro(v, a, function () { var b = document.getElementById("cx-cobrar"); if (b) b.click(); });
       }
     }
+    pintarOfrecerFiado();
   }
+  // (19-nov-2026) Todo lo que pasa entre el teléfono del cliente y la caja se refleja al instante (cada segundo),
+  // no solo cuando cambia de sección: cuotas elegidas, productos, autorización del fiado.
+  setInterval(function () {
+    try {
+      if (!window.CREDI_DB || !document.body.classList.contains("ver-perfil")) return;
+      if (rol === "negocio" && cx.va && document.getElementById("cx-cli")) { revisarVACaja(); pintarContadorActivas(); if (vaModalRefrescar) vaModalRefrescar(); }
+      else if (rol === "negocio" && secActual === "caja") pintarContadorActivas();
+      if (rol === "cliente" && CLIENTE && secActual === "compras-cli" && ccVer && !document.querySelector(".mdl-velo")) pintarDetalleCC();
+    } catch (e) {}
+  }, 1000);
   // La venta de la caja terminó: si tiene cliente queda «cerrada» (el cliente ve el N.º de venta); si no, se borra
   function cerrarVACaja(venta, c) {
     if (!cx.va || !window.CREDI_DB) return;
@@ -7620,6 +7798,8 @@
       '<span class="cx-reloj" id="cx-reloj"></span>' +
       '<button type="button" class="rc-sec permitir cx-activas-btn" id="cx-activas" title="Compras que tus clientes están armando desde su teléfono (autoservicio)">🛒<span class="cx-activas-t"> Ventas activas</span><b class="cx-va-n" id="cx-va-n" hidden>0</b></button>' +
       '<button type="button" class="rc-sec permitir" id="cx-cierre" title="Resumen del turno por medio de pago">🧾 Cierre de caja</button>' +
+      // (19-nov-2026) Recordatorio de cierre: avisa en el centro de la pantalla antes de que cierre el local
+      '<button type="button" class="rc-sec permitir cx-rec-btn" id="cx-rec" title="Recordatorio de cierre de caja">' + textoBotonRecCierre() + '</button>' +
       '<button type="button" class="rc-sec permitir cx-full-btn" id="cx-full" title="Pantalla completa" aria-label="Pantalla completa">' + ICO_PANTALLA.abrir + '<span class="cx-full-t">Pantalla completa</span></button></div><div class="cx">' +
       // Mitad izquierda: código, más vendidos, calculadora y billetes
       '<section class="db-card cx-izq">' +
@@ -7638,11 +7818,14 @@
         '<div class="cx-cli-fila con-qr"><div class="cx-cli-campo"><input id="cx-cli" autocomplete="off" placeholder="Cliente (opcional): ID, RUT o tarjeta" aria-label="Cliente: ID, RUT o tarjeta"><span class="campo-ayuda" id="cx-cli-txt">Venta sin cliente. Escanea su tarjeta o digita su ID o RUT.</span></div>' +
           '<button type="button" class="cx-qr permitir" id="cx-qr" title="Código QR de esta venta: el cliente lo escanea con su cuenta" aria-label="Ver el código QR de esta venta"><span class="cx-qr-img" id="cx-qr-img" aria-hidden="true"></span><small id="cx-qr-n">QR</small></button></div>' +
         '<p class="cx-va-aviso" id="cx-va-aviso" role="status" hidden></p>' +
+        // (19-nov-2026) El cajero decide cuándo ofrecerle el fiado al cliente en su teléfono
+        '<div class="cx-of-fiado" id="cx-of-fiado" hidden><span id="cx-of-txt">¿El cliente va a pagar con fiado?</span>' +
+          '<button type="button" class="rc-sec permitir" id="cx-of-btn">Ofrecer fiado en su teléfono</button></div>' +
         '<div class="rc-tabla-wrap cx-tabla-wrap"><table class="rc-tabla cx-tabla"><thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Total</th><th></th></tr></thead><tbody id="cx-items"></tbody></table></div>' +
         '<div class="cx-pago">' +
           '<div class="campo"><label for="cx-cupon">Cupón</label><div class="cx-fila"><input id="cx-cupon" autocomplete="off" placeholder="Código" style="text-transform:uppercase"><button type="button" class="rc-sec" id="cx-cupon-ok">Aplicar</button></div></div>' +
           '<div class="campo"><label for="cx-medio">Medio de pago</label><select id="cx-medio"></select></div>' +
-          '<div class="campo" id="cx-cuotas-caja" hidden><label for="cx-cuotas">Cuotas (Crédito F)</label><select id="cx-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (n === CUOTA_BASE ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></div>' +
+          '<div class="campo" id="cx-cuotas-caja" hidden><label for="cx-cuotas">Cuotas del fiado</label><select id="cx-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (n === CUOTA_BASE ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></div>' +
           '<label class="cd-chk"><input type="checkbox" id="cx-dos"> Otro medio</label></div>' +
         '<p class="campo-ayuda" id="cx-cupon-txt"></p>' +
         '<div class="cx-pago" id="cx-dos-caja" hidden><div class="campo"><label for="cx-monto1">Monto con el primer medio</label><input id="cx-monto1" type="number" min="1" step="1"></div>' +
@@ -7659,7 +7842,7 @@
   // Partes del pago de una venta (uno o dos medios), para los cierres de caja
   function partesVenta(x) {
     if (x.pagos && x.pagos.length) return x.pagos;
-    if (x.resto) return [{ medio: x.medio, monto: esFiado(x.medio) ? creditoDe(x) : x.total - x.resto.monto }, x.resto];
+    if (x.resto) return [{ medio: x.medio, monto: esFiadoAlguno(x.medio) ? creditoDe(x) : x.total - x.resto.monto }, x.resto];
     return [{ medio: x.medio, monto: x.total }];
   }
   // ----- Comprobante de venta (ticket de 80 mm). No reemplaza la boleta electrónica del SII -----
@@ -7677,7 +7860,7 @@
       '<table><tr><td>Subtotal</td><td class="r">' + pesos(sub) + '</td></tr>' + (v.descuento ? '<tr><td>Cupón ' + esc(v.descuento.codigo) + '</td><td class="r">−' + pesos(v.descuento.monto) + '</td></tr>' : '') +
       (v.canjes || []).map(function (x) { return '<tr><td>Canje Puntos CrediBarrio ' + esc(x.codigo) + '</td><td class="r">' + (x.tipo === "descuento" ? '−' + pesos(x.monto) : 'producto a $0') + '</td></tr>'; }).join("") +
       '<tr class="tk-t"><td>TOTAL</td><td class="r">' + pesos(v.total) + '</td></tr><tr><td>IVA incluido (19%)</td><td class="r">' + pesos(ivaDe(v.total)) + '</td></tr>' +
-      partesVenta(v).map(function (p) { return '<tr><td>' + esc(p.medio) + (esFiado(p.medio) && v.cuotas ? ' (' + v.cuotas + ' cuota' + (v.cuotas === 1 ? '' : 's') + ')' : '') + '</td><td class="r">' + pesos(p.monto) + '</td></tr>'; }).join("") +
+      partesVenta(v).map(function (p) { return '<tr><td>' + esc(p.medio) + (esFiadoAlguno(p.medio) && v.cuotas ? ' (' + v.cuotas + ' cuota' + (v.cuotas === 1 ? '' : 's') + ')' : '') + '</td><td class="r">' + pesos(p.monto) + '</td></tr>'; }).join("") +
       (v.efectivo ? '<tr><td>Paga con</td><td class="r">' + pesos(v.efectivo.paga) + '</td></tr><tr><td>Vuelto</td><td class="r">' + pesos(v.efectivo.vuelto) + '</td></tr>' : '') + '</table>' +
       (v.firma ? '<div class="tk-l"></div><p class="tk-c">' + (v.firma.modo === "huella" ? '👆 Compra con pago diferido autorizada con la huella del cliente<br>' : '✍ Compra con pago diferido firmada por el cliente<br>RUT ' + esc(v.firma.rut || "") + ' · ') + fechaCorta(new Date(v.firma.fecha)) + ', ' + horaDe(new Date(v.firma.fecha)) + ' h<br><small>Resumen ' + esc(String(v.firma.huella || "").slice(0, 16)) + '…</small></p>' : '') +
       '<div class="tk-l"></div><div class="tk-c tk-b">' + svgBarras(v.id, 220, 34) + '<br>' + esc(v.id) + '</div>' +
@@ -7834,7 +8017,9 @@
     h += '<section class="db-card">' + (l.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Proveedor</th><th>Contacto</th><th class="num">Recepciones</th><th class="num">Total comprado</th><th class="num">Por pagar</th><th>Última entrega</th><th></th></tr></thead><tbody>' +
       l.map(function (p) {
         var r = resumenProveedor(p.id);
-        return '<tr class="inv-fila" data-pv-ver="' + esc(p.id) + '"><td><b>' + esc(p.nombre) + '</b><span class="db-cuotas">' + esc([p.rut, p.rubro].filter(Boolean).join(" · ")) + '</span></td>' +
+        var prods = Object.keys(r.productos).map(function (k) { return r.productos[k]; });
+        return '<tr class="inv-fila" data-pv-ver="' + esc(p.id) + '"><td><div class="pv-nombre">' + avatar(p.foto, p.nombre, "pv-logo") + '<div><b>' + esc(p.nombre) + '</b><span class="db-cuotas">' + esc([p.rut, p.rubro].filter(Boolean).join(" · ")) + '</span>' +
+          (prods.length ? '<span class="db-cuotas pv-prods">' + esc(prods.slice(0, 4).join(", ")) + (prods.length > 4 ? " y " + (prods.length - 4) + " más" : "") + '</span>' : '') + '</div></div></td>' +
           '<td>' + esc(p.contacto || "—") + (p.telefono ? '<span class="db-cuotas">' + esc(p.telefono) + '</span>' : '') + '</td><td class="num">' + r.recepciones.length + '</td>' +
           '<td class="num db-monto">' + pesos(r.total) + '</td><td class="num">' + (r.porPagar ? '<span class="estado-chip pronto">' + pesos(r.porPagar) + '</span>' : '—') + '</td>' +
           '<td>' + (r.ultima ? fechaCorta(new Date(r.ultima)) : "—") + '</td><td><button type="button" class="rc-sec" data-pv-ver="' + esc(p.id) + '">Ficha</button></td></tr>';
@@ -7844,13 +8029,31 @@
   function formularioProveedor(p, alGuardar) {
     p = p || {};
     var campo = function (id, et, extra) { return '<div class="campo"><label for="pvf-' + id + '">' + et + '</label><input id="pvf-' + id + '" value="' + esc(p[id] || "") + '"' + (extra || "") + '></div>'; };
-    var m = abrirModal('<h2>' + (p.id ? "Modificar proveedor" : "Agregar proveedor") + '</h2><form class="mdl-form" novalidate><div class="mdl-grid">' +
+    var fotoPv = p.foto || "";
+    var m = abrirModal('<h2>' + (p.id ? "Modificar proveedor" : "Agregar proveedor") + '</h2><form class="mdl-form" novalidate>' +
+      // (12-nov-2026) imagen o logo del proveedor: se muestra en la lista de proveedores, en su ficha y junto a sus productos
+      '<div class="pv-foto"><span class="pv-foto-img" id="pvf-foto-img" aria-hidden="true"></span><div><p class="aj-t" style="margin:0">Imagen o logo del proveedor</p>' +
+        '<div class="pv-foto-acc"><button type="button" class="rc-sec" id="pvf-foto-btn">Subir imagen</button><button type="button" class="rc-sec" id="pvf-foto-quitar" hidden>Quitar</button></div>' +
+        '<small class="db-sub">JPG o PNG. Aparece junto al proveedor y a los productos que te entrega.</small><input type="file" id="pvf-foto-arch" accept="image/*" hidden></div></div>' +
+      '<div class="mdl-grid">' +
       campo("nombre", "Nombre o razón social *", ' maxlength="80"') + campo("rut", "RUT", ' maxlength="12" placeholder="76.123.456-7"') + campo("rubro", "Qué entrega", ' maxlength="60" placeholder="Ej: lácteos, abarrotes"') +
       campo("contacto", "Persona de contacto", ' maxlength="60"') + campo("telefono", "Teléfono", ' maxlength="20" placeholder="+56 9 1234 5678"') + campo("correo", "Correo", ' type="email" maxlength="80"') +
       campo("direccion", "Dirección", ' maxlength="120"') + '</div><div class="campo"><label for="pvf-notas">Notas (días de reparto, condiciones de pago…)</label><textarea id="pvf-notas" rows="2" maxlength="300">' + esc(p.notas || "") + '</textarea></div>' +
       '<p class="mdl-error" id="pvf-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Guardar</button></div></form>', "mdl-ancha");
     var q = function (s) { return m.el.querySelector(s); };
     q("#pvf-rut").addEventListener("input", function () { formatearVivo(this); });
+    function pintarFotoPv() {
+      q("#pvf-foto-img").innerHTML = fotoPv ? '<img src="' + esc(fotoPv) + '" alt="">' : icono("proveedor");
+      q("#pvf-foto-btn").textContent = fotoPv ? "Cambiar imagen" : "Subir imagen"; q("#pvf-foto-quitar").hidden = !fotoPv;
+    }
+    q("#pvf-foto-btn").addEventListener("click", function () { q("#pvf-foto-arch").click(); });
+    q("#pvf-foto-quitar").addEventListener("click", function () { fotoPv = ""; pintarFotoPv(); });
+    q("#pvf-foto-arch").addEventListener("change", function () {
+      var a = this.files && this.files[0]; if (!a) return;
+      miniaturaFoto(a, 200).then(function (u) { fotoPv = u; pintarFotoPv(); }, function () { q("#pvf-error").textContent = "No se pudo leer la imagen. Prueba con otra."; });
+      this.value = "";
+    });
+    pintarFotoPv();
     q("form").addEventListener("submit", function (e) {
       e.preventDefault();
       var nombre = q("#pvf-nombre").value.trim();
@@ -7859,6 +8062,7 @@
       var dato = { id: p.id || "PV" + Date.now().toString(36), nombre: nombre.slice(0, 80), creadoEn: p.creadoEn || new Date().toISOString() };
       ["rut", "rubro", "contacto", "telefono", "correo", "direccion"].forEach(function (k) { dato[k] = q("#pvf-" + k).value.trim(); });
       dato.notas = q("#pvf-notas").value.trim().slice(0, 300);
+      dato.foto = fotoPv;
       NEGOCIO.proveedores = NEGOCIO.proveedores.filter(function (x) { return x.id !== dato.id; }).concat([dato]);
       try { guardarProveedores(); } catch (ex) { q("#pvf-error").textContent = ex.message; return; }
       m.cerrar(); if (alGuardar) alGuardar(dato);
@@ -7867,11 +8071,15 @@
   function fichaProveedor(id, listo) {
     var p = proveedorDe(id); if (!p) return;
     var r = resumenProveedor(id), wa = urlWaProveedor(p);
-    var m = abrirModal('<div class="fl-cab"><div><h2>' + esc(p.nombre) + '</h2><p class="mdl-p">' + esc([p.rut ? "RUT " + p.rut : "", p.rubro].filter(Boolean).join(" · ") || "Proveedor") + '</p></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
+    var prodsPv = Object.keys(r.productos).map(function (k) { return INVENTARIO.filter(function (x) { return x.sku === k; })[0] || { sku: k, nombre: r.productos[k] }; });
+    var m = abrirModal('<div class="fl-cab"><div class="pv-nombre">' + avatar(p.foto, p.nombre, "pv-logo grande") + '<div><h2>' + esc(p.nombre) + '</h2><p class="mdl-p">' + esc([p.rut ? "RUT " + p.rut : "", p.rubro].filter(Boolean).join(" · ") || "Proveedor") + '</p></div></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
       '<div class="mdl-kpis"><div><span class="et">Recepciones</span><span class="val">' + r.recepciones.length + '</span></div><div><span class="et">Total comprado</span><span class="val">' + pesos(r.total) + '</span></div><div><span class="et">Por pagar</span><span class="val">' + pesos(r.porPagar) + '</span></div></div>' +
       '<table class="neg-datos"><tbody><tr><th>Contacto</th><td>' + esc(p.contacto || "—") + '</td></tr><tr><th>Teléfono</th><td>' + (p.telefono ? '<a href="tel:' + esc(p.telefono.replace(/\s/g, "")) + '">' + esc(p.telefono) + '</a>' : "—") + '</td></tr>' +
         '<tr><th>Correo</th><td>' + (p.correo ? '<a href="mailto:' + esc(p.correo) + '">' + esc(p.correo) + '</a>' : "—") + '</td></tr><tr><th>Dirección</th><td>' + esc(p.direccion || "—") + '</td></tr>' +
-        (p.notas ? '<tr><th>Notas</th><td>' + esc(p.notas) + '</td></tr>' : '') + '<tr><th>Productos que entrega</th><td>' + (Object.keys(r.productos).map(function (k) { return esc(r.productos[k]); }).join(", ") || "—") + '</td></tr></tbody></table>' +
+        (p.notas ? '<tr><th>Notas</th><td>' + esc(p.notas) + '</td></tr>' : '') + '</tbody></table>' +
+      '<h3 class="cj-sub">Productos que entrega</h3>' + (prodsPv.length ? '<ul class="pv-productos">' + prodsPv.map(function (x) {
+        return '<li>' + avatar(p.foto, p.nombre, "pv-logo chico") + (x.valor != null ? miniProducto(x, "tn-mini") : '') + '<span><b>' + esc(x.nombre) + '</b><small>' + esc(x.sku) + (x.valor != null ? ' · stock ' + (Number(x.stock) || 0) + ' · ' + pesos(x.valor) : ' · ya no está en tu inventario') + '</small></span></li>';
+      }).join("") + '</ul>' : '<p class="db-sub">Aún no registras productos de este proveedor. Aparecerán al registrar una recepción.</p>') +
       '<h3 class="cj-sub">Recepciones</h3>' + (r.recepciones.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>N.º</th><th>Fecha</th><th>Documento</th><th class="num">Total</th><th>Pago</th></tr></thead><tbody>' +
         r.recepciones.slice().reverse().map(function (x) { return '<tr><td class="id-cli">' + esc(x.id) + '</td><td>' + fechaCorta(new Date(x.fecha)) + '</td><td>' + esc(x.documento.tipo + (x.documento.numero ? " " + x.documento.numero : "")) + '</td><td class="num">' + pesos(x.total) + '</td><td>' + chipPagoRecepcion(x) + '</td></tr>'; }).join("") +
         '</tbody></table></div>' : '<p class="db-sub">Aún no hay recepciones de este proveedor.</p>') +
@@ -7928,10 +8136,23 @@
       '<div class="campo"><label for="rc2-pago">Pago al proveedor</label><select id="rc2-pago"><option value="pagada">Pagada</option><option value="por pagar">Por pagar</option></select></div>' +
       '<div class="campo" id="rc2-vence-caja" hidden><label for="rc2-vence">Vence el</label><input id="rc2-vence" type="date"></div>' +
       '<div class="campo"><label for="rc2-doc">Adjuntar documento guardado (opcional)</label><select id="rc2-doc"><option value="">Sin adjunto</option>' + docs.map(function (d) { return '<option value="' + esc(d.id) + '">' + esc(d.categoria + " · " + d.nombre) + '</option>'; }).join("") + '</select>' +
-        '<p class="campo-ayuda">Sube la factura en <a href="#perfil-documentos-local" data-perfil="documentos-local">Documentos</a> y adjúntala aquí.</p></div></div>' +
+        '<p class="campo-ayuda">O sube uno nuevo aquí mismo, en el recuadro de abajo.</p></div></div>' +
+      // (19-nov-2026) Subir el documento desde aquí: un recuadro para soltar o elegir el archivo, sin salir de la recepción.
+      // No manda a la sección de Documentos, pero el archivo igual queda guardado y descargable.
+      '<div class="rc2-subida" id="rc2-subida" tabindex="0" role="button" aria-label="Subir documento de la recepción">' +
+        '<span class="rc2-subida-ico" aria-hidden="true">⭱</span>' +
+        '<b>Subir documento</b>' +
+        '<small>Toca aquí o suelta el archivo: la factura, la guía de despacho o una foto, desde el navegador o el dispositivo.</small>' +
+        '<input type="file" id="rc2-archivo" accept="image/*,application/pdf" hidden>' +
+        '<p class="rc2-subida-estado" id="rc2-subida-estado" role="status"></p></div>' +
       '<h3 class="cj-sub">Productos recibidos</h3><div class="rc2-agregar"><input id="rc2-cod" autocomplete="off" placeholder="🔎 Escanea o digita el código, SKU o nombre y presiona Enter" aria-label="Producto">' +
         '<a class="rc-sec" href="#perfil-inventario" data-perfil="inventario" title="¿Producto nuevo? Créalo en Inventario">+ Producto nuevo</a></div><p class="vt-busca" id="rc2-busca"></p>' +
-      '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Stock actual</th><th class="num">Cantidad recibida</th><th class="num">Costo unitario</th><th class="num">Subtotal</th><th></th></tr></thead><tbody id="rc2-items"></tbody></table></div>' +
+      // (13-nov-2026) Vencimiento: una fecha para todo lo recibido (por lote) o una distinta en cada producto
+      '<div class="rc2-vence-lote"><div class="campo"><label for="rc2-vence-todos">Vencimiento de todo el lote (opcional)</label><input type="date" id="rc2-vence-todos" min="' + hoyIso() + '"></div>' +
+        '<div class="campo"><label for="rc2-lote">N.º de lote (opcional)</label><input id="rc2-lote" maxlength="30" autocomplete="off" placeholder="Ej: L-2411"></div>' +
+        '<button type="button" class="rc-sec" id="rc2-vence-aplicar">Aplicar a todos los productos</button>' +
+        '<p class="campo-ayuda">Si cada producto vence en una fecha distinta, escríbela en su fila, en la columna «Vence».</p></div>' +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th>Producto</th><th class="num">Stock actual</th><th class="num">Cantidad recibida</th><th class="num">Costo unitario</th><th>N.º de lote</th><th>Vence</th><th class="num">Subtotal</th><th></th></tr></thead><tbody id="rc2-items"></tbody></table></div>' +
       '<div class="cx-totales" id="rc2-total"></div>' +
       '<label class="cd-chk"><input type="checkbox" id="rc2-costo" checked> Actualizar el costo de cada producto con el de esta recepción</label>' +
       '<div class="campo"><label for="rc2-nota">Nota (opcional)</label><input id="rc2-nota" maxlength="200" placeholder="Ej: faltó una caja, se repone el lunes"></div>' +
@@ -7940,10 +8161,28 @@
   }
   function detalleRecepcion(r) {
     var m = abrirModal('<div class="fl-cab"><div><h2>Recepción ' + esc(r.id) + '</h2><p class="mdl-p">' + esc(r.proveedor || "—") + ' · ' + esc(r.documento.tipo + (r.documento.numero ? " N.º " + r.documento.numero : "")) + ' · ' + fechaCorta(new Date(r.fecha)) + ' · recibió ' + esc(r.recibidoPor || "—") + '</p></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
-      '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Costo</th><th class="num">Subtotal</th><th class="num">Stock antes → después</th></tr></thead><tbody>' +
-      r.items.map(function (z) { return '<tr><td>' + esc(z.nombre) + '<span class="db-cuotas">' + esc(z.sku) + '</span></td><td class="num">' + z.cantidad + '</td><td class="num">' + pesos(z.costo) + '</td><td class="num">' + pesos(z.cantidad * z.costo) + '</td><td class="num">' + z.stockAntes + ' → ' + z.stockDespues + '</td></tr>'; }).join("") +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Costo</th><th class="num">Subtotal</th><th class="num">Stock antes → después</th><th>Vence</th></tr></thead><tbody>' +
+      r.items.map(function (z) { return '<tr><td>' + esc(z.nombre) + '<span class="db-cuotas">' + esc(z.sku) + '</span></td><td class="num">' + z.cantidad + '</td><td class="num">' + pesos(z.costo) + '</td><td class="num">' + pesos(z.cantidad * z.costo) + '</td><td class="num">' + z.stockAntes + ' → ' + z.stockDespues + '</td><td>' + (z.vence ? fechaCorta(desdeIso(z.vence)) + (z.lote ? '<span class="db-cuotas">Lote ' + esc(z.lote) + '</span>' : '') : "—") + '</td></tr>'; }).join("") +
       '</tbody></table></div><p><b>Total: ' + pesos(r.total) + '</b> · ' + chipPagoRecepcion(r) + (r.nota ? '<br><span class="db-sub">' + esc(r.nota) + '</span>' : '') + '</p>' +
-      '<div class="mdl-acc">' + (r.docId ? '<button type="button" class="rc-sec" id="rcd-doc">📎 Ver documento adjunto</button>' : '') + '</div>', "mdl-ancha");
+      // (19-nov-2026) Descarga de esta recepción (solo este RC, con su detalle), además de la descarga general
+      '<div class="mdl-acc">' + (r.docId ? '<button type="button" class="rc-sec" id="rcd-doc">📎 Ver documento adjunto</button>' : '') +
+      '<button type="button" class="rc-sec" id="rcd-pdf">⭳ Descargar esta recepción (PDF)</button>' +
+      '<button type="button" class="rc-sec" id="rcd-csv">⭳ Descargar esta recepción (Excel)</button></div>', "mdl-ancha");
+    function bajarRec(fmt) {
+      var filas = r.items.map(function (z) {
+        return [z.sku, z.nombre, z.cantidad, z.costo, z.cantidad * z.costo, z.lote || "—", z.vence ? fechaCorta(desdeIso(z.vence)) : "—", z.stockAntes + " → " + z.stockDespues];
+      });
+      exportarDocumento({ formato: fmt, tipo: "recepciones", archivo: "recepcion-" + r.id, titulo: "Recepción de productos " + r.id,
+        info: infoDocumento("Recepción de productos " + r.id, [["Recepción", r.id], ["Fecha", fechaCorta(new Date(r.fecha))],
+          ["Proveedor", r.proveedor || "—"], ["Documento", r.documento.tipo + (r.documento.numero ? " N.º " + r.documento.numero : "")],
+          ["Recibió", r.recibidoPor || "—"], ["Estado del pago", r.pago && r.pago.estado === "por pagar" ? "Por pagar" + (r.pago.vence ? " · vence " + r.pago.vence : "") : "Pagada"],
+          ["Nota", r.nota || "—"]]),
+        columnas: ["SKU", "Producto", "Cantidad", "Costo unitario", "Subtotal", "Lote", "Vence", "Stock antes → después"],
+        filas: filas, esPesos: function (i) { return i === 3 || i === 4; }, totalizar: function (i) { return i === 4; } })
+        .catch(function (ex) { alert("No se pudo generar el archivo: " + (ex && ex.message || ex)); });
+    }
+    m.el.querySelector("#rcd-pdf").addEventListener("click", function () { bajarRec("pdf"); });
+    m.el.querySelector("#rcd-csv").addEventListener("click", function () { bajarRec("csv"); });
     var b = m.el.querySelector("#rcd-doc");
     if (b) b.addEventListener("click", function () {
       b.disabled = true; b.textContent = "Abriendo…";
@@ -7997,11 +8236,17 @@
     function pintar() {
       $("rc2-items").innerHTML = rcItems.length ? rcItems.map(function (z, i) {
         var pr = INVENTARIO.filter(function (p) { return p.sku === z.sku; })[0];
+        // (19-nov-2026) Cada línea lleva su propio número de lote: así un mismo producto puede venir en la misma
+        // recepción con dos lotes y dos fechas de vencimiento distintas.
         return '<tr><td>' + esc(z.nombre) + '<span class="db-cuotas">' + esc(z.sku) + '</span></td><td class="num">' + (pr ? Number(pr.stock) || 0 : "—") + '</td>' +
           '<td class="num"><span class="cmp-num"><input type="number" ' + (porPeso(pr) ? 'min="0.001" step="0.001" inputmode="decimal"' : 'min="1" step="1" inputmode="numeric"') + ' value="' + z.cantidad + '" data-rc-cant="' + i + '" aria-label="Cantidad de ' + esc(z.nombre) + '"><i>' + medidaCorta(pr) + '</i></span></td>' +
           '<td class="num"><span class="cmp-num cmp-pesos"><i>$</i><input type="number" min="0" step="1" value="' + z.costo + '" data-rc-costo="' + i + '" aria-label="Costo de ' + esc(z.nombre) + '"></span></td>' +
-          '<td class="num db-monto">' + pesos(z.cantidad * z.costo) + '</td><td><button type="button" class="tu-quitar" data-rc-quitar="' + i + '" aria-label="Quitar">×</button></td></tr>';
-      }).join("") : '<tr><td colspan="6" class="db-sin">Escanea o digita los productos que llegaron.</td></tr>';
+          '<td><input type="text" class="rc2-lote-fila" maxlength="30" value="' + esc(z.lote || "") + '" data-rc-lote="' + i + '" placeholder="Lote" aria-label="Número de lote de ' + esc(z.nombre) + '"></td>' +
+          '<td><input type="date" class="rc2-vence" value="' + esc(z.vence || "") + '" data-rc-vence="' + i + '" aria-label="Fecha de vencimiento de ' + esc(z.nombre) + '"></td>' +
+          '<td class="num db-monto">' + pesos(z.cantidad * z.costo) + '</td>' +
+          '<td class="rc2-acc-fila"><button type="button" class="rc-sec rc2-otra" data-rc-otra="' + i + '" title="Otro lote del mismo producto">+ lote</button>' +
+          '<button type="button" class="tu-quitar" data-rc-quitar="' + i + '" aria-label="Quitar">×</button></td></tr>';
+      }).join("") : '<tr><td colspan="8" class="db-sin">Escanea o digita los productos que llegaron.</td></tr>';
       // Unidades y kilos se cuentan por separado (no se suman entre sí)
       var tot = rcItems.reduce(function (s, z) { return s + Math.round(z.cantidad * z.costo); }, 0);
       $("rc2-total").innerHTML = '<div><span>Productos recibidos</span><b id="rc2-resumen">' + resumenRecibido() + '</b></div><div class="cx-total"><span>Total de la recepción</span><b>' + pesos(tot) + '</b></div>';
@@ -8014,12 +8259,25 @@
       if (!pr) { $("rc2-busca").className = "vt-busca mal"; $("rc2-busca").textContent = "No está en el inventario. Créalo con «+ Producto nuevo» y vuelve."; return; }
       var suma = bal ? cantDeGramos(pr, bal.gramos) : 1;
       var ya = rcItems.filter(function (z) { return z.sku === pr.sku; })[0];
-      if (ya) ya.cantidad = redCant(ya.cantidad + suma); else rcItems.push({ sku: pr.sku, nombre: pr.nombre, cantidad: suma, costo: Number(pr.costo) || 0 });
+      if (ya) ya.cantidad = redCant(ya.cantidad + suma);
+      else rcItems.push({ sku: pr.sku, nombre: pr.nombre, cantidad: suma, costo: Number(pr.costo) || 0, lote: ($("rc2-lote").value || "").trim().slice(0, 30), vence: $("rc2-vence-todos").value || "" });
       this.value = ""; $("rc2-busca").className = "vt-busca ok"; $("rc2-busca").textContent = "Agregado: " + pr.nombre + (porPeso(pr) ? " · escribe los kilos recibidos en la tabla" : "");
       pintar();
     });
     botonEscanear($("rc2-cod"));
+    $("rc2-vence-aplicar").addEventListener("click", function () {
+      var f = $("rc2-vence-todos").value;
+      if (!f) { $("rc2-busca").className = "vt-busca mal"; $("rc2-busca").textContent = "Elige primero la fecha de vencimiento del lote."; return; }
+      if (!rcItems.length) { $("rc2-busca").className = "vt-busca mal"; $("rc2-busca").textContent = "Agrega primero los productos recibidos."; return; }
+      rcItems.forEach(function (z) { z.vence = f; });
+      $("rc2-busca").className = "vt-busca ok"; $("rc2-busca").textContent = "Fecha de vencimiento puesta en los " + rcItems.length + " productos.";
+      pintar();
+    });
     $("rc2-items").addEventListener("input", function (e) {
+      var lt = e.target.getAttribute("data-rc-lote");
+      if (lt != null) { rcItems[+lt].lote = e.target.value.trim().slice(0, 30); return; }
+      var vz = e.target.getAttribute("data-rc-vence");
+      if (vz != null) { rcItems[+vz].vence = e.target.value || ""; return; }
       var c = e.target.getAttribute("data-rc-cant"), k = e.target.getAttribute("data-rc-costo");
       if (c != null) {
         var prC = INVENTARIO.filter(function (p) { return p.sku === rcItems[+c].sku; })[0];
@@ -8032,13 +8290,58 @@
       $("rc2-total").querySelector(".cx-total b").textContent = pesos(tot);
       if ($("rc2-resumen")) $("rc2-resumen").textContent = resumenRecibido();
     });
-    $("rc2-items").addEventListener("click", function (e) { var b = e.target.closest("[data-rc-quitar]"); if (b) { rcItems.splice(+b.getAttribute("data-rc-quitar"), 1); pintar(); } });
+    $("rc2-items").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rc-quitar]");
+      if (b) { rcItems.splice(+b.getAttribute("data-rc-quitar"), 1); pintar(); return; }
+      // (19-nov-2026) Otra partida del mismo producto, con su propio lote y su propia fecha de vencimiento
+      var o = e.target.closest("[data-rc-otra]");
+      if (o) {
+        var i = +o.getAttribute("data-rc-otra"), z = rcItems[i];
+        rcItems.splice(i + 1, 0, { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, costo: z.costo, lote: "", vence: "" });
+        pintar();
+        var nuevo = $("rc2-items").querySelectorAll('[data-rc-lote="' + (i + 1) + '"]')[0];
+        if (nuevo) nuevo.focus({ preventScroll: true });
+        $("rc2-busca").className = "vt-busca ok";
+        $("rc2-busca").textContent = "Se agregó otra partida de " + z.nombre + ": ponle su número de lote y su fecha de vencimiento.";
+      }
+    });
     $("rc2-pago").addEventListener("change", function () { $("rc2-vence-caja").hidden = this.value !== "por pagar"; });
     $("rc2-prov").addEventListener("change", function () {
       if (this.value !== "__nuevo") return;
       this.value = "";
       formularioProveedor(null, function (p) { dibujar("recepcion"); $("rc2-prov").value = p.id; });
     });
+    // (19-nov-2026) Recuadro «Subir documento»: se toca o se suelta el archivo encima. Queda guardado y descargable,
+    // y se adjunta solo a esta recepción (sin salir a la sección de Documentos).
+    (function () {
+      var caja = $("rc2-subida"), inp = $("rc2-archivo"), est = $("rc2-subida-estado");
+      if (!caja || !inp) return;
+      function estado(t, mal) { est.textContent = t; est.className = "rc2-subida-estado" + (mal ? " mal" : t ? " ok" : ""); }
+      function subir(f) {
+        if (!f) return;
+        if (!/^image\//.test(f.type) && f.type !== "application/pdf") { estado("Solo se aceptan fotos o PDF.", true); return; }
+        caja.classList.add("subiendo");
+        estado("Subiendo " + f.name + "…");
+        leerArchivoLocal(f).then(function (a) {
+          return window.CREDI_DB.subirArchivo(NEGOCIO.id, { nombre: f.name.replace(/\.[^.]+$/, ""),
+            categoria: $("rc2-tipo").value === "Factura" ? "Factura de proveedor" : "Otros", mime: a.mime, tamano: a.tamano,
+            fecha: $("rc2-fecha").value, monto: "", nota: "Documento de la recepción " + siguienteRecepcion() }, a.data);
+        }).then(function (doc) {
+          caja.classList.remove("subiendo");
+          NEGOCIO.documentos = (NEGOCIO.documentos || []).concat([doc]);
+          var sel = $("rc2-doc");
+          sel.insertAdjacentHTML("beforeend", '<option value="' + esc(doc.id) + '">' + esc(doc.categoria + " · " + doc.nombre) + '</option>');
+          sel.value = doc.id;
+          estado("✓ «" + doc.nombre + "» subido y adjuntado a esta recepción. Queda guardado para descargarlo cuando quieras.");
+        }, function (ex) { caja.classList.remove("subiendo"); estado(ex.message, true); });
+      }
+      caja.addEventListener("click", function (e) { if (e.target !== inp) inp.click(); });
+      caja.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+      inp.addEventListener("change", function () { subir(this.files[0]); this.value = ""; });
+      ["dragenter", "dragover"].forEach(function (ev) { caja.addEventListener(ev, function (e) { e.preventDefault(); caja.classList.add("encima"); }); });
+      ["dragleave", "drop"].forEach(function (ev) { caja.addEventListener(ev, function (e) { e.preventDefault(); caja.classList.remove("encima"); }); });
+      caja.addEventListener("drop", function (e) { if (e.dataTransfer && e.dataTransfer.files[0]) subir(e.dataTransfer.files[0]); });
+    })();
     $("rc2-limpiar").addEventListener("click", function () { rcItems = []; dibujar("recepcion"); });
     pintar();
     $("rc2-form").addEventListener("submit", function (e) {
@@ -8050,16 +8353,22 @@
       if ($("rc2-pago").value === "por pagar" && !$("rc2-vence").value) return (err.textContent = "Indica cuándo vence el pago al proveedor.");
       var id = siguienteRecepcion(), quien = NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || "Administrador"), actCosto = $("rc2-costo").checked;
       var doc = { tipo: $("rc2-tipo").value, numero: $("rc2-num").value.trim().slice(0, 30) };
+      var loteRec = $("rc2-lote").value.trim().slice(0, 30);
       var items = rcItems.map(function (z) {
         var pr = INVENTARIO.filter(function (p) { return p.sku === z.sku; })[0], antes = pr ? Number(pr.stock) || 0 : 0;
+        // (19-nov-2026) El lote de la línea manda; si no se escribió, se usa el lote general de la recepción
+        var lote = (z.lote || loteRec || "").trim().slice(0, 30);
         if (pr) {
           pr.stock = redCant(antes + z.cantidad);
           var costoAntes = Number(pr.costo) || 0;
           if (actCosto && z.costo > 0) pr.costo = z.costo;
           anotarBitacora(pr, "Recepción " + id + " de " + prov.nombre + " (" + doc.tipo + (doc.numero ? " N.º " + doc.numero : "") + "): +" + z.cantidad + " unidades (stock " + antes + " → " + pr.stock + ")" +
-            (actCosto && z.costo > 0 && z.costo !== costoAntes ? "; costo " + pesos(costoAntes) + " → " + pesos(z.costo) : "") + ".");
+            (actCosto && z.costo > 0 && z.costo !== costoAntes ? "; costo " + pesos(costoAntes) + " → " + pesos(z.costo) : "") +
+            (lote ? "; lote " + lote : "") + (z.vence ? "; esta partida vence el " + fechaCorta(desdeIso(z.vence)) : "") + ".");
+          // La partida queda con su lote y su fecha de vencimiento (Productos › Vencimientos y salida FIFO)
+          if (z.vence || lote) pr.lotes = (pr.lotes || []).concat([{ vence: z.vence || "", lote: lote, cantidad: z.cantidad, queda: z.cantidad, rec: id, desde: new Date().toISOString() }]);
         }
-        return { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, costo: z.costo, stockAntes: antes, stockDespues: antes + z.cantidad };
+        return { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, costo: z.costo, stockAntes: antes, stockDespues: antes + z.cantidad, vence: z.vence || "", lote: lote };
       });
       var rec = { id: id, fecha: desdeIso($("rc2-fecha").value).toISOString(), proveedorId: prov.id, proveedor: prov.nombre, documento: doc, docId: $("rc2-doc").value || "",
         items: items, total: items.reduce(function (s, z) { return s + z.cantidad * z.costo; }, 0), recibidoPor: quien,
@@ -8203,11 +8512,20 @@
         DBV.actualizarVentaActiva(cx.va, datos);
       }, 350);
     }
-    function medios() { return MEDIOS_COMPRA.filter(function (m) { return !(esFiado(m) && cx.cli < 0); }); }
+    // (19-nov-2026) Los dos fiados en la caja:
+    //   · «Crédito F» (fiado con acuerdo): solo con un cliente registrado y con cupo.
+    //   · «Fiado Lite» (cliente sin acuerdo): con cualquier cliente registrado o con un RUT válido aunque no esté registrado.
+    function medios() {
+      return MEDIOS_COMPRA.filter(function (m) {
+        if (esFiado(m)) return cx.cli >= 0 && generarDatos(clientes[cx.cli]).cupo > 0;
+        if (esFiadoLite(m)) return cx.cli >= 0 || !!cx.rutLite;
+        return true;
+      });
+    }
     function opciones() {
       [["cx-medio", "Efectivo"], ["cx-medio2", "Débito"]].forEach(function (p) {
         var s = $(p[0]), a = s.value, l = medios();
-        s.innerHTML = l.map(function (m) { return '<option>' + m + '</option>'; }).join(""); s.value = l.indexOf(a) >= 0 ? a : p[1];
+        s.innerHTML = l.map(function (m) { return '<option value="' + m + '">' + (NOMBRE_MEDIO[m] || m) + '</option>'; }).join(""); s.value = l.indexOf(a) >= 0 ? a : p[1];
       });
     }
     function partes() {
@@ -8223,7 +8541,7 @@
           '<td class="num">' + (porPeso(z) ? precioUnidad(z) : pesos(z.valor)) + '</td><td class="num db-monto">' + pesos(subtotalLinea(z)) + '</td><td><button type="button" class="tu-quitar" data-cx-quitar="' + i + '" aria-label="Quitar ' + esc(z.nombre) + '">×</button></td></tr>';
       }).join("") : '<tr><td colspan="5" class="db-sin">Escanea o digita un producto para empezar.</td></tr>';
       var p = partes(), ef = p.filter(function (x) { return x.medio === "Efectivo"; }).reduce(function (s, x) { return s + x.monto; }, 0);
-      var vuelto = cx.paga - ef, d = descuento(), cf = p.some(function (x) { return esFiado(x.medio); });
+      var vuelto = cx.paga - ef, d = descuento(), cf = p.some(function (x) { return esFiadoAlguno(x.medio); });
       $("cx-cuotas-caja").hidden = !cf;
       $("cx-dos-caja").hidden = !$("cx-dos").checked;
       $("cx-paga-caja").hidden = !(ef > 0);
@@ -8272,6 +8590,8 @@
       if (e.key !== "Enter") return;
       e.preventDefault();
       if (tarjetaEnCaja(this.value) || canjeEnCaja(this.value)) { this.value = ""; return; }
+      // (19-nov-2026) QR de una canasta fija o de un pedido para retiro: carga su listado y su valor
+      if (codigoEspecialCaja(this.value)) { this.value = ""; return; }
       var bal = leerEtiquetaBalanza(this.value);
       if (bal) { this.value = ""; agregar(bal.pr, bal.gramos); return; }
       var pr = buscarEnInventario(this.value);
@@ -8403,9 +8723,14 @@
     });
     $("cx-cli").addEventListener("input", function () {
       cx.cli = buscarClientePorDato(this.value);
+      // (19-nov-2026) Si lo digitado es un RUT válido que no está registrado, igual se puede fiar: «Fiado Lite»
+      // crea el perfil del cliente al cobrar.
+      cx.rutLite = cx.cli < 0 && window.CREDI_DB.rutValido(this.value) ? String(this.value).trim() : "";
       var c = cx.cli >= 0 ? clientes[cx.cli] : null, d = c ? generarDatos(c) : null;
-      $("cx-cli-txt").innerHTML = c ? '<b>' + esc(c.nombre + " " + c.apellido) + '</b> · cupo disponible ' + pesos(d.disponible) + (cumpleEsteMes(c) ? ' · 🎂 cumpleaños este mes' : '')
-        : (this.value.trim() ? (avisoTarjetaInvalida(this.value) || "No hay un cliente registrado con ese dato: será venta sin cliente.") : "Venta sin cliente. Escanea su tarjeta o digita su ID o RUT.");
+      $("cx-cli-txt").innerHTML = c
+        ? '<b>' + esc(c.nombre + " " + c.apellido) + '</b> · ' + (d.cupo > 0 ? 'cupo disponible ' + pesos(d.disponible) : 'sin acuerdo de pago diferido: puedes usar <b>Fiado Lite</b>') + (cumpleEsteMes(c) ? ' · 🎂 cumpleaños este mes' : '')
+        : (cx.rutLite ? '⚠ Cliente no registrado (' + esc(cx.rutLite) + '). Puedes venderle con <b>Fiado Lite</b>: al cobrar se crea su perfil.'
+          : (this.value.trim() ? (avisoTarjetaInvalida(this.value) || "No hay un cliente registrado con ese dato: será venta sin cliente. Digita su RUT para poder fiarle.") : "Venta sin cliente. Escanea su tarjeta o digita su ID o RUT."));
       if (c && /^(CREDIBARRIO:TK:)?TK\d{8}$/i.test(this.value.trim())) $("cx-cli-txt").innerHTML = '🪪 Tarjeta · ' + $("cx-cli-txt").innerHTML;
       opciones(); pintar();
     });
@@ -8435,12 +8760,19 @@
         if (p[0].monto <= 0 || p[1].monto <= 0) return falla("El monto con el primer medio debe ser mayor que $0 y menor que el total.");
       }
       var credito = p.filter(function (x) { return esFiado(x.medio); }).reduce(function (s, x) { return s + x.monto; }, 0);
+      // (19-nov-2026) Fiado Lite: fiado sin acuerdo previo. No consume cupo; si el cliente no está registrado,
+      // su perfil se crea con el RUT digitado antes de cobrar.
+      var lite = p.filter(function (x) { return esFiadoLite(x.medio); }).reduce(function (s, x) { return s + x.monto; }, 0);
       if (credito > 0) {
-        if (!c) return falla("Crédito F solo con un cliente registrado: digita su ID o RUT.");
-        if (c.inactivo) return falla("Este cliente está inactivo: no puede usar Crédito F.");
-        if (credito > d.disponible) return falla("La parte con Crédito F supera el cupo disponible (" + pesos(d.disponible) + ").");
+        if (!c) return falla("El fiado con acuerdo solo va con un cliente registrado: digita su ID o RUT, o usa Fiado Lite.");
+        if (c.inactivo) return falla("Este cliente está inactivo: no puede usar el fiado con acuerdo.");
+        if (credito > d.disponible) return falla("La parte con fiado supera el cupo disponible (" + pesos(d.disponible) + ").");
         var rFam = reglasFamiliaCaja(c, cx.items, credito); if (rFam) return falla(rFam);
       }
+      if (lite > 0 && !c && !cx.rutLite) return falla("Para vender con Fiado Lite digita el RUT del cliente: con ese RUT se crea su perfil.");
+      if (lite > 0 && c && c.inactivo) return falla("Este cliente está inactivo: no se le puede fiar hasta reactivarlo.");
+      // Cliente nuevo: se crea el perfil con el RUT digitado y después se sigue con el cobro
+      if (lite > 0 && !c) { crearClienteFiadoLite(cx.rutLite, function () { $("cx-cobrar").click(); }); return; }
       var ef = p.filter(function (x) { return x.medio === "Efectivo"; }).reduce(function (s, x) { return s + x.monto; }, 0);
       if (ef > 0 && cx.paga && cx.paga < ef) return falla("Con " + pesos(cx.paga) + " no alcanza: faltan " + pesos(ef - cx.paga) + ".");
       for (var s = 0; s < cx.items.length; s++) {
@@ -8449,27 +8781,34 @@
         if (prS && !NEGOCIO.venderSinStock && cx.items[s].cantidad > (Number(prS.stock) || 0)) return falla("No hay stock suficiente de " + prS.nombre + ": quedan " + (Number(prS.stock) || 0) + ".");
       }
       var cv = cx.cupon ? validarCupon(cx.cupon, cx.items, cx.cli) : null;
-      var fiada = p.filter(function (x) { return esFiado(x.medio); })[0], otra = p.filter(function (x) { return !esFiado(x.medio); });
+      var fiada = p.filter(function (x) { return esFiadoAlguno(x.medio); })[0], otra = p.filter(function (x) { return !esFiadoAlguno(x.medio); });
       var venta = { id: "V-" + (ventaSeq + 1), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: NEGOCIO.turno ? NEGOCIO.turno.cajero : "Caja", caja: true,
         items: cx.items.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }) };
       var resto = fiada ? otra[0] : p[1];
       if (resto && resto.monto > 0) venta.resto = { medio: resto.medio, monto: resto.monto };
       if (p.length > 1) venta.pagos = p.map(function (x) { return { medio: x.medio, monto: x.monto }; });
-      if (credito > 0) { venta.credito = credito; venta.cuotas = parseInt($("cx-cuotas").value, 10) || 1; venta.periodo = PERIODO_BASE; }
+      if (credito + lite > 0) {
+        venta.credito = credito + lite;
+        venta.cuotas = parseInt($("cx-cuotas").value, 10) || 1;
+        venta.periodo = PERIODO_BASE;
+        if (lite > 0) venta.fiadoLite = true;
+      }
       if (cv && cv.ok) venta.descuento = { codigo: cv.cupon.codigo, monto: cv.monto };
       if ((cx.canjes || []).length) venta.canjes = cx.canjes.map(function (x) { return { codigo: x.codigo, tipo: x.tipo, nombre: x.nombre, monto: x.tipo === "descuento" ? x.monto : 0, puntos: x.puntos }; });
       if (ef > 0) venta.efectivo = { monto: ef, paga: cx.paga || ef, vuelto: Math.max(0, (cx.paga || ef) - ef) };
-      // Compra fiada: el cliente firma su consentimiento antes de registrar la venta (si cancela, no se registra nada)
-      if (credito > 0) {
+      // Compra fiada (con acuerdo o Fiado Lite): el cliente pasa por la validación del monto, su RUT y su firma
+      // antes de registrar la venta. Esa firma es el respaldo para las dos partes y queda en los registros del
+      // cliente y del negocio. Si cancela, no se registra nada.
+      if (credito + lite > 0) {
         // El cliente ya autorizó y firmó el fiado desde su cuenta (QR de la caja o autoservicio) y la compra no cambió: no se pide otra firma
         var vaA = cx.va && DBV ? DBV.ventaActiva(cx.va) : null, au = vaA && vaA.autorizacion;
-        if (au && vaA.clienteId === c.id && autorizacionVigente(vaA, cx.items) && au.credito === credito && (au.firma.modo !== "huella" || cx.vaAutOk === au.fecha)) {
+        if (au && c && vaA.clienteId === c.id && autorizacionVigente(vaA, cx.items) && au.credito === credito + lite && (au.firma.modo !== "huella" || cx.vaAutOk === au.fecha)) {
           venta.cuotas = au.cuotas; venta.periodo = au.periodo || venta.periodo;
           venta.firma = Object.assign({}, au.firma, { desdeCuenta: true, activa: vaA.numero });
           delete venta.firma.prueba;   // la prueba de la huella queda guardada en «firmas_ventas»
           concluirCaja(); return;
         }
-        firmarCompraFiada(c, venta, function (firma) { venta.firma = firma; concluirCaja(); }); return;
+        firmarCompraFiada(c, venta, function (firma) { venta.firma = firma; concluirCaja(); }, { lite: lite > 0 }); return;
       }
       concluirCaja();
       function concluirCaja() {
@@ -8478,14 +8817,24 @@
       // ¿La compra la armó el cliente en autoservicio? Entonces la boleta se muestra en pantalla con el agradecimiento
       var vaPrev = cx.va && DBV ? DBV.ventaActiva(cx.va) : null, deAuto = !!(vaPrev && vaPrev.origen === "cliente");
       cerrarVACaja(venta, c);
-      if (c) { d.compras.push(venta); d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); }); d.deuda += credito; recalcular(d); }
+      if (c) { d.compras.push(venta); d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); }); d.deuda += credito + lite; recalcular(d); }
       else { MOSTRADOR.unshift(venta); guardarMostrador(); }
+      // El fiado sin acuerdo queda en su propio registro, para medirlo en la gestión financiera y contable
+      if (lite > 0 && c) {
+        NEGOCIO.fiadoLite = (NEGOCIO.fiadoLite || []).concat([{ id: "FL" + Date.now().toString(36).toUpperCase(), ventaId: venta.id,
+          clienteId: c.id, rut: c.rut || "", nombre: c.nombre + " " + c.apellido, monto: lite, cuotas: venta.cuotas, periodo: venta.periodo,
+          fecha: venta.fecha.toISOString(), firma: !!venta.firma, cajero: venta.asistente || "" }]).slice(-2000);
+        try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "fiadoLite", NEGOCIO.fiadoLite); } catch (exFL) {}
+      }
       venta.items.forEach(function (z) {
         var pr = INVENTARIO.filter(function (x) { return x.sku === z.sku; })[0]; if (!pr) return;
         pr.stock = redCant((Number(pr.stock) || 0) - z.cantidad);
+        salirFIFO(pr, z.cantidad);
         anotarBitacora(pr, "Venta " + venta.id + " en Caja: se descontaron " + z.cantidad + " unidades (quedan " + pr.stock + ").");
       });
       guardarInv();
+      // (14-nov-2026) Si la venta venía de una hora de la Agenda, la reserva queda atendida con esta venta
+      if (cx.reserva) { try { window.CREDI_DB.cambiarEstadoReserva(NEGOCIO.id, cx.reserva, "atendida", { ventaId: venta.id }); } catch (exR) {} }
       if (c) { guardarMovs(c); avisarCompra(c, d, venta, "nueva"); }
       if (cv && cv.ok) { cv.cupon.usos = (cv.cupon.usos || 0) + 1; try { guardarCupones(); } catch (ex) {} }
       // Cupones de canje usados en esta venta
@@ -8516,6 +8865,81 @@
       }
     });
     opciones(); visor(); pintar();
+    // (14-nov-2026) Servicios en la caja, venta por voz y alerta antes de fiar
+    (function extrasCaja() {
+      var barra = $("cx-escanear") ? $("cx-escanear").parentNode : null;
+      function ponerServicio(s) {
+        var sku = s.sku || "SRV-" + s.id, ya = cx.items.filter(function (z) { return z.sku === sku; })[0];
+        if (ya) ya.cantidad++; else cx.items.push({ sku: sku, nombre: s.nombre, cantidad: 1, valor: Number(s.valor != null ? s.valor : s.precio) || 0 });
+        $("cx-busca").className = "vt-busca ok"; $("cx-busca").textContent = "✂️ " + s.nombre + " · " + pesos(s.valor != null ? s.valor : s.precio);
+        pintar();
+      }
+      if (barra && vendeServicios() && serviciosActivos().length) {
+        var bs = document.createElement("button"); bs.type = "button"; bs.className = "rc-sec cx-escanear"; bs.id = "cx-servicios"; bs.innerHTML = "<span>🛠️ Servicios</span>";
+        barra.appendChild(bs);
+        bs.addEventListener("click", function () {
+          var m = abrirModal('<h2>Agregar un servicio</h2><div class="cx-sv-lista">' + serviciosActivos().map(function (s) { return '<button type="button" class="cx-sv" data-cx-sv="' + esc(s.id) + '"><span aria-hidden="true">' + esc(s.emoji || "🛠️") + '</span><b>' + esc(s.nombre) + '</b><small>' + durTxt(s.duracion) + '</small><em>' + precioServ(s) + '</em></button>'; }).join("") + '</div>' +
+            '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "mdl-chica");
+          m.el.addEventListener("click", function (e) { var x = e.target.closest("[data-cx-sv]"); if (!x) return; ponerServicio(serviciosActivos().filter(function (s) { return s.id === x.getAttribute("data-cx-sv"); })[0]); m.cerrar(); });
+        });
+      }
+      // Venta por voz: «dos panes y una leche» (solo donde el navegador reconoce la voz)
+      var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (barra && Rec && vendeProductos()) {
+        var bv = document.createElement("button"); bv.type = "button"; bv.className = "rc-sec cx-escanear"; bv.id = "cx-voz"; bv.innerHTML = "<span>🎤 Dictar</span>"; bv.title = "Di los productos: «dos panes y una leche»";
+        barra.appendChild(bv);
+        bv.addEventListener("click", function () {
+          var r = new Rec(); r.lang = "es-CL"; r.interimResults = false; r.maxAlternatives = 1;
+          bv.classList.add("escuchando"); bv.innerHTML = "<span>🔴 Escuchando…</span>";
+          r.onresult = function (ev) {
+            var txt = ev.results[0][0].transcript, l = interpretarVoz(txt), no = [];
+            l.forEach(function (x) { if (!x.pr || porPeso(x.pr)) { no.push(x.texto); return; } cx.modo = "cant"; cx.visor = String(Math.max(1, Math.round(x.n))); agregar(x.pr); });
+            $("cx-busca").className = "vt-busca " + (no.length ? "mal" : "ok");
+            $("cx-busca").textContent = "🎤 «" + txt + "»" + (no.length ? " · no encontré: " + no.join(", ") : " · agregado");
+          };
+          r.onerror = function () { $("cx-busca").className = "vt-busca mal"; $("cx-busca").textContent = "No se pudo escuchar. Revisa el permiso del micrófono."; };
+          r.onend = function () { bv.classList.remove("escuchando"); bv.innerHTML = "<span>🎤 Dictar</span>"; };
+          try { r.start(); } catch (ex) { r.onend(); }
+        });
+      }
+      // Hora de la Agenda que se va a cobrar: el servicio y el cliente quedan puestos
+      if (cajaPend) {
+        var pend = cajaPend; cajaPend = null;
+        pend.items.forEach(ponerServicio); cx.reserva = pend.reserva;
+        cx.reservaCli = pend.cliente || "";
+      } else if (!cx.items.length) { cx.reserva = null; cx.reservaCli = ""; }
+      // El cliente de la hora se pone más abajo, igual que una compra retomada (también si la caja se vuelve a dibujar)
+      if (cx.reserva && cx.reservaCli && $("cx-cli") && !$("cx-cli").value) cx.cliTxt = cx.reservaCli;
+      // Alerta antes de fiar: si eligen Crédito F para un cliente con atraso o con poca confianza
+      var pintarBase = pintar;
+      pintar = function () {
+        pintarBase();
+        var caja = $("cx-cuotas-caja"); if (!caja) return;
+        var al = $("cx-alerta-fiado"); if (!al) { al = document.createElement("p"); al.id = "cx-alerta-fiado"; al.className = "cx-alerta-fiado"; caja.insertBefore(al, caja.firstChild); }
+        var c = cx.cli >= 0 ? clientes[cx.cli] : null, cf = partes().some(function (x) { return esFiadoAlguno(x.medio); });
+        if (!c || !cf) { al.hidden = true; return; }
+        // (19-nov-2026) Aviso compacto: una línea con lo justo y el detalle a un toque, para que no se coma la caja
+        var d = generarDatos(c), k = confianzaCliente(c), partesA = [], grave = false;
+        if (d.vencido > 0) { partesA.push(pesos(d.vencido) + " vencido · " + d.diasAtraso + (d.diasAtraso === 1 ? " día" : " días")); grave = true; }
+        if (k.puntaje < 50) { partesA.push("confianza " + k.puntaje + "/100 (" + k.nivel.toLowerCase() + ")"); grave = grave || k.puntaje < 40; }
+        if (!partesA.length) { al.hidden = true; return; }
+        al.hidden = false;
+        al.className = "cx-alerta-fiado" + (grave ? " grave" : "");
+        al.innerHTML = '<span class="cx-af-ico" aria-hidden="true">⚠</span>' +
+          '<span class="cx-af-txt"><b>' + esc(c.nombre) + ':</b> ' + esc(partesA.join(" · ")) + '</span>' +
+          '<button type="button" class="cx-af-mas" title="Ver el detalle">Ver</button>';
+        var mas = al.querySelector(".cx-af-mas");
+        if (mas) mas.onclick = function () {
+          abrirModal('<h2>Antes de fiarle a ' + esc(c.nombre + " " + c.apellido) + '</h2>' +
+            '<p class="mdl-p">' + (d.vencido > 0 ? 'Tiene <b>' + pesos(d.vencido) + '</b> vencido con ' + d.diasAtraso + (d.diasAtraso === 1 ? ' día' : ' días') + ' de atraso. ' : '') +
+            'Confianza para fiar: <b>' + k.puntaje + '/100</b> (' + esc(k.nivel.toLowerCase()) + ').</p>' +
+            '<p class="mdl-p">' + esc(k.sugerencia) + '</p>' +
+            '<p class="campo-ayuda">' + esc(k.razones.join(" · ")) + '</p>' +
+            '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>', "mdl-chica");
+        };
+      };
+      pintar();
+    })();
     // Pantalla completa: solo la caja ocupa toda la pantalla (para dejarla abierta durante el turno)
     var envoltura = contenido.querySelector(".cx-envoltura"), lugar = document.createComment("caja");
     // La caja ocupa justo el alto disponible de la ventana: así no hay que subir ni bajar
@@ -8611,8 +9035,10 @@
   var docFiltro = "", docBusca = "", docOrden = { campo: "fecha", dir: -1 }, docSel = {};
   var docVista = (function () { try { return localStorage.getItem("credi_docs_vista") === "cuadricula" ? "cuadricula" : "lista"; } catch (e) { return "lista"; } })();
   function tamanoTxt(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB"; }
-  var DL_CARPETA = '<svg class="dl-carpeta-ico" viewBox="0 0 64 52" aria-hidden="true"><path d="M4 9a5 5 0 0 1 5-5h13.5l6 6H55a5 5 0 0 1 5 5v5H4z" fill="#6FB2FA"/>' +
-    '<rect x="10" y="10" width="44" height="14" rx="2.5" fill="#FFFFFF" opacity=".9"/><rect x="4" y="17" width="56" height="32" rx="6" fill="url(#dl-grad)"/><rect x="9" y="41" width="9" height="3" rx="1.5" fill="#FFFFFF" opacity=".55"/></svg>';
+  // (12-nov-2026) carpeta plana y sobria con los colores de la marca (antes: degradado brillante con sombra de color)
+  var DL_CARPETA = '<svg class="dl-carpeta-ico" viewBox="0 0 64 52" aria-hidden="true"><path class="cp-atras" d="M6 11a4 4 0 0 1 4-4h12.3a3 3 0 0 1 2.2 1l3.6 4H54a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/>' +
+    '<rect class="cp-hoja" x="12" y="15" width="40" height="18" rx="2.5"/><path class="cp-linea" d="M17 20.5h18M17 24.5h11"/>' +
+    '<path class="cp-frente" d="M4 25a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><rect class="cp-marca" x="10" y="40" width="11" height="2.6" rx="1.3"/></svg>';
   var DL_DEFS = '<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="dl-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CCBFF"/><stop offset="1" stop-color="#4152D9"/></linearGradient></defs></svg>';
   function fechaDoc(d) { return String(d.fecha || d.subidoEn || ""); }
   function iconoArchivo(d) { var pdf = /pdf/.test(d.mime); return '<span class="dl-tipo ' + (pdf ? 'pdf' : 'img') + '" aria-hidden="true">' + (pdf ? 'PDF' : 'IMG') + '</span>'; }
@@ -8748,12 +9174,21 @@
             '<td class="dl-acc"><button type="button" class="rc-sec" data-dl-ver="' + esc(d.id) + '">Ver</button><button type="button" class="dl-borrar" data-dl-borrar="' + esc(d.id) + '" title="Eliminar" aria-label="Eliminar ' + esc(d.nombre) + '">' + icono("borrar") + '</button></td></tr>';
         }).join("") + '</tbody></table></div>';
     } else {
+      // (19-nov-2026) La cuadrícula es de verdad distinta de la lista: tarjetas con vista previa grande,
+      // pero con exactamente la misma información que las columnas de la lista.
       h += '<div class="dl-cuadricula">' + vis.map(function (d) {
         return '<article class="dl-archivo' + (docSel[d.id] ? ' dl-marcada' : '') + '" data-dl-fila="' + esc(d.id) + '" data-dl-texto="' + esc((d.nombre + " " + (d.nota || "") + " " + d.categoria).toLowerCase()) + '">' +
           '<input type="checkbox" class="dl-archivo-chk" data-dl-sel="' + esc(d.id) + '" aria-label="Seleccionar ' + esc(d.nombre) + '"' + (docSel[d.id] ? ' checked' : '') + '>' +
           '<button type="button" class="dl-archivo-vista" data-dl-ver="' + esc(d.id) + '" aria-label="Ver ' + esc(d.nombre) + '">' + iconoArchivo(d) + '</button>' +
-          '<b>' + esc(d.nombre) + '</b><small>' + esc(d.categoria) + ' · ' + (d.fecha ? fechaCorta(desdeIso(d.fecha)) : "—") + '</small>' +
-          '<small>' + tamanoTxt(d.tamano) + (d.monto ? ' · ' + pesos(d.monto) : '') + '</small>' +
+          '<b title="' + esc(d.nombre) + '">' + esc(d.nombre) + '</b>' +
+          (d.nota ? '<small class="dl-archivo-nota">' + esc(d.nota) + '</small>' : '') +
+          '<span class="dl-chip dl-archivo-chip">' + esc(d.categoria) + '</span>' +
+          '<dl class="dl-archivo-datos">' +
+            '<div><dt>Fecha</dt><dd>' + (d.fecha ? fechaCorta(desdeIso(d.fecha)) : "—") + '</dd></div>' +
+            '<div><dt>Monto</dt><dd>' + (d.monto ? pesos(d.monto) : "—") + '</dd></div>' +
+            '<div><dt>Tamaño</dt><dd>' + tamanoTxt(d.tamano) + '</dd></div>' +
+          '</dl>' +
+          '<div class="dl-archivo-acc"><button type="button" class="rc-sec" data-dl-ver="' + esc(d.id) + '">Ver</button></div>' +
           '<button type="button" class="dl-borrar" data-dl-borrar="' + esc(d.id) + '" title="Eliminar" aria-label="Eliminar ' + esc(d.nombre) + '">' + icono("borrar") + '</button></article>';
       }).join("") + '</div>';
     }
@@ -8913,7 +9348,7 @@
     { id: "st", t: "Stickers para stands", d: "Precios y ofertas para mostrar en el local", i: "sticker", c: "#D7263D" },
     { id: "margen", t: "Precio y margen", d: "A cuánto vender según tu costo", i: "margen", c: "#7C3AED" },
     { id: "arqueo", t: "Arqueo de caja", d: "Cuenta billetes y monedas al cerrar", i: "pagos", c: "#D97706" },
-    { id: "kilo", t: "Precio por kilo", d: "Compara presentaciones y porciones", i: "balanza", c: "#0891B2" }
+    { id: "kilo", t: "Precio por cantidad", d: "Compara presentaciones por kilo, gramos o conjunto", i: "balanza", c: "#0891B2" }
   ];
   function vistaHerramientas(sec) {
     var act = HERRAMIENTAS.filter(function (x) { return x.id === herrTab; })[0] || HERRAMIENTAS[0];
@@ -8945,12 +9380,12 @@
     }
     if (herrTab === "arqueo") {
       return h + '<section class="db-card"><h2>Arqueo de caja</h2><p class="db-sub">Cuenta los billetes y monedas y compara con lo vendido en efectivo hoy. Para cerrar el turno usa «Cierre de caja» en Caja.</p>' +
-        '<div class="aq-grid">' + tablaDenom("aq") + '</div>' +
+        '<div class="aq-grid">' + tablaDenom("aq", null, true) + '</div>' +
         '<div class="mdl-grid"><div class="campo"><label for="aq-inicial">Fondo inicial de la caja</label><span class="cmp-num cmp-pesos"><i>$</i><input id="aq-inicial" type="number" min="0" step="100" value="' + (NEGOCIO.turno && NEGOCIO.turno.fondo != null ? NEGOCIO.turno.fondo : 0) + '"></span></div></div>' +
         '<div class="perfil-tarjetas" id="aq-res"></div><div class="mdl-acc"><button type="button" class="rc-sec" id="aq-limpiar">Limpiar</button></div></section>';
     }
     if (herrTab === "kilo") {
-      return h + '<section class="db-card"><h2>Precio por kilo o por unidad</h2><p class="db-sub">Compara presentaciones o calcula el precio de una porción (por ejemplo, 250 g de queso).</p>' +
+      return h + '<section class="db-card"><h2>Precio por cantidad</h2><p class="db-sub">Compara presentaciones y calcula el precio de una porción, sea por kilos, por gramos, por litros o por conjuntos (por ejemplo, 250 g de queso o un pack de 6).</p>' +
         '<div class="mdl-grid"><div class="campo"><label for="kg-precio">Precio del paquete</label><input id="kg-precio" type="number" min="0" step="10" value="3990"></div>' +
         '<div class="campo"><label for="kg-cant">Contenido</label><input id="kg-cant" type="number" min="0" step="any" value="1000"></div>' +
         '<div class="campo"><label for="kg-uni">Unidad</label><select id="kg-uni"><option value="g">gramos</option><option value="ml">mililitros</option><option value="u">unidades</option></select></div>' +
@@ -8967,7 +9402,7 @@
     return h + '<section class="db-card"><div class="st-editor"><form class="mdl-form" id="st-form" novalidate><div class="mdl-grid">' +
       '<div class="campo"><label for="st-prod">Tomar datos de un producto (opcional)</label><input id="st-prod" autocomplete="off" placeholder="SKU, código o nombre"></div>' +
       '<div class="campo"><label for="st-tit">Título</label><input id="st-tit" maxlength="40" value="Pan amasado"></div>' +
-      '<div class="campo"><label for="st-det">Detalle</label><input id="st-det" maxlength="50" value="Precio por kilo"></div>' +
+      '<div class="campo"><label for="st-det">Detalle</label><input id="st-det" maxlength="50" value="Precio por cantidad"></div>' +
       '<div class="campo"><label for="st-precio">Precio</label><input id="st-precio" type="number" min="0" step="10" value="2200"></div>' +
       '<div class="campo st-col-2"><span class="st-lbl">Tipo de sticker</span><div class="st-tipos" role="radiogroup" aria-label="Tipo de sticker">' +
         '<label><input type="radio" name="st-tipo" value="normal" checked><span>🏷 Precio</span></label>' +
@@ -9133,7 +9568,9 @@
       '<div class="campo"><label for="hz-mapa">Enlace de Google Maps (opcional)</label><input id="hz-mapa" type="url" value="' + esc(u.mapa || "") + '" placeholder="https://maps.app.goo.gl/…"><p class="campo-ayuda">Si lo dejas vacío, se usa tu dirección. <a href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Ver en el mapa</a></p></div></div>' +
       '<p class="mdl-error" id="hz-error" role="alert"></p><p class="vt-msg ok" id="hz-ok" hidden></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar horario y ubicación</button></div></form>';
   }
-  contenido.addEventListener("submit", function (e) {
+  // (12-nov-2026) el mismo formulario se usa en «Mi negocio» y en Configuración › Horarios y mapa
+  contenido.addEventListener("submit", enviarHorario);
+  function enviarHorario(e) {
     if (e.target.id !== "hz-form") return;
     e.preventDefault();
     var f = e.target, id = f.getAttribute("data-neg"), err = f.querySelector("#hz-error");
@@ -9151,7 +9588,7 @@
     } catch (ex) { err.textContent = ex.message; return; }
     if (id === NEGOCIO.id) { NEGOCIO.horarios = hs; }
     err.textContent = ""; var o = f.querySelector("#hz-ok"); o.textContent = "Horario y ubicación guardados."; o.hidden = false;
-  });
+  }
   // Llamar o escribir por WhatsApp al negocio
   function contactoNegocio(n) {
     var dig = String(n.telefono || "").replace(/\D/g, "");
@@ -9175,15 +9612,25 @@
     if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { b.textContent = "✓ Copiado"; setTimeout(function () { b.textContent = "Copiar código"; }, 1500); });
   });
   // Para el cliente: ficha de cada negocio con su horario, si está abierto ahora y cómo llegar
+  // (19-nov-2026) La información del negocio va en tres columnas: datos, contacto y, en una columna propia,
+  // el horario de atención. Así queda todo repartido de forma pareja.
   function fichasNegociosCliente(c) {
     return '<div class="hz-fichas">' + c.detalleNegocios.map(function (n) {
       var hs = n.horarios, u = n.ubicacion || {}, ab = abiertoAhora(hs), hoy = new Date().getDay() || 7;
       return '<section class="db-card hz-ficha"><div class="dc-cab"><h2>' + esc(n.nombre) + '</h2>' + (ab == null ? '' : '<span class="estado-chip ' + (ab ? "aldia" : "neutro") + '">' + (ab ? "Abierto ahora" : "Cerrado ahora") + '</span>') + '</div>' +
-        '<p class="db-sub">' + esc([n.direccion, n.comuna].filter(Boolean).join(", ") || "Sin dirección registrada") + (u.referencia ? " · " + esc(u.referencia) : "") + (n.telefono ? " · Tel. " + esc(n.telefono) : "") + '</p>' +
-        (hs ? '<table class="hz-tabla"><tbody>' + hs.map(function (x) {
-          return '<tr' + (x.dia === hoy ? ' class="hoy"' : '') + '><th>' + DIAS_LARGOS[x.dia] + '</th><td>' + (x.cerrado ? "Cerrado" : esc(x.abre) + " a " + esc(x.cierra) + " h") + '</td></tr>';
-        }).join("") + '</tbody></table>' : '<p class="db-sub">' + (n.horario ? "Horario: " + esc(n.horario) : "El negocio aún no publica su horario.") + '</p>') +
-        '<div class="hz-acc"><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">📍 Cómo llegar</a>' + contactoNegocio(n) + '</div></section>';
+        '<div class="hz-cols">' +
+          '<div class="hz-col"><h3 class="hz-col-t">Dónde está</h3>' +
+            '<p class="db-sub">' + esc([n.direccion, n.comuna].filter(Boolean).join(", ") || "Sin dirección registrada") + (u.referencia ? '<br>' + esc(u.referencia) : "") + '</p>' +
+            '<div class="hz-acc"><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">📍 Cómo llegar</a></div></div>' +
+          '<div class="hz-col"><h3 class="hz-col-t">Contacto y cuenta</h3>' +
+            '<p class="db-sub">' + (n.telefono ? 'Tel. ' + esc(n.telefono) + '<br>' : '') + 'ID ' + esc(n.id) +
+            (n.monto != null ? '<br>Tu cupo: ' + pesos(n.monto) : '') + '</p>' +
+            '<div class="hz-acc">' + contactoNegocio(n) + '</div></div>' +
+          '<div class="hz-col hz-col-horario"><h3 class="hz-col-t">Horario de atención</h3>' +
+            (hs ? '<table class="hz-tabla"><tbody>' + hs.map(function (x) {
+              return '<tr' + (x.dia === hoy ? ' class="hoy"' : '') + '><th>' + DIAS_LARGOS[x.dia] + '</th><td>' + (x.cerrado ? "Cerrado" : esc(x.abre) + " a " + esc(x.cierra) + " h") + '</td></tr>';
+            }).join("") + '</tbody></table>' : '<p class="db-sub">' + (n.horario ? esc(n.horario) : "El negocio aún no publica su horario.") + '</p>') + '</div>' +
+        '</div></section>';
     }).join("") + '</div>';
   }
 
@@ -9265,7 +9712,7 @@
       // Se pide la huella en el mismo toque (sin esperar nada antes): así lo exigen iPhone y otros navegadores
       crearHuella({ id: cta.id, nombre: cta.nombre, apellido: cta.apellido || "" }, huellasDeCuenta()).then(function (h) {
         if (esCliB) DB.registrarHuella(CLIENTE.id, h); else DB.registrarHuellaDueno(h);
-        cargarSesion(); dibujar("cuenta"); irASeguridad();
+        cargarSesion(); redibujarSeguridad();
         var ok = document.getElementById("seg-ok");
         if (ok) { ok.textContent = "✓ Huella activada en " + h.dispositivo + (esCliB ? ". Tus negocios ya pueden pedirte autorizar las compras fiadas con tu huella." : ". Donde se pida la clave del administrador verás «Usar mi huella»."); ok.hidden = false; }
       }).catch(function (ex) { act.disabled = false; err.textContent = errorHuella(ex); });
@@ -9273,7 +9720,7 @@
     if (qu && (esCliB ? CLIENTE : NEGOCIO.id)) {
       if (!confirm(esCliB ? "¿Quitar la firma con huella de este teléfono? Tus negocios ya no podrán pedirte autorizar con ella (podrás firmar en pantalla como siempre)." : "¿Quitar la huella de este teléfono? Las acciones del administrador volverán a pedir solo la clave.")) return;
       if (esCliB) DB.quitarHuella(CLIENTE.id, qu.getAttribute("data-hu-quitar")); else DB.quitarHuellaDueno(qu.getAttribute("data-hu-quitar"));
-      cargarSesion(); dibujar("cuenta"); irASeguridad();
+      cargarSesion(); redibujarSeguridad();
     }
     if (pe && NEGOCIO.id) {
       var msg = pe.parentNode.querySelector("[data-hu-msg]");
@@ -9286,11 +9733,13 @@
     var t = Number(inp.getAttribute("data-huella-ok") || 0);
     inp.removeAttribute("data-huella-ok");
     if (t && Date.now() - t < 120000) return Promise.resolve(true);
+    // (12-nov-2026) Con una cuenta de trabajador se pide SU clave (no conoce la del administrador)
+    if (trabajador()) return window.CREDI_DB.verificarClaveTrabajador(inp.value);
     return window.CREDI_DB && NEGOCIO.id ? window.CREDI_DB.verificarClaveNegocio(NEGOCIO.id, inp.value) : Promise.resolve(false);
   }
   // Agrega «👆 Usar mi huella» junto al campo de la clave del administrador (si el dueño la activó y el equipo tiene lector)
   function huellaAdmin(inp, errEl) {
-    if (!inp || rol !== "negocio" || !huellaPosible()) return;
+    if (!inp || rol !== "negocio" || !huellaPosible() || trabajador()) return;   // la huella registrada es la del administrador
     var hs = huellasDeCuenta();
     if (!hs.length) return;
     var b = document.createElement("button");
@@ -9313,7 +9762,8 @@
     var lista = window.CREDI_DB.aumentosDe(rol, rol === "negocio" ? NEGOCIO.id : CLIENTE.id);
     var yo = rol === "negocio" ? "firmaNegocio" : "firmaCliente";
     var porFirmar = lista.filter(function (x) { return x.a.estado === "pendiente" && !x.a[yo]; });
-    var h = cabSec(sec) + '<p class="vt-msg ok" id="au-ok" role="status" hidden></p>';
+    // (12-nov-2026) todo el contenido va dentro de un contenedor (.cont-caja): ningún texto queda suelto sobre el fondo
+    var h = cabSec(sec) + '<section class="cont-caja"><p class="vt-msg ok" id="au-ok" role="status" hidden></p>';
     // Cliente: compras fiadas que quedaron pendientes de su firma (ventas antiguas registradas sin él presente)
     if (rol === "cliente") {
       var pend = comprasPorFirmarCli();
@@ -9327,7 +9777,7 @@
     }
     h += '<p class="db-sub">' + (porFirmar.length ? "Tienes <b>" + porFirmar.length + "</b> " + (porFirmar.length === 1 ? "autorización" : "autorizaciones") + " por firmar." : "No tienes autorizaciones pendientes de tu firma.") +
       ' Un aumento de cupo se aplica solo cuando lo firman <b>el cliente y el negocio</b>.</p>';
-    if (!lista.length) return h + '<div class="perfil-vacio">' + (rol === "negocio" ? "Cuando solicites un aumento de cupo desde Cupos de compra, aparecerá aquí para firmarlo." : "Cuando un negocio te ofrezca un aumento de cupo, aparecerá aquí para que lo firmes.") + '</div>';
+    if (!lista.length) return h + '<div class="perfil-vacio">' + (rol === "negocio" ? "Cuando solicites un aumento de cupo desde Cupos de compra, aparecerá aquí para firmarlo." : "Cuando un negocio te ofrezca un aumento de cupo, aparecerá aquí para que lo firmes.") + '</div></section>';
     h += '<div class="au-lista" id="au-lista">' + lista.map(function (x, i) {
       var a = x.a, e = ESTADO_AU[a.estado] || ESTADO_AU.pendiente, falta = a.estado === "pendiente" && !a[yo];
       function f(fi, quien) { return '<li class="' + (fi ? "ok" : "") + '">' + quien + ': ' + (fi ? "✓ firmó el " + fechaHora(new Date(fi.fecha)) + (fi.modo === "rut+firma" ? " (RUT + firma digital)" : fi.modo === "rut" ? " (con RUT)" : " (firma en pantalla)") : "pendiente") + '</li>'; }
@@ -9341,7 +9791,7 @@
           (falta ? '<button type="button" class="rc-btn" data-au-firmar="' + i + '">Firmar autorización</button>' : '<span class="db-sub">Esperando la firma ' + (rol === "negocio" ? "del cliente" : "del negocio") + '</span>') + '</div>' : '') +
         '</article>';
     }).join("") + '</div>';
-    return h;
+    return h + '</section>';
   }
   // Número de autorizaciones esperando mi firma (se muestra en el menú lateral)
   function marcaAutorizaciones() {
@@ -9409,6 +9859,8 @@
       : n === "InvalidStateError" ? "Este teléfono ya tiene la huella activada para tu cuenta."
       : n === "SecurityError" ? "La huella solo funciona en el sitio publicado (https)."
       : n === "NotSupportedError" ? "Este teléfono o navegador no permite usar la huella aquí. Prueba con Chrome (Android) o Safari (iPhone) actualizados."
+      // El teléfono no pudo guardar o leer la llave (en Android: el gestor de credenciales de Google no respondió)
+      : n === "NotReadableError" || n === "UnknownError" ? "El teléfono no pudo guardar la llave de tu huella. Revisa que tenga bloqueo de pantalla con huella, que Chrome y los «Servicios de Google Play» estén actualizados y que haya una cuenta de Google iniciada; luego inténtalo de nuevo. Mientras tanto puedes seguir usando tu clave."
       : ((ex && ex.message) || "No se pudo usar la huella en este dispositivo.") + (n && n !== "Error" ? " (" + n + ")" : "");
   }
   // ¿Hay lector de huella? Se averigua al cargar, porque el navegador exige pedir la huella apenas se toca el botón
@@ -9436,16 +9888,29 @@
     return spki.buffer;
   }
   // Activación: el teléfono crea la llave (pide la huella) y entrega la llave pública
+  // (12-nov-2026) Corrige «An unknown error occurred while talking to the credential manager (NotReadableError)» en Android.
+  // Antes se pedía una llave «preferentemente sincronizable» (residentKey: "preferred"): Chrome intentaba guardarla en el
+  // Gestor de contraseñas de Google y fallaba si el teléfono no lo tenía listo (sin cuenta de Google, sin sincronización o
+  // con los Servicios de Google Play desactualizados). CREDIBARRIO no necesita esa llave en la nube: siempre firma indicando
+  // la llave por su ID. Ahora se pide una llave que vive solo en el teléfono (residentKey: "discouraged"), que no depende de
+  // ese gestor. Si aun así el teléfono responde con ese error, se reintenta una vez de la forma anterior.
   function crearHuella(c, ya) {
     ya = ya || [];
-    return navigator.credentials.create({ publicKey: {
-      challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rp: { name: "CREDIBARRIO", id: location.hostname },
-      user: { id: new TextEncoder().encode(c.id), name: c.id, displayName: (c.nombre + " " + c.apellido).trim() },
-      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
-      excludeCredentials: ya.map(function (h) { return { type: "public-key", id: desdeB64u(h.id) }; }),
-      attestation: "none", timeout: 60000 } }).then(function (cred) {
+    function pedir(residente, excluir) {
+      return navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: "CREDIBARRIO", id: location.hostname },
+        user: { id: new TextEncoder().encode(c.id), name: c.id, displayName: (c.nombre + " " + (c.apellido || "")).trim() || c.id },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: residente, requireResidentKey: false },
+        excludeCredentials: excluir ? ya.map(function (h) { return { type: "public-key", id: desdeB64u(h.id), transports: ["internal"] }; }) : [],
+        attestation: "none", timeout: 60000 } });
+    }
+    return pedir("discouraged", true).catch(function (ex) {
+      var n = ex && ex.name;
+      if (n !== "NotReadableError" && n !== "UnknownError" && n !== "NotSupportedError") throw ex;
+      return pedir("preferred", false);
+    }).then(function (cred) {
       var r = cred.response, clave = r.getPublicKey ? r.getPublicKey() : null, alg = r.getPublicKeyAlgorithm ? r.getPublicKeyAlgorithm() : -7;
       // Algunos teléfonos no entregan la llave por getPublicKey: se lee de la atestación
       if (!clave || !clave.byteLength) { clave = claveDesdeAtestacion(r.attestationObject); alg = -7; }
@@ -9511,8 +9976,9 @@
     var bajada = op.autorizar ? "Autorizas desde tu cuenta que esta compra se pague con fiado. Al cobrarla, el cajero no te pide otra firma. Si la compra cambia, tendrás que volver a autorizarla."
       : op.posterior ? "Firma de una compra registrada el " + fechaLarga(fv) + " que quedó pendiente de firma."
       : op.permitirPendiente ? "Venta antigua: si el cliente está presente, firma aquí. Si no, déjala pendiente y la firma después en el local o desde su cuenta."
+      : op.lite ? "Fiado Lite: el cliente no tiene un acuerdo previo de compras con pago diferido. Verifica el monto, digita el RUT y firma: esa firma es el respaldo para las dos partes y queda en los registros del cliente y del negocio."
       : "El cliente revisa y firma en esta pantalla. Sin su firma, la compra fiada no se registra.";
-    var m = abrirModal('<div class="fl-cab"><div><p class="ff-eyebrow">Compra con pago diferido · ' + esc(venta.id) + '</p><h2>Consentimiento de la compra</h2>' +
+    var m = abrirModal('<div class="fl-cab"><div><p class="ff-eyebrow">' + (op.lite ? "Fiado Lite · cliente sin acuerdo" : "Compra con pago diferido") + ' · ' + esc(venta.id) + '</p><h2>Consentimiento de la compra</h2>' +
         '<p class="mdl-p">' + esc(bajada) + '</p></div><button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
       '<div class="ff-resumen">' +
         '<div class="ff-quien"><b>' + esc(c.nombre + " " + c.apellido) + '</b><small>ID ' + esc(idCliente(c)) + ' · ' + (sinContrato ? 'Cliente sin contrato' : 'Cliente con contrato') + (op.negocioNombre ? ' · ' + esc(negNom) : '') + '</small></div>' +
@@ -9870,7 +10336,7 @@
       '<div class="perfil-tarjeta"><span class="et">Deuda total hoy</span><span class="val">' + pesos(r.deuda) + '</span></div>' +
       '<div class="perfil-tarjeta"><span class="et">Morosidad hoy</span><span class="val">' + (r.deuda ? Math.round(r.atrasado / r.deuda * 100) : 0) + '%</span></div>' +
       '<div class="perfil-tarjeta"><span class="et">Atrasado hoy</span><span class="val">' + pesos(r.atrasado) + '</span></div></div>';
-    if (!r.ventas.length && !r.pagos.length) return h + '<div class="perfil-vacio">No hay ventas ni abonos en este periodo. ' + sec.vacio + '</div>';
+    if (!r.ventas.length && !r.pagos.length) return h + '<div class="perfil-vacio">No hay ventas ni abonos en este periodo. ' + sec.vacio + '</div>' + catalogoReportesHtml();
     var medios = Object.keys(r.porMedio).sort(function (a, b) { return r.porMedio[b].monto - r.porMedio[a].monto; });
     h += '<div class="rp-grid"><section class="db-card"><h2>Ventas por medio de pago</h2><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Medio</th><th class="num">Ventas</th><th class="num">Monto</th><th class="num">%</th></tr></thead><tbody>' +
       medios.map(function (m) { var x = r.porMedio[m]; return '<tr><td><span class="db-medio ' + claseMedio(m) + '">' + esc(m) + '</span></td><td class="num">' + x.n + '</td><td class="num">' + pesos(x.monto) + '</td><td class="num">' + (r.total ? Math.round(x.monto / r.total * 100) : 0) + '%</td></tr>'; }).join("") +
@@ -9883,7 +10349,63 @@
     h += '<section class="db-card"><h2>Productos más vendidos</h2><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Unidades</th><th class="num">Monto</th></tr></thead><tbody>' +
       topP.map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td class="num">' + x[1].u + '</td><td class="num">' + pesos(x[1].monto) + '</td></tr>'; }).join("") +
       '</tbody></table></div></section></div>';
+    h += catalogoReportesHtml();
     return h;
+  }
+  // (19-nov-2026) Catálogo con todos los reportes del sitio, ordenados por importancia para un negocio:
+  // primero lo que se mira todos los días (ventas, caja, cobranza) y al final lo de apoyo.
+  var CATALOGO_REPORTES = [
+    ["Lo que se mira todos los días", [
+      ["Informe de ventas del día o del periodo", "N.º de ventas, clientes atendidos, medios de pago, ventas fiadas, cajeros, productos vendidos y cuadre de caja.", "libro", "Libro diario › Informe de ventas"],
+      ["Historial de ventas", "Todas las ventas con sus filtros por periodo, cliente, medio de pago y cajero, y su descarga.", "historial-neg", "Ventas › Historial de ventas"],
+      ["Cierres y cuadratura de caja", "Lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó, por turno.", "cierres", "Caja › Cierres de caja"],
+      ["Arqueo de caja", "Conteo de billetes y monedas contra lo vendido en efectivo.", "herramientas", "Herramientas › Arqueo de caja"]
+    ]],
+    ["Cobranza y fiado", [
+      ["Deudas al día de hoy", "Quién debe, cuánto y desde cuándo, con antigüedad del saldo y morosidad.", "deudas", "Cobranza › Deudas y cobros"],
+      ["Abonos y pagos recibidos", "Todo lo cobrado en el periodo, por medio de pago y por cliente.", "pagos", "Cobranza › Abonos y pagos"],
+      ["Informe de deuda por cliente", "Cuota por cuota: lo que vence, lo abonado y lo pendiente. Se descarga en PDF para entregárselo al cliente.", "clientes", "Clientes › ficha del cliente"],
+      ["Cupos de compra otorgados", "Cuánto cupo tiene cada cliente, cuánto usa y cuánto le queda disponible.", "cupos", "Cobranza › Cupos de compra"],
+      ["Fiados sin acuerdo (Fiado Lite)", "Los fiados anotados sin acuerdo previo, con su RUT, su firma y sus cuotas.", "condiciones", "Gestión › Condiciones de pago diferido"]
+    ]],
+    ["Contabilidad", [
+      ["Libro diario", "Todas las operaciones en orden cronológico, día por día, con asientos de partida doble (Código de Comercio).", "libro", "Ventas › Libro diario"],
+      ["Libro mayor", "El saldo de cada cuenta en el periodo, para armar el balance.", "libro", "Libro diario › Libro mayor"],
+      ["Estado de resultados y margen", "Ingresos, costos, gastos y la ganancia real del periodo.", "finanzas", "Gestión › Finanzas"],
+      ["Gastos del negocio", "Lo gastado por categoría y medio de pago.", "finanzas", "Gestión › Finanzas"],
+      ["Documentos emitidos", "Todos los informes y comprobantes generados, con su folio para verificarlos.", "documentos-local", "Gestión › Documentos"]
+    ]],
+    ["Productos e inventario", [
+      ["Inventario valorizado y stock bajo", "Qué hay, cuánto vale y qué falta reponer.", "inventario", "Productos › Inventario"],
+      ["Productos más vendidos y rotación", "Qué se vende y qué está quedando parado.", "informes-inv", "Productos › Informes de inventario"],
+      ["Vencimientos y lotes", "Lo que vence pronto y en qué lote está, para salir primero con lo más antiguo (FIFO).", "inventario", "Productos › Inventario › Vencimientos"],
+      ["Recepciones de mercadería", "Lo que llegó, de qué proveedor, con qué documento y a qué costo.", "recepcion", "Productos › Recepción de productos"],
+      ["Cuentas por pagar a proveedores", "Lo que le debes a cada proveedor y cuándo vence.", "proveedores", "Productos › Proveedores"]
+    ]],
+    ["Clientes y equipo", [
+      ["Ranking de clientes", "Tus mejores clientes por compras y por monto.", "ranking", "Clientes › Ranking de clientes"],
+      ["Ventas por cajero", "Cuánto vende cada cajero, con su ticket promedio y sus turnos.", "cajeros", "Equipo › Cajeros"],
+      ["Turnos realizados", "Quién abrió y cerró cada turno, con su fondo y su cuadratura.", "turno", "Equipo › Turno"],
+      ["Clientes nuevos y cumpleaños", "Quiénes se sumaron y a quiénes saludar este mes.", "clientes", "Clientes"]
+    ]],
+    ["Canales de venta y beneficios", [
+      ["Pedidos para retiro (pickup)", "Pedidos recibidos, preparados, entregados y cancelados, con lo cobrado.", "pedidos", "Ventas › Compra a pedido"],
+      ["Canastas fijas", "Qué canasta tiene cada cliente, su horario de retiro y sus entregas.", "canastas", "Ventas › Canastas fijas"],
+      ["Cupones y promociones", "Cupones creados, usados y el descuento que costaron.", "cupones", "Ventas › Cupones y promociones"],
+      ["Puntos y canjes", "Puntos entregados, canjeados y el nivel de cada cliente.", "puntos", "Puntos › Puntos CrediBarrio"],
+      ["Tienda online", "Visitas, pedidos y productos destacados de tu tienda.", "tienda", "Tienda online"]
+    ]]
+  ];
+  function catalogoReportesHtml() {
+    return '<section class="db-card rp-catalogo"><h2>Todos los reportes del sistema</h2>' +
+      '<p class="db-sub">Ordenados por lo que un negocio necesita primero: lo del día a día arriba y lo de apoyo al final. ' +
+      'Cada uno se abre en su sección y se descarga en PDF o Excel desde su botón «Descargar».</p>' +
+      CATALOGO_REPORTES.map(function (g, gi) {
+        return '<h3 class="cj-sub">' + (gi + 1) + ' · ' + esc(g[0]) + '</h3><ul class="rp-cat-lista">' + g[1].map(function (r) {
+          return '<li><a href="#perfil-' + esc(r[2]) + '" data-perfil="' + esc(r[2]) + '"><b>' + esc(r[0]) + '</b>' +
+            '<small>' + esc(r[1]) + '</small><span class="rp-cat-donde">' + esc(r[3]) + ' →</span></a></li>';
+        }).join("") + '</ul>';
+      }).join("") + '</section>';
   }
   // ---------- Descargar reporte: CSV o PDF, filtrando por periodo, fechas y cliente ----------
   var TIPOS_REP = { ventas: "Ventas", abonos: "Abonos y pagos", clientes: "Resumen por cliente", deudas: "Deudas al día de hoy" };
@@ -9976,6 +10498,13 @@
   // Menús desplegables flotando sobre la pantalla (nunca quedan escondidos dentro de una casilla o una tabla)
   function flotar(pop, btn) {
     pop.classList.add("flotante");
+    // (19-nov-2026) El menú sale a <body> mientras está abierto: así ningún contenedor lo recorta ni lo tapa
+    // (antes el menú de «Descargar» de Reportes quedaba por debajo de la tarjeta siguiente).
+    if (pop.parentNode !== document.body) {
+      pop._volverA = pop.parentNode;
+      pop._botonFl = btn;
+      document.body.appendChild(pop);
+    }
     var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     var x = Math.min(Math.max(10, r.left), window.innerWidth - w - 10);
     if (pop.classList.contains("dl-op") || pop.classList.contains("foto-menu-der")) x = Math.min(Math.max(10, r.right - w), window.innerWidth - w - 10);
@@ -9994,10 +10523,21 @@
   function cerrarFlotantes() {
     document.querySelectorAll(".flotante:not([hidden])").forEach(function (p) {
       p.hidden = true;
-      var b = p.parentNode && p.parentNode.querySelector("[aria-expanded]");
+      var b = p._botonFl || (p.parentNode && p.parentNode.querySelector("[aria-expanded]"));
       if (b) b.setAttribute("aria-expanded", "false");
+      devolverFlotante(p);
     });
   }
+  // Devuelve el menú a su caja original cuando se cierra (o lo retira si su sección ya se redibujó)
+  function devolverFlotante(p) {
+    if (!p._volverA) return;
+    var destino = p._volverA;
+    p._volverA = null; p._botonFl = null;
+    p.classList.remove("flotante");
+    p.style.left = ""; p.style.top = "";
+    if (destino.isConnected) destino.appendChild(p); else p.remove();
+  }
+  function limpiarFlotantes() { document.querySelectorAll("body > .flotante").forEach(devolverFlotante); }
   // Cualquier desplazamiento (la página, una ventana emergente o una tabla) cierra el menú para que nunca quede fuera de su botón
   document.addEventListener("scroll", function (e) {
     if (e.target && e.target.closest && e.target.closest(".flotante")) return;
@@ -10007,8 +10547,8 @@
   // Los menús desplegables (agregar indicador, descargas, opciones) se cierran al tocar fuera de ellos
   document.addEventListener("click", function (e) {
     document.querySelectorAll(".tb-agregar-pop:not([hidden]), .dl-op:not([hidden]), .foto-menu:not([hidden])").forEach(function (p) {
-      var caja = p.parentNode;
-      if (caja && !caja.contains(e.target)) { p.hidden = true; var b = caja.querySelector("[aria-expanded]"); if (b) b.setAttribute("aria-expanded", "false"); }
+      var caja = p._volverA || p.parentNode;
+      if (caja && !caja.contains(e.target) && !p.contains(e.target)) { p.hidden = true; var b = p._botonFl || caja.querySelector("[aria-expanded]"); if (b) b.setAttribute("aria-expanded", "false"); devolverFlotante(p); }
     });
   });
   // ===================== Filtros ocultos y tablas que se leen hacia abajo en el teléfono =====================
@@ -10192,7 +10732,7 @@
     b.title = (estado[id] ? "Mostrar" : "Ocultar") + " submenú";
     document.querySelectorAll('#perfil-menu li[data-padre="' + id + '"]').forEach(function (li) { li.hidden = estado[id] && !li.querySelector('[aria-current="page"]'); });
   }, true);
-  var GRUPO_MENU = { resumen: "Inicio", caja: "Ventas", cierres: "Ventas", pedidos: "Ventas", compras: "Ventas", libro: "Ventas", cupones: "Ventas",
+  var GRUPO_MENU = { resumen: "Inicio", caja: "Ventas", cierres: "Ventas", pedidos: "Ventas", "historial-neg": "Ventas", compras: "Ventas", libro: "Ventas", cupones: "Ventas",
     clientes: "Clientes", ranking: "Clientes", "nuevo-cliente": "Clientes", tarjetas: "Clientes", puntos: "Puntos", vitrina: "Puntos",
     deudas: "Cobranza", cupos: "Cobranza", autorizaciones: "Cobranza", pagos: "Cobranza",
     inventario: "Productos", recepcion: "Productos", proveedores: "Productos", turno: "Equipo", cajeros: "Equipo",
@@ -10207,7 +10747,8 @@
   function ordenMenu() {
     var g = [];
     try { g = JSON.parse(localStorage.getItem("credi_menu_orden") || "[]"); } catch (e) {}
-    g = (Array.isArray(g) ? g : []).filter(function (x) { return ORDEN_BASE.indexOf(x) > 0; });
+    // (11-nov-2026) el grupo «Productos» pasó a llamarse «Inventario»: se conserva el orden que la persona ya había elegido
+    g = (Array.isArray(g) ? g : []).map(function (x) { return x === "Productos" ? "Inventario" : x; }).filter(function (x) { return ORDEN_BASE.indexOf(x) > 0; });
     ORDEN_BASE.forEach(function (x) { if (x !== "Inicio" && g.indexOf(x) < 0) g.push(x); });
     return ["Inicio"].concat(g);   // «Inicio» (Resumen) siempre queda primero
   }
@@ -10270,7 +10811,8 @@
         menu.querySelector(".menu-bloque").parentNode.insertBefore(a.hueco, y > r.top + r.height / 2 ? otro.nextSibling : otro);
       }
       // Cerca del borde, el menú se desplaza solo
-      var lat = document.getElementById("perfil-lateral");
+      // (el logo queda fijo arriba: lo que se desplaza es la lista del menú)
+      var lat = document.getElementById("perfil-menu");
       if (y < 80) lat.scrollTop -= 12; else if (y > window.innerHeight - 80) lat.scrollTop += 12;
     }
     function alMover(ev) {
@@ -10310,7 +10852,225 @@
   menu.addEventListener("click", function (e) { if (menuSoltado) { e.preventDefault(); e.stopPropagation(); } }, true);
   menu.addEventListener("contextmenu", function (e) { if (e.target.closest(".menu-bloque[data-grupo]:not(.menu-bloque-inicio)")) e.preventDefault(); });
   menu.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  // ===================== Barra inferior del teléfono (13-nov-2026) =====================
+  // Solo en pantallas angostas (teléfono y app): accesos directos al estilo de las apps de banco. Al centro, el lector
+  // de QR / código de barra: lee la tarjeta de un cliente y ofrece qué hacer con él (ficha, cobrar deuda, vender en
+  // caja, ver tarjeta), o lee un producto y muestra su precio y stock. A los lados: Inicio, Caja, Pedidos, Productos
+  // e Informes; el cubo abre «Más funciones» con todo el menú. Respeta los permisos: solo muestra lo que está en el menú.
+  // (14-nov-2026) «Más» ya no es un cubo (parecía una caja): tres cuadrados y un «+», el ícono de «más funciones»
+  var BM_CUBO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2.1"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2.1"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2.1"/><path d="M16.8 14v6.4M13.6 17.2h6.4"/></svg>';
+  var BM_ITEMS = {
+    negocio: [["resumen", "Inicio"], ["caja", "Caja"], ["pendientes", "Pedidos"], null, ["inventario", "Productos"], ["reportes", "Informes"]],
+    // (14-nov-2026) Negocio de servicios: Agenda y Servicios en vez de Pedidos y Productos
+    servicios: [["resumen", "Inicio"], ["caja", "Caja"], ["agenda", "Agenda"], null, ["servicios", "Servicios"], ["reportes", "Informes"]],
+    cliente: [["resumen", "Inicio"], ["pedir", "Pedir"], ["deuda", "Mi deuda"], null, ["pagos", "Pagos"], ["cupo", "Mi cupo"]]
+  };
+  function pintarBarraMovil(actual) {
+    var raiz = document.getElementById("perfil"); if (!raiz) return;
+    var b = document.getElementById("barra-movil");
+    if (!b) { b = document.createElement("nav"); b.id = "barra-movil"; b.className = "bm"; b.setAttribute("aria-label", "Accesos rápidos"); raiz.appendChild(b); }
+    var enMenu = function (id) { return !!menu.querySelector('[data-perfil="' + id + '"]'); };
+    var h = (BM_ITEMS[rol === "negocio" && !vendeProductos() ? "servicios" : rol] || []).map(function (it) {
+      if (!it) {
+        return rol === "negocio"
+          ? '<div class="bm-centro"><button type="button" class="bm-qr" id="bm-qr" aria-haspopup="dialog" aria-expanded="false" aria-label="Escanear: elige qué escanear" title="Escanear (toca o mantén presionado)"><span class="bm-qr-ico">' + icono("qr") + '</span><span class="bm-qr-x" aria-hidden="true">✕</span></button><span>Escanear</span></div>'
+          : '<div class="bm-centro"><a class="bm-qr" href="#perfil-tarjeta-cli" data-perfil="tarjeta-cli" aria-label="Mi tarjeta" title="Mi tarjeta">' + icono("qr") + '</a><span>Mi tarjeta</span></div>';
+      }
+      var m = MENU[rol].filter(function (x) { return x.id === it[0]; })[0];
+      if (!m || !enMenu(it[0])) return '<span class="bm-it bm-vacio" aria-hidden="true"></span>';
+      return '<a class="bm-it" href="#perfil-' + it[0] + '" data-perfil="' + it[0] + '"' + (actual === it[0] ? ' aria-current="page"' : '') + '>' + icono(m.i) + '<span>' + it[1] + '</span></a>';
+    }).join("");
+    b.innerHTML = h + '<button type="button" class="bm-it" id="bm-mas" aria-haspopup="dialog">' + BM_CUBO + '<span>Más</span></button>';
+  }
+  // «Más funciones»: todo el menú en una grilla (se arma con lo que el menú muestra, así respeta los permisos)
+  function bmMasFunciones() {
+    var grupos = [].map.call(menu.querySelectorAll(".menu-bloque"), function (bl) {
+      var t = bl.getAttribute("data-grupo") || "", links = [].map.call(bl.querySelectorAll("a[data-perfil]"), function (a) {
+        return '<a class="bm-ap" href="' + a.getAttribute("href") + '" data-perfil="' + a.getAttribute("data-perfil") + '"><i>' + a.querySelector("svg").outerHTML + '</i><span>' + esc(a.querySelector("span").textContent) + '</span></a>';
+      }).join("");
+      return links ? (t && t !== "Inicio" && t !== "Principal" ? '<h3 class="bm-g">' + esc(t) + '</h3>' : '') + '<div class="bm-grilla">' + links + '</div>' : '';
+    }).join("");
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Más funciones</h2>' + grupos +
+      '<div class="bm-grilla bm-grilla-pie"><button type="button" class="bm-ap" data-config-abrir="cuenta"><i>' + icono("config") + '</i><span>Configuración</span></button></div>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja");
+    m.el.addEventListener("click", function (e) { if (e.target.closest("a[data-perfil], [data-config-abrir]")) setTimeout(m.cerrar, 0); });
+  }
+  // Espera a que aparezca un campo de la sección recién abierta y lo rellena (para llegar con el cliente ya elegido)
+  function bmAlAparecer(id, hacer) {
+    var n = 0, t = setInterval(function () { var el = document.getElementById(id); if (el) { clearInterval(t); hacer(el); } else if (++n > 25) clearInterval(t); }, 80);
+  }
+  function bmFila(ic, titulo, sub, attrs) {
+    return '<button type="button" class="bm-fila" ' + attrs + '><i>' + ic + '</i><span><b>' + titulo + '</b><small>' + sub + '</small></span>' + icono("chevron") + '</button>';
+  }
+  function bmHojaCliente(idx) {
+    var c = clientes[idx], d = generarDatos(c), id = idCliente(c), disp = Math.max(0, (Number(d.cupo) || 0) - (Number(d.deuda) || 0));
+    var ini = ((c.nombre || "?").charAt(0) + (c.apellido || "").charAt(0)).toUpperCase();
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div>' +
+      '<div class="bm-quien"><span class="bm-avatar" aria-hidden="true">' + esc(ini) + '</span><div><h2>' + esc(c.nombre + " " + c.apellido) + '</h2><p>Cliente ' + esc(id) + (c.rut ? ' · RUT ' + esc(c.rut) : '') + '</p></div></div>' +
+      '<div class="bm-datos"><div><small>Deuda</small><b' + (d.deuda > 0 ? ' class="bm-rojo"' : '') + '>' + pesos(d.deuda) + '</b></div><div><small>Atrasado</small><b' + (d.vencido > 0 ? ' class="bm-rojo"' : '') + '>' + pesos(d.vencido) + '</b></div><div><small>Cupo disponible</small><b>' + pesos(disp) + '</b></div></div>' +
+      (function () { try { var k = confianzaCliente(c); return '<p class="bm-conf">Confianza para fiar: <span class="estado-chip ' + k.cls + '">' + k.puntaje + '/100 · ' + k.nivel + '</span></p>'; } catch (e) { return ""; } })() +
+      '<div class="bm-filas">' +
+        bmFila(icono("caja"), "Vender en caja", "Abre la caja con este cliente ya puesto", 'data-bm="caja"') +
+        (d.deuda > 0 ? bmFila(icono("pagos"), "Cobrar deuda", "Registrar un pago o abono de " + esc(c.nombre), 'data-bm="pago"') : '') +
+        bmFila(icono("clientes"), "Ver ficha del cliente", "Compras, deuda, cupo y datos", 'data-bm="ficha"') +
+        bmFila(icono("tarjeta"), "Ver su tarjeta", "Estado, bloqueo o reemplazo", 'data-bm="tarjeta"') +
+      '</div><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button><button type="button" class="rc-btn" data-bm="otra">Escanear otra</button></div>', "bm-hoja");
+    m.el.addEventListener("click", function (e) {
+      var f = e.target.closest("[data-bm]"); if (!f) return;
+      var que = f.getAttribute("data-bm"); m.cerrar();
+      if (que === "otra") return bmEscanear();
+      if (que === "ficha") { location.hash = "#perfil-cliente-" + idx; return; }
+      if (que === "tarjeta") { tjSel = id; location.hash = "#perfil-tarjetas"; return; }
+      if (que === "pago") {
+        location.hash = "#perfil-pagos";
+        bmAlAparecer("pg-cliente", function (s) { s.value = String(idx); s.dispatchEvent(new Event("change", { bubbles: true })); var mo = document.getElementById("pg-monto"); if (mo) mo.focus(); });
+        return;
+      }
+      location.hash = "#perfil-caja";
+      bmAlAparecer("cx-cli", function (inp) { inp.value = id; inp.dispatchEvent(new Event("input", { bubbles: true })); });
+    });
+  }
+  function bmHojaProducto(pr, cod) {
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div>' + (pr
+      ? '<div class="bm-quien"><span class="bm-avatar bm-prod" aria-hidden="true">' + icono("inventario") + '</span><div><h2>' + esc(pr.nombre) + '</h2><p>' + esc(pr.sku || "") + (pr.barra ? ' · ' + esc(pr.barra) : '') + '</p></div></div>' +
+        '<div class="bm-datos"><div><small>Precio</small><b>' + pesos(pr.valor) + '</b></div><div><small>Stock</small><b' + ((Number(pr.stock) || 0) <= 0 ? ' class="bm-rojo"' : '') + '>' + esc(String(pr.stock == null ? "—" : pr.stock)) + '</b></div></div>' +
+        '<div class="bm-filas">' + bmFila(icono("caja"), "Ir a la caja", "Para venderlo", 'data-bm="caja"') + bmFila(icono("inventario"), "Ver en Productos", "Modificar precio, stock o datos", 'data-bm="inv"') + '</div>'
+      : '<h2>Código no reconocido</h2><p class="mdl-p">Leímos <b>' + esc(cod) + '</b>, pero no es una tarjeta de cliente ni un producto de tu inventario.</p>' +
+        '<div class="bm-filas">' + bmFila(icono("inventario"), "Agregar como producto", "Abre Productos para crearlo", 'data-bm="inv"') + '</div>') +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button><button type="button" class="rc-btn" data-bm="otra">Escanear otro</button></div>', "bm-hoja");
+    m.el.addEventListener("click", function (e) {
+      var f = e.target.closest("[data-bm]"); if (!f) return;
+      var que = f.getAttribute("data-bm"); m.cerrar();
+      if (que === "otra") return bmEscanear();
+      location.hash = que === "caja" ? "#perfil-caja" : "#perfil-inventario";
+    });
+  }
+  // Lo leído (o escrito a mano): tarjeta de cliente, ID o RUT de un cliente, o código de un producto
+  function bmProcesar(cod, aMano) {
+    cod = String(cod || "").trim();
+    if (!cod) return;
+    var esTarjeta = /^(CREDIBARRIO:TK:)?TK\d{8}$/i.test(cod);
+    if (esTarjeta || aMano) {
+      var idx = buscarClientePorDato(cod);
+      if (idx >= 0) return bmHojaCliente(idx);
+      if (esTarjeta) {
+        abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Tarjeta no válida</h2><p class="mdl-p">' + esc(avisoTarjetaInvalida(cod) || "No pudimos reconocer esa tarjeta.") + '</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>', "bm-hoja");
+        return;
+      }
+    }
+    var bal = typeof leerEtiquetaBalanza === "function" ? leerEtiquetaBalanza(cod) : null;
+    bmHojaProducto(bal ? bal.pr : buscarEnInventarioExacto(cod), cod);
+  }
+  function bmEscanear() {
+    escanearCodigo(function (cod) { bmProcesar(cod, false); },
+      { titulo: "Escanear", texto: "Apunta la cámara a la tarjeta del cliente (QR o código de barra) o al código de un producto.", ayuda: "Con la tarjeta de un cliente podrás venderle, cobrarle o ver su ficha.", qr: true });
+    // Si la cámara no está disponible (o el código está dañado), se puede escribir: N.º de tarjeta, ID o RUT del cliente, o código del producto
+    var v = document.getElementById("esc-v"), caja = v && v.closest(".mdl"), acc = caja && caja.querySelector(".mdl-acc");
+    if (!acc) return;
+    var f = document.createElement("form"); f.className = "bm-mano"; f.noValidate = true;
+    f.innerHTML = '<label for="bm-mano-cod">O escríbelo</label><div><input type="text" id="bm-mano-cod" autocomplete="off" autocapitalize="characters" placeholder="Tarjeta, ID o RUT del cliente, o código"><button type="submit" class="rc-btn">Buscar</button></div>';
+    acc.parentNode.insertBefore(f, acc);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var t = f.querySelector("input").value.trim(); if (!t) return;
+      var x = caja.querySelector("[data-cerrar]"); if (x) x.click();
+      bmProcesar(t, true);
+    });
+  }
+  // Para el lector: solo coincidencia exacta de SKU o código de barra (no por nombre, que daría productos equivocados)
+  function buscarEnInventarioExacto(t) {
+    t = String(t || "").trim().toUpperCase();
+    return INVENTARIO.filter(function (x) { return x.sku === t || x.barra === t || String(x.sku || "").replace("SKU-", "") === t; })[0] || null;
+  }
+  // (14-nov-2026) Accesos directos del lector: tocar el botón central (o mantenerlo presionado) abre un panel con las
+  // formas de escanear. Manteniéndolo presionado se puede deslizar el dedo hasta una opción y soltar para elegirla.
+  function bmAtajos() {
+    // (14-nov-2026) Con los íconos de línea del sitio, no emojis dentro de un cuadro azul
+    var CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+    var TEC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M6 12.8h.01M9.5 12.8h.01M13 12.8h.01M16.5 12.8h.01M8 15.6h8"/></svg>';
+    var l = [["cliente", icono("tarjeta"), "Tarjeta de cliente", "Vender, cobrar o ver su ficha"]];
+    if (vendeProductos()) l.push(["precio", icono("precios"), "Consultar precio", "Precio y stock al instante"]);
+    l.push(["caja", icono("caja"), "Vender en caja", "La caja con la cámara lista"]);
+    if (vendeProductos()) l.push(["recibir", icono("recepcion"), "Recibir mercadería", "Suma el producto a la recepción"]);
+    if (vendeServicios()) l.push(["agenda", CAL, "Agenda de hoy", "Tus horas reservadas"]);
+    l.push(["canje", icono("puntos"), "Cupón de canje", "Canje de puntos en la caja"], ["escribir", TEC, "Escribir código", "Tarjeta, ID, RUT o código"]);
+    return l;
+  }
+  var bmFan = null, bmPres = null;
+  function cerrarAtajos() { if (!bmFan) return; var f = bmFan; bmFan = null; f.classList.add("saliendo"); var q = document.getElementById("bm-qr"); if (q) { q.classList.remove("abierto"); q.setAttribute("aria-expanded", "false"); } setTimeout(function () { f.remove(); }, 180); }
+  function abrirAtajos() {
+    if (bmFan) return;
+    var l = bmAtajos();
+    bmFan = document.createElement("div"); bmFan.className = "bm-fan"; bmFan.setAttribute("role", "dialog"); bmFan.setAttribute("aria-label", "Formas de escanear");
+    bmFan.innerHTML = '<div class="bm-fan-panel"><p class="bm-fan-t">¿Qué quieres escanear?</p><div class="bm-fan-grid">' + l.map(function (a, i) {
+      return '<button type="button" class="bm-fan-op" data-atajo="' + a[0] + '" style="--i:' + i + '"><i aria-hidden="true">' + a[1] + '</i><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join("") + '</div></div>';
+    // Dentro del perfil (en la vista del perfil se oculta todo lo que está suelto en <body>)
+    (document.getElementById("perfil") || document.body).appendChild(bmFan);
+    var q = document.getElementById("bm-qr"); if (q) { q.classList.add("abierto"); q.setAttribute("aria-expanded", "true"); }
+    bmFan.addEventListener("click", function (e) { var b = e.target.closest("[data-atajo]"); if (b) { usarAtajo(b.getAttribute("data-atajo")); return; } if (!e.target.closest(".bm-fan-panel")) cerrarAtajos(); });
+    var p = bmFan.querySelector(".bm-fan-op"); if (p) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (x) {} }, 50);
+  }
+  function escanearYEnviar(seccion, campo, op) {
+    escanearCodigo(function (cod) {
+      if (seccion === "recepcion") rcVista = "nueva";
+      window.CREDI_IR("perfil-" + seccion);
+      bmAlAparecer(campo, function (el) { el.value = cod; el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    }, op);
+  }
+  function usarAtajo(id) {
+    cerrarAtajos();
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    if (id === "cliente") return bmEscanear();
+    if (id === "precio") return escanearCodigo(function (cod) { var bal = typeof leerEtiquetaBalanza === "function" ? leerEtiquetaBalanza(cod) : null; bmHojaProducto(bal ? bal.pr : buscarEnInventarioExacto(cod), cod); },
+      { titulo: "Consultar precio", texto: "Apunta al código de barra del producto.", ayuda: "Verás su precio, su stock y podrás venderlo o modificarlo." });
+    if (id === "caja") { window.CREDI_IR("perfil-caja"); return bmAlAparecer("cx-escanear", function (el) { setTimeout(function () { el.click(); }, 150); }); }
+    if (id === "recibir") return escanearYEnviar("recepcion", "rc2-cod", { titulo: "Recibir mercadería", texto: "Escanea el producto que llegó: se suma a la recepción.", ayuda: "Después escribe la cantidad, el costo y el vencimiento." });
+    if (id === "canje") return escanearYEnviar("caja", "cx-cod", { titulo: "Cupón de canje", texto: "Apunta al QR del cupón del cliente.", ayuda: "El canje se aplica en la venta de la caja.", qr: true });
+    if (id === "agenda") { agDia = ""; return window.CREDI_IR("perfil-agenda"); }
+    if (id === "escribir") {
+      var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Escribir un código</h2><form class="bm-mano" novalidate><label for="bm-esc-cod">Tarjeta, ID o RUT del cliente, o código del producto</label><div><input id="bm-esc-cod" autocomplete="off" autocapitalize="characters"><button type="submit" class="rc-btn">Buscar</button></div></form>', "bm-hoja");
+      m.el.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); var t = m.el.querySelector("input").value.trim(); if (!t) return; m.cerrar(); bmProcesar(t, true); });
+    }
+  }
+  // Mantener presionado: abre el panel y permite deslizar hasta una opción
+  document.addEventListener("pointerdown", function (e) {
+    var q = e.target.closest && e.target.closest("#bm-qr"); if (!q) return;
+    bmPres = { largo: false, t: setTimeout(function () { bmPres.largo = true; if (navigator.vibrate) { try { navigator.vibrate(18); } catch (x) {} } abrirAtajos(); }, 380) };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!bmPres || !bmPres.largo || !bmFan) return;
+    var el = document.elementFromPoint(e.clientX, e.clientY), op = el && el.closest && el.closest(".bm-fan-op");
+    bmFan.querySelectorAll(".bm-fan-op").forEach(function (b) { b.classList.toggle("encima", b === op); });
+  });
+  document.addEventListener("pointerup", function (e) {
+    if (!bmPres) return;
+    clearTimeout(bmPres.t);
+    if (bmPres.largo && bmFan) {
+      var el = document.elementFromPoint(e.clientX, e.clientY), op = el && el.closest && el.closest(".bm-fan-op");
+      if (op) usarAtajo(op.getAttribute("data-atajo"));
+      bmPres.soltado = Date.now();
+    }
+    var p = bmPres; setTimeout(function () { if (bmPres === p) bmPres = null; }, 400);
+  });
+  document.addEventListener("pointercancel", function () { if (bmPres) { clearTimeout(bmPres.t); bmPres = null; } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bmFan) cerrarAtajos(); });
+  window.addEventListener("hashchange", cerrarAtajos);
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest("#bm-qr")) {
+      e.preventDefault();
+      if (bmPres && bmPres.largo) return;   // fue un «mantener presionado»: el panel ya se abrió
+      if (bmFan) cerrarAtajos(); else abrirAtajos();
+    }
+    else if (e.target.closest("#bm-mas")) { e.preventDefault(); bmMasFunciones(); }
+  });
+
   function dibujar(id) {
+    // (14-nov-2026) Si la persona intentó entrar o registrarse con Google hace poco, su cuenta de Google se vincula ahora
+    try {
+      var gv = window.CREDI_DB && window.CREDI_DB.vincularGooglePendiente ? window.CREDI_DB.vincularGooglePendiente() : null;
+      if (gv) setTimeout(function () { abrirModal('<h2>✓ Google vinculado</h2><p class="mdl-p">Desde ahora puedes entrar con tu cuenta de Google (<b>' + esc(gv.correo) + '</b>) tocando «Continuar con Google». Puedes quitarlo en Configuración › Seguridad.</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>', "mdl-chica"); }, 700);
+    } catch (e) {}
     // Al salir del Libro diario se cierra su pantalla completa
     if (id !== "libro" && document.fullscreenElement === contenido) document.exitFullscreen();
     // Al salir de la Caja se cierra su pantalla completa
@@ -10328,16 +11088,19 @@
     // Menú del negocio agrupado por áreas (Ventas, Clientes, Cobranza…), en ese orden; cada área va en su propio contenedor
     // (el del cliente usa los mismos contenedores, con sus propias áreas en orden fijo)
     var ORDEN_G = rol === "negocio" ? ordenMenu() : ORDEN_CLI, grupoAnt = null, html = "";
-    var items = MENU[rol].map(function (m, i) { return { m: m, i: i, g: rol === "negocio" ? (GRUPO_MENU[m.id] || "Gestión") : (GRUPO_MENU_CLI[m.id] || "Cuenta") }; });
-    items.sort(function (a, b) { return ORDEN_G.indexOf(a.g) - ORDEN_G.indexOf(b.g) || a.i - b.i; });
+    // (12-nov-2026) «Mi negocio» y «Mi cuenta» ya no van en el menú: están dentro de Configuración (enConfig)
+    var items = MENU[rol].filter(function (m) { return !m.enConfig && menuSegunTipo(m.id) && !seccionOculta(m.id); }).map(function (m, i) { return { m: m, i: i, g: rol === "negocio" ? (GRUPO_MENU[m.id] || "Gestión") : (GRUPO_MENU_CLI[m.id] || "Cuenta") }; });
+    // «Principal» (Caja y Tienda online) va siempre arriba, justo bajo el logo; no se puede mover
+    var rangoG = function (g) { return g === "Principal" ? -1 : ORDEN_G.indexOf(g); };
+    items.sort(function (a, b) { return rangoG(a.g) - rangoG(b.g) || a.i - b.i; });
     var porGrupo = {}; items.forEach(function (o) { porGrupo[o.g] = (porGrupo[o.g] || 0) + 1; });
     items.forEach(function (o) {
       var m = o.m;
       if (o.g !== grupoAnt) {
         if (grupoAnt !== null) html += "</ul></div>";
         var pos = ORDEN_G.indexOf(o.g), mover = menuOrdenando && rol === "negocio" && pos > 0;
-        html += '<div class="menu-bloque' + (o.g === "Inicio" || !o.g ? ' menu-bloque-inicio' : '') + (mover ? ' ordenando' : '') + '" data-grupo="' + esc(o.g) + '">' +
-          (o.g && o.g !== "Inicio" ? '<div class="menu-grupo-fila"><p class="menu-grupo" aria-hidden="true">' + o.g + ': <b>' + porGrupo[o.g] + '</b></p>' +
+        html += '<div class="menu-bloque' + (o.g === "Inicio" || !o.g ? ' menu-bloque-inicio' : '') + (o.g === "Principal" ? ' menu-bloque-inicio menu-bloque-principal' : '') + (mover ? ' ordenando' : '') + '" data-grupo="' + esc(o.g) + '">' +
+          (o.g && o.g !== "Inicio" && o.g !== "Principal" ? '<div class="menu-grupo-fila"><p class="menu-grupo" aria-hidden="true">' + o.g + ': <b>' + porGrupo[o.g] + '</b></p>' +
             (mover ? '<span class="menu-mover"><button type="button" data-mover="' + esc(o.g) + '" data-dir="arriba" aria-label="Subir el grupo ' + o.g + '"' + (pos <= 1 ? ' disabled' : '') + '>' + icono("chevron") + '</button>' +
               '<button type="button" data-mover="' + esc(o.g) + '" data-dir="abajo" aria-label="Bajar el grupo ' + o.g + '"' + (pos >= ORDEN_G.length - 1 ? ' disabled' : '') + '>' + icono("chevron") + '</button></span>' : '') + '</div>' : '') +
           '<ul class="menu-lista">';
@@ -10350,10 +11113,15 @@
         (m.id === sec.id ? " aria-current=\"page\"" : "") + ">" + icono(m.i) + "<span>" + m.t + "</span>" + (m.id === "autorizaciones" ? marcaAutorizaciones() : "") + (m.id === "inventario" && rol === "negocio" ? marcaStock() : "") + "</a>" +
         (tieneHijos ? "<button type=\"button\" class=\"menu-plegar\" data-plegar=\"" + m.id + "\" aria-expanded=\"" + !plegado + "\" aria-label=\"" + (plegado ? "Mostrar" : "Ocultar") + " el submenú de " + m.t + "\" title=\"" + (plegado ? "Mostrar" : "Ocultar") + " submenú\">" + icono("chevron") + "</button>" : "") + "</li>";
     });
-    menu.innerHTML = html + "</ul></div>" + (rol === "negocio" ? '<div class="menu-orden">' + (menuOrdenando
+    menu.innerHTML = html + "</ul></div>" +
+      // Al final del menú: Configuración (se abre como ventana en el centro de la pantalla) y, debajo, «Ordenar menú»
+      '<div class="menu-bloque menu-bloque-config"><ul class="menu-lista"><li><button type="button" class="menu-config" data-config-abrir="cuenta" title="Configuración">' +
+        icono("config") + '<span>Configuración</span></button></li></ul></div>' +
+      (rol === "negocio" ? '<div class="menu-orden">' + (menuOrdenando
       ? '<button type="button" data-menu-orden="listo" class="menu-orden-listo">✓ Listo</button><button type="button" data-menu-orden="restablecer">Restablecer</button>'
       : '<button type="button" data-menu-orden="editar" title="Cambiar el orden de los grupos del menú">⇅ Ordenar menú</button>') + '</div>' : '');
     medirBarra();
+    try { pintarBarraMovil(sec.id); } catch (e) {}
 
     if (detalleIdx >= 0) {
       contenido.innerHTML = vistaCliente(clientes[detalleIdx], detalleIdx);
@@ -10380,8 +11148,9 @@
       contenido.innerHTML = vistaAutorizaciones(sec);
       iniciarAutorizaciones();
     } else if (rol === "negocio" && sec.id === "libro") {
-      contenido.innerHTML = vistaLibro(sec);
-      iniciarLibro();
+      // (19-nov-2026) El Libro diario es ahora el registro contable (asientos de partida doble) y el informe de ventas
+      contenido.innerHTML = cabSec(sec) + vistaLibroDiarioContable();
+      iniciarLibroDiarioContable();
     } else if (rol === "negocio" && sec.id === "turno") {
       contenido.innerHTML = vistaTurno(sec);
       iniciarTurno();
@@ -10400,7 +11169,7 @@
     } else if (rol === "negocio" && sec.id === "caja") {
       contenido.innerHTML = vistaCaja(sec);
       iniciarCaja();
-    } else if (rol === "negocio" && sec.id === "pedidos") {
+    } else if (rol === "negocio" && (sec.id === "pedidos" || sec.id === "pendientes")) {
       contenido.innerHTML = vistaPedidos(sec);
       iniciarPedidos();
     } else if (rol === "cliente" && CLIENTE && sec.id === "pedir") {
@@ -10424,6 +11193,24 @@
     } else if (rol === "negocio" && sec.id === "reportes") {
       contenido.innerHTML = vistaReportes(sec);
       iniciarReportes();
+    } else if (rol === "negocio" && sec.id === "finanzas") {
+      contenido.innerHTML = vistaFinanzas(sec);
+      iniciarFinanzas();
+    } else if (rol === "negocio" && sec.id === "agenda") {
+      contenido.innerHTML = vistaAgenda(sec);
+      iniciarAgenda();
+    } else if (rol === "negocio" && sec.id === "servicios") {
+      contenido.innerHTML = vistaServicios(sec);
+      iniciarServicios();
+    } else if (rol === "negocio" && sec.id === "tienda-ver") {
+      contenido.innerHTML = vistaTiendaVer(sec);
+      iniciarTiendaVista(window.CREDI_DB.tiendaPublica(NEGOCIO.id), true);
+    } else if (rol === "negocio" && sec.id === "tienda-diseno") {
+      contenido.innerHTML = vistaTiendaDiseno(sec);
+      iniciarTiendaDiseno();
+    } else if (rol === "negocio" && sec.id === "tienda-ofertas") {
+      contenido.innerHTML = vistaTiendaOfertas(sec);
+      iniciarTiendaOfertas();
     } else if (rol === "negocio" && sec.id === "inventario") {
       contenido.innerHTML = vistaInventario(sec);
       iniciarInventario();
@@ -10468,7 +11255,7 @@
     } else if (rol === "cliente" && CLIENTE && sec.id === "documentos") {
       contenido.innerHTML = cabSec(sec) + listaDocumentosHtml(CLIENTE.id, null);
     } else if (rol === "cliente" && CLIENTE && vistaDeCliente[sec.id]) {
-      contenido.innerHTML = cabSec(sec) + vistaDeCliente[sec.id](CLIENTE);
+      contenido.innerHTML = cabSec(sec) + (sec.id === "deuda" ? deudaClienteExtras(CLIENTE) : "") + vistaDeCliente[sec.id](CLIENTE);
     } else {
       var cuerpo = cabSec(sec);
       if (sec.tarjetas) {
@@ -10481,6 +11268,7 @@
       contenido.innerHTML = cuerpo;
     }
 
+    try { limpiarFlotantes(); } catch (e) {}   // (19-nov-2026) ningún menú desplegable queda suelto al cambiar de sección
     mejorarListas(detalleIdx >= 0 ? "cliente" : sec.id);
     rolTexto.textContent = rol === "cliente" ? "Cuenta de cliente" : "Cuenta de negocio";
     nombreTexto.textContent = NOMBRES[rol];
@@ -10506,7 +11294,7 @@
   // Secciones del perfil para el buscador global del sitio
   window.CREDI_PERFIL_SECCIONES = function () {
     var r = window.CREDI_DB ? window.CREDI_DB.rolSesion() : rol;
-    return (MENU[r] || []).concat([NOTIFICACIONES]).map(function (m) { return { id: m.id, t: m.t, d: m.d || "" }; });
+    return (MENU[r] || []).concat([NOTIFICACIONES]).filter(function (m) { return !seccionOculta(m.id); }).map(function (m) { return { id: m.id, t: m.t, d: m.d || "" }; });
   };
   // ===================== Buscador del perfil (tipo Google): secciones, clientes, productos, cajeros, herramientas y páginas del sitio =====================
   var pfEntrada = document.getElementById("pf-buscador"), pfLista = document.getElementById("pf-resultados"), pfVoz = document.getElementById("pf-voz"), pfRes = [];
@@ -10535,7 +11323,7 @@
     if (!palabras.length) return l;
     // extra: puntos de preferencia del grupo (solo cuentan si el texto coincide)
     function add(o, pts, extra) { if (pts > 0) { o.pts = pts + (extra || 0); l.push(o); } }
-    (MENU[r] || []).concat([NOTIFICACIONES]).forEach(function (m) {
+    (MENU[r] || []).concat([NOTIFICACIONES]).filter(function (m) { return !seccionOculta(m.id); }).forEach(function (m) {
       add({ grupo: "Secciones", ico: m.i, t: m.t, sub: m.d, ruta: rutaSeccion(m), ir: function () { window.CREDI_IR("perfil-" + m.id); } }, puntaje(palabras, m.t, m.d + " " + (GRUPO_MENU[m.id] || "")), 2);
     });
     if (r === "negocio") {
@@ -10679,7 +11467,7 @@
   // Pasos: Solicitado (el cliente pide) → En preparación (el cajero lo recibe) → Listo para retiro → Retirado (se cobra en efectivo y queda como venta)
   var PK_PASOS = [["solicitado", "Solicitado", "🛍"], ["preparacion", "En preparación", "👩‍🍳"], ["listo", "Listo para retiro", "✅"], ["retirado", "Retirado", "🤝"]];
   var PK_NOMBRE = { solicitado: "Solicitado", preparacion: "En preparación", listo: "Listo para retiro", retirado: "Retirado", cancelado: "Cancelado" };
-  var pkFiltro = "activos", pedirNeg = null, carrito = {}, pkNota = "";
+  var pkFiltro = "activos", pedirNeg = null, carrito = {}, pkNota = "", pkBusca = "";
   function haceTiempoDesde(iso) {
     var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
     return m < 1 ? "recién" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "") : "hace " + Math.floor(m / 1440) + " d";
@@ -10757,7 +11545,7 @@
           '<td class="inv-sku">' + esc(z.sku) + '</td><td><span aria-hidden="true">' + (z.emoji || "📦") + '</span> ' + esc(z.nombre) + '</td><td class="num">' + z.cantidad + ' ' + medidaCorta(z) + '</td><td class="num">' + pesos(z.valor) + '</td><td class="num db-monto">' + pesos(z.cantidad * z.valor) + '</td>' +
           (!paraNegocio && abierto ? '<td>' + (z.recogido ? '<span class="pk-rec si">✔ Recolectado</span>' : '<span class="pk-rec">⏳ Pendiente</span>') + '</td>' : '') + '</tr>';
       }).join("") +
-      '</tbody><tfoot><tr><th colspan="' + cols + '">Total a pagar en efectivo al retirar</th><th class="num">' + pesos(p.total) + '</th>' + (!paraNegocio && abierto ? '<th></th>' : '') + '</tr></tfoot></table></div>' +
+      '</tbody><tfoot><tr><th colspan="' + cols + '">Total a pagar en el negocio al retirar</th><th class="num">' + pesos(p.total) + '</th>' + (!paraNegocio && abierto ? '<th></th>' : '') + '</tr></tfoot></table></div>' +
       (paraNegocio && abierto && p.items.some(function (z) { return !ubicacionDe(z); }) ? '<p class="perfil-nota">Agrega la ubicación de cada producto en Inventario (al modificarlo) para recorrer el local en orden.</p>' : '');
   }
   function chatMsjs(p, paraNegocio) {
@@ -10798,7 +11586,7 @@
     return '<div class="pk-editor" data-pk-editor="' + esc(p.id) + '"><p class="db-sub">Cambia o quita los productos que el negocio <b>aún no recolecta</b>. Los que ya están en la bolsa quedan bloqueados.</p>' +
       '<div class="rc-tabla-wrap"><table class="rc-tabla pk-tabla" data-filtro="propio"><thead><tr><th>Producto</th><th class="num">Cantidad</th><th class="num">Subtotal</th><th>Cambiar o quitar</th></tr></thead><tbody>' +
       (filas || '<tr><td colspan="4" class="db-sub">Quitaste todos los productos. Agrega otro o, si ya no lo necesitas, cancela el pedido.</td></tr>') +
-      '</tbody><tfoot><tr><th colspan="2">Nuevo total (efectivo al retirar)</th><th class="num">' + pesos(total) + '</th><th></th></tr></tfoot></table></div>' +
+      '</tbody><tfoot><tr><th colspan="2">Nuevo total (se paga en el negocio al retirar)</th><th class="num">' + pesos(total) + '</th><th></th></tr></tfoot></table></div>' +
       (libres.length ? '<div class="pk-pe-agregar"><select data-pe-agregar aria-label="Agregar otro producto">' + opciones("➕ Agregar otro producto…") + '</select></div>' : '') +
       '<p class="mdl-error" data-pe-error role="alert">' + esc(pkEditando.error || "") + '</p><div class="mdl-acc"><button type="button" class="rc-sec" data-pe-descartar>Descartar</button><button type="button" class="rc-btn" data-pe-guardar>Guardar cambios</button></div></div>';
   }
@@ -10814,14 +11602,32 @@
     if (!paraNegocio && !editando) {
       if (pkEditable(p) && faltan) acc = '<button type="button" class="rc-btn" data-pk-editar="' + esc(p.id) + '">✏️ Cambiar o quitar productos</button>';
       if (p.estado === "solicitado") acc += '<button type="button" class="rc-sec" data-pk="cancelado" data-pk-id="' + esc(p.id) + '">Cancelar pedido</button>';
+      if (!abierto) acc = '<button type="button" class="rc-btn" data-pk-repetir="' + esc(p.id) + '">🔁 Repetir este pedido</button>';
     }
     return '<article class="db-card pk-card pk-' + p.estado + '" data-pk-card="' + esc(p.id) + '" data-pk-neg="' + esc(paraNegocio ? NEGOCIO.id : p.negocioId) + '"><div class="pk-cab"><div><span class="pk-id">' + esc(p.id) + '</span><h3>' + (paraNegocio ? esc(p.cliente) + ' <small>' + esc(p.clienteId) + (p.telefono ? ' · ' + esc(p.telefono) : '') + '</small>' + (esOro(p.clienteId) ? ' <span class="nv-chip nv-oro chico" title="Vecino de oro: prioridad en pedidos">🏅 Prioridad</span>' : '') : esc(p.negocio)) + '</h3>' +
         '<p class="db-sub">Pedido el ' + fechaCorta(new Date(p.creadoEn)) + ', ' + horaDe(new Date(p.creadoEn)) + ' h · <span data-pk-desde="' + esc(p.creadoEn) + '">' + haceTiempoDesde(p.creadoEn) + '</span>' +
         (abierto ? '' : ' · ' + (p.estado === "retirado" ? 'retirado' : 'cancelado') + ' el ' + fechaCorta(momentoDe(p, p.estado) || new Date()) + ', ' + horaDe(momentoDe(p, p.estado) || new Date()) + ' h') + '</p></div>' +
         '<span class="estado-chip pk-chip-' + p.estado + '">' + PK_NOMBRE[p.estado] + '</span></div>' +
-      pasosPedido(p) + (editando ? editorPedido(p) : detallePedido(p, paraNegocio)) +
-      '<div class="pk-meta"><span>💵 Pago: <b>efectivo, al retirar en el local</b></span>' + (p.nota ? '<span>📝 Nota: ' + esc(p.nota) + '</span>' : '') + (p.editadoEn ? '<span>✏️ Modificado por el cliente ' + horaDe(new Date(p.editadoEn)) + ' h</span>' : '') + (p.ventaId ? '<span>🧾 Venta ' + esc(p.ventaId) + '</span>' : '') + (p.motivo ? '<span>Motivo: ' + esc(p.motivo) + '</span>' : '') + '</div>' +
+      retiroPedidoHtml(p, abierto) + pasosPedido(p) + (editando ? editorPedido(p) : detallePedido(p, paraNegocio)) +
+      // (19-nov-2026) Cada pedido para retiro lleva su código QR: en la caja muestra sus productos y su valor
+      (abierto ? '<div class="pk-qr-caja"><div class="cn-qr-chico" data-pk-qr="' + esc(p.id) + '" title="Código del pedido ' + esc(p.id) + '"></div>' +
+        '<small>' + (paraNegocio ? 'El cliente muestra este código en la caja: aparecen sus productos y su valor.' : 'Muestra este código en la caja al retirar: el cajero ve tu pedido y su valor.') + '</small></div>' : '') +
+      '<div class="pk-meta"><span>💵 Pago: <b>realiza el pago en el negocio al retirar en el local</b></span>' + (p.nota ? '<span>📝 Nota: ' + esc(p.nota) + '</span>' : '') + (p.editadoEn ? '<span>✏️ Modificado por el cliente ' + horaDe(new Date(p.editadoEn)) + ' h</span>' : '') + (p.ventaId ? '<span>🧾 Venta ' + esc(p.ventaId) + '</span>' : '') + (p.motivo ? '<span>Motivo: ' + esc(p.motivo) + '</span>' : '') + '</div>' +
       (acc ? '<div class="mdl-acc pk-acc">' + acc + '</div>' : '') + chatPedido(p, paraNegocio) + '</article>';
+  }
+  // (13-nov-2026) Horario de retiro elegido por el cliente y el plazo de 2 horas para pasar a buscarlo
+  function horaCorta(d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function diaRetiroTxt(d) {
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    var x = new Date(d); x.setHours(0, 0, 0, 0);
+    var dif = Math.round((x - h) / 86400000);
+    return dif === 0 ? "hoy" : dif === 1 ? "mañana" : DIAS_LARGOS[d.getDay() || 7].toLowerCase() + " " + d.getDate() + " de " + MESES_CORTOS[d.getMonth()];
+  }
+  function retiroPedidoHtml(p, abierto) {
+    if (!p.retiro) return "";
+    var d = new Date(p.retiro), hasta = new Date(p.retiroHasta), falta = hasta - Date.now(), atrasado = abierto && Date.now() > d.getTime();
+    return '<div class="pk-retiro' + (atrasado ? ' atrasado' : '') + '"><span aria-hidden="true">🕒</span><div><b>Retiro ' + diaRetiroTxt(d) + ' a las ' + horaCorta(d) + ' h</b>' +
+      '<small>' + (abierto ? (falta > 0 ? "Plazo para retirar: hasta las " + horaCorta(hasta) + " h" + (atrasado ? " · quedan " + Math.max(1, Math.round(falta / 60000)) + " min, luego se anula solo" : ". Si no se retira a tiempo, el pedido se anula.") : "El plazo de retiro venció.") : "Plazo de retiro: hasta las " + horaCorta(hasta) + " h") + '</small></div></div>';
   }
   function pedidoPorId(id) {
     var l = rol === "negocio" ? window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) : window.CREDI_DB.pedidosDeCliente(CLIENTE.id);
@@ -10841,9 +11647,9 @@
     bajarChats(nuevo);
   }
   function pkMsg(t) { var ok = document.getElementById(rol === "negocio" ? "pk-ok" : "pd-ok"); if (ok) { ok.textContent = t; ok.hidden = false; } }
-  function redibujarPedidos() { clientesDe = null; cargarSesion(); dibujar(rol === "negocio" ? "pedidos" : "pedir"); }
+  function redibujarPedidos() { clientesDe = null; cargarSesion(); dibujar(rol === "negocio" ? (secActual === "pendientes" ? "pendientes" : "pedidos") : "pedir"); }
   function quienNegocio() { return NEGOCIO.turno ? NEGOCIO.turno.cajero : NEGOCIO.admin; }
-  function enPedidos() { return (rol === "negocio" && secActual === "pedidos") || (rol === "cliente" && secActual === "pedir"); }
+  function enPedidos() { return (rol === "negocio" && (secActual === "pedidos" || secActual === "pendientes")) || (rol === "cliente" && secActual === "pedir"); }
   // Un único manejador para todas las acciones de los pedidos (las tarjetas se redibujan seguido)
   contenido.addEventListener("click", function (e) {
     if (!enPedidos()) return;
@@ -10940,20 +11746,76 @@
   // Vecino de oro (Puntos CrediBarrio): prioridad en los pedidos para retirar
   function esOro(clienteId) { var r = window.CREDI_DB && window.CREDI_DB.puntosDe && NEGOCIO.id ? window.CREDI_DB.puntosDe(NEGOCIO.id, clienteId) : null; return r && r.activo && r.aceptado && r.nivel === "oro" ? 1 : 0; }
   function vistaPedidos(sec) {
+    // «Pendientes» (submenú de Compra a pedido): solo los pedidos por preparar o entregar, sin pestaña de historial
+    // (12-nov-2026) Son dos pantallas distintas: «Pendientes» es el tablero de trabajo (por estado, lo más antiguo primero)
+    // y «Compra a pedido» es el registro completo: todos los pedidos, los entregados y los cancelados, con sus totales.
+    var soloPend = sec.id === "pendientes";
+    if (soloPend) pkFiltro = "activos";
+    // (19-nov-2026) En «Compra a pedido» el filtro acepta todos los estados (se elige en el filtro o tocando un indicador)
+    else if (["todos", "activos", "solicitado", "preparacion", "listo", "retirado", "cancelado"].indexOf(pkFiltro) < 0) pkFiltro = "todos";
     var l = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id).reverse(), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    if (soloPend) {
+      var act = l.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; });
+      var cols = [["solicitado", "Nuevos", "Por aceptar y empezar a preparar"], ["preparacion", "En preparación", "Recolectando los productos"], ["listo", "Listos para retiro", "Esperando que el cliente pase a buscarlos"]];
+      // (13-nov-2026) El contenido principal va dentro de una tarjeta, unida al título: ya no quedan textos sueltos
+      return cabSec(sec) + '<p class="vt-msg ok" id="pk-ok" role="status" hidden></p><section class="db-card pk-pend">' +
+        (NEGOCIO.turno ? '' : '<p class="vt-aviso">Sin turno abierto: al entregar un pedido la venta quedará a nombre de «Pedido pickup». Abre un turno en Caja para que quede a nombre del cajero.</p>') +
+        (act.length ? '<div class="pk-tablero">' + cols.map(function (c) {
+          var lc = act.filter(function (p) { return p.estado === c[0]; }).sort(function (a, b) { return (esOro(b.clienteId) - esOro(a.clienteId)) || (a.creadoEn < b.creadoEn ? -1 : 1); });
+          return '<section class="pk-col pk-col-' + c[0] + '" aria-label="' + c[1] + '"><header><div><h2>' + c[1] + '</h2><small>' + c[2] + '</small></div><b>' + lc.length + '</b></header>' +
+            (lc.length ? '<div class="pk-lista">' + lc.map(function (p) { return tarjetaPedido(p, true); }).join("") + '</div>' : '<p class="pk-col-vacio">Sin pedidos en este estado.</p>') + '</section>';
+        }).join("") + '</div>' : '<div class="perfil-vacio">No hay pedidos pendientes. Cuando un cliente pida desde su cuenta o desde tu tienda online, aparecerá aquí con un sonido de caja.</div>') +
+        '<p class="perfil-nota">Aquí solo está lo que falta por preparar o entregar. Los pedidos ya entregados o cancelados y los totales están en <a href="#perfil-pedidos" data-perfil="pedidos">Compra a pedido</a>.</p></section>';
+    }
     var cuenta = function (e) { return l.filter(function (p) { return p.estado === e; }).length; };
     var retHoy = l.filter(function (p) { var t = momentoDe(p, "retirado"); return p.estado === "retirado" && t && t >= hoy; });
-    var vista = pkFiltro === "activos" ? l.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).sort(function (a, b) {
-      var o = { listo: 0, preparacion: 1, solicitado: 2 }; return (o[a.estado] - o[b.estado]) || (esOro(b.clienteId) - esOro(a.clienteId)) || (a.creadoEn < b.creadoEn ? -1 : 1); }) : l.filter(function (p) { return p.estado === "retirado" || p.estado === "cancelado"; });
+    var vista = pkFiltro === "todos" ? l : pkFiltro === "activos" ? l.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; })
+      : l.filter(function (p) { return p.estado === pkFiltro; });
+    if (pkBusca) {
+      var qb = pkBusca.toLowerCase();
+      vista = vista.filter(function (p) { return (p.id + " " + p.cliente + " " + (p.telefono || "") + " " + p.items.map(function (z) { return z.nombre; }).join(" ")).toLowerCase().indexOf(qb) >= 0; });
+    }
+    var totalEnt = l.filter(function (p) { return p.estado === "retirado"; }).reduce(function (s, p) { return s + p.total; }, 0);
+    // (19-nov-2026) Cada indicador abre su listado y, en vez de botones sueltos, hay un filtro.
+    // Al final del listado va el resumen de las ventas pickup (lo entregado y cobrado).
+    var KPIS = [["🛍 Nuevos (solicitados)", String(cuenta("solicitado")), "solicitado", "por atender"],
+      ["👩‍🍳 En preparación", String(cuenta("preparacion")), "preparacion", "recolectando"],
+      ["✅ Listos para retiro", String(cuenta("listo")), "listo", "esperando al cliente"],
+      ["🤝 Retirados hoy", retHoy.length + " · " + pesos(retHoy.reduce(function (s, p) { return s + p.total; }, 0)), "retirado", "entregados y cobrados"]];
+    var ESTADOS_F = [["todos", "Todos los pedidos (" + l.length + ")"], ["activos", "Pendientes: nuevos, en preparación y listos (" + l.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length + ")"],
+      ["solicitado", "Nuevos / solicitados (" + cuenta("solicitado") + ")"], ["preparacion", "En preparación (" + cuenta("preparacion") + ")"],
+      ["listo", "Listos para retiro (" + cuenta("listo") + ")"], ["retirado", "Entregados (" + cuenta("retirado") + ")"], ["cancelado", "Cancelados (" + cuenta("cancelado") + ")"]];
     return cabSec(sec) + '<p class="vt-msg ok" id="pk-ok" role="status" hidden></p>' +
-      '<div class="perfil-tarjetas pk-kpis">' + [["🛍 Nuevos (solicitados)", cuenta("solicitado"), "solicitado"], ["👩‍🍳 En preparación", cuenta("preparacion"), "preparacion"], ["✅ Listos para retiro", cuenta("listo"), "listo"],
-        ["🤝 Retirados hoy", retHoy.length + " · " + pesos(retHoy.reduce(function (s, p) { return s + p.total; }, 0)), "retirado"]]
-        .map(function (t) { return '<div class="perfil-tarjeta pk-kpi pk-k-' + t[2] + '"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span></div>'; }).join("") + '</div>' +
-      '<div class="pg-tabs pk-tabs" role="tablist"><button type="button" role="tab" data-pk-filtro="activos" aria-selected="' + (pkFiltro === "activos") + '">Pedidos activos</button><button type="button" role="tab" data-pk-filtro="historial" aria-selected="' + (pkFiltro === "historial") + '">Historial</button></div>' +
-      (NEGOCIO.turno ? '' : '<p class="vt-aviso">Sin turno abierto: al entregar un pedido la venta quedará a nombre de «Pedido pickup». Abre un turno en Caja para que quede a nombre del cajero.</p>') +
+      '<div class="perfil-tarjetas pk-kpis">' + KPIS.map(function (t) {
+        return '<button type="button" class="perfil-tarjeta pk-kpi pk-k-' + t[2] + (pkFiltro === t[2] ? ' activo' : '') + '" data-pk-filtro="' + t[2] + '" aria-pressed="' + (pkFiltro === t[2]) + '">' +
+          '<span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span><small class="pk-kpi-ver">' + t[3] + ' · ver listado →</small></button>'; }).join("") + '</div>' +
+      '<div class="pk-filtro barra-herr">' +
+        '<div class="campo"><label for="pk-f-estado">Filtrar pedidos</label><select id="pk-f-estado">' +
+          ESTADOS_F.map(function (x) { return '<option value="' + x[0] + '"' + (pkFiltro === x[0] ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="pk-f-q">Buscar</label><input type="search" id="pk-f-q" placeholder="ID, cliente, teléfono o producto" value="' + esc(pkBusca) + '"></div>' +
+        '<p class="pk-filtro-nota"><b>' + l.length + '</b> ' + (l.length === 1 ? "pedido recibido" : "pedidos recibidos") + ' · <b>' + pesos(totalEnt) + '</b> entregado y cobrado</p>' +
+      '</div>' +
       (vista.length ? '<div class="pk-lista">' + vista.map(function (p) { return tarjetaPedido(p, true); }).join("") + '</div>'
-        : '<div class="perfil-vacio">' + (pkFiltro === "activos" ? "No hay pedidos activos. Cuando un cliente pida desde su cuenta, aparecerá aquí con un sonido de caja 💵." : "Aún no hay pedidos retirados ni cancelados.") + '</div>') +
-      '<p class="perfil-nota">Los clientes piden desde su cuenta en «Pedir para retirar». El único medio de pago es efectivo, presencial, al retirar. Al marcarlo «Entregado y cobrado», el pedido queda registrado como venta en efectivo y se descuenta el stock.</p>';
+        : '<div class="perfil-vacio">' + (pkBusca ? "Ningún pedido coincide con la búsqueda." : pkFiltro === "todos" ? "Aún no recibes pedidos. Cuando un cliente pida desde su cuenta o desde tu tienda online, quedará registrado aquí." : "No hay pedidos en este estado.") + '</div>') +
+      ventasPickupHtml() +
+      '<p class="perfil-nota">Los clientes piden desde su cuenta en «Pedir para retirar». El pago se hace en el negocio, al retirar en el local. Al marcarlo «Entregado y cobrado», el pedido queda registrado como venta y se descuenta el stock.</p>';
+  }
+  // (19-nov-2026) Resumen de las ventas que nacieron de un pedido para retiro (pickup), al final del listado
+  function ventasPickupHtml() {
+    var l = todasLasVentas().filter(function (v) { return v.x.pickup; });
+    var total = l.reduce(function (s, v) { return s + v.x.total; }, 0);
+    return '<section class="db-card pk-ventas"><div class="dc-cab"><h2>Ventas de retiro en tienda (pickup)</h2>' +
+      '<span class="db-sub">' + l.length + (l.length === 1 ? " venta" : " ventas") + ' · ' + pesos(total) + ' en total</span></div>' +
+      (l.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla db-tabla"><thead><tr><th>Venta</th><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Medio</th><th class="num">Total</th></tr></thead><tbody>' +
+        l.slice(0, 50).map(function (v) {
+          return '<tr><td><b>' + esc(v.x.id) + '</b></td><td>' + esc(v.x.pickup) + '</td><td>' + esc(v.c.nombre + " " + v.c.apellido) + '</td>' +
+            '<td>' + fechaCorta(v.x.fecha) + ', ' + horaDe(v.x.fecha) + ' h</td>' +
+            '<td><span class="db-medio ' + claseMedio(v.x.medio) + '">' + esc(v.x.medio) + '</span></td>' +
+            '<td class="num db-monto">' + pesos(v.x.total) + '</td></tr>';
+        }).join("") + '</tbody></table></div>' +
+        '<p class="campo-ayuda">También están en el <a href="#perfil-historial-neg" data-perfil="historial-neg">Historial de ventas</a>, en el Libro diario y en los indicadores del Resumen.</p>'
+        : '<div class="perfil-vacio">Todavía no hay ventas de retiro en tienda. Al entregar y cobrar un pedido, la venta aparece aquí y en el Historial de ventas.</div>') +
+      '</section>';
   }
   function entregarPedido(p) {
     var c = clientes.filter(function (x) { return x.id === p.clienteId; })[0], quien = NEGOCIO.turno ? NEGOCIO.turno.cajero : "Pedido pickup";
@@ -10964,6 +11826,7 @@
     venta.items.forEach(function (z) {
       var pr = INVENTARIO.filter(function (x) { return x.sku === z.sku; })[0]; if (!pr) return;
       pr.stock = redCant((Number(pr.stock) || 0) - z.cantidad);
+      salirFIFO(pr, z.cantidad);
       anotarBitacora(pr, "Pedido pickup " + p.id + " (venta " + venta.id + "): se descontaron " + z.cantidad + " unidades (quedan " + pr.stock + ").");
     });
     guardarInv();
@@ -10971,6 +11834,18 @@
   }
   function iniciarPedidos() {
     contenido.querySelectorAll("[data-pk-filtro]").forEach(function (b) { b.addEventListener("click", function () { pkFiltro = b.getAttribute("data-pk-filtro"); dibujar("pedidos"); }); });
+    // (19-nov-2026) Filtro por estado y búsqueda, en vez de los botones sueltos
+    var fe = document.getElementById("pk-f-estado");
+    if (fe) fe.addEventListener("change", function () { pkFiltro = fe.value; dibujar("pedidos"); });
+    var fq = document.getElementById("pk-f-q");
+    if (fq) fq.addEventListener("input", function () {
+      pkBusca = fq.value;
+      var pos = fq.selectionStart;
+      dibujar("pedidos");
+      var n = document.getElementById("pk-f-q");
+      if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+    try { pintarQRCanastas(); } catch (e) {}
     bajarChats();
   }
   // ===================== Compras del cliente: QR de la caja, compra en vivo y autoservicio =====================
@@ -11019,12 +11894,15 @@
     if (vaAbierta(v) && v.items.length) {
       if (autorizacionVigente(v)) h += '<div class="cc-aut ok"><div><b>✍ Autorizaste pagar con fiado</b><span>' + pesos(a.credito) + ' en ' + a.cuotas + (a.cuotas === 1 ? ' cuota' : ' cuotas') + ' · firmado el ' + fechaHora(new Date(a.fecha)) + '</span></div>' +
         '<button type="button" class="rc-sec permitir" data-ver-firma="' + esc(JSON.stringify({ id: v.numero, firma: a.firma })) + '">Ver mi firma</button></div>';
-      else {
+      // (19-nov-2026) La opción de pagar con fiado solo aparece cuando el cajero la ofrece desde la caja.
+      else if (v.ofreceFiado) {
         var alcanza = neg && neg.disponible >= v.total;
         h += (a ? '<p class="cc-aut-cambio">La compra cambió después de tu autorización: vuelve a autorizarla si quieres pagarla con fiado.</p>' : '') +
-          '<div class="cc-aut"><div><b>¿La pagas con fiado (Crédito F)?</b><span>' + (neg ? 'Cupo disponible en ' + esc(neg.nombre) + ': ' + pesos(neg.disponible) : 'No estás registrado en este negocio.') + '</span></div>' +
+          '<div class="cc-aut"><div><b>El cajero te ofrece pagar esta compra con fiado</b><span>' + (neg ? 'Cupo disponible en ' + esc(neg.nombre) + ': ' + pesos(neg.disponible) : 'No estás registrado en este negocio.') + '</span></div>' +
           '<button type="button" class="rc-btn" id="cc-autorizar"' + (alcanza ? '' : ' disabled') + '>Autorizar con fiado</button></div>' +
           (neg && !alcanza ? '<p class="campo-ayuda">Tu cupo no alcanza para toda la compra: págala en la caja con otro medio, o una parte con fiado firmando allí.</p>' : '');
+      } else if (v.estado === "caja") {
+        h += '<p class="cc-nota">Si quieres pagarla con fiado, pídeselo al cajero: cuando te lo ofrezca, aquí aparecerá el botón para autorizarla y firmarla.</p>';
       }
     }
     if (v.estado === "cliente") h += '<p class="cc-nota">Para pagar, ve a la caja y di tu número <b>' + esc(v.numero) + '</b>: el cajero la abre en «Ventas activas». Desde ese momento ya no puedes agregar productos, pero sigues viendo el detalle.</p>' +
@@ -11456,7 +12334,7 @@
   // (dentro de cada grupo, lo más usado primero; cada submenú va justo después de su sección)
   var ORDEN_ITEMS = {
     negocio: ["resumen",
-      "caja", "cierres", "libro", "compras", "pedidos", "canastas", "cupones",
+      "caja", "cierres", "historial-neg", "compras", "libro", "pedidos", "canastas", "cupones",
       "deudas", "pagos", "cupos", "cupo-ganado", "autorizaciones", "familia",
       "clientes", "ranking", "nuevo-cliente", "tarjetas", "colectivas",
       "inventario", "recepcion", "proveedores",
@@ -11554,8 +12432,34 @@
       var cambio = false;
       try { if (DB.aplicarCupoGanado(NEGOCIO.id).length) cambio = true; } catch (e) {}
       try { if (generarCanastas()) cambio = true; } catch (e) {}
+      try { if (disolverCanastasVencidas()) cambio = true; } catch (e) {}   // (19-nov-2026) las que no se retiraron a tiempo
       if (cambio) { clientesDe = null; cargarSesion(); redibujarActual(); }
     }, 0);
+  }
+  // (19-nov-2026) Canastas que pasaron su plazo de retiro: se disuelven, la canasta queda pausada y se avisa
+  // a las dos partes. Así el negocio no queda con el pedido preparado sin retirar y puede venderlo a otra persona.
+  function disolverCanastasVencidas() {
+    var DB = window.CREDI_DB, dia = hoyClave(), mg = margenCanasta(), cambio = false;
+    clientes.forEach(function (c) {
+      var k = c.canasta, id = idCliente(c);
+      if (!k || k.estado !== "activa" || !k.hora || c.eliminadoEn) return;
+      var e = (k.entregas || []).filter(function (x) { return x.dia === dia; })[0];
+      if (!e || e.entregada || e.disuelta) return;
+      var er = estadoRetiroCanasta(k);
+      if (!er || er.estado !== "vencida") return;
+      cambio = true;
+      try {
+        DB.marcarCanastaDisuelta(NEGOCIO.id, id, dia);
+        DB.accionCanasta(NEGOCIO.id, id, "pausar", "negocio");
+        if (mg.aviso) {
+          DB.avisarCliente(id, "Tu canasta de hoy en " + NEGOCIO.nombre + " no se retiró antes de las " + horaCorta(er.hasta) +
+            " h, así que se disolvió y tu canasta quedó pausada. Entra a «Mi canasta fija» y dinos si la conservas, la modificas o la eliminas.", "canasta");
+          DB.avisarNegocio ? DB.avisarNegocio(NEGOCIO.id, { tipo: "canasta", clienteId: id,
+            texto: "La canasta de " + c.nombre + " " + c.apellido + " no se retiró a tiempo: se disolvió y quedó pausada. Esos productos vuelven a estar disponibles para vender." }) : null;
+        }
+      } catch (ex) {}
+    });
+    return cambio;
   }
   function generarCanastas() {
     var DB = window.CREDI_DB, ahora = new Date(), dia = hoyClave(), ds = ahora.getDay(), hechas = 0, cambio = false;
@@ -11589,6 +12493,7 @@
       items.forEach(function (z) {
         var pr = INVENTARIO.filter(function (x) { return x.sku === z.sku; })[0]; if (!pr) return;
         pr.stock = redCant((Number(pr.stock) || 0) - z.cantidad);
+        salirFIFO(pr, z.cantidad);
         anotarBitacora(pr, "Canasta fija " + venta.id + " de " + c.nombre + " " + c.apellido + ": se descontaron " + z.cantidad + " unidades (quedan " + pr.stock + ").");
       });
       guardarMovs(c);
@@ -11694,6 +12599,14 @@
       '<input id="cn-cant" type="number" min="0.1" step="0.5" value="1" aria-label="Cantidad" inputmode="decimal"><button type="button" class="rc-sec" id="cn-mas">Agregar</button></div>' +
       '<ul class="cn-lista" id="cn-lista"></ul><p class="cn-total" id="cn-total"></p>' +
       '<fieldset class="cn-dias"><legend>Días en que se arma</legend>' + [1, 2, 3, 4, 5, 6, 0].map(function (x) { return '<label><input type="checkbox" value="' + x + '"' + (k.dias.indexOf(x) >= 0 ? ' checked' : '') + '><span>' + DIAS_CORTOS[x] + '</span></label>'; }).join("") + '</fieldset>' +
+      // (19-nov-2026) Horario de retiro y hasta cuándo dura la canasta
+      '<div class="mdl-grid cn-horario">' +
+        '<div class="campo"><label for="cn-hora">Hora de retiro</label><input type="time" id="cn-hora" value="' + esc(k.hora || "") + '">' +
+          '<p class="campo-ayuda">' + (o.quien === "negocio" ? 'El negocio la prepara ' + margenCanasta().antes + ' minutos antes y la guarda hasta ' + margenCanasta().despues + ' minutos después.' : 'Tu canasta queda lista ' + margenCanasta().antes + ' minutos antes y se guarda hasta ' + margenCanasta().despues + ' minutos después de esa hora.') + '</p></div>' +
+        '<div class="campo"><label for="cn-hasta">Hasta qué fecha (opcional)</label><input type="date" id="cn-hasta" min="' + hoyIso() + '" value="' + esc(k.hasta || "") + '">' +
+          '<p class="campo-ayuda">Déjalo vacío para que siga todas las semanas.</p></div>' +
+      '</div>' +
+      '<p class="campo-ayuda cn-reglas">Si la canasta no se retira dentro del plazo, se disuelve: el negocio puede vender esos productos a otra persona y la canasta queda pausada hasta que el cliente diga si la conserva, la modifica o la elimina.</p>' +
       (o.quien === "negocio" ? '<label class="cn-aut"><input type="checkbox" id="cn-aut"' + (k.estado === "activa" ? ' checked' : '') + '> El cliente la autorizó en el local (si no, le llega a su cuenta como propuesta para que la acepte)</label>' : '') +
       '<p class="mdl-error" id="cn-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cn-ok">Guardar canasta</button></div>', "mdl-canasta");
     var el = m.el;
@@ -11716,7 +12629,9 @@
     el.querySelector("#cn-ok").addEventListener("click", function () {
       var dias = Array.prototype.map.call(el.querySelectorAll(".cn-dias input:checked"), function (x) { return +x.value; });
       try {
-        var r = window.CREDI_DB.guardarCanasta(o.negocioId, o.clienteId, { items: items, dias: dias, autorizada: !!(el.querySelector("#cn-aut") && el.querySelector("#cn-aut").checked) }, o.quien);
+        var r = window.CREDI_DB.guardarCanasta(o.negocioId, o.clienteId, { items: items, dias: dias,
+          hora: el.querySelector("#cn-hora").value, hasta: el.querySelector("#cn-hasta").value,
+          autorizada: !!(el.querySelector("#cn-aut") && el.querySelector("#cn-aut").checked) }, o.quien);
         m.cerrar(); if (o.alListo) o.alListo(r);
       } catch (ex) { el.querySelector("#cn-err").textContent = ex.message; }
     });
@@ -11812,16 +12727,31 @@
     var hoy = hoyClave(), ds = new Date().getDay(), con = clientes.filter(function (c) { return !c.eliminadoEn && c.canasta; });
     var deHoy = [];
     con.forEach(function (c) { (c.canasta.entregas || []).forEach(function (e) { if (e.dia === hoy) deHoy.push({ c: c, e: e }); }); });
-    var h = '<div class="barra-herr"><button type="button" class="rc-btn" id="cn-nueva">🧺 Programar una canasta</button></div>';
+    var mg = margenCanasta();
+    var h = '<div class="barra-herr"><button type="button" class="rc-btn" id="cn-nueva">🧺 Programar una canasta</button>' +
+      '<button type="button" class="rc-sec" id="cn-reglas-btn">⏱ Margen de retiro: ' + mg.antes + ' min antes · ' + mg.despues + ' min después</button></div>';
+    // (19-nov-2026) Las reglas de retiro, a la vista para que las dos partes las conozcan
+    h += '<section class="db-card cn-bases"><h2>Cómo funciona el retiro de las canastas</h2><ul class="cn-bases-lista">' +
+      '<li>La canasta se arma los días elegidos y queda <b>preparada ' + mg.antes + ' minutos antes</b> de la hora de retiro.</li>' +
+      '<li>Se guarda <b>hasta ' + mg.despues + ' minutos después</b> de esa hora.</li>' +
+      '<li>Si no se retira dentro del plazo, <b>se disuelve</b>: los productos vuelven a estar disponibles para vendérselos a otra persona.</li>' +
+      '<li>La canasta queda <b>pausada</b> y se avisa al cliente para que diga si la conserva, la modifica o la elimina.</li>' +
+      '<li>Se paga en el negocio al retirarla, y ahí se termina de generar la venta.</li>' +
+      '</ul><p class="campo-ayuda">Presenta estas bases a tus clientes: así los dos saben a qué atenerse y nadie pierde la venta.</p></section>';
     h += '<section class="db-card"><h2>Canastas de hoy · ' + DIAS_CORTOS[ds] + ' ' + fechaCorta(new Date()) + '</h2><p class="perfil-nota">Se anotan solas como fiado al abrir CREDIBARRIO el día que corresponde (con el precio del día). Prepáralas y márcalas al entregarlas.</p>' +
       (deHoy.length ? '<ul class="fam-pend">' + deHoy.map(function (x) {
         var e = x.e;
         return '<li data-cn-cli="' + esc(idCliente(x.c)) + '"><div><b>' + esc(x.c.nombre + " " + x.c.apellido) + '</b>' + (e.ventaId ? '<small>' + esc(e.ventaId) + ' · ' + pesos(e.total) + ' · ' + x.c.canasta.items.map(function (it) { return esc(String(it.cantidad).replace(".", ",") + " " + it.nombre); }).join(", ") + '</small>' : '<small class="bf-alerta">' + esc(e.nota || "No se anotó") + '</small>') + '</div>' +
           (e.ventaId ? (e.entregada ? '<span class="estado-chip aldia">✓ Entregada</span>' : '<button type="button" class="rc-btn" data-cn-ent="' + esc(e.ventaId) + '">✓ Entregada</button>') : '') + '</li>';
       }).join("") + '</ul>' : '<div class="perfil-vacio">Hoy no hay canastas programadas.</div>') + '</section>';
-    h += '<section class="db-card"><h2>Todas las canastas</h2>' + (con.length ? '<ul class="fam-lista">' + con.map(function (c) {
+    h += '<section class="db-card"><h2>Todas las canastas</h2>' + (con.length ? '<ul class="fam-lista cn-todas">' + con.map(function (c) {
       var t = c.canasta.items.reduce(function (s, it) { var p = INVENTARIO.filter(function (x) { return x.sku === it.sku; })[0]; return s + (p ? Math.round((Number(p.valor) || 0) * it.cantidad) : 0); }, 0);
-      return '<li><a ' + fichaRef(c) + '><b>' + esc(c.nombre + " " + c.apellido) + '</b></a><small>' + canastaTexto(c.canasta) + ' · ' + pesos(t) + ' cada vez</small><small>Se paga ' + (c.diaPago ? esc(window.CREDI_DB.textoDiaPago(c.diaPago).toLowerCase()) : 'a fin de mes (sin día de pago indicado)') + '</small></li>';
+      var er = estadoRetiroCanasta(c.canasta);
+      return '<li><div class="cn-item-txt"><a ' + fichaRef(c) + '><b>' + esc(c.nombre + " " + c.apellido) + '</b></a>' +
+        '<small>ID de canasta <b>' + esc(idCliente(c)) + '</b> · ' + canastaTexto(c.canasta) + ' · ' + pesos(t) + ' cada vez</small>' +
+        '<small>' + (c.canasta.hora ? '🕒 Retiro a las ' + esc(c.canasta.hora) + ' h' + (er ? ' · ' + esc(er.txt) : '') : 'Sin hora de retiro') + '</small>' +
+        '<small>Se paga ' + (c.diaPago ? esc(window.CREDI_DB.textoDiaPago(c.diaPago).toLowerCase()) : 'a fin de mes (sin día de pago indicado)') + '</small></div>' +
+        '<div class="cn-qr-chico" data-cn-qr="' + esc(idCliente(c)) + '" title="Código de la canasta"></div></li>';
     }).join("") + '</ul>' : '<div class="perfil-vacio">Aún no hay canastas fijas. Prográmalas aquí o desde la ficha del cliente; el cliente también puede hacerlo desde su cuenta.</div>') + '</section>';
     return h + '<p class="mdl-error" id="cn-err-sec" role="alert"></p>';
   }
@@ -11840,6 +12770,32 @@
       try { window.CREDI_DB.entregarCanasta(NEGOCIO.id, b.closest("[data-cn-cli]").getAttribute("data-cn-cli"), b.getAttribute("data-cn-ent")); refrescarNegocio(null); }
       catch (ex) { porId("cn-err-sec").textContent = ex.message; }
     });
+    // (19-nov-2026) Margen de preparación y de retiro de las canastas
+    var btnR = porId("cn-reglas-btn");
+    if (btnR) btnR.addEventListener("click", function () {
+      var mg = margenCanasta();
+      var m = abrirModal('<h2>⏱ Margen de retiro de las canastas</h2>' +
+        '<p class="mdl-p">Con cuánta anticipación dejas preparada la canasta y hasta cuándo la guardas. Si el cliente no la retira dentro del plazo, se disuelve y puedes vender esos productos a otra persona.</p>' +
+        '<div class="mdl-grid"><div class="campo"><label for="cnr-antes">Preparada antes de la hora</label>' +
+          '<select id="cnr-antes">' + [15, 30, 45, 60, 90, 120].map(function (n) { return '<option value="' + n + '"' + (n === mg.antes ? " selected" : "") + '>' + n + ' minutos antes</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="cnr-despues">Se guarda después de la hora</label>' +
+          '<select id="cnr-despues">' + [15, 30, 45, 60, 90, 120].map(function (n) { return '<option value="' + n + '"' + (n === mg.despues ? " selected" : "") + '>' + n + ' minutos después</option>'; }).join("") + '</select></div></div>' +
+        '<label class="cd-chk"><input type="checkbox" id="cnr-aviso"' + (mg.aviso ? " checked" : "") + '> Avisar al cliente y al negocio cuando una canasta no se retire</label>' +
+        '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cnr-ok">Guardar</button></div>', "mdl-chica");
+      m.el.querySelector("#cnr-ok").addEventListener("click", function () {
+        var r = { antes: parseInt(m.el.querySelector("#cnr-antes").value, 10) || 60, despues: parseInt(m.el.querySelector("#cnr-despues").value, 10) || 60, aviso: m.el.querySelector("#cnr-aviso").checked };
+        if (!guardarMargenCanasta(r)) return;
+        m.cerrar();
+        dibujar("canastas");
+      });
+    });
+    pintarQRCanastas();
+  }
+  // Dibuja los códigos QR de las canastas que estén en pantalla (negocio o cliente)
+  function pintarQRCanastas() {
+    contenido.querySelectorAll("[data-cn-qr]").forEach(function (c) { pintarQREn(c, textoQRCanasta(c.getAttribute("data-cn-qr")), 64); });
+    contenido.querySelectorAll("[data-cn-qr-cli]").forEach(function (c) { pintarQREn(c, textoQRCanasta(c.getAttribute("data-cn-qr-cli")), 120); });
+    contenido.querySelectorAll("[data-pk-qr]").forEach(function (c) { pintarQREn(c, textoQRPedido(c.getAttribute("data-pk-qr")), 96); });
   }
 
   var colAbierta = null;
@@ -11959,7 +12915,11 @@
     return h + CLIENTE.detalleNegocios.map(function (n) {
       var k = n.canasta, ent = k ? (k.entregas || []).slice().reverse().slice(0, 10) : [];
       return '<section class="pts-card" data-fc-neg="' + esc(n.id) + '"><div class="pts-card-cab"><h3>🧺 ' + esc(n.nombre) + '</h3></div>' +
-        (k ? '<p class="cn-res">' + canastaTexto(k) + '</p><small class="cn-pago">Se paga ' + (n.diaPago ? esc(window.CREDI_DB.textoDiaPago(n.diaPago).toLowerCase()) : 'a fin de mes (indica tu día de pago en «Mi estado de deuda»)') + '.</small>' +
+        (k ? '<p class="cn-res">' + canastaTexto(k) + '</p>' +
+          (k.hora ? '<p class="cn-hora-cli">🕒 <b>Retiro a las ' + esc(k.hora) + ' h</b>' + (k.hasta ? ' · hasta el ' + esc(k.hasta.split("-").reverse().join("/")) : '') + '</p>' : '') +
+          '<small class="cn-pago">Se paga ' + (n.diaPago ? esc(window.CREDI_DB.textoDiaPago(n.diaPago).toLowerCase()) : 'a fin de mes (indica tu día de pago en «Mi estado de deuda»)') + '.</small>' +
+          (k.estado === "activa" ? '<div class="cn-qr-mini"><div class="cn-qr" data-cn-qr-cli="' + esc(CLIENTE.id) + '"></div>' +
+            '<p class="campo-ayuda">Muestra este código en la caja y di tu nombre: el cajero ve tu canasta y su valor, y genera la venta.</p></div>' : '') +
           '<div class="bf-acc">' + (k.estado === "propuesta" ? '<button type="button" class="rc-sec" data-fc="cn-rechazar">No, gracias</button><button type="button" class="rc-btn" data-fc="cn-aceptar">✓ Aceptar canasta</button>'
             : '<button type="button" class="rc-sec" data-fc="cn-' + (k.estado === "pausada" ? 'reanudar' : 'pausar') + '">' + (k.estado === "pausada" ? '▶ Reanudar' : '⏸ Pausar') + '</button><button type="button" class="rc-sec" data-fc="cn-editar">Editar</button><button type="button" class="rc-sec" data-fc="cn-quitar">Quitar</button>') + '</div>' +
           (ent.length ? '<ul class="co-movs">' + ent.map(function (e) { return '<li><span>' + esc(e.dia.split("-").reverse().join("/")) + '</span><span>' + (e.ventaId ? esc(e.ventaId) + (e.entregada ? ' · entregada' : ' · por retirar') : esc(e.nota || "No se anotó")) + '</span><b>' + (e.total ? pesos(e.total) : '—') + '</b></li>'; }).join("") + '</ul>' : '')
@@ -12004,7 +12964,7 @@
     "negocio:colectivas": { html: vistaColectivas, ini: iniciarColectivas },
     "negocio:fidelizacion": { html: vistaFidelizacion },
     "cliente:familia-cli": { html: vistaFamiliaCli },
-    "cliente:canasta-cli": { html: vistaCanastaCli },
+    "cliente:canasta-cli": { html: vistaCanastaCli, ini: pintarQRCanastas },
     "cliente:colectivas-cli": { html: vistaColectivasCli }
   };
 
@@ -12266,10 +13226,123 @@
   }
 
   // ---------- Cliente: mapa de la red ----------
+  // (12-nov-2026) Mapa real con dos vistas: plano o globo (se puede girar, inclinar y acercar con los dedos). Muestra tu
+  // ubicación (si la permites) y los negocios según la dirección que registraron. El mapa (MapLibre + OpenFreeMap) y la
+  // búsqueda de direcciones (Nominatim de OpenStreetMap) se cargan solo al entrar a esta sección.
+  var MP_LIB = "https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl", mpCarga = null, mpMapa = null, mpVista = "plano", mpYo = null;
+  function cargarMapLibre() {
+    if (window.maplibregl) return Promise.resolve(window.maplibregl);
+    if (mpCarga) return mpCarga;
+    mpCarga = new Promise(function (ok, mal) {
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = MP_LIB + ".css"; document.head.appendChild(l);
+      var s = document.createElement("script"); s.src = MP_LIB + ".js";
+      s.onload = function () { if (window.maplibregl) ok(window.maplibregl); else { mpCarga = null; mal(new Error("mapa")); } };
+      s.onerror = function () { mpCarga = null; s.remove(); mal(new Error("sin conexión")); };
+      document.head.appendChild(s);
+    });
+    return mpCarga;
+  }
+  // Dirección → coordenadas. Cada dirección se busca una sola vez y queda guardada en este equipo.
+  function geoCache() { try { return JSON.parse(localStorage.getItem("credi_geo") || "{}") || {}; } catch (e) { return {}; } }
+  function geocodificar(dir) {
+    var k = normB(dir), c = geoCache();
+    if (c[k]) return Promise.resolve(c[k]);
+    if (c[k] === 0) return Promise.resolve(null);
+    return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=cl&q=" + encodeURIComponent(dir)).then(function (r) { return r.json(); }).then(function (j) {
+      var p = j && j[0] ? [Number(j[0].lon), Number(j[0].lat)] : null, c2 = geoCache();
+      c2[k] = p || 0; try { localStorage.setItem("credi_geo", JSON.stringify(c2)); } catch (e) {}
+      return p;
+    }).catch(function () { return null; });
+  }
+  // Los almacenes de la red + los negocios vinculados a la cuenta (aunque no estén en la red)
+  function puntosMapa() {
+    var l = window.CREDI_DB.mapaRed(CLIENTE.id).map(function (n) { return { id: n.id, nombre: n.nombre, dir: [n.direccion, n.comuna].filter(Boolean).join(", "), comuna: n.comuna || "", ubic: n.ubicacion, estrellas: n.estrellas, mio: n.soyCliente }; });
+    (CLIENTE.detalleNegocios || []).forEach(function (n) { if (!l.some(function (x) { return x.id === n.id; })) l.push({ id: n.id, nombre: n.nombre, dir: [n.direccion, n.comuna].filter(Boolean).join(", "), comuna: n.comuna || "", ubic: n.ubicacion, estrellas: null, mio: true }); });
+    return l;
+  }
+  function aplicarVistaMapa() { if (!mpMapa) return; try { mpMapa.setProjection({ type: mpVista === "globo" ? "globe" : "mercator" }); } catch (e) {} }
+  function notaMapa(t) { var n = porId("mp-aviso"); if (n) { n.textContent = t || ""; n.hidden = !t; } }
+  function ubicarme(pedir) {
+    var mapa = mpMapa;
+    if (!mapa) return;
+    if (!navigator.geolocation) { if (pedir) notaMapa("Este equipo no permite conocer tu ubicación."); return; }
+    var ir = function () {
+      navigator.geolocation.getCurrentPosition(function (g) {
+        if (mpMapa !== mapa) return;
+        var pos = [g.coords.longitude, g.coords.latitude];
+        if (mpYo) mpYo.remove();
+        var el = document.createElement("div"); el.className = "mp-yo"; el.title = "Tu ubicación";
+        mpYo = new window.maplibregl.Marker({ element: el }).setLngLat(pos).addTo(mapa);
+        if (pedir) { notaMapa(""); mapa.flyTo({ center: pos, zoom: Math.max(mapa.getZoom(), 14), duration: 1200 }); }
+      }, function () { if (pedir) notaMapa("No se pudo obtener tu ubicación. Revisa que el navegador tenga permiso para usarla."); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    };
+    if (pedir) { ir(); return; }
+    // Sin tocar el botón solo se muestra si ya diste el permiso antes (no se pregunta al entrar)
+    if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "geolocation" }).then(function (s) { if (s.state === "granted") ir(); }).catch(function () {});
+  }
+  function iniciarLienzoMapa() {
+    var caja = porId("mp-lienzo"), estado = porId("mp-estado"); if (!caja) return;
+    if (mpMapa) { try { mpMapa.remove(); } catch (e) {} mpMapa = null; mpYo = null; }
+    var puntos = puntosMapa();
+    cargarMapLibre().then(function (ML) {
+      if (!document.body.contains(caja)) return;
+      var mapa = mpMapa = new ML.Map({ container: caja, style: "https://tiles.openfreemap.org/styles/positron", center: [-70.65, -33.45], zoom: 4, attributionControl: { compact: true } });
+      mapa.addControl(new ML.NavigationControl({ visualizePitch: true }), "top-right");
+      mapa.on("style.load", function () {
+        aplicarVistaMapa();
+        // Los colores del sitio: agua en el celeste de la marca
+        try { mapa.getStyle().layers.forEach(function (y) { if (y.type === "fill" && /water/.test(y.id)) mapa.setPaintProperty(y.id, "fill-color", "#BFE4F1"); if (y.type === "background") mapa.setPaintProperty(y.id, "background-color", "#F4F6FA"); }); } catch (e) {}
+      });
+      mapa.on("load", function () { estado.hidden = true; });
+      mapa.on("error", function () { if (!mapa.loaded()) { estado.textContent = "No se pudo cargar el mapa. Revisa tu conexión a internet."; estado.hidden = false; } });
+      var limites = new ML.LngLatBounds(), n = 0, sin = [], aprox = [], cola = Promise.resolve();
+      function marcar(p, pos) {
+        var el = document.createElement("button"); el.type = "button"; el.className = "mp-pin" + (p.mio ? " mio" : ""); el.title = p.nombre; el.setAttribute("aria-label", p.nombre); el.innerHTML = icono("negocio");
+        var pop = new ML.Popup({ offset: 30, maxWidth: "260px", className: "mp-pop" }).setHTML('<b>' + esc(p.nombre) + '</b>' + (p.estrellas ? '<span>' + estrellasTxt(p.estrellas) + '</span>' : '') + (p.mio ? '<em>Eres cliente</em>' : '') + '<small>' + esc(p.dir) + '</small>' +
+          '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.dir) + '">Cómo llegar</a>');
+        new ML.Marker({ element: el, anchor: "bottom" }).setLngLat(pos).setPopup(pop).addTo(mapa);
+        limites.extend(pos); n++;
+      }
+      puntos.forEach(function (p) {
+        cola = cola.then(function () {
+          if (mpMapa !== mapa) return;
+          if (p.ubic && p.ubic.lat) { marcar(p, [Number(p.ubic.lng), Number(p.ubic.lat)]); return; }
+          if (!p.dir) { sin.push(p.nombre); return; }
+          var q = p.dir + ", Chile", nueva = geoCache()[normB(q)] === undefined;
+          var pausa = function () { return new Promise(function (r) { setTimeout(r, 1100); }); };   // el buscador de direcciones admite 1 consulta por segundo
+          return geocodificar(q).then(function (pos) {
+            // Si la calle no aparece en el mapa, el negocio se ubica de forma aproximada en su comuna
+            if (pos || !p.comuna) return pos;
+            var qc = p.comuna + ", Chile", nuevaC = geoCache()[normB(qc)] === undefined;
+            return (nueva ? pausa() : Promise.resolve()).then(function () { nueva = nuevaC; return geocodificar(qc); }).then(function (pc) { if (pc) aprox.push(p.nombre); return pc; });
+          }).then(function (pos) {
+            if (mpMapa !== mapa) return;
+            if (pos) marcar(p, pos); else sin.push(p.nombre);
+            if (nueva) return pausa();
+          });
+        });
+      });
+      cola.then(function () {
+        if (mpMapa !== mapa) return;
+        if (n && mpVista !== "globo") mapa.fitBounds(limites, { padding: 70, maxZoom: 15, duration: 900 });
+        else if (n) mapa.easeTo({ center: limites.getCenter(), zoom: 1.5, duration: 900 });
+        var cuenta = porId("mp-cuenta"); if (cuenta) cuenta.textContent = n + (n === 1 ? " negocio en el mapa" : " negocios en el mapa");
+        notaMapa([aprox.length ? "Ubicación aproximada (solo se encontró la comuna): " + aprox.join(", ") + "." : "", sin.length ? "No se pudo ubicar por su dirección: " + sin.join(", ") + "." : ""].filter(Boolean).join(" "));
+      });
+      ubicarme(false);
+    }).catch(function () { if (estado) { estado.textContent = "No se pudo cargar el mapa. Revisa tu conexión a internet y vuelve a entrar a esta sección."; estado.hidden = false; } });
+  }
   function vistaMapaCli() {
     var DB = window.CREDI_DB, l = DB.mapaRed(CLIENTE.id), activas = DB.campanasRed().filter(function (c) { return c.activa; });
-    var h = activas.map(function (c) { return '<section class="fz-hero"><span class="fz-eti">Campaña de la red</span><p class="fz-frase">' + esc(c.nombre) + '</p><p class="fz-ret">' + esc(c.desc) + '</p></section>'; }).join("");
-    if (!l.length) return h + '<div class="perfil-vacio">Todavía no hay almacenes en la red de barrio.</div>';
+    var h = '<section class="db-card mp"><div class="mp-cab"><div><h2>Mapa</h2><p class="db-sub" id="mp-cuenta">Ubicando los negocios…</p></div>' +
+      '<div class="mp-ctl"><div class="mp-seg" role="group" aria-label="Forma de ver el mapa"><button type="button" data-mp-vista="plano" aria-pressed="' + (mpVista === "plano") + '">' + icono("mapa") + 'Plano</button>' +
+        '<button type="button" data-mp-vista="globo" aria-pressed="' + (mpVista === "globo") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.600 2.500 3.900 5.500 3.900 9s-1.300 6.500-3.900 9c-2.600-2.500-3.900-5.500-3.900-9S9.400 5.500 12 3z"/></svg>Globo</button></div>' +
+        '<button type="button" class="rc-sec" id="mp-yo-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.200"/><circle cx="12" cy="12" r="7.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22"/></svg>Mi ubicación</button></div></div>' +
+      '<div class="mp-lienzo" id="mp-lienzo"><p class="mp-estado" id="mp-estado">Cargando el mapa…</p></div>' +
+      '<p class="vt-aviso" id="mp-aviso" hidden></p>' +
+      '<p class="perfil-nota">Arrastra para moverte y usa dos dedos (o la rueda del mouse) para acercar. Para girar o inclinar: dos dedos en el celular, o clic derecho y arrastrar en el computador. En <b>Globo</b> puedes dar vuelta el planeta. Los negocios se ubican por la dirección que registraron; tu ubicación se usa solo en tu equipo y no se guarda.</p></section>';
+    h += activas.map(function (c) { return '<section class="fz-hero"><span class="fz-eti">Campaña de la red</span><p class="fz-frase">' + esc(c.nombre) + '</p><p class="fz-ret">' + esc(c.desc) + '</p></section>'; }).join("");
+    if (!l.length) return h + '<div class="perfil-vacio">Todavía no hay almacenes en la red de barrio. En el mapa ves tus negocios vinculados.</div>';
     return h + l.map(function (n) {
       var dir = [n.direccion, n.comuna].filter(Boolean).join(", "), mapa = n.ubicacion && n.ubicacion.lat ? n.ubicacion.lat + "," + n.ubicacion.lng : dir;
       return '<section class="pts-card rd-tienda" data-rt="' + esc(n.id) + '"><div class="pts-card-cab"><h3>🏪 ' + esc(n.nombre) + '</h3>' + estrellasTxt(n.estrellas) + '</div>' +
@@ -12283,7 +13356,18 @@
   }
   function iniciarMapaCli() {
     var DB = window.CREDI_DB;
+    iniciarLienzoMapa();
     porId("fx-raiz").addEventListener("click", function (e) {
+      var v = e.target.closest("[data-mp-vista]");
+      if (v) {
+        mpVista = v.getAttribute("data-mp-vista");
+        contenido.querySelectorAll("[data-mp-vista]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === v)); });
+        aplicarVistaMapa();
+        // En globo se aleja para ver el planeta; en plano vuelve al nivel de la ciudad
+        if (mpMapa) mpMapa.easeTo(mpVista === "globo" ? { zoom: Math.min(mpMapa.getZoom(), 1.5), pitch: 0, duration: 900 } : { zoom: Math.max(mpMapa.getZoom(), 11), pitch: 0, bearing: 0, duration: 900 });
+        return;
+      }
+      if (e.target.closest("#mp-yo-btn")) { ubicarme(true); return; }
       var b = e.target.closest("[data-rt-acc]"); if (!b) return;
       var sec = b.closest("[data-rt]"), nid = sec.getAttribute("data-rt"), n = DB.mapaRed(CLIENTE.id).filter(function (x) { return x.id === nid; })[0];
       if (b.getAttribute("data-rt-acc") === "calificar") {
@@ -12320,17 +13404,119 @@
       catch (ex) { sec.querySelector("[data-sd-err]").textContent = ex.message; }
     });
   }
+  // ---------- Cliente: score personal (Mi reputación) ----------
+  // (12-nov-2026) Un número de 0 a 1.000 con cinco indicadores. Se muestra siempre, aunque el cliente aún no haya pagado
+  // nada; la cláusula de validez aclara que el score es válido cuando lleva más de 3 cuotas pagadas (antes es referencial).
+  var SCORE_TRAMOS = [[0, 399, "En riesgo", "#D9443A"], [400, 599, "Regular", "#E8862E"], [600, 749, "Bueno", "#D9A400"], [750, 899, "Muy bueno", "#1E9E63"], [900, 1000, "Excelente", "#0096C7"]];
+  var SCORE_MIN_CUOTAS = 3;
+  function scoreCliente() {
+    var r = (window.CREDI_DB.miReputacion && window.CREDI_DB.miReputacion(CLIENTE.id)) || { negocios: 0, desde: null, pagadas: 0, aTiempo: 0, puntualidad: 0, atrasoActual: 0 };
+    var cupo = 0, deuda = 0;
+    (CLIENTE.detalleNegocios || []).forEach(function (n) { cupo += Number(n.monto) || 0; deuda += Number(n.deuda) || 0; });
+    var uso = cupo > 0 ? deuda / cupo : null, meses = r.desde ? Math.max(0, (Date.now() - new Date(r.desde).getTime()) / (30.44 * DIA)) : 0;
+    var ind = [
+      { t: "Puntualidad de pago", max: 400, pts: r.pagadas ? Math.round(r.puntualidad / 100 * 400) : 200, val: r.pagadas ? r.puntualidad + "% de tus cuotas a tiempo" : "Aún sin cuotas pagadas", d: "Pagar cada cuota en su fecha o antes es lo que más pesa." },
+      { t: "Historial de cuotas", max: 200, pts: Math.round(Math.min(r.aTiempo, 12) / 12 * 200), val: r.aTiempo + " a tiempo de " + r.pagadas + (r.pagadas === 1 ? " pagada" : " pagadas"), d: "Suma con cada cuota pagada a tiempo, hasta 12." },
+      { t: "Estar al día", max: 200, pts: r.atrasoActual <= 0 ? 200 : r.atrasoActual <= 7 ? 120 : r.atrasoActual <= 30 ? 60 : 0, val: r.atrasoActual > 0 ? r.atrasoActual + (r.atrasoActual === 1 ? " día de atraso" : " días de atraso") : "Sin cuotas atrasadas", d: "Baja mientras tengas una cuota vencida sin pagar." },
+      { t: "Uso del cupo", max: 100, pts: uso === null ? 50 : uso <= 0.3 ? 100 : uso <= 0.6 ? 70 : uso <= 0.9 ? 40 : 15, val: uso === null ? "Sin cupo asignado" : Math.round(uso * 100) + "% de tu cupo en uso", d: "Usar menos del 30% de tu cupo da el máximo." },
+      { t: "Antigüedad", max: 100, pts: Math.round(Math.min(meses, 12) / 12 * 100), val: meses < 1 ? "Menos de un mes como cliente" : Math.floor(meses) + (Math.floor(meses) === 1 ? " mes como cliente" : " meses como cliente"), d: "Sube cada mes durante tu primer año." }
+    ];
+    var total = ind.reduce(function (s, x) { return s + x.pts; }, 0);
+    var i = 0; SCORE_TRAMOS.forEach(function (t, k) { if (total >= t[0]) i = k; });
+    var sig = SCORE_TRAMOS[i + 1] || null;
+    return { total: total, tramo: SCORE_TRAMOS[i], siguiente: sig, faltan: sig ? sig[0] - total : 0, valido: r.pagadas > SCORE_MIN_CUOTAS, pagadas: r.pagadas, ind: ind, r: r, cupo: cupo, deuda: deuda };
+  }
+  // Medidor en media luna: cada tramo con su color y un marcador en el puntaje
+  function scoreMedidor(s, ancho) {
+    var cx = 130, cy = 130, R = 104, p = function (v) { var a = Math.PI * (1 - v / 1000); return [cx + R * Math.cos(a), cy - R * Math.sin(a)]; };
+    var arcos = SCORE_TRAMOS.map(function (t) {
+      var a = p(t[0] + (t[0] ? 6 : 0)), b = p(t[1] + 1 - (t[1] < 1000 ? 6 : 1));
+      return '<path d="M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1) + '" fill="none" stroke="' + t[3] + '" stroke-width="16" stroke-linecap="round"' + (t === s.tramo ? '' : ' opacity=".28"') + '/>';
+    }).join(""), m = p(Math.max(8, Math.min(992, s.total)));
+    return '<svg class="sc-svg" viewBox="0 0 260 160" width="' + (ancho || 260) + '" role="img" aria-label="Score ' + s.total + ' de 1000: ' + s.tramo[2] + '" xmlns="http://www.w3.org/2000/svg">' + arcos +
+      '<circle cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="11" fill="#FFFFFF" stroke="' + s.tramo[3] + '" stroke-width="5"/>' +
+      '<text x="130" y="112" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" fill="#1E2A4A">' + s.total + '</text>' +
+      '<text x="130" y="136" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="' + s.tramo[3] + '">' + s.tramo[2] + '</text>' +
+      '<text x="26" y="154" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="10" fill="#8A93AD">0</text><text x="234" y="154" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="10" fill="#8A93AD">1.000</text></svg>';
+  }
+  function scoreClausula(s) {
+    return "Cláusula de validez: este score es válido cuando llevas más de " + SCORE_MIN_CUOTAS + " cuotas pagadas. " +
+      (s.valido ? "Llevas " + s.pagadas + " cuotas pagadas, por lo que tu score es válido." : "Llevas " + s.pagadas + (s.pagadas === 1 ? " cuota pagada" : " cuotas pagadas") + ": mientras tanto es referencial y sirve para que veas cómo vas.") +
+      " Lo calcula CREDIBARRIO con tus pagos registrados por tus negocios; no es un informe comercial ni se envía a terceros.";
+  }
+  // El mismo informe para imprimir y para descargar (una imagen SVG que no depende de los estilos de la página)
+  function scoreInforme(s) {
+    var F = 'font-family="Montserrat, Segoe UI, Arial, sans-serif"', x = function (t) { return esc(t); }, y = 400;
+    var filas = s.ind.map(function (q) {
+      var pct = q.pts / q.max, col = pct >= 0.75 ? "#1E9E63" : pct >= 0.5 ? "#D9A400" : pct >= 0.3 ? "#E8862E" : "#D9443A";
+      var g = '<text x="50" y="' + y + '" ' + F + ' font-size="14" font-weight="700" fill="#1E2A4A">' + x(q.t) + '</text><text x="590" y="' + y + '" text-anchor="end" ' + F + ' font-size="13" font-weight="700" fill="#1E2A4A">' + q.pts + ' / ' + q.max + '</text>' +
+        '<text x="50" y="' + (y + 18) + '" ' + F + ' font-size="11.500" fill="#6B7593">' + x(q.val) + '</text><rect x="50" y="' + (y + 27) + '" width="540" height="8" rx="4" fill="#EEF0F6"/><rect x="50" y="' + (y + 27) + '" width="' + Math.max(8, Math.round(540 * pct)) + '" height="8" rx="4" fill="' + col + '"/>';
+      y += 62; return g;
+    }).join("");
+    var leyenda = SCORE_TRAMOS.map(function (t, k) { return '<rect x="' + (50 + k * 109) + '" y="' + (y + 8) + '" width="100" height="34" rx="10" fill="' + t[3] + '"' + (t === s.tramo ? '' : ' opacity=".22"') + '/><text x="' + (100 + k * 109) + '" y="' + (y + 23) + '" text-anchor="middle" ' + F + ' font-size="10.500" font-weight="700" fill="' + (t === s.tramo ? '#FFFFFF' : '#1E2A4A') + '">' + t[2] + '</text><text x="' + (100 + k * 109) + '" y="' + (y + 36) + '" text-anchor="middle" ' + F + ' font-size="9" fill="' + (t === s.tramo ? '#FFFFFF' : '#4A5573') + '">' + t[0] + '–' + t[1] + '</text>'; }).join("");
+    // La cláusula se parte en líneas de unas 92 letras
+    var pal = scoreClausula(s).split(" "), lineas = [""]; pal.forEach(function (w) { if ((lineas[lineas.length - 1] + " " + w).length > 92) lineas.push(w); else lineas[lineas.length - 1] = (lineas[lineas.length - 1] + " " + w).trim(); });
+    var yc = y + 76, alto = yc + lineas.length * 16 + 54;
+    return { ancho: 640, alto: alto, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 ' + alto + '" width="640" height="' + alto + '"><rect width="640" height="' + alto + '" fill="#FFFFFF"/><rect width="640" height="92" fill="#0096C7"/>' +
+      '<text x="50" y="44" ' + F + ' font-size="24" font-weight="800" fill="#FFFFFF">CREDIBARRIO</text><text x="50" y="68" ' + F + ' font-size="13" font-weight="600" fill="#FFFFFF" opacity=".9">Score personal de reputación</text>' +
+      '<text x="590" y="44" text-anchor="end" ' + F + ' font-size="12" fill="#FFFFFF">' + x(fechaLarga(new Date())) + '</text><text x="590" y="64" text-anchor="end" ' + F + ' font-size="12" font-weight="700" fill="#FFFFFF">' + (s.valido ? "Score válido" : "Score referencial") + '</text>' +
+      '<text x="50" y="128" ' + F + ' font-size="18" font-weight="700" fill="#1E2A4A">' + x([CLIENTE.nombre, CLIENTE.apellido].filter(Boolean).join(" ")) + '</text><text x="50" y="148" ' + F + ' font-size="12" fill="#6B7593">ID ' + x(CLIENTE.id) + ' · ' + s.r.negocios + (s.r.negocios === 1 ? ' negocio vinculado' : ' negocios vinculados') + '</text>' +
+      '<g transform="translate(160 160) scale(1.230)">' + scoreMedidor(s).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + '</g>' + filas + leyenda +
+      lineas.map(function (l, k) { return '<text x="50" y="' + (yc + k * 16) + '" ' + F + ' font-size="10.500" fill="#4A5573">' + x(l) + '</text>'; }).join("") +
+      '<text x="50" y="' + (alto - 20) + '" ' + F + ' font-size="10" fill="#8A93AD">Emitido el ' + x(fechaHora(new Date())) + ' · CREDIBARRIO</text></svg>' };
+  }
+  function scoreHtml() {
+    var s = scoreCliente(), DET = CLIENTE.detalleNegocios || [];
+    var consejos = [];
+    if (s.r.atrasoActual > 0) consejos.push("Paga la cuota atrasada: recuperas hasta " + (200 - s.ind[2].pts) + " puntos de «Estar al día».");
+    if (s.ind[0].pts < 400) consejos.push(s.pagadas ? "Paga tus próximas cuotas en su fecha o antes: la puntualidad vale hasta 400 puntos." : "Paga tu primera cuota a tiempo: la puntualidad vale hasta 400 puntos.");
+    if (s.ind[1].pts < 200) consejos.push("Cada cuota pagada a tiempo suma al historial; con 12 llegas al máximo.");
+    if (s.ind[3].pts < 100 && s.cupo) consejos.push("Abona a tu deuda para usar menos del 30% de tu cupo (hoy usas " + Math.round(s.deuda / s.cupo * 100) + "%).");
+    if (!consejos.length) consejos.push("¡Vas excelente! Sigue pagando a tiempo para mantener tu score.");
+    return '<section class="db-card sc" style="--sc:' + s.tramo[3] + '"><div class="sc-cab"><div><h2>Mi score personal</h2><p class="db-sub">Tu valoración como pagador, de 0 a 1.000, según tus pagos en tus negocios.</p></div>' +
+        '<div class="sc-acc"><button type="button" class="rc-sec" id="sc-imprimir">Imprimir</button><button type="button" class="rc-btn" id="sc-descargar">Descargar</button></div></div>' +
+      '<div class="sc-cuerpo"><div class="sc-medidor">' + scoreMedidor(s) +
+          '<span class="estado-chip ' + (s.valido ? "aldia" : "pronto") + '">' + (s.valido ? "Score válido" : "Score referencial") + '</span>' +
+          '<p class="sc-meta">' + (s.siguiente ? 'Te faltan <b>' + s.faltan + ' puntos</b> para «' + s.siguiente[2] + '».' : 'Estás en el tramo más alto.') + '</p></div>' +
+        '<ul class="sc-ind">' + s.ind.map(function (q) {
+          var pct = q.pts / q.max, col = pct >= 0.75 ? "#1E9E63" : pct >= 0.5 ? "#D9A400" : pct >= 0.3 ? "#E8862E" : "#D9443A";
+          return '<li><div class="sc-ind-cab"><b>' + q.t + '</b><span>' + q.pts + ' / ' + q.max + '</span></div><div class="sc-barra" role="img" aria-label="' + Math.round(pct * 100) + '%"><i style="width:' + Math.max(3, Math.round(pct * 100)) + '%;background:' + col + '"></i></div><small><b>' + esc(q.val) + '.</b> ' + q.d + '</small></li>';
+        }).join("") + '</ul></div>' +
+      '<div class="sc-tramos" aria-label="Tramos del score">' + SCORE_TRAMOS.map(function (t) { return '<span class="' + (t === s.tramo ? "actual" : "") + '" style="--tc:' + t[3] + '"><b>' + t[2] + '</b><small>' + t[0] + '–' + t[1] + '</small></span>'; }).join("") + '</div>' +
+      '<p class="sc-clausula">' + esc(scoreClausula(s)) + '</p></section>' +
+      '<section class="db-card"><h2>Cómo subir tu score</h2><ul class="sc-tips">' + consejos.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul></section>' +
+      (DET.length ? '<section class="db-card"><h2>Tu situación en cada negocio</h2><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Negocio</th><th class="num">Cupo</th><th class="num">Deuda</th><th class="num">Uso del cupo</th><th>Estado</th></tr></thead><tbody>' + DET.map(function (n) {
+        var u = Number(n.monto) ? Math.round((Number(n.deuda) || 0) / Number(n.monto) * 100) : 0;
+        return '<tr><td><b>' + esc(n.nombre) + '</b></td><td class="num">' + pesos(n.monto || 0) + '</td><td class="num">' + pesos(n.deuda || 0) + '</td><td class="num">' + (Number(n.monto) ? u + "%" : "—") + '</td><td><span class="estado-chip ' + (n.vencido ? "vencido" : "aldia") + '">' + (n.vencido ? "Con atraso" : "Al día") + '</span></td></tr>';
+      }).join("") + '</tbody></table></div></section>' : '');
+  }
+  function svgAPng(inf) {
+    return new Promise(function (ok, mal) {
+      var img = new Image();
+      img.onload = function () { var c = document.createElement("canvas"); c.width = inf.ancho * 2; c.height = inf.alto * 2; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); c.toBlob(function (b) { if (b) ok(b); else mal(new Error("No se pudo crear la imagen.")); }, "image/png"); };
+      img.onerror = function () { mal(new Error("No se pudo crear la imagen.")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(inf.svg);
+    });
+  }
   function vistaReputacionCli() {
     var DB = window.CREDI_DB, c = DB.sesionCliente(), comp = !!(c && c.redReputacion && c.redReputacion.compartir), r = DB.reputacionRed(CLIENTE.id);
     var NIV = { oro: "🥇 Vecino de oro", confianza: "🤝 Vecino de confianza", vecino: "🏠 Vecino" };
-    var h = '<section class="db-card"><h2>🛡 Compartir mi reputación de buen pagador</h2><p class="perfil-nota">Si la compartes, otro almacén de la red puede ver que pagas bien (solo lo positivo: cuotas a tiempo y puntualidad) y darte cupo desde el primer día. Nunca se muestran deudas ni atrasos, y puedes dejar de compartirla cuando quieras (Ley 19.628 y Ley 21.719).</p>' +
+    var h = scoreHtml() + '<section class="db-card"><h2>🛡 Compartir mi reputación de buen pagador</h2><p class="perfil-nota">Si la compartes, otro almacén de la red puede ver que pagas bien (solo lo positivo: cuotas a tiempo y puntualidad) y darte cupo desde el primer día. Nunca se muestran deudas ni atrasos, y puedes dejar de compartirla cuando quieras (Ley 19.628 y Ley 21.719).</p>' +
       '<label class="cg-sw rd-sw"><input type="checkbox" id="rp-sw"' + (comp ? ' checked' : '') + '><span>' + (comp ? 'La estoy compartiendo' : 'No la comparto') + '</span></label></section>';
     h += '<section class="db-card"><h2>Lo que verían los almacenes</h2>' + (!comp ? '<div class="perfil-vacio">Nada: no la estás compartiendo.</div>' : !r.mostrable ? '<div class="perfil-vacio">Todavía nada: se muestra cuando tienes al menos 3 cuotas pagadas a tiempo y estás al día.</div>' :
       '<div class="rd-rep"><div class="rd-rep-cab"><b>' + esc(r.nombre) + '</b><span class="estado-chip aldia">' + NIV[r.nivel] + '</span></div><div class="co-kpis"><div><span class="cp-et">Cuotas a tiempo</span><b>' + r.aTiempo + '</b></div><div><span class="cp-et">Puntualidad</span><b>' + r.puntualidad + ' %</b></div><div><span class="cp-et">Almacenes</span><b>' + r.negocios + '</b></div></div>' +
       (r.garantia ? '<p class="perfil-nota">🛡 Como «Vecino de oro», un almacén nuevo de la red puede darte cupo con respaldo de la red.</p>' : '') + '</div>') + '</section>';
     return h;
   }
-  function iniciarReputacionCli() { porId("rp-sw").addEventListener("change", function () { window.CREDI_DB.compartirReputacion(CLIENTE.id, this.checked); cargarSesion(); redibujarActual(); }); }
+  function iniciarReputacionCli() {
+    porId("rp-sw").addEventListener("change", function () { window.CREDI_DB.compartirReputacion(CLIENTE.id, this.checked); cargarSesion(); redibujarActual(); });
+    // Score: imprimir (o «Guardar como PDF» desde la ventana de impresión) y descargar como imagen
+    porId("sc-imprimir").addEventListener("click", function () { imprimirHtml("Score personal · CREDIBARRIO", scoreInforme(scoreCliente()).svg, "@page{size:A4;margin:14mm}body{margin:0;display:flex;justify-content:center}svg{width:100%;max-width:170mm;height:auto}"); });
+    porId("sc-descargar").addEventListener("click", function () {
+      var b = this; b.disabled = true;
+      svgAPng(scoreInforme(scoreCliente())).then(function (png) { guardarArchivo("score-credibarrio-" + CLIENTE.id + ".png", png); }).catch(function (ex) { alert(ex.message); }).then(function () { b.disabled = false; });
+    });
+  }
 
   VISTAS_EXTRA["negocio:red"] = { html: conPuerta(vistaRed), ini: function () { if (redAdherido()) iniciarRed(); } };
   VISTAS_EXTRA["negocio:red-compensacion"] = { html: conPuerta(vistaRedComp), ini: function () { if (redAdherido()) iniciarRedComp(); } };
@@ -12647,62 +13833,235 @@
   window.addEventListener("storage", function () { revisarSolicitudesHuella(); });
   if (window.CREDI_DB && window.CREDI_DB.listo) window.CREDI_DB.listo.then(function () { setTimeout(revisarSolicitudesHuella, 1500); });
 
-  // ----- Cliente: catálogo del negocio, carrito y seguimiento de sus pedidos -----
+  // ===================== Tienda online con aspecto de tienda (13-nov-2026) =====================
+  // La misma tienda la ve el cliente (Pedir para retirar) y el negocio (Tienda online › Ver mi tienda, como vista previa).
+  // Portada con el logo, banners de promociones, buscador, menú de categorías, ofertas, destacados, lo más vendido,
+  // catálogo por categoría, dónde retirar y una canasta flotante. Al confirmar se elige el día y la hora de retiro:
+  // el pedido se puede retirar hasta 2 horas después de esa hora; si no, se anula solo (js/db.js).
+  // El negocio arma su tienda en «Diseño de la tienda» y «Ofertas y destacados» (tienda.secciones, banners, ofertas, destacados, color).
+  var TN_SECCIONES = [["banners", "Banners de portada"], ["servicios", "Servicios para reservar"], ["ofertas", "Ofertas"], ["destacados", "Destacados"], ["masvendidos", "Lo más vendido"], ["catalogo", "Catálogo por categoría"], ["ubicacion", "Dónde retirar y horarios"]];
+  var TN_COLORES = { azul: ["#4152D9", "#111184"], verde: ["#16A34A", "#065F46"], rojo: ["#E11D48", "#881337"], naranja: ["#F97316", "#9A3412"], morado: ["#8B5CF6", "#4C1D95"], celeste: ["#0EA5E9", "#075985"] };
+  var tnFiltro = { cat: "", q: "" }, carritoPrev = {}, tnOfertaSku = "";
+  function seccionesTienda(t) {
+    var l = (Array.isArray(t.secciones) ? t.secciones : []).filter(function (s) { return TN_SECCIONES.some(function (x) { return x[0] === s.id; }); });
+    TN_SECCIONES.forEach(function (x) { if (!l.some(function (s) { return s.id === x[0]; })) l.push({ id: x[0], on: true }); });
+    return l;
+  }
+  function tnCat(c) { return c || "Otros productos"; }
+  function tnSel(sku) { return '[data-tn-sku="' + (window.CSS && CSS.escape ? CSS.escape(sku) : sku) + '"]'; }
+  function tnProd(p, carro) {
+    var n = carro[p.sku] || 0, dcto = p.precioNormal ? Math.round((1 - p.valor / p.precioNormal) * 100) : 0;
+    return '<article class="tn-prod' + (n ? ' en-carro' : '') + '" data-tn-sku="' + esc(p.sku) + '">' +
+      '<div class="tn-img">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="" loading="lazy">' : '<span aria-hidden="true">' + esc(p.emoji || "📦") + '</span>') + (dcto ? '<i class="tn-dcto">−' + dcto + '%</i>' : '') + '</div>' +
+      '<b class="tn-nom">' + esc(p.nombre) + '</b><small class="tn-cat">' + esc(p.categoria || "") + '</small>' +
+      '<div class="tn-precio">' + (p.precioNormal ? '<s>' + pesos(p.precioNormal) + '</s>' : '') + '<b>' + pesos(p.valor) + '</b><small>/ ' + medidaCorta(p) + '</small></div>' +
+      '<div class="tn-acc">' + (n ? '<div class="tn-stepper"><button type="button" data-tn-menos="' + esc(p.sku) + '" aria-label="Quitar uno de ' + esc(p.nombre) + '">−</button><b>' + n + '</b><button type="button" data-tn-mas="' + esc(p.sku) + '" aria-label="Agregar uno de ' + esc(p.nombre) + '">+</button></div>'
+        : '<button type="button" class="tn-agregar" data-tn-mas="' + esc(p.sku) + '">+ Agregar</button>') + '</div></article>';
+  }
+  function tnRepisa(id, titulo, l, carro) {
+    return l.length ? '<section class="tn-sec" id="tn-sec-' + id + '"><div class="tn-sec-cab"><h2>' + titulo + '</h2></div><div class="tn-fila">' + l.map(function (p) { return tnProd(p, carro); }).join("") + '</div></section>' : "";
+  }
+  function tnBanners(t) {
+    var b = t.banners || [];
+    return b.length ? '<section class="tn-banners" aria-label="Promociones">' + b.map(function (x) {
+      return '<div class="tn-banner tn-bg-' + esc(x.color || "azul") + '"><div><b>' + esc(x.titulo) + '</b>' + (x.texto ? '<p>' + esc(x.texto) + '</p>' : '') +
+        (x.destino ? '<button type="button" data-tn-ir="' + esc(x.destino) + '">' + esc(x.boton || "Ver más") + ' →</button>' : '') + '</div>' + (x.emoji ? '<span class="tn-banner-emoji" aria-hidden="true">' + esc(x.emoji) + '</span>' : '') + '</div>';
+    }).join("") + '</section>' : "";
+  }
+  function tnUbicacion(tp) {
+    var dir = [tp.direccion, tp.comuna].filter(Boolean).join(", "), filas = "";
+    for (var d = 1; d <= 7; d++) { var h = window.CREDI_DB.horarioRetiroDia(tp.id, d); filas += '<li><span>' + DIAS_LARGOS[d] + '</span><b>' + (h ? h.abre + " a " + h.cierra + " h" : "Cerrado") + '</b></li>'; }
+    return '<section class="tn-sec tn-ubic" id="tn-sec-ubicacion"><div class="tn-sec-cab"><h2>📍 Dónde retirar</h2></div><div class="tn-ubic-grid"><div><p class="tn-dir"><b>' + esc(tp.nombre) + '</b><br>' + esc(dir || "Dirección no informada") + '</p>' +
+      (tp.telefono ? '<p>📞 ' + esc(tp.telefono) + '</p>' : '') + (dir ? '<a class="rc-sec" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dir) + '" target="_blank" rel="noopener">Ver en el mapa</a>' : '') +
+      '<p class="tn-plazo-nota">Retiras y pagas en efectivo en el local. Tienes hasta <b>2 horas</b> después de la hora que elijas; si no, el pedido se anula.</p></div>' +
+      '<div><p class="tn-hor-t">Horario de retiro</p><ul class="tn-horarios">' + filas + '</ul></div></div></section>';
+  }
+  function tnCuerpo(tp, carro) {
+    var t = tp.tienda || {}, cat = tp.catalogo, q = iaNorm(tnFiltro.q || ""), h = "";
+    if (!tp.activa) return '<div class="perfil-vacio">🔴 Esta tienda está cerrada por ahora: no recibe pedidos.</div>' + tnUbicacion(tp);
+    var sv = tp.servicios || [];
+    if (!cat.length && !sv.length) return '<div class="perfil-vacio">Esta tienda aún no tiene ' + (tp.tipo === "servicios" ? "servicios para reservar" : "productos disponibles para pedir") + '.</div>';
+    if (q || tnFiltro.cat) {
+      var res = cat.filter(function (p) { return (!tnFiltro.cat || tnCat(p.categoria) === tnFiltro.cat) && (!q || iaNorm(p.nombre + " " + (p.categoria || "")).indexOf(q) >= 0); });
+      return '<section class="tn-sec"><div class="tn-sec-cab"><h2>' + (q ? '🔎 «' + esc(tnFiltro.q) + '»' + (tnFiltro.cat ? ' en ' + esc(tnFiltro.cat) : '') : esc(tnFiltro.cat)) + ' <small>' + res.length + (res.length === 1 ? ' producto' : ' productos') + '</small></h2>' +
+        '<button type="button" class="rc-sec" data-tn-limpiar>Ver toda la tienda</button></div>' +
+        (res.length ? '<div class="tn-grilla">' + res.map(function (p) { return tnProd(p, carro); }).join("") + '</div>' : '<div class="perfil-vacio">No encontramos productos con esa búsqueda.</div>') + '</section>';
+    }
+    seccionesTienda(t).forEach(function (s) {
+      if (!s.on) return;
+      if (s.id === "banners") h += tnBanners(t);
+      else if (s.id === "servicios") h += sv.length ? '<section class="tn-sec" id="tn-sec-servicios"><div class="tn-sec-cab"><h2>🛠️ Servicios</h2></div><div class="tn-servicios">' + sv.map(function (x) {
+        return '<article class="tn-serv"><span class="tn-serv-emo" aria-hidden="true">' + esc(x.emoji || "🛠️") + '</span><div class="tn-serv-txt"><b>' + esc(x.nombre) + '</b><small>' + durTxt(x.duracion) + ' · ' + lugarServ(x) + (x.descripcion ? ' · ' + esc(x.descripcion) : '') + '</small></div>' +
+          '<b class="tn-serv-precio">' + precioServ(x) + '</b><button type="button" class="tn-agregar" data-tn-reservar="' + esc(x.id) + '">' + (x.tipoPrecio === "cotizar" ? "Pedir cotización" : "Agendar") + '</button></article>'; }).join("") + '</div></section>' : "";
+      else if (s.id === "ofertas") h += tnRepisa("ofertas", "🔥 Ofertas", cat.filter(function (p) { return p.precioNormal; }), carro);
+      else if (s.id === "destacados") h += tnRepisa("destacados", "⭐ Destacados", (t.destacados || []).map(function (k) { return cat.filter(function (p) { return p.sku === k; })[0]; }).filter(Boolean), carro);
+      else if (s.id === "masvendidos") h += tnRepisa("masvendidos", "🏆 Lo más vendido", cat.filter(function (p) { return p.vendidos > 0; }).sort(function (a, b) { return b.vendidos - a.vendidos; }).slice(0, 10), carro);
+      else if (s.id === "catalogo") {
+        var grupos = {}; cat.forEach(function (p) { (grupos[tnCat(p.categoria)] = grupos[tnCat(p.categoria)] || []).push(p); });
+        h += '<section class="tn-sec" id="tn-sec-catalogo"><div class="tn-sec-cab"><h2>🛒 Catálogo</h2></div>' + Object.keys(grupos).sort().map(function (g) {
+          return '<div class="tn-grupo"><div class="tn-grupo-cab"><h3>' + esc(g) + '</h3><button type="button" class="tn-ver" data-tn-cat="' + esc(g) + '">Ver todo (' + grupos[g].length + ') →</button></div><div class="tn-grilla">' + grupos[g].slice(0, 8).map(function (p) { return tnProd(p, carro); }).join("") + '</div></div>';
+        }).join("") + '</section>';
+      } else if (s.id === "ubicacion") h += tnUbicacion(tp);
+    });
+    return h;
+  }
+  function tiendaHtml(tp, preview) {
+    if (!tp) return '<div class="perfil-vacio">No se pudo abrir la tienda.</div>';
+    var t = tp.tienda || {}, col = TN_COLORES[t.color] || TN_COLORES.azul, carro = preview ? carritoPrev : carrito;
+    var cats = tp.catalogo.map(function (p) { return tnCat(p.categoria); }).filter(function (c, i, l) { return l.indexOf(c) === i; }).sort();
+    return '<div class="tn-tienda" style="--tn1:' + col[0] + ';--tn2:' + col[1] + '">' +
+      '<header class="tn-hero"><div class="tn-logo"' + (tp.foto ? ' style="background-image:url(' + esc(tp.foto) + ')"' : '') + '>' + (tp.foto ? '' : esc((tp.nombre || "?").charAt(0))) + '</div>' +
+        '<div class="tn-hero-txt"><h2>' + esc(tp.nombre) + '</h2><p>' + esc(t.mensaje || "Pide en línea y retira en el local, sin hacer fila.") + '</p>' +
+        '<div class="tn-chips"><span>' + (tp.activa ? '🟢 Recibiendo pedidos' : '🔴 Cerrada') + '</span><span>🛍 Retiro en el local</span><span>💵 Pagas al retirar</span>' + (Number(t.minimo) ? '<span>Pedido mínimo ' + pesos(t.minimo) + '</span>' : '') + '</div></div></header>' +
+      (t.buscador !== false && tp.activa && tp.catalogo.length ? '<div class="tn-barra"><input type="search" id="tn-q" placeholder="🔎 ¿Qué necesitas hoy?" value="' + esc(tnFiltro.q) + '" autocomplete="off" aria-label="Buscar en la tienda">' +
+        '<nav class="tn-cats" aria-label="Categorías"><button type="button" data-tn-cat="" aria-pressed="' + !tnFiltro.cat + '">Todo</button>' + cats.map(function (c) { return '<button type="button" data-tn-cat="' + esc(c) + '" aria-pressed="' + (tnFiltro.cat === c) + '">' + esc(c) + '</button>'; }).join("") + '</nav></div>' : '') +
+      '<div id="tn-cuerpo">' + tnCuerpo(tp, carro) + '</div>' +
+      '<button type="button" class="tn-carro-btn" id="tn-carro-btn" hidden><span class="tn-carro-ico" aria-hidden="true">🛒<b id="tn-carro-n">0</b></span><span>Ver canasta</span><b id="tn-carro-total">$0</b></button></div>';
+  }
+  function iniciarTiendaVista(tp, preview, alPedir) {
+    var raizT = contenido.querySelector(".tn-tienda"); if (!raizT || !tp) return;
+    var carro = preview ? carritoPrev : carrito;
+    // Lo que quedó en la canasta y ya no está disponible se quita
+    Object.keys(carro).forEach(function (k) { if (!tp.catalogo.some(function (p) { return p.sku === k; })) delete carro[k]; });
+    function porSku(s) { return tp.catalogo.filter(function (p) { return p.sku === s; })[0]; }
+    function pintarCuerpo() {
+      raizT.querySelector("#tn-cuerpo").innerHTML = tnCuerpo(tp, carro);
+      raizT.querySelectorAll(".tn-cats [data-tn-cat]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-tn-cat") === tnFiltro.cat)); });
+    }
+    function pintarCarro() {
+      var n = 0, tot = 0; Object.keys(carro).forEach(function (k) { var p = porSku(k); if (p) { n += carro[k]; tot += carro[k] * p.valor; } });
+      var b = raizT.querySelector("#tn-carro-btn"); b.hidden = !n;
+      raizT.querySelector("#tn-carro-n").textContent = n; raizT.querySelector("#tn-carro-total").textContent = pesos(tot);
+    }
+    function cambiar(sku, d) {
+      var p = porSku(sku); if (!p) return;
+      var n = (carro[sku] || 0) + d;
+      if (d > 0 && p.stock > 0 && n > p.stock) { n = p.stock; }
+      if (n <= 0) delete carro[sku]; else carro[sku] = n;
+      raizT.querySelectorAll(tnSel(sku)).forEach(function (el) { el.outerHTML = tnProd(p, carro); });
+      pintarCarro();
+    }
+    raizT.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b || !raizT.contains(b)) return;
+      if (b.hasAttribute("data-tn-mas")) return cambiar(b.getAttribute("data-tn-mas"), 1);
+      if (b.hasAttribute("data-tn-menos")) return cambiar(b.getAttribute("data-tn-menos"), -1);
+      if (b.hasAttribute("data-tn-cat")) { tnFiltro.cat = b.getAttribute("data-tn-cat"); pintarCuerpo(); raizT.querySelector("#tn-cuerpo").scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+      if (b.hasAttribute("data-tn-limpiar")) { tnFiltro.cat = ""; tnFiltro.q = ""; var qi = raizT.querySelector("#tn-q"); if (qi) qi.value = ""; pintarCuerpo(); return; }
+      if (b.hasAttribute("data-tn-ir")) {
+        var ir = b.getAttribute("data-tn-ir");
+        if (ir.indexOf("cat:") === 0) { tnFiltro.cat = ir.slice(4); pintarCuerpo(); }
+        else if (ir.indexOf("sku:") === 0) { var pp = porSku(ir.slice(4)); tnFiltro.q = pp ? pp.nombre : ""; var qi2 = raizT.querySelector("#tn-q"); if (qi2) qi2.value = tnFiltro.q; pintarCuerpo(); }
+        else { var sec = raizT.querySelector("#tn-sec-" + ir); if (sec) sec.scrollIntoView({ block: "start", behavior: "smooth" }); }
+        return;
+      }
+      if (b.hasAttribute("data-tn-reservar")) {
+        var sv = (tp.servicios || []).filter(function (x) { return x.id === b.getAttribute("data-tn-reservar"); })[0];
+        if (sv) abrirReservaTienda(tp, sv, preview, function (r) {
+          dibujar(secActual);
+          var ok = document.getElementById("pd-ok"), d = new Date(r.inicio);
+          if (ok) { ok.textContent = "¡Hora reservada! " + r.servicio + " " + diaRetiroTxt(d) + " a las " + horaCorta(d) + " h. El negocio la confirmará y te avisaremos."; ok.hidden = false; ok.scrollIntoView({ block: "center" }); }
+        });
+        return;
+      }
+      if (b.id === "tn-carro-btn") abrirCanasta(tp, carro, preview, function () { pintarCuerpo(); pintarCarro(); }, alPedir);
+    });
+    var qi = raizT.querySelector("#tn-q"), reloj = null;
+    if (qi) qi.addEventListener("input", function () { clearTimeout(reloj); var v = this.value; reloj = setTimeout(function () { tnFiltro.q = v.trim(); pintarCuerpo(); }, 180); });
+    pintarCarro();
+  }
+  // Horarios de retiro posibles: los próximos 7 días con el local abierto, cada 30 minutos, desde ahora + tiempo de preparación
+  function horariosRetiro(tp) {
+    var prep = Math.max(0, Number((tp.tienda || {}).preparacion) || 30), desde = Date.now() + prep * 60000, dias = [];
+    for (var i = 0; i < 7; i++) {
+      var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i);
+      var h = window.CREDI_DB.horarioRetiroDia(tp.id, d.getDay() || 7); if (!h) continue;
+      var a = h.abre.split(":"), c = h.cierra.split(":"), ini = new Date(d), fin = new Date(d);
+      ini.setHours(+a[0], +a[1], 0, 0); fin.setHours(+c[0], +c[1], 0, 0);
+      var t = Math.max(ini.getTime(), Math.ceil(desde / 1800000) * 1800000), slots = [];
+      for (; t <= fin.getTime(); t += 1800000) slots.push(new Date(t));
+      if (slots.length) dias.push({ d: d, slots: slots });
+    }
+    return dias;
+  }
+  function abrirCanasta(tp, carro, preview, alCambiar, alPedir) {
+    var t = tp.tienda || {}, min = Number(t.minimo) || 0, dias = horariosRetiro(tp), diaSel = 0;
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>🛒 Tu canasta · ' + esc(tp.nombre) + '</h2><div id="tc-lineas"></div>' +
+      '<h3 class="cj-sub">¿Cuándo pasas a retirar?</h3>' +
+      (dias.length ? '<div class="tc-dias" id="tc-dias" role="group" aria-label="Día de retiro">' + dias.map(function (x, i) { return '<button type="button" data-tc-dia="' + i + '" aria-pressed="' + (i === 0) + '"><small>' + esc(/^(hoy|mañana)$/.test(diaRetiroTxt(x.d)) ? diaRetiroTxt(x.d) : DIAS_LARGOS[x.d.getDay() || 7].toLowerCase()) + '</small><b>' + x.d.getDate() + ' ' + MESES_CORTOS[x.d.getMonth()] + '</b></button>'; }).join("") + '</div>' +
+        '<div class="campo"><label for="tc-hora">Hora de retiro</label><select id="tc-hora"></select></div><p class="tc-plazo" id="tc-plazo"></p>'
+        : '<p class="mdl-error">El local no tiene horarios de retiro disponibles en los próximos 7 días.</p>') +
+      '<div class="campo"><label for="tc-nota">Nota para el negocio (opcional)</label><textarea id="tc-nota" rows="2" maxlength="300" placeholder="Ej: sin bolsa, por favor">' + esc(pkNota) + '</textarea></div>' +
+      '<p class="pd-pago">💵 Pago: <b>realiza el pago en el negocio al retirar en el local</b></p><p class="mdl-error" id="tc-error" role="alert"></p>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Seguir comprando</button><button type="button" class="rc-btn" id="tc-ok">' + (preview ? 'Confirmar (vista previa)' : 'Confirmar pedido') + '</button></div>', "bm-hoja tn-hoja");
+    var q = function (s) { return m.el.querySelector(s); };
+    function porSku(s) { return tp.catalogo.filter(function (p) { return p.sku === s; })[0]; }
+    function pintar() {
+      var l = Object.keys(carro).map(porSku).filter(Boolean), tot = l.reduce(function (s, p) { return s + carro[p.sku] * p.valor; }, 0);
+      q("#tc-lineas").innerHTML = l.length ? '<ul class="tc-lineas">' + l.map(function (p) {
+        return '<li><span class="tc-ico" aria-hidden="true">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : esc(p.emoji || "📦")) + '</span><span class="tc-nom"><b>' + esc(p.nombre) + '</b><small>' + pesos(p.valor) + ' / ' + medidaCorta(p) + '</small></span>' +
+          '<span class="tn-stepper"><button type="button" data-tc-menos="' + esc(p.sku) + '" aria-label="Quitar uno">−</button><b>' + carro[p.sku] + '</b><button type="button" data-tc-mas="' + esc(p.sku) + '" aria-label="Agregar uno">+</button></span><b class="tc-sub">' + pesos(carro[p.sku] * p.valor) + '</b></li>';
+      }).join("") + '</ul><div class="pd-total"><span>Total a pagar al retirar</span><b>' + pesos(tot) + '</b></div>' + (min && tot < min ? '<p class="mdl-error">El pedido mínimo es de ' + pesos(min) + ': te faltan ' + pesos(min - tot) + '.</p>' : '')
+        : '<div class="perfil-vacio">Tu canasta está vacía.</div>';
+      q("#tc-ok").disabled = !l.length || !dias.length || (min && tot < min);
+    }
+    function pintarHoras() {
+      if (!dias.length) return;
+      q("#tc-hora").innerHTML = dias[diaSel].slots.map(function (s, i) { return '<option value="' + i + '">' + horaCorta(s) + ' h</option>'; }).join("");
+      plazo();
+    }
+    function plazo() {
+      var s = dias[diaSel].slots[+q("#tc-hora").value || 0], hasta = new Date(s.getTime() + 2 * 3600000);
+      q("#tc-plazo").innerHTML = '⏳ Puedes retirar entre las <b>' + horaCorta(s) + '</b> y las <b>' + horaCorta(hasta) + ' h</b> (' + esc(diaRetiroTxt(s)) + '). Si no lo retiras dentro de esas 2 horas, el pedido se anula solo.';
+    }
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-tc-dia")) { diaSel = +b.getAttribute("data-tc-dia"); m.el.querySelectorAll("[data-tc-dia]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); pintarHoras(); return; }
+      var mas = b.getAttribute("data-tc-mas"), menos = b.getAttribute("data-tc-menos");
+      if (mas || menos) {
+        var sku = mas || menos, p = porSku(sku), n = (carro[sku] || 0) + (mas ? 1 : -1);
+        if (mas && p && p.stock > 0 && n > p.stock) n = p.stock;
+        if (n <= 0) delete carro[sku]; else carro[sku] = n;
+        pintar(); alCambiar(); return;
+      }
+    });
+    if (dias.length) q("#tc-hora").addEventListener("change", plazo);
+    q("#tc-nota").addEventListener("input", function () { pkNota = this.value; });
+    q("#tc-ok").addEventListener("click", function () {
+      var err = q("#tc-error");
+      if (preview) { err.textContent = "Esto es una vista previa: así confirma el pedido tu cliente. No se envía nada."; return; }
+      var items = Object.keys(carro).map(function (k) { return { sku: k, cantidad: carro[k] }; }), s = dias[diaSel].slots[+q("#tc-hora").value || 0];
+      try { var p = window.CREDI_DB.crearPedido(tp.id, items, q("#tc-nota").value, s.toISOString()); }
+      catch (ex) { err.textContent = ex.message; return; }
+      Object.keys(carro).forEach(function (k) { delete carro[k]; }); pkNota = "";
+      m.cerrar();
+      if (alPedir) alPedir(p);
+    });
+    pintar(); pintarHoras();
+  }
+
+  // ----- Cliente: la tienda de su negocio, la canasta y el seguimiento de sus pedidos -----
   function vistaPedir(sec) {
     var negs = CLIENTE.detalleNegocios || [];
     if (!negs.length) return cabSec(sec) + '<div class="perfil-vacio">Aún no tienes negocios vinculados para pedir.</div>';
     if (!pedirNeg || !negs.some(function (n) { return n.id === pedirNeg; })) pedirNeg = negs[0].id;
-    var neg = negs.filter(function (n) { return n.id === pedirNeg; })[0], cat = window.CREDI_DB.catalogoNegocio(pedirNeg);
     var mios = window.CREDI_DB.pedidosDeCliente(CLIENTE.id), activos = mios.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; });
+    var horas = window.CREDI_DB.reservasDeCliente ? window.CREDI_DB.reservasDeCliente(CLIENTE.id).filter(function (r) { return (r.estado === "reservada" || r.estado === "confirmada") && new Date(r.fin) > new Date(); }) : [];
     return cabSec(sec) + '<p class="vt-msg ok" id="pd-ok" role="status" hidden></p>' +
-      (activos.length ? '<h2 class="pk-titulo">Tus pedidos en curso</h2><div class="pk-lista">' + activos.map(function (p) { return tarjetaPedido(p, false); }).join("") + '</div>' : '') +
-      '<h2 class="pk-titulo">Hacer un pedido</h2>' +
-      (negs.length > 1 ? '<div class="vt-chips pk-negs">' + negs.map(function (n) { return '<button type="button" data-pd-neg="' + esc(n.id) + '" aria-pressed="' + (n.id === pedirNeg) + '">' + esc(n.nombre) + '</button>'; }).join("") + '</div>' : '') +
-      '<div class="pd-grid"><section class="db-card pd-cat"><div class="dc-cab"><h2>' + esc(neg.nombre) + '</h2><input type="search" id="pd-busca" placeholder="🔎 Buscar producto" autocomplete="off"></div>' +
-        (cat.length ? '<div class="pd-productos" id="pd-productos">' + cat.map(function (p) {
-          var n = carrito[p.sku] || 0;
-          return '<div class="pd-prod' + (n ? ' en-carro' : '') + '" data-pd-nombre="' + esc(iaNorm(p.nombre + " " + p.categoria)) + '">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : '<span class="pd-emoji" aria-hidden="true">' + p.emoji + '</span>') +
-            '<b>' + esc(p.nombre) + '</b><small>' + esc(infoEnvase(p) || p.categoria || "") + '</small><span class="pd-precio">' + pesos(p.valor) + ' <small>/ ' + medidaCorta(p) + '</small></span>' +
-            '<div class="pd-cant"><button type="button" data-pd-menos="' + esc(p.sku) + '" aria-label="Quitar uno">−</button><b>' + n + '</b><button type="button" data-pd-mas="' + esc(p.sku) + '" aria-label="Agregar uno">+</button></div></div>';
-        }).join("") + '</div>' : '<div class="perfil-vacio">Este negocio aún no tiene productos disponibles para pedir.</div>') + '</section>' +
-      '<aside class="db-card pd-carro"><h2>Tu pedido</h2><div id="pd-resumen"></div>' +
-        '<div class="campo"><label for="pd-nota">Nota para el negocio (opcional)</label><textarea id="pd-nota" rows="2" maxlength="300" placeholder="Ej: paso a las 18:00">' + esc(pkNota) + '</textarea></div>' +
-        '<p class="pd-pago">💵 Pago: <b>solo efectivo, al retirar en el local</b></p><p class="mdl-error" id="pd-error" role="alert"></p>' +
-        '<button type="button" class="rc-btn pd-enviar" id="pd-enviar">Enviar pedido</button></aside></div>' +
+      (horas.length ? '<details class="pk-curso" open><summary>Tus horas reservadas (' + horas.length + ')</summary><div class="rs-lista">' + horas.map(function (r) { return tarjetaReserva(r, false); }).join("") + '</div></details>' : '') +
+      (activos.length ? '<details class="pk-curso" open><summary>Tus pedidos en curso (' + activos.length + ')</summary><div class="pk-lista">' + activos.map(function (p) { return tarjetaPedido(p, false); }).join("") + '</div></details>' : '') +
+      (negs.length > 1 ? '<div class="vt-chips pk-negs" role="group" aria-label="Elige la tienda">' + negs.map(function (n) { return '<button type="button" data-pd-neg="' + esc(n.id) + '" aria-pressed="' + (n.id === pedirNeg) + '">🏪 ' + esc(n.nombre) + '</button>'; }).join("") + '</div>' : '') +
+      tiendaHtml(window.CREDI_DB.tiendaPublica(pedirNeg), false) +
       (mios.length > activos.length ? '<details class="pk-hist"><summary>Pedidos anteriores (' + (mios.length - activos.length) + ')</summary><div class="pk-lista">' + mios.filter(function (p) { return activos.indexOf(p) < 0; }).map(function (p) { return tarjetaPedido(p, false); }).join("") + '</div></details>' : '');
   }
   function iniciarPedir() {
-    var $ = function (id) { return document.getElementById(id); };
-    if (!$("pd-resumen")) return;
-    var cat = window.CREDI_DB.catalogoNegocio(pedirNeg);
-    function resumen() {
-      var l = cat.filter(function (p) { return carrito[p.sku]; }), tot = l.reduce(function (s, p) { return s + carrito[p.sku] * p.valor; }, 0);
-      $("pd-resumen").innerHTML = l.length ? '<ul class="pd-lineas">' + l.map(function (p) { return '<li><span>' + carrito[p.sku] + ' × ' + esc(p.nombre) + '</span><b>' + pesos(carrito[p.sku] * p.valor) + '</b></li>'; }).join("") + '</ul><div class="pd-total"><span>Total</span><b>' + pesos(tot) + '</b></div>'
-        : '<p class="db-sub">Agrega productos con el botón +.</p>';
-      $("pd-enviar").disabled = !l.length;
-    }
-    resumen();
-    contenido.querySelectorAll("[data-pd-neg]").forEach(function (b) { b.addEventListener("click", function () { pedirNeg = b.getAttribute("data-pd-neg"); carrito = {}; dibujar("pedir"); }); });
-    if ($("pd-busca")) $("pd-busca").addEventListener("input", function () { var q = iaNorm(this.value); contenido.querySelectorAll(".pd-prod").forEach(function (el) { el.hidden = q && el.getAttribute("data-pd-nombre").indexOf(q) < 0; }); });
-    $("pd-nota").addEventListener("input", function () { pkNota = this.value; });
-    if ($("pd-productos")) $("pd-productos").addEventListener("click", function (e) {
-      var mas = e.target.closest("[data-pd-mas]"), menos = e.target.closest("[data-pd-menos]"); if (!mas && !menos) return;
-      var sku = (mas || menos).getAttribute(mas ? "data-pd-mas" : "data-pd-menos"), p = cat.filter(function (x) { return x.sku === sku; })[0];
-      var n = (carrito[sku] || 0) + (mas ? 1 : -1);
-      if (mas && p && p.stock > 0 && n > p.stock) n = p.stock;   // no se puede pedir más de lo que hay
-      if (n <= 0) delete carrito[sku]; else carrito[sku] = n;
-      var tile = (mas || menos).closest(".pd-prod"); tile.querySelector(".pd-cant b").textContent = carrito[sku] || 0; tile.classList.toggle("en-carro", !!carrito[sku]);
-      resumen();
-    });
-    $("pd-enviar").addEventListener("click", function () {
-      var items = Object.keys(carrito).map(function (k) { return { sku: k, cantidad: carrito[k] }; });
-      try { var p = window.CREDI_DB.crearPedido(pedirNeg, items, $("pd-nota").value); }
-      catch (ex) { $("pd-error").textContent = ex.message; return; }
-      carrito = {}; pkNota = "";
+    try { pintarQRCanastas(); } catch (e) {}   // (19-nov-2026) el QR de cada pedido para mostrarlo en la caja
+    contenido.querySelectorAll("[data-pd-neg]").forEach(function (b) { b.addEventListener("click", function () { pedirNeg = b.getAttribute("data-pd-neg"); carrito = {}; tnFiltro = { cat: "", q: "" }; dibujar("pedir"); }); });
+    iniciarTiendaVista(window.CREDI_DB.tiendaPublica(pedirNeg), false, function (p) {
       if (window.CREDI_SONIDO) window.CREDI_SONIDO.caja();
       if (pkEstados) pkEstados[p.id] = firmaPedido(p);
       dibujar("pedir");
-      var ok = $("pd-ok"); if (ok) { ok.textContent = "¡Pedido " + p.id + " enviado! Te avisaremos cuando esté en preparación y listo para retirar."; ok.hidden = false; }
+      var ok = document.getElementById("pd-ok"), r = new Date(p.retiro);
+      if (ok) { ok.textContent = "¡Pedido " + p.id + " enviado! Retíralo " + diaRetiroTxt(r) + " desde las " + horaCorta(r) + " h y hasta las " + horaCorta(new Date(p.retiroHasta)) + " h. Te avisaremos cuando esté listo."; ok.hidden = false; ok.scrollIntoView({ block: "center" }); }
     });
     bajarChats();
   }
@@ -12721,6 +14080,8 @@
   }
   function revisarPedidos() {
     if (!window.CREDI_DB || !document.body.classList.contains("ver-perfil")) return;
+    // Anula los pedidos que no se retiraron dentro de las 2 horas siguientes al horario elegido (revisa cada 30 s)
+    try { if (window.CREDI_DB.vencerPedidosAtrasados) window.CREDI_DB.vencerPedidosAtrasados(); } catch (e) {}
     var r = leerRol(), l = r === "negocio" ? (NEGOCIO.id ? window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) : []) : (CLIENTE ? window.CREDI_DB.pedidosDeCliente(CLIENTE.id) : []);
     var actual = {}; l.forEach(function (p) { actual[p.id] = firmaPedido(p); });
     // Contador en el menú lateral
@@ -12735,7 +14096,7 @@
         var ant = pkEstados[p.id], f = actual[p.id];
         if (!ant) {   // pedido nuevo
           redibujar = true;
-          if (r === "negocio" && p.estado === "solicitado") { sonido = "caja"; ico = "🛍"; aviso = "<b>Nuevo pedido " + esc(p.id) + "</b><br>" + esc(p.cliente) + " · " + pesos(p.total) + " · retiro con pago en efectivo"; }
+          if (r === "negocio" && p.estado === "solicitado") { sonido = "caja"; ico = "🛍"; aviso = "<b>Nuevo pedido " + esc(p.id) + "</b><br>" + esc(p.cliente) + " · " + pesos(p.total) + " · retiro con pago en el negocio"; }
           return;
         }
         if (ant.e !== f.e) {
@@ -12882,7 +14243,7 @@
     if (!palabras.length && !extra.length) return null;
     var r = leerRol(), cand = [];
     (window.CREDI_INDICE_SITIO ? window.CREDI_INDICE_SITIO() : []).forEach(function (e) { cand.push({ tipo: e.tipo, t: e.t, d: e.d, ir: function () { window.CREDI_BUSCAR_IR(e.ir); }, ayuda: /^Ayuda/.test(e.tipo) }); });
-    (MENU[r] || []).concat([NOTIFICACIONES]).forEach(function (m) { cand.push({ tipo: "Sección", t: m.t, d: m.d, ir: function () { window.CREDI_IR("perfil-" + m.id); }, seccion: true }); });
+    (MENU[r] || []).concat([NOTIFICACIONES]).filter(function (m) { return !seccionOculta(m.id); }).forEach(function (m) { cand.push({ tipo: "Sección", t: m.t, d: m.d, ir: function () { window.CREDI_IR("perfil-" + m.id); }, seccion: true }); });
     if (r === "negocio") HERRAMIENTAS.forEach(function (h) { cand.push({ tipo: "Herramienta", t: h.t, d: h.d, ir: function () { herrTab = h.id; window.CREDI_IR("perfil-herramientas"); }, seccion: true }); });
     cand.forEach(function (o) { o.pts = iaPuntaje(palabras, o.t, o.d) * 2 + iaPuntaje(extra, o.t, o.d) + (o.ayuda ? .5 : 0); });
     cand = cand.filter(function (o) { return o.pts >= 3; }).sort(function (x, y) { return y.pts - x.pts; });
@@ -12993,7 +14354,93 @@
       ["471990", "Otras actividades de venta al por menor en comercios no especializados"],
       ["477399", "Venta al por menor de otros productos en comercios especializados n.c.p."],
       ["478900", "Venta al por menor de otros productos en puestos de venta y mercados (incluye ferias)"],
-      ["479100", "Venta al por menor por correo, por internet y vía telefónica"]]]
+      ["479100", "Venta al por menor por correo, por internet y vía telefónica"],
+      ["479909", "Otras actividades de venta por menor no realizadas en comercios, puestos de venta o mercados n.c.p."],
+      ["473000", "Venta al por menor de combustibles para vehículos automotores en comercios especializados"],
+      ["476102", "Venta al por menor de diarios y revistas en comercios especializados"],
+      ["477396", "Venta al por menor de recuerdos, artesanías y artículos religiosos en comercios especializados"],
+      ["477397", "Venta al por menor de flores, plantas, árboles, semillas y abonos en comercios especializados"]]],
+    // (12-nov-2026) el registro ya no ofrece solo ventas al por menor: se agregan los demás rubros habituales
+    ["Venta al por mayor y distribución", [
+      ["463011", "Venta al por mayor de frutas y verduras"],
+      ["463012", "Venta al por mayor de carne y productos cárnicos"],
+      ["463014", "Venta al por mayor de productos lácteos"],
+      ["463019", "Venta al por mayor de huevos, confites y otros productos alimenticios n.c.p."],
+      ["463020", "Venta al por mayor de bebidas alcohólicas y no alcohólicas"],
+      ["464100", "Venta al por mayor de productos textiles, prendas de vestir y calzado"],
+      ["466302", "Venta al por mayor de materiales de construcción, artículos de ferretería, gasfitería y calefacción"],
+      ["469000", "Venta al por mayor no especializada"]]],
+    ["Vehículos y repuestos", [
+      ["451001", "Venta al por mayor de vehículos automotores"],
+      ["451002", "Venta al por menor de vehículos automotores nuevos o usados (incluye compraventa)"],
+      ["452001", "Servicio de lavado de vehículos automotores"],
+      ["452002", "Mantenimiento y reparación de vehículos automotores"],
+      ["453000", "Venta de partes, piezas y accesorios para vehículos automotores"],
+      ["454001", "Venta de motocicletas"],
+      ["454003", "Mantenimiento y reparación de motocicletas"]]],
+    ["Elaboración y fabricación", [
+      ["107909", "Elaboración de otros productos alimenticios n.c.p."],
+      ["141001", "Fabricación de prendas de vestir de materiales textiles y similares"],
+      ["162200", "Fabricación de partes y piezas de carpintería para edificios y construcciones"],
+      ["181109", "Otras actividades de impresión n.c.p."],
+      ["251100", "Fabricación de productos metálicos para uso estructural"],
+      ["310009", "Fabricación de colchones; fabricación de otros muebles n.c.p."]]],
+    ["Construcción e instalaciones", [
+      ["410010", "Construcción de edificios para uso residencial"],
+      ["410020", "Construcción de edificios para uso no residencial"],
+      ["432100", "Instalaciones eléctricas"],
+      ["432200", "Instalaciones de gasfitería, calefacción y aire acondicionado"],
+      ["433000", "Terminación y acabado de edificios"],
+      ["439000", "Otras actividades especializadas de construcción"]]],
+    ["Transporte y reparto", [
+      ["492250", "Transporte de pasajeros en taxis libres y radiotaxis"],
+      ["492300", "Transporte de carga por carretera"],
+      ["532000", "Actividades de mensajería"]]],
+    ["Alojamiento y comidas", [
+      ["551001", "Actividades de hoteles"],
+      ["551003", "Actividades de residenciales para turistas"],
+      ["562100", "Suministro de comidas por encargo (servicios de banquetería)"]]],
+    ["Tecnología e informática", [
+      ["620100", "Actividades de programación informática"],
+      ["620200", "Actividades de consultoría de informática y de gestión de instalaciones informáticas"],
+      ["631100", "Procesamiento de datos, hospedaje y actividades conexas"],
+      ["951100", "Reparación de computadores y equipo periférico"],
+      ["951200", "Reparación de equipo de comunicaciones (incluye la reparación de teléfonos celulares)"]]],
+    ["Servicios profesionales", [
+      ["691001", "Servicios de asesoramiento y representación jurídica"],
+      ["692000", "Actividades de contabilidad, teneduría de libros y auditoría; consultoría fiscal"],
+      ["702000", "Actividades de consultoría de gestión"],
+      ["711001", "Servicios de arquitectura (diseño de edificios, dibujo de planos de construcción, entre otros)"],
+      ["711002", "Empresas de servicios de ingeniería y actividades conexas de consultoría técnica"],
+      ["731001", "Servicios de publicidad prestados por empresas"],
+      ["741009", "Otras actividades especializadas de diseño n.c.p."],
+      ["742002", "Servicios y actividades de fotografía"],
+      ["750000", "Actividades veterinarias"]]],
+    ["Inmobiliarias y arriendos", [
+      ["681011", "Alquiler de bienes inmuebles amoblados o con equipos y maquinarias"],
+      ["681012", "Compra, venta y alquiler (excepto amoblados) de inmuebles"],
+      ["682000", "Actividades inmobiliarias realizadas a cambio de una retribución o por contrata"]]],
+    ["Servicios a personas y al hogar", [
+      ["812100", "Limpieza general de edificios"],
+      ["813000", "Actividades de paisajismo, servicios de jardinería y servicios conexos"],
+      ["821900", "Fotocopiado, preparación de documentos y otras actividades especializadas de apoyo de oficina"],
+      ["952100", "Reparación de aparatos electrónicos de consumo (incluye aparatos de televisión y radio)"],
+      ["952200", "Reparación de aparatos de uso doméstico, equipo doméstico y de jardinería"],
+      ["952300", "Reparación de calzado y de artículos de cuero"],
+      ["952400", "Reparación de muebles y accesorios domésticos"],
+      ["952900", "Reparación de otros efectos personales y artículos domésticos"],
+      ["960100", "Lavado y limpieza, incluida la limpieza en seco, de productos textiles y de piel"],
+      ["960310", "Servicios funerarios"],
+      ["960909", "Otras actividades de servicios personales n.c.p."]]],
+    ["Educación y salud", [
+      ["854909", "Otros tipos de enseñanza n.c.p."],
+      ["855000", "Actividades de apoyo a la enseñanza"],
+      ["862021", "Centros médicos privados (establecimientos de atención ambulatoria)"],
+      ["862032", "Servicios de odontólogos prestados de forma independiente"],
+      ["869091", "Otros servicios de atención de la salud humana prestados por empresas"]]],
+    ["Agricultura y ganadería", [
+      ["014602", "Cría de aves de corral para la producción de huevos"],
+      ["016100", "Actividades de apoyo a la agricultura"]]]
   ];
   var pnVelo = null, PN_ICO_LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>';
   function abrirPrimerNegocio(alTerminar) {
@@ -13009,11 +14456,12 @@
         '<div class="pn-logo"><span class="pn-logo-img" id="pn-logo-img" aria-hidden="true">' + PN_ICO_LOGO + '</span>' +
           '<button type="button" class="rc-sec" id="pn-logo-btn">Subir logo</button><button type="button" class="pn-logo-quitar" id="pn-logo-quitar" hidden>Quitar</button>' +
           '<input type="file" id="pn-logo-arch" accept="image/*" hidden><small>Imagen cuadrada (PNG o JPG). Opcional.</small></div>' +
+        '<div class="pn-tipo-caja"><p class="pn-tipo-t">¿Qué vende tu negocio? *</p>' + selectorTipoHtml("productos", "pn-tipo-neg") + '<p class="campo-ayuda">Según tu respuesta te mostramos inventario y pedidos, agenda y reservas, o todo. Lo puedes cambiar después en Configuración.</p></div>' +
         '<div class="pn-grid">' +
           '<div class="campo pn-2"><label for="pn-nombre">Nombre del negocio *</label><input id="pn-nombre" maxlength="80" required placeholder="Ej.: Almacén Don Pepe" autocomplete="organization"></div>' +
           '<div class="campo"><label for="pn-tipo">Tipo de sociedad *</label><select id="pn-tipo" required><option value="" selected disabled>Elige…</option>' + tipos.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join("") + '</select></div>' +
           '<div class="campo"><label for="pn-rut">RUT del negocio *</label><input id="pn-rut" maxlength="12" required placeholder="76.123.456-7" autocomplete="off"></div>' +
-          '<div class="campo pn-2"><label for="pn-giro">Giro (actividad económica del SII) *</label><select id="pn-giro" required><option value="" selected disabled>Elige la actividad…</option>' +
+          '<div class="campo pn-2"><label for="pn-giro">Giro (actividad económica del SII) *</label><input type="search" id="pn-giro-busca" class="pn-giro-busca" placeholder="Buscar el giro por nombre o código (ej.: panadería, taller, 472101)" aria-label="Buscar el giro" autocomplete="off"><select id="pn-giro" required><option value="" selected disabled>Elige la actividad…</option>' +
             GIROS_SII.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (x) { return '<option value="' + x[0] + '">' + x[0] + ' · ' + esc(x[1]) + '</option>'; }).join("") + '</optgroup>'; }).join("") +
             '<option value="otro">Otra actividad (escribir el código del SII)</option></select>' +
             '<div class="pn-otro" id="pn-otro" hidden><input id="pn-giro-cod" inputmode="numeric" maxlength="6" placeholder="Código (6 dígitos)" aria-label="Código de actividad del SII"><input id="pn-giro-glosa" maxlength="160" placeholder="Nombre de la actividad" aria-label="Nombre de la actividad"></div></div>' +
@@ -13036,6 +14484,16 @@
     q("#pn-salir").addEventListener("click", function () { cerrarPn(); document.getElementById("perfil-salir").click(); });
     ["#pn-rut", "#pn-rep-rut"].forEach(function (s) { q(s).addEventListener("input", function () { formatearVivo(this); this.setCustomValidity(""); }); });
     q("#pn-giro").addEventListener("change", function () { q("#pn-otro").hidden = this.value !== "otro"; if (this.value === "otro") q("#pn-giro-cod").focus(); });
+    // Buscador de giros: deja en la lista solo las actividades que coinciden con lo escrito
+    q("#pn-giro-busca").addEventListener("input", function () {
+      var t = normB(this.value), n = 0;
+      [].forEach.call(q("#pn-giro").querySelectorAll("optgroup"), function (g) {
+        var alguno = false;
+        [].forEach.call(g.children, function (o) { var ok = !t || normB(o.textContent).indexOf(t) >= 0; o.hidden = !ok; o.disabled = !ok && !o.selected; if (ok) { alguno = true; n++; } });
+        g.hidden = !alguno;
+      });
+      q("#pn-giro").options[0].textContent = t ? (n ? n + (n === 1 ? " actividad encontrada: elige…" : " actividades encontradas: elige…") : "Ninguna coincide: elige «Otra actividad»") : "Elige la actividad…";
+    });
     q("#pn-yo").addEventListener("change", function () {
       if (this.checked) { q("#pn-rep").value = NEGOCIO.admin || ""; q("#pn-rep-rut").value = NEGOCIO.duenoRut || ""; }
       q("#pn-rep").readOnly = q("#pn-rep-rut").readOnly = this.checked;
@@ -13066,6 +14524,7 @@
           direccion: q("#pn-dir").value, region: q("#pn-region").value, comuna: q("#pn-comuna").value, telefono: q("#pn-tel").value, logo: logo,
           representante: { nombre: q("#pn-rep").value, rut: q("#pn-rep-rut").value } });
       } catch (ex) { q("#pn-error").textContent = ex.message; b.disabled = false; b.textContent = "Crear mi negocio"; return; }
+      try { var tsel = q('input[name="pn-tipo-neg"]:checked'); guardarTipoNegocio(tsel ? tsel.value : "productos"); } catch (ex2) {}
       cerrarPn();
       clientesDe = null; cargarSesion(); dibujar("resumen");
       if (alTerminar) alTerminar();
@@ -13102,7 +14561,7 @@
       ["puntos-cli", "Puntos CrediBarrio", "Tus puntos por pagar bien, tu nivel de vecino y la vitrina de canjes de tu almacén."],
       ["tarjeta-cli", "Mi tarjeta", "Tu tarjeta con QR y código de barra: muéstrala en la caja, imprímela o bloquéala si la pierdes."],
       ["compras-cli", "Compras", "Escanea el QR de la caja para ver tu compra en vivo y autorizarla con fiado, o compra en autoservicio escaneando tú los productos."],
-      ["pedir", "Pedir para retirar", "Pide productos a tu negocio y retíralos en el local cuando estén listos. Pagas en efectivo al retirar."],
+      ["pedir", "Pedir para retirar", "Pide productos a tu negocio y retíralos en el local cuando estén listos. Realizas el pago en el negocio al retirar."],
       ["negocios", "Mis negocios", "Los negocios donde eres cliente, con su dirección y horario."],
       ["deuda", "Mi estado de deuda", "Cuánto debes en cada negocio y cuándo vence cada pago."],
       ["historial", "Historial de compras", "Todas tus compras con su detalle."],
@@ -13376,4 +14835,3419 @@
   hamb.addEventListener("click", function () { abrirMenu(!raiz.classList.contains("menu-abierto")); });
   velo.addEventListener("click", function () { abrirMenu(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") abrirMenu(false); });
+
+  // =====================================================================================================
+  // 11 de noviembre de 2026 · Menú reorganizado (Caja y Tienda online arriba, Compra a pedido › Pendientes,
+  // Inventario por partes con Informes), ventana «Configuración», encabezado con Extras / Ayuda / foto,
+  // apariencia (claro, oscuro o automático y menú a la izquierda o a la derecha) y set de íconos propio.
+  // =====================================================================================================
+
+  // ---------- Íconos nuevos del menú (mismo trazo que el resto) ----------
+  ICONOS.tienda = '<path d="M3.5 9.5L5 4h14l1.5 5.5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.6 0 2.8 2.8 0 0 0 5.6 0"/><path d="M5 12.5V20h7M19 12.5V14"/><circle cx="17.5" cy="18" r="3"/><path d="M14.5 18h6M17.5 15c.9.8 1.3 1.8 1.3 3s-.4 2.2-1.3 3c-.9-.8-1.3-1.8-1.3-3s.4-2.2 1.3-3z"/>';
+  ICONOS.pendientes = '<path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="12" cy="14.6" r="3.2"/><path d="M12 13.1v1.6l1.1.8"/>';
+  ICONOS.precios = '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.6" cy="7.6" r="1.4"/><path d="M12.5 10.5l-3 6M15.5 13.5l-3 6" opacity=".0"/><path d="M11.5 12.2c.5-.9 1.6-1.2 2.4-.7.8.5.9 1.5.2 2.1l-2.2 1.9c-.7.6-.6 1.6.2 2.1.8.5 1.9.2 2.4-.7"/>';
+  ICONOS.categorias = '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><circle cx="17" cy="17" r="3.6"/>';
+  ICONOS.stock = '<rect x="3" y="13" width="8" height="7" rx="1.2"/><rect x="13" y="13" width="8" height="7" rx="1.2"/><rect x="8" y="4" width="8" height="7" rx="1.2"/><path d="M6.2 13v2.4M16.2 13v2.4M11.2 4v2.4"/>';
+  ICONOS.informes = '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M8.5 17.5v-3M12 17.5v-6M15.5 17.5v-4"/>';
+
+  // ---------- Menú: Caja y Tienda online arriba (bajo el logo); Compra a pedido › Pendientes; grupo «Inventario» ----------
+  (function () {
+    function m(id) { return MENU.negocio.filter(function (x) { return x.id === id; })[0]; }
+    if (m("pedidos")) {
+      m("pedidos").t = "Compra a pedido";
+      m("pedidos").d = "Los pedidos que tus clientes hacen desde su cuenta o desde tu tienda online para retirar en el local: recíbelos, prepáralos, avisa cuando estén listos y entrégalos cobrando en efectivo.";
+    }
+    if (m("inventario")) m("inventario").t = "Productos";
+    menuDespues("negocio", "cierres", { id: "tienda", t: "Tienda online", i: "tienda", d: "Tu vitrina en internet: elige qué productos ven tus clientes para pedir y retirar en el local, el mensaje de bienvenida, el horario de retiro y si la tienda está abierta." });
+    menuDespues("negocio", "pedidos", { id: "pendientes", t: "Pendientes", i: "pendientes", padre: "pedidos", d: "Solo los pedidos por preparar o entregar: nuevos, en preparación y listos para retiro. Los más urgentes primero." });
+    menuDespues("negocio", "inventario", { id: "precios", t: "Precios", i: "precios", d: "El precio de venta de cada producto con su costo, valor neto, IVA y margen. Detecta los productos que dejan poca ganancia." });
+    menuDespues("negocio", "precios", { id: "categorias", t: "Categorías", i: "categorias", d: "Tus productos agrupados por categoría: cuántos hay, cuántas unidades, cuánto vale el stock y cuánto se ha vendido de cada una." });
+    menuDespues("negocio", "categorias", { id: "stock", t: "Stock", i: "stock", d: "Las unidades disponibles de cada producto: lo que está bajo el mínimo, lo agotado y el valor de tu bodega al costo y a precio de venta." });
+    menuDespues("negocio", "proveedores", { id: "informes-inv", t: "Informes", i: "informes", d: "Informes del inventario y los productos: valorización, más y menos vendidos, productos sin movimiento y recepciones. Descárgalos en Excel (CSV)." });
+    GRUPO_MENU.caja = GRUPO_MENU.cierres = GRUPO_MENU.tienda = "Principal";
+    // (12-nov-2026) «Resumen» es la sección principal: va primero, arriba de Caja y Tienda online.
+    // «Mi negocio» y «Mi cuenta» salen del menú: ahora están dentro de Configuración.
+    GRUPO_MENU.resumen = "Principal";
+    if (m("negocio")) m("negocio").enConfig = true;
+    if (m("cuenta")) m("cuenta").enConfig = true;
+    MENU.cliente.forEach(function (x) { if (x.id === "cuenta") x.enConfig = true; });
+    if (m("informes-inv")) m("informes-inv").d = "Informes del inventario y los productos: valorización, más y menos vendidos, productos sin movimiento y recepciones. Descárgalos en PDF o en Excel (CSV).";
+    GRUPO_MENU.pendientes = "Ventas";
+    ["inventario", "precios", "categorias", "stock", "recepcion", "proveedores", "informes-inv"].forEach(function (k) { GRUPO_MENU[k] = "Inventario"; });
+    var ip = ORDEN_BASE.indexOf("Productos");
+    if (ip >= 0) ORDEN_BASE[ip] = "Inventario";
+  })();
+
+  // ===================== Finanzas (13-nov-2026) =====================
+  // Una sección con cinco pestañas: el mes (ganancia real), Gastos, Meta de ventas, Balance (lo que el negocio declara:
+  // caja, activo fijo, deudas…) e Indicadores financieros. Los indicadores son fórmulas armadas con «variables» (unas se
+  // calculan solas desde las ventas, el inventario y el fiado; otras las escribe el negocio en Balance). Vienen algunos
+  // predeterminados (razón corriente, prueba ácida, ROI…) y se pueden crear otros. Los marcados «Ver en Resumen» aparecen
+  // en el tablero del Resumen, con su valor si los datos están registrados, o con lo que falta registrar.
+  menuDespues("negocio", "reportes", { id: "finanzas", t: "Finanzas", i: "margen", d: "La ganancia real de tu negocio: registra tus gastos, fija una meta de ventas, anota tu balance y sigue tus indicadores financieros (razón corriente, prueba ácida, retorno de la inversión…). Lo que marques se ve en el Resumen." });
+  GRUPO_MENU.finanzas = "Gestión";
+  var GASTO_CATS = ["Arriendo", "Luz", "Agua", "Gas", "Internet y teléfono", "Sueldos", "Imposiciones", "Transporte y bencina", "Impuestos y contador", "Mantención y reparaciones", "Publicidad", "Bolsas e insumos", "Comisiones bancarias", "Otros"];
+  var FIN_VARS = [
+    ["ventas_mes", "Ventas del mes (con IVA)", "auto", "Todo lo vendido este mes, con IVA."],
+    ["ventas_netas_mes", "Ventas netas del mes", "auto", "Lo vendido este mes sin el IVA."],
+    ["costo_ventas_mes", "Costo de lo vendido en el mes", "auto", "Lo que te costaron los productos vendidos este mes (con el costo de cada producto)."],
+    ["gastos_mes", "Gastos del mes", "auto", "Suma de los gastos registrados este mes en Finanzas › Gastos."],
+    ["utilidad_bruta_mes", "Ganancia bruta del mes", "auto", "Ventas netas menos el costo de lo vendido."],
+    ["utilidad_neta_mes", "Ganancia real del mes", "auto", "Ganancia bruta menos los gastos del mes."],
+    ["inventario", "Inventario (al costo)", "auto", "Lo que vale tu stock a precio de costo."],
+    ["cuentas_por_cobrar", "Cuentas por cobrar (fiado)", "auto", "Lo que tus clientes te deben hoy."],
+    ["por_pagar_proveedores", "Por pagar a proveedores", "auto", "Recepciones de productos marcadas «por pagar»."],
+    ["caja", "Caja y banco", "manual", "El dinero disponible: efectivo en la caja y saldo en tus cuentas."],
+    ["otros_activos_corrientes", "Otros activos corrientes", "manual", "Otras cosas que se convierten en dinero en menos de un año."],
+    ["activo_fijo", "Activo fijo", "manual", "Lo que el negocio usa y no vende: refrigeradores, estanterías, balanza, local, vehículo."],
+    ["otras_deudas_corto", "Otras deudas de corto plazo", "manual", "Deudas que pagas en menos de un año, fuera de los proveedores: préstamos, tarjetas, cuentas por pagar."],
+    ["pasivo_largo", "Deudas de largo plazo", "manual", "Deudas que pagas en más de un año (por ejemplo, un crédito)."],
+    ["inversion", "Inversión (capital aportado)", "manual", "Lo que pusiste de tu bolsillo para formar el negocio."],
+    ["activo_corriente", "Activo corriente", "calc", "Caja y banco + cuentas por cobrar + inventario + otros activos corrientes."],
+    ["activo_total", "Activo total", "calc", "Activo corriente + activo fijo."],
+    ["pasivo_corriente", "Pasivo corriente", "calc", "Por pagar a proveedores + otras deudas de corto plazo."],
+    ["pasivo_total", "Pasivo total", "calc", "Pasivo corriente + deudas de largo plazo."],
+    ["patrimonio", "Patrimonio", "calc", "Activo total − pasivo total."],
+    ["capital_trabajo", "Capital de trabajo", "calc", "Activo corriente − pasivo corriente."]
+  ];
+  function finVar(id) { return FIN_VARS.filter(function (x) { return x[0] === id; })[0]; }
+  var FIN_FORMATOS = [["veces", "Veces (ej. 1,50)"], ["%", "Porcentaje"], ["$", "Pesos"], ["num", "Número"]];
+  function T(v) { return { v: v }; } function O(o) { return { o: o }; }
+  var FIN_PRE = [
+    { id: "razon-corriente", nombre: "Razón corriente (liquidez)", formato: "veces", enResumen: true, ref: { bueno: 1.5, malo: 1 }, ideal: "Ideal 1,5 o más: por cada $1 que debes a corto plazo, tienes $1,5 para pagarlo.",
+      f: [T("activo_corriente"), O("/"), T("pasivo_corriente")] },
+    { id: "prueba-acida", nombre: "Razón ácida (prueba ácida)", formato: "veces", enResumen: true, ref: { bueno: 1, malo: 0.7 }, ideal: "Ideal 1 o más: puedes pagar tus deudas de corto plazo sin tener que vender el inventario.",
+      f: [O("("), T("activo_corriente"), O("-"), T("inventario"), O(")"), O("/"), T("pasivo_corriente")] },
+    { id: "capital-trabajo", nombre: "Capital de trabajo", formato: "$", enResumen: true, ref: { bueno: 0.0001, malo: 0 }, ideal: "Positivo: te queda dinero para operar después de pagar lo de corto plazo.",
+      f: [T("activo_corriente"), O("-"), T("pasivo_corriente")] },
+    { id: "margen-bruto", nombre: "Margen bruto", formato: "%", enResumen: false, ref: { bueno: 0.25, malo: 0.15 }, ideal: "En un almacén suele estar entre 20% y 35%.",
+      f: [T("utilidad_bruta_mes"), O("/"), T("ventas_netas_mes")] },
+    { id: "margen-neto", nombre: "Margen neto", formato: "%", enResumen: true, ref: { bueno: 0.08, malo: 0 }, ideal: "Lo que de verdad te queda de cada $100 vendidos, después de costos y gastos.",
+      f: [T("utilidad_neta_mes"), O("/"), T("ventas_netas_mes")] },
+    { id: "roi", nombre: "Retorno de la inversión (ROI) del mes", formato: "%", enResumen: true, ref: { bueno: 0.02, malo: 0 }, ideal: "Cuánto rinde este mes lo que invertiste. Multiplicado por 12 da una idea del rendimiento anual.",
+      f: [T("utilidad_neta_mes"), O("/"), T("inversion")] },
+    { id: "endeudamiento", nombre: "Endeudamiento", formato: "%", enResumen: false, ref: { bueno: 0.4, malo: 0.6, menor: true }, ideal: "Qué parte de lo que tiene el negocio está financiada con deudas. Mejor bajo 40%–50%.",
+      f: [T("pasivo_total"), O("/"), T("activo_total")] },
+    { id: "rotacion-inv", nombre: "Rotación del inventario (mes)", formato: "veces", enResumen: false, ref: { bueno: 1, malo: 0.5 }, ideal: "Cuántas veces vendes tu inventario en el mes. Más alto = la mercadería se mueve rápido.",
+      f: [T("costo_ventas_mes"), O("/"), T("inventario")] },
+    { id: "roe", nombre: "Rentabilidad del patrimonio (ROE) del mes", formato: "%", enResumen: false, ref: { bueno: 0.02, malo: 0 }, ideal: "Ganancia del mes sobre lo que realmente es tuyo (patrimonio).",
+      f: [T("utilidad_neta_mes"), O("/"), T("patrimonio")] },
+    { id: "equilibrio", nombre: "Ventas netas para cubrir los gastos", formato: "$", enResumen: false, ideal: "Punto de equilibrio: lo que debes vender (sin IVA) en el mes para no perder plata, con tu margen actual.",
+      f: [T("gastos_mes"), O("/"), O("("), T("utilidad_bruta_mes"), O("/"), T("ventas_netas_mes"), O(")")] }
+  ];
+  function finIndicadores() {
+    if (Array.isArray(NEGOCIO.indicadores)) return NEGOCIO.indicadores;
+    return FIN_PRE.map(function (x) { return { id: x.id, nombre: x.nombre, formato: x.formato, enResumen: x.enResumen, f: x.f, pre: true }; });
+  }
+  function finPre(id) { return FIN_PRE.filter(function (x) { return x.id === id; })[0]; }
+  function guardarIndicadores(l) { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "indicadores", l); NEGOCIO.indicadores = l; }
+  function inicioMes(d) { d = d || new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); }
+  function gastosEntre(d0, d1) { return (NEGOCIO.gastos || []).filter(function (g) { var f = desdeIso(g.fecha); return f >= d0 && f < d1; }); }
+  // Valores de todas las variables. Las del Balance quedan sin valor (null) hasta que el negocio guarda su balance una vez.
+  function finValores() {
+    var D = NEGOCIO.datosFinancieros || {}, m0 = inicioMes(), m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 1), V = {}, costoSku = {};
+    INVENTARIO.forEach(function (p) { costoSku[p.sku] = Number(p.costo) || 0; });
+    var ventas = todasLasVentas().filter(function (o) { return o.x.fecha >= m0 && o.x.fecha < m1; });
+    V.ventas_mes = ventas.reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
+    V.ventas_netas_mes = ventas.reduce(function (s, o) { return s + netoDe(Number(o.x.total) || 0); }, 0);
+    V.costo_ventas_mes = ventas.reduce(function (s, o) { return s + (o.x.items || []).reduce(function (a, it) { return a + (Number(it.cantidad) || 0) * (costoSku[it.sku] || 0); }, 0); }, 0);
+    // Las devoluciones del mes restan de lo vendido; si el producto volvió al stock, también su costo (si se botó, es pérdida)
+    devolucionesEntre(m0, m1).forEach(function (o) {
+      V.ventas_mes -= o.dv.monto; V.ventas_netas_mes -= netoDe(o.dv.monto);
+      if (o.dv.repone) V.costo_ventas_mes -= o.dv.items.reduce(function (a, z) { return a + z.cantidad * (costoSku[z.sku] || 0); }, 0);
+    });
+    V.gastos_mes = gastosEntre(m0, m1).reduce(function (s, g) { return s + (Number(g.monto) || 0); }, 0);
+    V.utilidad_bruta_mes = V.ventas_netas_mes - V.costo_ventas_mes;
+    V.utilidad_neta_mes = V.utilidad_bruta_mes - V.gastos_mes;
+    V.inventario = INVENTARIO.reduce(function (s, p) { return s + Math.max(0, Number(p.stock) || 0) * (Number(p.costo) || 0); }, 0);
+    V.cuentas_por_cobrar = clientes.filter(function (c) { return !c.eliminadoEn; }).reduce(function (s, c) { return s + (generarDatos(c).deuda || 0); }, 0);
+    V.por_pagar_proveedores = porPagarProveedores().reduce(function (s, r) { return s + (Number(r.total) || 0); }, 0);
+    var hay = !!D.actualizado, man = function (k) { return hay ? (Number(D[k]) || 0) : null; };
+    ["caja", "otros_activos_corrientes", "activo_fijo", "otras_deudas_corto", "pasivo_largo", "inversion"].forEach(function (k) { V[k] = man(k); });
+    // La inversión es la única que no se completa con 0: si no la escribiste, el ROI dice que falta
+    if (hay && !(Number(D.inversion) > 0)) V.inversion = null;
+    var suma = function () { var a = 0; for (var i = 0; i < arguments.length; i++) { if (arguments[i] == null) return null; a += arguments[i]; } return a; };
+    V.activo_corriente = suma(V.caja, V.cuentas_por_cobrar, V.inventario, V.otros_activos_corrientes);
+    V.activo_total = suma(V.activo_corriente, V.activo_fijo);
+    V.pasivo_corriente = suma(V.por_pagar_proveedores, V.otras_deudas_corto);
+    V.pasivo_total = suma(V.pasivo_corriente, V.pasivo_largo);
+    V.patrimonio = V.activo_total == null || V.pasivo_total == null ? null : V.activo_total - V.pasivo_total;
+    V.capital_trabajo = V.activo_corriente == null || V.pasivo_corriente == null ? null : V.activo_corriente - V.pasivo_corriente;
+    return V;
+  }
+  // Calcula una fórmula (lista de piezas: variable, número u operador) sin usar eval
+  function finEvaluar(f, V) {
+    var i = 0, faltan = [];
+    function ver() { return f[i]; }
+    function expr() { var v = term(); while (ver() && (ver().o === "+" || ver().o === "-")) { var op = f[i++].o, r = term(); v = op === "+" ? v + r : v - r; } return v; }
+    function term() { var v = factor(); while (ver() && (ver().o === "*" || ver().o === "/")) { var op = f[i++].o, r = factor(); if (op === "/") { if (r === 0) throw { div: true }; v = v / r; } else v = v * r; } return v; }
+    function factor() {
+      var t = f[i++];
+      if (!t) throw { sint: true };
+      if (t.o === "-") return -factor();
+      if (t.o === "(") { var v = expr(); if (!ver() || ver().o !== ")") throw { sint: true }; i++; return v; }
+      if (t.n != null) return Number(t.n);
+      if (t.v) { var x = V[t.v]; if (x == null || !isFinite(x)) { if (faltan.indexOf(t.v) < 0) faltan.push(t.v); return NaN; } return x; }
+      throw { sint: true };
+    }
+    try {
+      if (!f || !f.length) return { ok: false, sint: true };
+      var v = expr();
+      if (i < f.length) return { ok: false, sint: true };
+      if (faltan.length) return { ok: false, faltan: faltan };
+      if (!isFinite(v)) return { ok: false, div: true };
+      return { ok: true, valor: v };
+    } catch (e) { return faltan.length ? { ok: false, faltan: faltan } : { ok: false, div: !!e.div, sint: !!e.sint }; }
+  }
+  function finFormula(f) {
+    return (f || []).map(function (t) { return t.v ? (finVar(t.v) || [0, t.v])[1] : t.n != null ? String(t.n).replace(".", ",") : ({ "*": "×", "/": "÷", "-": "−" }[t.o] || t.o); }).join(" ").replace(/\( /g, "(").replace(/ \)/g, ")");
+  }
+  function finFmt(v, formato) {
+    if (formato === "%") return (Math.round(v * 1000) / 10).toLocaleString("es-CL") + "%";
+    if (formato === "$") return pesos(v);
+    if (formato === "veces") return (Math.round(v * 100) / 100).toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " veces";
+    return (Math.round(v * 100) / 100).toLocaleString("es-CL");
+  }
+  // Resultado listo para mostrar: valor, estado (bien/regular/mal según la referencia) y qué falta registrar
+  function finResultado(ind, V) {
+    var r = finEvaluar(ind.f, V), pre = finPre(ind.id), ref = ind.pre && pre ? pre.ref : null;
+    if (r.ok) {
+      var cls = "";
+      if (ref) cls = ref.menor ? (r.valor <= ref.bueno ? "aldia" : r.valor > ref.malo ? "vencido" : "pronto") : (r.valor >= ref.bueno ? "aldia" : r.valor < ref.malo ? "vencido" : "pronto");
+      return { ok: true, texto: finFmt(r.valor, ind.formato), cls: cls, valor: r.valor };
+    }
+    if (r.faltan) {
+      var noms = r.faltan.map(function (k) { var fv = finVar(k); return fv && fv[2] === "calc" ? "tu Balance" : fv && fv[0] === "inversion" ? "la inversión (en Balance)" : fv ? fv[1].toLowerCase() : k; })
+        .filter(function (x, i, l) { return l.indexOf(x) === i; });
+      return { ok: false, texto: "Faltan datos", sub: "Registra " + noms.join(" y ") + " en Finanzas.", cls: "neutro" };
+    }
+    if (r.div) return { ok: false, texto: "—", sub: "Aún sin datos suficientes para calcularlo (por ejemplo, ventas de este mes).", cls: "neutro" };
+    return { ok: false, texto: "Fórmula incompleta", sub: "Revisa la fórmula en Finanzas › Indicadores.", cls: "vencido" };
+  }
+  // Meta de ventas: avance de hoy y del mes
+  function metaAvance() {
+    var M = NEGOCIO.metaVentas || {}, h0 = new Date(); h0.setHours(0, 0, 0, 0);
+    var l = todasLasVentas(), m0 = inicioMes();
+    var hoy = l.filter(function (o) { return o.x.fecha >= h0; }).reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
+    var mes = l.filter(function (o) { return o.x.fecha >= m0; }).reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
+    var fin = new Date(8e15);
+    hoy -= devolucionesEntre(h0, fin).reduce(function (s, o) { return s + o.dv.monto; }, 0);
+    mes -= devolucionesEntre(m0, fin).reduce(function (s, o) { return s + o.dv.monto; }, 0);
+    var diasMes = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(), quedan = diasMes - new Date().getDate() + 1;
+    return { diaria: Number(M.diaria) || 0, mensual: Number(M.mensual) || 0, hoy: hoy, mes: mes, quedan: quedan,
+      pctHoy: M.diaria ? Math.round(hoy / M.diaria * 100) : 0, pctMes: M.mensual ? Math.round(mes / M.mensual * 100) : 0 };
+  }
+  function barraMeta(pctV) { return '<div class="fin-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.min(100, pctV) + '"><i style="width:' + Math.min(100, Math.max(0, pctV)) + '%"></i></div>'; }
+
+  // ----- Tarjetas del tablero del Resumen: meta, ganancia real, vencimientos y cada indicador financiero -----
+  METRICAS.push(
+    { id: "meta-ventas", t: "Meta de ventas del mes", g: "finanzas", tipos: ["num", "columnas"], calc: function () {
+      var a = metaAvance();
+      if (!a.mensual) return { valor: "Sin meta", sub: "Fíjala en Finanzas › Meta de ventas.", serie: [], columnas: ["Dato", "Valor"], filas: [], nota: "Tu meta de ventas mensual y cuánto llevas." };
+      var falta = Math.max(0, a.mensual - a.mes);
+      return { valor: a.pctMes + "%", sub: pesos(a.mes) + " de " + pesos(a.mensual) + (falta ? " · faltan " + pesos(falta) + " (" + pesos(Math.ceil(falta / Math.max(1, a.quedan))) + " por día)" : " · ¡meta cumplida!"),
+        serie: [{ et: "Vendido", val: a.mes, txt: pesos(a.mes) }, { et: "Falta", val: falta, txt: pesos(falta) }],
+        columnas: ["Dato", "Valor"], filas: [["Meta del mes", a.mensual], ["Vendido", a.mes], ["Falta", falta], ["Días que quedan", a.quedan]],
+        nota: "Cuánto llevas de tu meta de ventas del mes y cuánto deberías vender por día para cumplirla." }; } },
+    { id: "ganancia-real", t: "Ganancia real del mes", g: "finanzas", tipos: ["num", "columnas"], calc: function () {
+      var V = finValores();
+      return { valor: pesos(V.utilidad_neta_mes), sub: "Ventas netas " + pesos(V.ventas_netas_mes) + " − costo " + pesos(V.costo_ventas_mes) + " − gastos " + pesos(V.gastos_mes),
+        serie: [{ et: "Costo", val: V.costo_ventas_mes, txt: pesos(V.costo_ventas_mes) }, { et: "Gastos", val: V.gastos_mes, txt: pesos(V.gastos_mes) }, { et: "Ganancia", val: Math.max(0, V.utilidad_neta_mes), txt: pesos(V.utilidad_neta_mes) }],
+        columnas: ["Concepto", "Monto"], filas: [["Ventas netas (sin IVA)", V.ventas_netas_mes], ["Costo de lo vendido", V.costo_ventas_mes], ["Ganancia bruta", V.utilidad_bruta_mes], ["Gastos", V.gastos_mes], ["Ganancia real", V.utilidad_neta_mes]],
+        nota: "Lo que de verdad te queda este mes: ventas sin IVA, menos lo que te costaron los productos, menos los gastos registrados en Finanzas." }; } },
+    { id: "por-vencer", t: "Productos por vencer", g: "inventario", tipos: ["num", "barras"], calc: function () {
+      var l = partidasPorVencer();
+      return { valor: String(productosPorVencer()), sub: l.length ? l.slice(0, 2).map(function (o) { return o.pr.nombre + " (" + o.e.texto.toLowerCase() + ")"; }).join(", ") : "Ningún producto vence en los próximos " + diasAvisoVence() + " días",
+        serie: l.map(function (o) { return { et: o.pr.nombre, val: Math.max(1, diasAvisoVence() - o.e.dias), txt: o.e.texto }; }),
+        columnas: ["Producto", "Lote", "Vence", "Estado"], filas: l.map(function (o) { return [o.pr.nombre, o.lote.lote || "", fechaCorta(desdeIso(o.lote.vence)), o.e.texto]; }),
+        nota: "Productos vencidos o que vencen dentro de " + diasAvisoVence() + " días. Crea una oferta para venderlos a tiempo." }; } }
+  );
+  TABLERO_BASE.unshift({ id: "meta-ventas", w: 2, h: 1, tipo: "num" }, { id: "ganancia-real", w: 1, h: 1, tipo: "num" }, { id: "por-vencer", w: 1, h: 1, tipo: "num" });
+  // Cada indicador financiero es una tarjeta más del tablero; «Ver en Resumen» la muestra u oculta
+  var finVisto = {};
+  function sincronizarFinTablero() {
+    for (var k = METRICAS.length - 1; k >= 0; k--) if (METRICAS[k].g === "fin-ind") METRICAS.splice(k, 1);
+    var inds = rol === "negocio" ? finIndicadores() : [];
+    inds.forEach(function (ind) {
+      METRICAS.push({ id: "fin-" + ind.id, t: ind.nombre, g: "fin-ind", tipos: ["num"], calc: function () {
+        var r = finResultado(ind, finValores()), pre = finPre(ind.id);
+        return { valor: r.texto, sub: r.ok ? (pre && ind.pre ? pre.ideal : finFormula(ind.f)) : r.sub, serie: [], columnas: ["Indicador", "Fórmula", "Valor"],
+          filas: [[ind.nombre, finFormula(ind.f), r.texto]], nota: "Fórmula: " + finFormula(ind.f) + ". Se configura en Finanzas › Indicadores." }; } });
+    });
+    cargarTablero();
+    for (var j = tablero.length - 1; j >= 0; j--) if (/^fin-/.test(tablero[j].id) && !metricaDe(tablero[j].id)) tablero.splice(j, 1);
+    inds.forEach(function (ind) {
+      var id = "fin-" + ind.id, e = tablero.filter(function (x) { return x.id === id; })[0];
+      if (!e) { tablero.push({ id: id, w: 1, h: 1, tipo: "num", off: !ind.enResumen }); finVisto[id] = !!ind.enResumen; }
+      else if (finVisto[id] !== !!ind.enResumen) { e.off = !ind.enResumen; finVisto[id] = !!ind.enResumen; }
+    });
+    guardarTablero();
+  }
+
+  // ----- La sección -----
+  var finVista = "mes", finMes = "";
+  function vistaFinanzas(sec) {
+    var tabs = [["mes", "📊 Este mes"], ["gastos", "🧾 Gastos"], ["meta", "🎯 Meta de ventas"], ["balance", "📒 Balance"], ["indicadores", "📐 Indicadores"]];
+    var h = cabSec(sec) + '<div class="ld-tabs barra-herr fin-tabs" role="tablist">' + tabs.map(function (t) {
+      return '<button type="button" role="tab" class="' + (finVista === t[0] ? "rc-btn" : "rc-sec") + '" data-fin-vista="' + t[0] + '" aria-selected="' + (finVista === t[0]) + '">' + t[1] + '</button>';
+    }).join("") + '</div><p class="vt-msg ok" id="fin-ok" role="status" hidden></p>';
+    var V = finValores();
+    if (finVista === "mes") {
+      var a = metaAvance(), cats = {};
+      gastosEntre(inicioMes(), new Date(8e15)).forEach(function (g) { cats[g.categoria] = (cats[g.categoria] || 0) + (Number(g.monto) || 0); });
+      var mesTxt = new Date().toLocaleDateString("es-CL", { month: "long", year: "numeric" });
+      h += '<section class="db-card"><h2>Ganancia real de ' + esc(mesTxt) + '</h2><div class="fin-cascada">' +
+        [["Ventas del mes (con IVA)", V.ventas_mes, ""], ["− IVA de las ventas", V.ventas_netas_mes - V.ventas_mes, "neg"], ["= Ventas netas", V.ventas_netas_mes, "sub"],
+         ["− Costo de lo vendido", -V.costo_ventas_mes, "neg"], ["= Ganancia bruta", V.utilidad_bruta_mes, "sub"], ["− Gastos del mes", -V.gastos_mes, "neg"], ["= Ganancia real", V.utilidad_neta_mes, "total"]]
+        .map(function (x) { return '<div class="fin-fila ' + x[2] + '"><span>' + x[0] + '</span><b class="' + (x[2] === "total" && x[1] < 0 ? "fin-rojo" : "") + '">' + pesos(x[1]) + '</b></div>'; }).join("") + '</div>' +
+        '<p class="perfil-nota">El costo de lo vendido usa el costo que tiene hoy cada producto en Productos. Si un producto no tiene costo, cuenta como $0.</p></section>';
+      h += '<div class="fin-dos"><section class="db-card"><h2>Meta de ventas</h2>' + (a.mensual || a.diaria
+        ? (a.diaria ? '<p class="fin-meta-t">Hoy: <b>' + pesos(a.hoy) + '</b> de ' + pesos(a.diaria) + ' · ' + a.pctHoy + '%</p>' + barraMeta(a.pctHoy) : '') +
+          (a.mensual ? '<p class="fin-meta-t">Este mes: <b>' + pesos(a.mes) + '</b> de ' + pesos(a.mensual) + ' · ' + a.pctMes + '%</p>' + barraMeta(a.pctMes) : '')
+        : '<div class="perfil-vacio">Aún no tienes una meta. <button type="button" class="rc-btn" data-fin-vista="meta">Fijar meta</button></div>') + '</section>' +
+        '<section class="db-card"><h2>Gastos del mes por tipo</h2>' + (Object.keys(cats).length
+          ? '<div class="fin-cats">' + Object.keys(cats).sort(function (x, y) { return cats[y] - cats[x]; }).map(function (k) {
+              return '<div><span>' + esc(k) + '</span>' + barraMeta(Math.round(cats[k] / Math.max(1, V.gastos_mes) * 100)) + '<b>' + pesos(cats[k]) + '</b></div>'; }).join("") + '</div>'
+          : '<div class="perfil-vacio">Sin gastos este mes. <button type="button" class="rc-btn" data-fin-vista="gastos">Registrar gasto</button></div>') + '</section></div>';
+      return h;
+    }
+    if (finVista === "gastos") {
+      var mesSel = finMes || hoyIso().slice(0, 7), d0 = desdeIso(mesSel + "-01"), d1 = new Date(d0.getFullYear(), d0.getMonth() + 1, 1);
+      var lista = gastosEntre(d0, d1).slice().sort(function (x, y) { return x.fecha < y.fecha ? 1 : -1; });
+      h += '<section class="db-card"><h2>Registrar un gasto</h2><form class="mdl-form" id="fin-gasto" novalidate><div class="mdl-grid">' +
+        '<div class="campo"><label for="fg-fecha">Fecha</label><input type="date" id="fg-fecha" value="' + hoyIso() + '" max="' + hoyIso() + '"></div>' +
+        '<div class="campo"><label for="fg-cat">Tipo de gasto</label><select id="fg-cat">' + GASTO_CATS.map(function (c) { return '<option>' + c + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="fg-monto">Monto</label><input type="number" id="fg-monto" min="1" step="1" inputmode="numeric" placeholder="Ej: 45000"></div>' +
+        '<div class="campo"><label for="fg-medio">Pagado con</label><select id="fg-medio">' + MEDIOS_PAGO.map(function (m) { return '<option>' + m + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo fin-ancho"><label for="fg-det">Detalle (opcional)</label><input id="fg-det" maxlength="120" placeholder="Ej: cuenta de luz de octubre"></div></div>' +
+        '<p class="mdl-error" id="fg-error" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar gasto</button></div></form></section>';
+      h += '<section class="db-card"><div class="dc-cab"><h2>Gastos de ' + esc(d0.toLocaleDateString("es-CL", { month: "long", year: "numeric" })) + '</h2>' +
+        '<label class="fin-mes"><span>Mes</span><input type="month" id="fg-mes" value="' + mesSel + '" max="' + hoyIso().slice(0, 7) + '"></label></div>' +
+        (lista.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th><th>Pagado con</th><th class="num">Monto</th><th></th></tr></thead><tbody>' +
+          lista.map(function (g) { return '<tr><td>' + fechaCorta(desdeIso(g.fecha)) + '</td><td>' + esc(g.categoria) + '</td><td>' + esc(g.detalle || "—") + '</td><td>' + esc(g.medio || "—") + '</td><td class="num db-monto">' + pesos(g.monto) + '</td>' +
+            '<td><button type="button" class="tu-quitar" data-fg-borrar="' + esc(g.id) + '" aria-label="Eliminar gasto" title="Eliminar">×</button></td></tr>'; }).join("") +
+          '</tbody><tfoot><tr><th colspan="4">Total</th><th class="num">' + pesos(lista.reduce(function (s, g) { return s + (Number(g.monto) || 0); }, 0)) + '</th><th></th></tr></tfoot></table></div>'
+          : '<div class="perfil-vacio">No hay gastos registrados en este mes.</div>') + '</section>';
+      return h;
+    }
+    if (finVista === "meta") {
+      var M = NEGOCIO.metaVentas || {}, a2 = metaAvance();
+      h += '<section class="db-card"><h2>Tu meta de ventas</h2><p class="mdl-p">Fija cuánto quieres vender (con IVA). En el Resumen verás cuánto llevas y cuánto falta. Deja en blanco la que no quieras usar.</p>' +
+        '<form class="mdl-form" id="fin-meta" novalidate><div class="mdl-grid">' +
+        '<div class="campo"><label for="fm-dia">Meta diaria</label><input type="number" id="fm-dia" min="0" step="1000" inputmode="numeric" value="' + (M.diaria || "") + '" placeholder="Ej: 150000"></div>' +
+        '<div class="campo"><label for="fm-mes">Meta mensual</label><input type="number" id="fm-mes" min="0" step="10000" inputmode="numeric" value="' + (M.mensual || "") + '" placeholder="Ej: 4000000"></div></div>' +
+        '<p class="campo-ayuda" id="fm-ayuda"></p><p class="mdl-error" id="fm-error" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar meta</button></div></form>' +
+        (a2.mensual ? '<p class="fin-meta-t">Este mes llevas <b>' + pesos(a2.mes) + '</b> (' + a2.pctMes + '%).</p>' + barraMeta(a2.pctMes) : '') + '</section>';
+      return h;
+    }
+    if (finVista === "balance") {
+      var D = NEGOCIO.datosFinancieros || {}, campo = function (k) { var fv = finVar(k);
+        return '<div class="campo"><label for="fb-' + k + '">' + fv[1] + '</label><input type="number" id="fb-' + k + '" data-fb="' + k + '" min="0" step="1" inputmode="numeric" value="' + (D[k] != null && D[k] !== "" ? D[k] : "") + '"><p class="campo-ayuda">' + fv[3] + '</p></div>'; };
+      var auto = function (k) { var fv = finVar(k); return '<div class="fin-auto"><span>' + fv[1] + ' <small>(automático)</small></span><b>' + pesos(V[k]) + '</b></div>'; };
+      h += '<section class="db-card"><h2>Balance del negocio</h2><p class="mdl-p">Escribe lo que no sabe el sistema. Lo marcado «automático» sale de tus ventas, del fiado, de tu inventario y de las recepciones por pagar. ' +
+        (D.actualizado ? 'Última actualización: ' + fechaCorta(new Date(D.actualizado)) + '.' : 'Aún no lo has guardado: los indicadores que lo usan dirán «Faltan datos».') + '</p>' +
+        '<form class="mdl-form" id="fin-balance" novalidate><h3 class="cj-sub">Lo que tiene el negocio (activos)</h3><div class="mdl-grid">' + campo("caja") + campo("otros_activos_corrientes") + campo("activo_fijo") + '</div>' +
+          auto("cuentas_por_cobrar") + auto("inventario") +
+          '<h3 class="cj-sub">Lo que debe el negocio (pasivos)</h3><div class="mdl-grid">' + campo("otras_deudas_corto") + campo("pasivo_largo") + '</div>' + auto("por_pagar_proveedores") +
+          '<h3 class="cj-sub">Lo que pusiste tú</h3><div class="mdl-grid">' + campo("inversion") + '</div>' +
+          '<div class="fin-totales" id="fb-totales"></div>' +
+          '<p class="mdl-error" id="fb-error" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar balance</button></div></form></section>';
+      return h;
+    }
+    // Indicadores
+    var inds = finIndicadores();
+    h += '<section class="db-card"><div class="dc-cab"><h2>Indicadores financieros</h2><div class="cu-acc"><button type="button" class="rc-btn" id="fi-nuevo">+ Crear indicador</button>' +
+      (Array.isArray(NEGOCIO.indicadores) ? '<button type="button" class="rc-sec" id="fi-restaurar" title="Vuelve a los indicadores predeterminados">Restaurar predeterminados</button>' : '') + '</div></div>' +
+      '<p class="mdl-p">Los marcados con «Ver en Resumen» aparecen en el tablero del Resumen. Si a un indicador le faltan datos, te dice cuáles registrar.</p>' +
+      '<div class="fin-inds">' + inds.map(function (ind, i) {
+        var r = finResultado(ind, V), pre = finPre(ind.id);
+        return '<article class="fin-ind"><div class="fin-ind-cab"><h3>' + esc(ind.nombre) + '</h3>' + (ind.pre ? '<span class="estado-chip neutro">Predeterminado</span>' : '<span class="estado-chip aldia">Propio</span>') + '</div>' +
+          '<p class="fin-ind-val ' + (r.cls || "") + '">' + esc(r.texto) + '</p>' + (r.sub ? '<p class="fin-ind-sub">' + esc(r.sub) + '</p>' : (ind.pre && pre ? '<p class="fin-ind-sub">' + esc(pre.ideal) + '</p>' : '')) +
+          '<p class="fin-ind-f"><span>Fórmula</span>' + esc(finFormula(ind.f)) + '</p>' +
+          '<div class="fin-ind-acc"><label class="inv-ajuste inv-switch"><input type="checkbox" data-fi-res="' + i + '"' + (ind.enResumen ? " checked" : "") + '><span class="sw" aria-hidden="true"></span><span>Ver en Resumen</span></label>' +
+            '<span><button type="button" class="db-acc" data-fi-edit="' + i + '" aria-label="Modificar" title="Modificar">' + icono("editar") + '</button>' +
+            '<button type="button" class="db-acc borrar" data-fi-del="' + i + '" aria-label="Eliminar" title="Eliminar">' + icono("borrar") + '</button></span></div></article>';
+      }).join("") + '</div></section>';
+    return h;
+  }
+  function editorIndicador(ind, alGuardar) {
+    var f = ind ? JSON.parse(JSON.stringify(ind.f)) : [], V = finValores();
+    var grupos = [["auto", "Se calculan solas"], ["calc", "Del balance (calculadas)"], ["manual", "Del balance (las escribes tú)"]];
+    var m = abrirModal('<h2>' + (ind ? "Modificar indicador" : "Crear indicador") + '</h2><p class="mdl-p">Arma la fórmula tocando las variables y los signos. Ejemplo: Activo corriente ÷ Pasivo corriente.</p>' +
+      '<form class="mdl-form" novalidate><div class="mdl-grid"><div class="campo"><label for="fi-nom">Nombre</label><input id="fi-nom" maxlength="60" value="' + esc(ind ? ind.nombre : "") + '" placeholder="Ej: Liquidez inmediata"></div>' +
+      '<div class="campo"><label for="fi-fmt">Mostrar como</label><select id="fi-fmt">' + FIN_FORMATOS.map(function (x) { return '<option value="' + x[0] + '"' + ((ind ? ind.formato : "veces") === x[0] ? " selected" : "") + '>' + x[1] + '</option>'; }).join("") + '</select></div></div>' +
+      '<div class="fi-formula" id="fi-formula" aria-live="polite"></div><p class="fi-prev" id="fi-prev"></p>' +
+      '<div class="fi-ops">' + [["+", "+"], ["-", "−"], ["*", "×"], ["/", "÷"], ["(", "("], [")", ")"]].map(function (o) { return '<button type="button" class="rc-sec" data-fi-op="' + o[0] + '">' + o[1] + '</button>'; }).join("") +
+        '<span class="fi-num"><input type="number" id="fi-num" step="any" placeholder="Número" aria-label="Número"><button type="button" class="rc-sec" id="fi-num-btn">Agregar</button></span>' +
+        '<button type="button" class="rc-sec" id="fi-atras" title="Borrar la última pieza">⌫</button><button type="button" class="rc-sec" id="fi-limpiar">Limpiar</button></div>' +
+      grupos.map(function (g) { return '<p class="bm-g">' + g[1] + '</p><div class="fi-vars">' + FIN_VARS.filter(function (x) { return x[2] === g[0]; }).map(function (x) {
+        return '<button type="button" class="fi-var" data-fi-var="' + x[0] + '" title="' + esc(x[3]) + '">' + esc(x[1]) + '</button>'; }).join("") + '</div>'; }).join("") +
+      '<label class="cd-chk"><input type="checkbox" id="fi-res"' + (!ind || ind.enResumen ? " checked" : "") + '> Ver en el Resumen</label>' +
+      '<p class="mdl-error" id="fi-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Guardar indicador</button></div></form>', "mdl-ancha");
+    var q = function (x) { return m.el.querySelector(x); };
+    function pintar() {
+      q("#fi-formula").innerHTML = f.length ? f.map(function (t) { return '<span class="fi-pz ' + (t.v ? "v" : t.n != null ? "n" : "o") + '">' + esc(finFormula([t])) + '</span>'; }).join("") : '<span class="fi-vacio">Toca una variable para empezar…</span>';
+      var r = finEvaluar(f, V);
+      q("#fi-prev").textContent = !f.length ? "" : r.ok ? "Con tus datos de hoy da: " + finFmt(r.valor, q("#fi-fmt").value) : r.faltan ? "Fórmula válida, pero faltan datos: " + r.faltan.map(function (k) { return finVar(k)[1]; }).join(", ") + "." : r.div ? "Fórmula válida, pero hoy se divide por 0." : "La fórmula aún no está completa.";
+    }
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-fi-var],[data-fi-op]"); if (!b) return;
+      f.push(b.hasAttribute("data-fi-var") ? { v: b.getAttribute("data-fi-var") } : { o: b.getAttribute("data-fi-op") }); pintar();
+    });
+    q("#fi-num-btn").addEventListener("click", function () { var n = Number(q("#fi-num").value); if (q("#fi-num").value === "" || !isFinite(n)) return; f.push({ n: n }); q("#fi-num").value = ""; pintar(); });
+    q("#fi-atras").addEventListener("click", function () { f.pop(); pintar(); });
+    q("#fi-limpiar").addEventListener("click", function () { f = []; pintar(); });
+    q("#fi-fmt").addEventListener("change", pintar);
+    pintar();
+    q("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var nom = q("#fi-nom").value.trim(), prueba = {}; FIN_VARS.forEach(function (x) { prueba[x[0]] = 7; });
+      if (nom.length < 3) return (q("#fi-error").textContent = "Escribe un nombre para el indicador.");
+      if (!f.length || finEvaluar(f, prueba).sint) return (q("#fi-error").textContent = "La fórmula no está completa: revisa que cada signo tenga algo a cada lado y que los paréntesis cierren.");
+      alGuardar({ id: ind ? ind.id : "p" + Date.now().toString(36), nombre: nom.slice(0, 60), formato: q("#fi-fmt").value, enResumen: q("#fi-res").checked, f: f, pre: ind ? !!ind.pre && JSON.stringify(ind.f) === JSON.stringify(f) : false });
+      m.cerrar();
+    });
+  }
+  function iniciarFinanzas() {
+    var $ = function (id) { return document.getElementById(id); };
+    function listo(t) { dibujar("finanzas"); var o = $("fin-ok"); if (o && t) { o.textContent = t; o.hidden = false; } }
+    function guardar(clave, valor) { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, clave, valor); NEGOCIO[clave] = valor; }
+    contenido.querySelectorAll("[data-fin-vista]").forEach(function (b) { b.addEventListener("click", function () { finVista = b.getAttribute("data-fin-vista"); dibujar("finanzas"); }); });
+    if (finVista === "gastos") {
+      $("fg-mes").addEventListener("change", function () { finMes = this.value; dibujar("finanzas"); });
+      $("fin-gasto").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var monto = Math.round(Number($("fg-monto").value)), err = $("fg-error");
+        if (!(monto > 0)) return (err.textContent = "Escribe el monto del gasto.");
+        if (!$("fg-fecha").value) return (err.textContent = "Elige la fecha del gasto.");
+        var g = { id: "G" + Date.now().toString(36), fecha: $("fg-fecha").value, categoria: $("fg-cat").value, detalle: $("fg-det").value.trim().slice(0, 120), monto: monto, medio: $("fg-medio").value,
+          quien: NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || ""), creadoEn: new Date().toISOString() };
+        try { guardar("gastos", (NEGOCIO.gastos || []).concat([g]).slice(-5000)); } catch (ex) { err.textContent = ex.message; return; }
+        finMes = g.fecha.slice(0, 7);
+        listo("Gasto guardado: " + g.categoria + " por " + pesos(monto) + ".");
+      });
+      contenido.querySelectorAll("[data-fg-borrar]").forEach(function (b) { b.addEventListener("click", function () {
+        var id = b.getAttribute("data-fg-borrar"), g = NEGOCIO.gastos.filter(function (x) { return x.id === id; })[0];
+        if (!g || !confirm("¿Eliminar el gasto «" + g.categoria + "» de " + pesos(g.monto) + " del " + fechaCorta(desdeIso(g.fecha)) + "?")) return;
+        try { guardar("gastos", NEGOCIO.gastos.filter(function (x) { return x.id !== id; })); } catch (ex) { alert(ex.message); return; }
+        listo("Gasto eliminado.");
+      }); });
+    }
+    if (finVista === "meta") {
+      var ayuda = function () { var d = Number($("fm-dia").value) || 0, mm = Number($("fm-mes").value) || 0, dias = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
+        $("fm-ayuda").textContent = d && !mm ? "Una meta diaria de " + pesos(d) + " equivale a unos " + pesos(d * dias) + " al mes." : mm && !d ? "Una meta mensual de " + pesos(mm) + " equivale a unos " + pesos(Math.ceil(mm / dias)) + " por día." : ""; };
+      $("fm-dia").addEventListener("input", ayuda); $("fm-mes").addEventListener("input", ayuda); ayuda();
+      $("fin-meta").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var d = Math.max(0, Math.round(Number($("fm-dia").value) || 0)), mm = Math.max(0, Math.round(Number($("fm-mes").value) || 0));
+        try { guardar("metaVentas", d || mm ? { diaria: d, mensual: mm, desde: hoyIso() } : null); } catch (ex) { $("fm-error").textContent = ex.message; return; }
+        listo(d || mm ? "Meta guardada. La verás en el Resumen." : "Meta quitada.");
+      });
+    }
+    if (finVista === "balance") {
+      var tot = function () {
+        var D = {}; contenido.querySelectorAll("[data-fb]").forEach(function (i) { D[i.getAttribute("data-fb")] = Number(i.value) || 0; });
+        var V = finValores(), ac = D.caja + V.cuentas_por_cobrar + V.inventario + D.otros_activos_corrientes, pc = V.por_pagar_proveedores + D.otras_deudas_corto;
+        var at = ac + D.activo_fijo, pt = pc + D.pasivo_largo;
+        $("fb-totales").innerHTML = [["Activo corriente", ac], ["Pasivo corriente", pc], ["Capital de trabajo", ac - pc], ["Activo total", at], ["Pasivo total", pt], ["Patrimonio", at - pt]]
+          .map(function (x) { return '<div><span>' + x[0] + '</span><b class="' + (x[1] < 0 ? "fin-rojo" : "") + '">' + pesos(x[1]) + '</b></div>'; }).join("");
+      };
+      contenido.querySelectorAll("[data-fb]").forEach(function (i) { i.addEventListener("input", tot); }); tot();
+      $("fin-balance").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var D = { actualizado: new Date().toISOString() };
+        contenido.querySelectorAll("[data-fb]").forEach(function (i) { D[i.getAttribute("data-fb")] = Math.max(0, Math.round(Number(i.value) || 0)); });
+        try { guardar("datosFinancieros", D); } catch (ex) { $("fb-error").textContent = ex.message; return; }
+        listo("Balance guardado. Los indicadores ya usan estos datos.");
+      });
+    }
+    if (finVista === "indicadores") {
+      var inds = function () { return finIndicadores().map(function (x) { return JSON.parse(JSON.stringify(x)); }); };
+      var aplicar = function (l, t) { try { guardarIndicadores(l); } catch (ex) { alert(ex.message); return; } listo(t); };
+      $("fi-nuevo").addEventListener("click", function () { editorIndicador(null, function (n) { aplicar(inds().concat([n]), "Indicador «" + n.nombre + "» creado."); }); });
+      if ($("fi-restaurar")) $("fi-restaurar").addEventListener("click", function () {
+        if (!confirm("¿Volver a los indicadores predeterminados? Se borran los indicadores que creaste.")) return;
+        try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "indicadores", null); NEGOCIO.indicadores = null; } catch (ex) { alert(ex.message); return; }
+        listo("Indicadores predeterminados restaurados.");
+      });
+      contenido.querySelectorAll("[data-fi-res]").forEach(function (c) { c.addEventListener("change", function () { var l = inds(); l[+c.getAttribute("data-fi-res")].enResumen = c.checked; aplicar(l, c.checked ? "Se verá en el Resumen." : "Ya no se verá en el Resumen."); }); });
+      contenido.querySelectorAll("[data-fi-edit]").forEach(function (b) { b.addEventListener("click", function () {
+        var l = inds(), i = +b.getAttribute("data-fi-edit");
+        editorIndicador(l[i], function (n) { l[i] = n; aplicar(l, "Indicador «" + n.nombre + "» actualizado."); });
+      }); });
+      contenido.querySelectorAll("[data-fi-del]").forEach(function (b) { b.addEventListener("click", function () {
+        var l = inds(), i = +b.getAttribute("data-fi-del");
+        if (!confirm("¿Eliminar el indicador «" + l[i].nombre + "»?" + (l[i].pre ? " Puedes recuperarlo con «Restaurar predeterminados»." : ""))) return;
+        l.splice(i, 1); aplicar(l, "Indicador eliminado.");
+      }); });
+    }
+  }
+
+  // ---------- Utilidades de estas pantallas ----------
+  function bajarCsv(nombre, filas) {
+    var txt = "﻿" + filas.map(function (f) { return f.map(function (c) { var s = String(c == null ? "" : c); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(";"); }).join("\r\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([txt], { type: "text/csv;charset=utf-8" }));
+    a.download = nombre + ".csv"; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+  function invSinProductos() {
+    return '<div class="perfil-vacio">Todavía no tienes productos. <a href="#perfil-inventario" data-perfil="inventario">Agrega tu primer producto</a> y aquí verás la información.</div>';
+  }
+  function vendidosPorSku() {
+    var v = {};
+    todasLasVentas().forEach(function (o) { (o.x.items || []).forEach(function (it) { var k = it.sku || it.nombre; if (!v[k]) v[k] = { u: 0, m: 0, ult: null }; v[k].u += Number(it.cantidad) || 0; v[k].m += (Number(it.cantidad) || 0) * (Number(it.valor) || 0); var f = new Date(o.x.fecha); if (!v[k].ult || f > v[k].ult) v[k].ult = f; }); });
+    return v;
+  }
+  function kpis(l) {
+    return '<div class="perfil-tarjetas">' + l.map(function (t) { return '<div class="perfil-tarjeta"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span>' + (t[2] ? '<small>' + t[2] + '</small>' : '') + '</div>'; }).join("") + '</div>';
+  }
+  // Clic en «Ver» / «Modificar»: abre Productos con ese producto buscado
+  contenido.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-inv-ir]");
+    if (!b) return;
+    e.preventDefault();
+    invBuscaInicial = b.getAttribute("data-inv-ir");
+    recordarOrigen();
+    if (window.CREDI_IR) window.CREDI_IR("perfil-inventario");
+  });
+
+  // ---------- Inventario › Precios ----------
+  var precioFiltro = { q: "", cat: "", orden: "nombre" };
+  function vistaPrecios() {
+    if (!INVENTARIO.length) return invSinProductos();
+    var l = INVENTARIO.filter(function (p) { return !p.inactivo; }), fs = l.map(finanzasProducto);
+    var conMargen = fs.filter(function (f) { return f.neto > 0; }), prom = conMargen.length ? Math.round(conMargen.reduce(function (s, f) { return s + f.sobreVenta; }, 0) / conMargen.length) : 0;
+    var bajos = fs.filter(function (f) { return f.neto > 0 && f.sobreVenta < 10; }).length, sinCosto = fs.filter(function (f) { return !f.costo; }).length;
+    var cats = INVENTARIO.map(function (p) { return p.categoria || ""; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; }).sort();
+    return kpis([["Productos a la venta", l.length], ["Margen promedio", prom + "%", "sobre el precio neto"], ["Margen bajo (menos de 10%)", bajos, "revisa su precio"], ["Sin costo registrado", sinCosto, "no se puede calcular el margen"]]) +
+      '<section class="db-card"><div class="inv2-filtros"><input type="search" id="pr-q" placeholder="Buscar producto, SKU o código" aria-label="Buscar producto" value="' + esc(precioFiltro.q) + '">' +
+        '<select id="pr-cat" aria-label="Categoría"><option value="">Todas las categorías</option>' + cats.map(function (c) { return '<option' + (c === precioFiltro.cat ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join("") + '</select>' +
+        '<select id="pr-orden" aria-label="Ordenar"><option value="nombre">Nombre (A–Z)</option><option value="margen-asc">Menor margen primero</option><option value="margen-desc">Mayor margen primero</option><option value="precio-desc">Precio más alto</option><option value="precio-asc">Precio más bajo</option></select>' +
+        '<button type="button" class="rc-sec" id="pr-csv">Descargar CSV</button></div>' +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th>Categoría</th><th class="num">Costo</th><th class="num">Neto</th><th class="num">IVA</th><th class="num">Precio de venta</th><th class="num">Margen</th><th class="db-acc-col">Acción</th></tr></thead><tbody id="pr-cuerpo"></tbody></table></div>' +
+      '<p class="perfil-nota"><b>Modificar</b> cambia aquí mismo el precio, el costo y el stock (pide la clave del administrador y queda en el historial del producto). El margen es el valor neto menos el costo.</p></section>';
+  }
+  function iniciarPrecios() {
+    var cuerpo = document.getElementById("pr-cuerpo"); if (!cuerpo) return;
+    document.getElementById("pr-orden").value = precioFiltro.orden;
+    function filas() {
+      var q = normB(precioFiltro.q);
+      var l = INVENTARIO.filter(function (p) { return !p.inactivo && (!precioFiltro.cat || p.categoria === precioFiltro.cat) && (!q || normB([p.nombre, p.sku, p.barra, p.categoria].join(" ")).indexOf(q) >= 0); });
+      var o = precioFiltro.orden;
+      l.sort(function (a, b) {
+        var fa = finanzasProducto(a), fb = finanzasProducto(b);
+        return o === "margen-asc" ? fa.sobreVenta - fb.sobreVenta : o === "margen-desc" ? fb.sobreVenta - fa.sobreVenta : o === "precio-desc" ? fb.valor - fa.valor : o === "precio-asc" ? fa.valor - fb.valor : String(a.nombre).localeCompare(b.nombre);
+      });
+      return l;
+    }
+    function pintar() {
+      var l = filas();
+      cuerpo.innerHTML = l.length ? l.map(function (p) {
+        var f = finanzasProducto(p), cls = !f.costo ? "neutro" : f.sobreVenta < 10 ? "vencido" : f.sobreVenta < 20 ? "pronto" : "aldia";
+        return '<tr><td><b>' + esc(p.nombre) + '</b><br><small class="db-sub">' + esc(p.sku) + '</small></td><td>' + esc(p.categoria || "—") + '</td><td class="num">' + (f.costo ? pesos(f.costo) : "—") + '</td><td class="num">' + pesos(f.neto) + '</td><td class="num">' + pesos(f.iva) + '</td><td class="num"><b>' + pesos(f.valor) + '</b></td>' +
+          '<td class="num"><span class="estado-chip ' + cls + '">' + (f.costo ? f.sobreVenta + "% · " + pesos(f.margen) : "Sin costo") + '</span></td><td class="db-acc-col"><button type="button" class="tb-ver" data-aj-sku="' + esc(p.sku) + '">Modificar</button></td></tr>';
+      }).join("") : '<tr><td colspan="8"><div class="perfil-vacio">No hay productos con ese filtro.</div></td></tr>';
+    }
+    document.getElementById("pr-q").addEventListener("input", function () { precioFiltro.q = this.value; pintar(); });
+    document.getElementById("pr-cat").addEventListener("change", function () { precioFiltro.cat = this.value; pintar(); });
+    document.getElementById("pr-orden").addEventListener("change", function () { precioFiltro.orden = this.value; pintar(); });
+    document.getElementById("pr-csv").addEventListener("click", function () {
+      bajarCsv("precios-" + NEGOCIO.id, [["SKU", "Producto", "Categoría", "Costo", "Neto", "IVA", "Precio de venta", "Margen $", "Margen %"]].concat(filas().map(function (p) {
+        var f = finanzasProducto(p); return [p.sku, p.nombre, p.categoria || "", f.costo, f.neto, f.iva, f.valor, f.margen, f.sobreVenta]; })));
+    });
+    pintar();
+  }
+
+  // ---------- Inventario › Categorías ----------
+  function datosCategorias() {
+    var v = vendidosPorSku(), g = {};
+    INVENTARIO.forEach(function (p) {
+      var k = p.categoria || "Sin categoría", f = finanzasProducto(p), st = Math.max(0, Number(p.stock) || 0);
+      if (!g[k]) g[k] = { nombre: k, productos: 0, activos: 0, unidades: 0, valorCosto: 0, valorVenta: 0, vendidas: 0, vendido: 0, bajos: 0 };
+      var x = g[k]; x.productos++; if (!p.inactivo) x.activos++;
+      x.unidades += st; x.valorCosto += st * f.costo; x.valorVenta += st * f.valor;
+      if (st <= stockMin()) x.bajos++;
+      var s = v[p.sku] || v[p.nombre]; if (s) { x.vendidas += s.u; x.vendido += s.m; }
+    });
+    // (12-nov-2026) también las categorías que aún no tienen productos (las del sitio y las creadas por el negocio)
+    CATEGORIAS.forEach(function (c) { if (!g[c]) g[c] = { nombre: c, productos: 0, activos: 0, unidades: 0, valorCosto: 0, valorVenta: 0, vendidas: 0, vendido: 0, bajos: 0 }; });
+    return Object.keys(g).map(function (k) { return g[k]; }).sort(function (a, b) { return b.vendido - a.vendido || b.productos - a.productos || a.nombre.localeCompare(b.nombre); });
+  }
+  // Categorías del negocio: las que vienen con el sitio + las que crea el negocio (guardadas en su cuenta) + las de sus productos
+  function categoriasPropias() { var n = (window.CREDI_DB && window.CREDI_DB.sesionActual && window.CREDI_DB.sesionActual()) || {}; return (n.categorias || []).slice(); }
+  function sincronizarCategorias() {
+    if (rol !== "negocio" || !NEGOCIO.id) return;
+    var l = CATEGORIAS_BASE.concat(categoriasPropias());
+    INVENTARIO.forEach(function (p) { if (p.categoria) l.push(p.categoria); });
+    CATEGORIAS.length = 0;
+    l.forEach(function (c) { c = normalizarCategoria(c); if (c && CATEGORIAS.indexOf(c) < 0) CATEGORIAS.push(c); });
+  }
+  function persistirCategorias() {
+    if (rol !== "negocio" || !NEGOCIO.id) return;
+    window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "categorias", CATEGORIAS.filter(function (c) { return CATEGORIAS_BASE.indexOf(c) < 0; }));
+  }
+  var catSel = null, catMsg = "";   // catSel: categoría abierta (se ven solo sus productos)
+  function vistaCategorias() {
+    sincronizarCategorias();
+    var l = datosCategorias(), top = l[0], msg = catMsg; catMsg = "";
+    if (catSel && !l.some(function (x) { return x.nombre === catSel; })) catSel = null;
+    var h = '<p class="vt-msg ok" id="cat-ok" role="status"' + (msg ? '' : ' hidden') + '>' + esc(msg) + '</p>';
+    if (catSel) {
+      // Una categoría abierta: solo sus productos (coincidencia exacta, no una búsqueda por texto)
+      var x = l.filter(function (z) { return z.nombre === catSel; })[0];
+      var prods = INVENTARIO.filter(function (p) { return (p.categoria || "Sin categoría") === catSel; }).sort(function (a, b) { return String(a.nombre).localeCompare(b.nombre); });
+      return h + '<section class="db-card"><div class="cat2-det-cab"><button type="button" class="rc-sec" data-cat-volver>← Todas las categorías</button>' +
+        '<div class="cat2-det-tit"><span class="cat2-ico" aria-hidden="true">' + icono("categorias") + '</span><div><h2>' + esc(catSel) + '</h2><small>' + x.productos + (x.productos === 1 ? ' producto' : ' productos') + ' · ' + x.unidades + ' unidades · ' + pesos(x.valorCosto) + ' al costo · ' + pesos(x.vendido) + ' vendidos</small></div></div></div>' +
+        (prods.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Stock</th><th class="num">Costo</th><th class="num">Precio de venta</th><th class="num">Margen</th><th class="db-acc-col">Acción</th></tr></thead><tbody>' +
+          prods.map(function (p) {
+            var f = finanzasProducto(p), s = Number(p.stock) || 0;
+            return '<tr' + (p.inactivo ? ' class="inv-inactivo"' : '') + '><td><div class="pv-nombre">' + miniProducto(p, "tn-mini") + '<div><b>' + esc(p.nombre) + '</b>' + (p.inactivo ? ' <span class="estado-chip neutro">Desactivado</span>' : '') + '<span class="db-cuotas">' + esc(p.sku) + '</span></div></div></td>' +
+              '<td class="num"><span class="inv-stock ' + claseStock(s) + '">' + s + ' ' + medidaCorta(p) + '</span></td><td class="num">' + (f.costo ? pesos(f.costo) : "—") + '</td><td class="num"><b>' + pesos(f.valor) + '</b></td><td class="num">' + (f.costo ? f.sobreVenta + "%" : "—") + '</td>' +
+              '<td class="db-acc-col"><button type="button" class="tb-ver" data-aj-sku="' + esc(p.sku) + '">Ajustar</button><button type="button" class="rc-sec" data-inv-ir="' + esc(p.sku) + '">Ficha</button></td></tr>';
+          }).join("") + '</tbody></table></div>'
+          : '<div class="perfil-vacio">Esta categoría aún no tiene productos. Elígela al agregar o modificar un producto en <a href="#perfil-inventario" data-perfil="inventario">Productos</a>.</div>') + '</section>';
+    }
+    return h + kpis([["Categorías", l.length], ["Productos", INVENTARIO.length], ["La que más vende", top && top.vendido ? esc(top.nombre) : "—", top && top.vendido ? pesos(top.vendido) + " vendidos" : "aún sin ventas"], ["Con stock bajo", l.filter(function (x) { return x.bajos; }).length, "categorías con algún producto bajo el mínimo"]]) +
+      '<section class="db-card"><form class="cat2-nueva" id="cat-form" novalidate><label class="sr" for="cat-nombre">Nueva categoría</label>' +
+        '<input id="cat-nombre" maxlength="40" placeholder="Nueva categoría (ej.: CONGELADOS)" autocomplete="off">' +
+        '<button type="submit" class="rc-btn">+ Crear</button><p class="mdl-error" id="cat-error" role="alert"></p></form>' +
+      '<div class="cat2-grid">' + l.map(function (x) {
+        var propia = CATEGORIAS_BASE.indexOf(x.nombre) < 0 && x.nombre !== "Sin categoría";
+        return '<article class="cat2' + (x.productos ? '' : ' vacia') + '" data-cat-ver="' + esc(x.nombre) + '" tabindex="0" role="button" aria-label="Ver los productos de ' + esc(x.nombre) + '"><header><span class="cat2-ico" aria-hidden="true">' + icono("categorias") + '</span><div><h3>' + esc(x.nombre) + '</h3><small>' + x.productos + (x.productos === 1 ? ' producto' : ' productos') + (x.productos !== x.activos ? ' · ' + (x.productos - x.activos) + ' desactivados' : '') + '</small></div></header>' +
+          '<dl><div><dt>Unidades</dt><dd>' + x.unidades + '</dd></div><div><dt>Stock al costo</dt><dd>' + pesos(x.valorCosto) + '</dd></div><div><dt>Vendido</dt><dd>' + pesos(x.vendido) + '</dd></div><div><dt>Stock bajo</dt><dd>' + x.bajos + '</dd></div></dl>' +
+          '<div class="cat2-acc"><span class="tb-ver">Ver productos</span>' + (propia && !x.productos ? '<button type="button" class="rc-sec" data-cat-borrar="' + esc(x.nombre) + '">Eliminar</button>' : '') + '</div></article>';
+      }).join("") + '</div><p class="perfil-nota">Toca una categoría para ver solo sus productos. Las categorías que creas aquí aparecen de inmediato al agregar o modificar un producto.</p></section>';
+  }
+  function iniciarCategorias() {
+    var f = document.getElementById("cat-form");
+    if (f) f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = document.getElementById("cat-error"), c = normalizarCategoria(document.getElementById("cat-nombre").value);
+      if (c.length < 2) { err.textContent = "Escribe el nombre de la categoría."; return; }
+      if (CATEGORIAS.indexOf(c) >= 0 || c === "SIN CATEGORÍA") { err.textContent = "Esa categoría ya existe."; return; }
+      CATEGORIAS.push(c);
+      try { persistirCategorias(); } catch (ex) { CATEGORIAS.pop(); err.textContent = ex.message; return; }
+      catMsg = "✓ Categoría " + c + " creada. Ya puedes elegirla al registrar productos."; dibujar("categorias");
+    });
+    contenido.querySelectorAll("[data-cat-ver]").forEach(function (a) {
+      var abrir = function (e) { if (e.target.closest("[data-cat-borrar]")) return; catSel = a.getAttribute("data-cat-ver"); dibujar("categorias"); };
+      a.addEventListener("click", abrir);
+      a.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrir(e); } });
+    });
+    contenido.querySelectorAll("[data-cat-borrar]").forEach(function (b) {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var c = b.getAttribute("data-cat-borrar");
+        if (!confirm("¿Eliminar la categoría " + c + "? No tiene productos.")) return;
+        var i = CATEGORIAS.indexOf(c); if (i >= 0) CATEGORIAS.splice(i, 1);
+        try { persistirCategorias(); } catch (ex) { alert(ex.message); }
+        catMsg = "Categoría " + c + " eliminada."; dibujar("categorias");
+      });
+    });
+    var v = contenido.querySelector("[data-cat-volver]");
+    if (v) v.addEventListener("click", function () { catSel = null; dibujar("categorias"); });
+  }
+
+  // ---------- Ajuste directo de un producto (Stock, Precios y Categorías): stock, costo y precio de venta ----------
+  // Se hace en la misma pantalla, sin ir al listado de productos. Guardar pide la clave de autorización del administrador.
+  contenido.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-aj-sku]");
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    abrirAjusteProducto(b.getAttribute("data-aj-sku"));
+  });
+  function abrirAjusteProducto(sku) {
+    var pr = INVENTARIO.filter(function (x) { return x.sku === sku; })[0]; if (!pr) return;
+    var porPeso = pr.medida === "kg" || pr.medida === "g", sec = secActual;
+    var antes = { sku: pr.sku, barra: pr.barra, nombre: pr.nombre, valor: pr.valor, costo: pr.costo, stock: pr.stock, emoji: pr.emoji, categoria: pr.categoria, medida: pr.medida || "un", foto: pr.foto || "", ubicacion: pr.ubicacion || "", marca: pr.marca || "", contenido: pr.contenido || "" };
+    var m = abrirModal('<div class="fp-cab">' + miniProducto(pr, "fp-emoji") + '<div><h2>Ajustar producto</h2><p class="mdl-p"><b>' + esc(pr.nombre) + '</b> · ' + esc(pr.sku) + ' · ' + esc(pr.categoria || "Sin categoría") + '</p></div></div>' +
+      '<form class="mdl-form" novalidate><div class="mdl-grid aj-grid">' +
+        '<div class="campo"><label for="aj-stock">Stock (' + medidaCorta(pr) + ')</label><input type="number" id="aj-stock" min="0" step="' + (porPeso ? "0.001" : "1") + '" value="' + (Number(pr.stock) || 0) + '" inputmode="decimal"></div>' +
+        '<div class="campo"><label for="aj-costo">Costo unitario</label><input type="number" id="aj-costo" min="0" step="1" value="' + (Number(pr.costo) || 0) + '" inputmode="numeric"></div>' +
+        '<div class="campo"><label for="aj-valor">Precio de venta (con IVA)</label><input type="number" id="aj-valor" min="1" step="1" value="' + (Number(pr.valor) || 0) + '" inputmode="numeric"></div></div>' +
+      '<div class="aj-calc" id="aj-calc" aria-live="polite"></div>' +
+      '<div class="campo"><label for="aj-motivo">Motivo del ajuste (opcional)</label><input id="aj-motivo" maxlength="120" placeholder="Ej.: conteo de bodega, merma, nuevo precio del proveedor" autocomplete="off"></div>' +
+      '<p class="mdl-error" id="aj-error" role="alert"></p>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Guardar ajuste</button></div>' +
+      '<p class="campo-ayuda">Guardar pide la clave de autorización del administrador y el cambio queda en el historial del producto.</p></form>');
+    var q = function (s) { return m.el.querySelector(s); };
+    function leer() {
+      return { stock: porPeso ? redCant(q("#aj-stock").value) : (Math.round(Number(q("#aj-stock").value)) || 0), costo: redMonto(q("#aj-costo").value) || 0, valor: redMonto(q("#aj-valor").value) || 0 };
+    }
+    function calc() {
+      var v = leer(), f = finanzasProducto({ valor: v.valor, costo: v.costo });
+      q("#aj-calc").innerHTML = [["Valor neto", pesos(f.neto)], ["IVA (19%)", pesos(f.iva)], ["Margen", pesos(f.margen) + " · " + f.sobreVenta + "%"], ["Stock al costo", pesos(Math.max(0, v.stock) * v.costo)]]
+        .map(function (x) { return '<div><span class="et">' + x[0] + '</span><span class="val">' + x[1] + '</span></div>'; }).join("");
+    }
+    ["#aj-stock", "#aj-costo", "#aj-valor"].forEach(function (s) { q(s).addEventListener("input", function () { q("#aj-error").textContent = ""; calc(); }); });
+    calc();
+    q("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = q("#aj-error"), v = leer(), motivo = q("#aj-motivo").value.trim();
+      if (!(v.valor > 0)) { err.textContent = "El precio de venta debe ser mayor a $0."; return; }
+      if (v.stock < 0) { err.textContent = "El stock no puede ser negativo."; return; }
+      if (v.costo < 0) { err.textContent = "El costo no puede ser negativo."; return; }
+      if (v.costo > v.valor - ivaDe(v.valor)) { err.textContent = "El costo supera al valor neto: con ese precio venderías a pérdida. Revisa los montos."; return; }
+      var cambios = [];
+      if (v.stock !== (Number(pr.stock) || 0)) cambios.push("Stock: " + (Number(pr.stock) || 0) + " → " + v.stock + " " + medidaCorta(pr));
+      if (v.costo !== (Number(pr.costo) || 0)) cambios.push("Costo: " + pesos(pr.costo || 0) + " → " + pesos(v.costo));
+      if (v.valor !== (Number(pr.valor) || 0)) cambios.push("Precio de venta: " + pesos(pr.valor || 0) + " → " + pesos(v.valor));
+      if (!cambios.length) { err.textContent = "No cambiaste ningún valor."; return; }
+      pedirClave({ titulo: "Autorizar el ajuste", texto: "Para cambiar el stock, el costo o el precio se necesita la clave del administrador del negocio.",
+        resumen: '<div class="mdl-resumen"><b>' + esc(pr.nombre) + '</b><br>' + cambios.map(esc).join("<br>") + '</div>', boton: "Autorizar y guardar",
+        alOk: function () {
+          var ahora = Object.assign({}, antes, v);
+          anotarBitacora(pr, relatoCambios(antes, ahora) + (motivo ? " Motivo: " + motivo + "." : ""));
+          pr.stock = v.stock; pr.costo = v.costo; pr.valor = v.valor;
+          try { guardarInv(); } catch (ex) { err.textContent = ex.message; return; }
+          m.cerrar();
+          if (secActual === sec) dibujar(sec);
+        } });
+    });
+  }
+
+  // ---------- Inventario › Stock ----------
+  var stockFiltro = "todos";
+  function vistaStock() {
+    if (!INVENTARIO.length) return invSinProductos();
+    var act = INVENTARIO.filter(function (p) { return !p.inactivo; }), min = stockMin();
+    var agot = act.filter(function (p) { return (Number(p.stock) || 0) <= 0; }), bajo = act.filter(function (p) { var s = Number(p.stock) || 0; return s > 0 && s <= min; });
+    var vc = 0, vv = 0; act.forEach(function (p) { var s = Math.max(0, Number(p.stock) || 0), f = finanzasProducto(p); vc += s * f.costo; vv += s * f.valor; });
+    return kpis([["Agotados", agot.length, "sin unidades"], ["Stock bajo", bajo.length, "con " + min + " o menos"], ["Bodega al costo", pesos(vc)], ["Bodega a precio de venta", pesos(vv)]]) +
+      '<section class="db-card"><div class="inv2-filtros" role="group" aria-label="Filtrar stock">' +
+        [["todos", "Todos"], ["bajo", "Stock bajo"], ["agotado", "Agotados"], ["ok", "Disponibles"]].map(function (x) { return '<button type="button" class="db-chip" data-st-f="' + x[0] + '" aria-pressed="' + (stockFiltro === x[0]) + '">' + x[1] + '</button>'; }).join("") +
+        '<a class="rc-sec" href="#perfil-recepcion" data-perfil="recepcion">Registrar recepción</a></div>' +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th>Categoría</th><th class="num">Stock</th><th>Estado</th><th class="num">Valor al costo</th><th class="db-acc-col">Acción</th></tr></thead><tbody>' +
+      act.filter(function (p) { var s = Number(p.stock) || 0; return stockFiltro === "todos" || (stockFiltro === "agotado" ? s <= 0 : stockFiltro === "bajo" ? s > 0 && s <= min : s > min); })
+        .sort(function (a, b) { return (Number(a.stock) || 0) - (Number(b.stock) || 0); })
+        .map(function (p) {
+          var s = Number(p.stock) || 0, f = finanzasProducto(p);
+          return '<tr><td><b>' + esc(p.nombre) + '</b><br><small class="db-sub">' + esc(p.sku) + '</small></td><td>' + esc(p.categoria || "—") + '</td><td class="num"><span class="inv-stock ' + claseStock(s) + '">' + s + ' ' + medidaCorta(p) + '</span></td>' +
+            '<td><span class="estado-chip ' + (s <= 0 ? "vencido" : s <= min ? "pronto" : "aldia") + '">' + (s <= 0 ? "Agotado" : s <= min ? "Stock bajo" : "Disponible") + '</span></td><td class="num">' + pesos(Math.max(0, s) * f.costo) + '</td>' +
+            '<td class="db-acc-col"><button type="button" class="tb-ver" data-aj-sku="' + esc(p.sku) + '">Ajustar</button></td></tr>';
+        }).join("") + '</tbody></table></div><p class="perfil-nota"><b>Ajustar</b> cambia aquí mismo el stock, el costo y el precio de venta (pide la clave de autorización). La alerta de stock mínimo (' + min + ') se cambia en <b>Productos</b>. El stock sube solo al registrar una recepción y baja con cada venta.</p></section>';
+  }
+  function iniciarStock() {
+    contenido.querySelectorAll("[data-st-f]").forEach(function (b) { b.addEventListener("click", function () { stockFiltro = b.getAttribute("data-st-f"); dibujar("stock"); }); });
+  }
+
+  // ---------- Inventario › Informes (solo inventario y productos) ----------
+  function vistaInformesInv() {
+    if (!INVENTARIO.length) return invSinProductos();
+    var v = vendidosPorSku(), hace30 = Date.now() - 30 * 86400000;
+    var conVenta = INVENTARIO.map(function (p) { var s = v[p.sku] || v[p.nombre] || { u: 0, m: 0, ult: null }; return { p: p, s: s }; });
+    var mas = conVenta.filter(function (x) { return x.s.u > 0; }).sort(function (a, b) { return b.s.u - a.s.u; }).slice(0, 8);
+    var quietos = conVenta.filter(function (x) { return !x.p.inactivo && (Number(x.p.stock) || 0) > 0 && (!x.s.ult || x.s.ult.getTime() < hace30); });
+    var rec = (NEGOCIO.recepciones || []).slice(-6).reverse();
+    var lista = function (l, fn) { return l.length ? '<ol class="inf-lista">' + l.map(fn).join("") + '</ol>' : '<p class="db-sub">Sin datos todavía.</p>'; };
+    var informes = [
+      ["valorizacion", "Valorización del inventario", "Stock de cada producto valorizado al costo y a precio de venta."],
+      ["ventas-producto", "Ventas por producto", "Unidades y montos vendidos de cada producto, con su última venta."],
+      ["sin-movimiento", "Productos sin movimiento", "Productos con stock que no se venden hace 30 días o más."],
+      ["stock-critico", "Stock crítico", "Productos agotados o bajo el mínimo, para preparar el pedido al proveedor."],
+      ["recepciones", "Recepciones de mercadería", "Todo lo que llegó: proveedor, documento, productos, cantidades y costos."]
+    ];
+    return '<section class="db-card"><h2>Descargar informes</h2><p class="perfil-nota">Con los datos de hoy, en <b>PDF</b> (con el logo y los datos de tu negocio, listo para imprimir o enviar) o en <b>CSV</b> (se abre en Excel o Google Sheets).</p><div class="inf-grid">' +
+      informes.map(function (x) { return '<article class="inf-card"><span class="inf-ico" aria-hidden="true">' + icono("informes") + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small>' +
+        '<span class="inf-acc"><button type="button" class="rc-btn" data-inf="' + x[0] + '" data-inf-fmt="pdf" data-inf-tit="' + esc(x[1]) + '">PDF</button><button type="button" class="rc-sec" data-inf="' + x[0] + '" data-inf-fmt="csv" data-inf-tit="' + esc(x[1]) + '">CSV</button></span></article>'; }).join("") + '</div></section>' +
+      '<section class="db-card"><h2>Más vendidos</h2>' + lista(mas, function (x) { return '<li><span>' + esc(x.p.nombre) + '</span><b>' + x.s.u + ' ' + medidaCorta(x.p) + ' · ' + pesos(x.s.m) + '</b></li>'; }) + '</section>' +
+      '<section class="db-card"><h2>Sin movimiento (30 días)</h2>' + lista(quietos.slice(0, 8), function (x) { return '<li><span>' + esc(x.p.nombre) + '</span><b>' + (Number(x.p.stock) || 0) + ' en stock · ' + (x.s.ult ? 'última venta ' + fechaCorta(x.s.ult) : 'nunca vendido') + '</b></li>'; }) +
+        (quietos.length > 8 ? '<p class="db-sub">Y ' + (quietos.length - 8) + ' más en el informe descargable.</p>' : '') + '</section>' +
+      '<section class="db-card"><h2>Últimas recepciones</h2>' + lista(rec, function (r) { return '<li><span>' + esc(r.proveedor || "Sin proveedor") + ' · ' + fechaCorta(new Date(r.fecha)) + '</span><b>' + (r.items || []).length + ' productos</b></li>'; }) + '</section>';
+  }
+  function iniciarInformesInv() {
+    contenido.querySelectorAll("[data-inf]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.getAttribute("data-inf"), v = vendidosPorSku(), min = stockMin(), id = NEGOCIO.id, filas;
+        if (k === "valorizacion") filas = [["SKU", "Producto", "Categoría", "Stock", "Costo unitario", "Precio de venta", "Valor al costo", "Valor a precio de venta", "Estado"]].concat(INVENTARIO.map(function (p) { var s = Number(p.stock) || 0, f = finanzasProducto(p); return [p.sku, p.nombre, p.categoria || "", s, f.costo, f.valor, Math.max(0, s) * f.costo, Math.max(0, s) * f.valor, p.inactivo ? "Desactivado" : "Activo"]; }));
+        else if (k === "ventas-producto") filas = [["SKU", "Producto", "Categoría", "Unidades vendidas", "Monto vendido", "Última venta"]].concat(INVENTARIO.map(function (p) { var s = v[p.sku] || v[p.nombre] || { u: 0, m: 0, ult: null }; return [p.sku, p.nombre, p.categoria || "", s.u, s.m, s.ult ? fechaCorta(s.ult) : ""]; }).sort(function (a, b) { return b[3] - a[3]; }));
+        else if (k === "sin-movimiento") { var h = Date.now() - 30 * 86400000; filas = [["SKU", "Producto", "Stock", "Última venta"]].concat(INVENTARIO.filter(function (p) { var s = v[p.sku] || v[p.nombre]; return !p.inactivo && (Number(p.stock) || 0) > 0 && (!s || !s.ult || s.ult.getTime() < h); }).map(function (p) { var s = v[p.sku] || v[p.nombre]; return [p.sku, p.nombre, Number(p.stock) || 0, s && s.ult ? fechaCorta(s.ult) : "Nunca"]; })); }
+        else if (k === "stock-critico") filas = [["SKU", "Producto", "Categoría", "Stock", "Mínimo", "Estado"]].concat(INVENTARIO.filter(function (p) { return !p.inactivo && (Number(p.stock) || 0) <= min; }).map(function (p) { var s = Number(p.stock) || 0; return [p.sku, p.nombre, p.categoria || "", s, min, s <= 0 ? "Agotado" : "Stock bajo"]; }));
+        else { filas = [["Recepción", "Fecha", "Proveedor", "Documento", "SKU", "Producto", "Cantidad", "Costo"]]; (NEGOCIO.recepciones || []).forEach(function (r) { (r.items || []).forEach(function (z) { filas.push([r.id, fechaCorta(new Date(r.fecha)), r.proveedor || "", r.documento ? (r.documento.tipo + " " + (r.documento.numero || "")).trim() : "", z.sku, z.nombre || "", z.cantidad, z.costo]); }); }); }
+        if (b.getAttribute("data-inf-fmt") !== "pdf") { bajarCsv(k + "-" + id, filas); return; }
+        // PDF: el mismo generador de documentos del sitio (logo, datos del negocio, totales y N.º de documento)
+        var cols = filas[0], cuerpo = filas.slice(1), esP = function (i) { return /costo|precio|valor|monto/i.test(cols[i]); };
+        b.disabled = true;
+        Promise.resolve().then(function () {
+          return exportarDocumento({ formato: "pdf", tipo: "inventario", archivo: k + "-" + id, titulo: b.getAttribute("data-inf-tit"),
+            info: [["Negocio", NEGOCIO.nombre], ["Fecha del informe", fechaLarga(new Date())], ["Filas", String(cuerpo.length)]],
+            columnas: cols, filas: cuerpo, esPesos: esP, totalizar: function (i) { return /^(valor|monto)/i.test(cols[i]); } });
+        }).catch(function (ex) { alert("No se pudo generar el PDF: " + (ex && ex.message ? ex.message : ex)); }).then(function () { b.disabled = false; });
+      });
+    });
+  }
+
+  // ---------- Tienda online ----------
+  function datosTienda() { var n = window.CREDI_DB.sesionActual() || {}; return Object.assign({ activa: true, mensaje: "", horario: "", minimo: 0, ocultos: [] }, n.tienda || {}); }
+  function vistaTienda() {
+    var t = datosTienda(), act = INVENTARIO.filter(function (p) { return !p.inactivo; });
+    var visibles = act.filter(function (p) { return t.ocultos.indexOf(p.sku) < 0; }), pedidos = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id);
+    var pend = pedidos.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length;
+    return tnAccesos("tienda") + kpis([["Estado", t.activa ? "Abierta" : "Cerrada", t.activa ? "recibe pedidos" : "no recibe pedidos"], ["Productos visibles", visibles.length + " de " + act.length], ["Pedidos pendientes", pend, '<a href="#perfil-pendientes" data-perfil="pendientes">Ver pendientes</a>'], ["Pedidos totales", pedidos.length]]) +
+      '<section class="db-card"><h2>Ajustes de la tienda</h2><form class="mdl-form tn-form" id="tn-form" novalidate>' +
+        '<label class="inv-ajuste inv-switch"><input type="checkbox" id="tn-activa"' + (t.activa ? " checked" : "") + '><span class="sw" aria-hidden="true"></span><span>Tienda abierta: tus clientes pueden pedir para retirar</span></label>' +
+        '<div class="mdl-grid"><div class="campo"><label for="tn-horario">Horario de retiro</label><input id="tn-horario" maxlength="80" placeholder="Ej.: lunes a sábado, 9:00 a 21:00" value="' + esc(t.horario) + '"></div>' +
+        '<div class="campo"><label for="tn-minimo">Pedido mínimo (opcional)</label><input id="tn-minimo" type="number" min="0" step="100" value="' + (Number(t.minimo) || 0) + '"></div>' +
+        '<div class="campo"><label for="tn-prep">Tiempo para preparar un pedido (minutos)</label><input id="tn-prep" type="number" min="0" max="600" step="5" value="' + (t.preparacion != null ? Number(t.preparacion) : 30) + '"><p class="campo-ayuda">El cliente no puede elegir una hora de retiro antes de este tiempo.</p></div>' +
+        (NEGOCIO.horarios && NEGOCIO.horarios.length
+          ? '<div class="campo"><span class="tn-et">Horas en que se puede retirar</span><p class="campo-ayuda">Se usan los horarios de atención de <a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a>. Cámbialos ahí.</p></div>'
+          : '<div class="campo"><label for="tn-rdesde">Se puede retirar desde</label><input id="tn-rdesde" type="time" value="' + esc(t.retiroDesde || "09:00") + '"></div>' +
+            '<div class="campo"><label for="tn-rhasta">Hasta</label><input id="tn-rhasta" type="time" value="' + esc(t.retiroHasta || "21:00") + '"><p class="campo-ayuda">Todos los días. Si defines los horarios del local en Mi negocio, se usan esos.</p></div>') +
+        '<div class="campo cfg-ancho"><p class="tn-regla">⏳ <b>Regla de retiro:</b> el cliente elige día y hora, y tiene hasta 2 horas después para retirar. Si no pasa, el pedido se anula solo y se avisa a ambos.</p></div>' +
+        '<div class="campo cfg-ancho"><label for="tn-mensaje">Mensaje de bienvenida</label><input id="tn-mensaje" maxlength="160" placeholder="Ej.: ¡Hola vecino! Pide aquí y retira sin hacer fila." value="' + esc(t.mensaje) + '"></div></div>' +
+        '<p class="vt-msg ok" id="tn-ok" role="status" hidden></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar ajustes</button></div></form></section>' +
+      '<section class="db-card"><h2>Productos en la tienda</h2><p class="perfil-nota">Marca los productos que tus clientes pueden ver y pedir. Los desactivados o sin stock no se muestran' + (NEGOCIO.venderSinStock ? '' : ' (salvo que actives «Vender sin stock»)') + '.</p>' +
+        (act.length ? '<div class="inv2-filtros"><input type="search" id="tn-q" placeholder="Buscar producto" aria-label="Buscar producto"><button type="button" class="rc-sec" data-tn-todos="1">Mostrar todos</button><button type="button" class="rc-sec" data-tn-todos="0">Ocultar todos</button></div>' +
+          '<ul class="tn-lista" id="tn-lista">' + act.map(function (p) {
+            var vis = t.ocultos.indexOf(p.sku) < 0;
+            return '<li data-tn-nombre="' + esc(normB(p.nombre + " " + p.sku)) + '"><label><input type="checkbox" data-tn-sku="' + esc(p.sku) + '"' + (vis ? " checked" : "") + '>' + miniProducto(p, "tn-mini") +
+              '<span><b>' + esc(p.nombre) + '</b><small>' + pesos(p.valor) + ' · stock ' + (Number(p.stock) || 0) + '</small></span></label></li>';
+          }).join("") + '</ul>' : invSinProductos()) + '</section>';
+  }
+  function iniciarTienda() {
+    var f = document.getElementById("tn-form"); if (!f) return;
+    function guardar(cambios, msg) {
+      var t = Object.assign(datosTienda(), cambios);
+      try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "tienda", t); } catch (ex) { alert(ex.message); return false; }
+      var ok = document.getElementById("tn-ok"); if (ok && msg) { ok.textContent = msg; ok.hidden = false; setTimeout(function () { ok.hidden = true; }, 2500); }
+      return true;
+    }
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var g = function (id) { var el = document.getElementById(id); return el ? el.value : null; };
+      var cambios = { activa: document.getElementById("tn-activa").checked, horario: g("tn-horario").trim(), minimo: Math.max(0, Math.round(Number(g("tn-minimo")) || 0)), mensaje: g("tn-mensaje").trim(),
+        preparacion: Math.max(0, Math.min(600, Math.round(Number(g("tn-prep")) || 0))) };
+      if (g("tn-rdesde") != null) {
+        if (!g("tn-rdesde") || !g("tn-rhasta") || g("tn-rdesde") >= g("tn-rhasta")) { alert("Revisa el horario de retiro: «desde» debe ser antes que «hasta»."); return; }
+        cambios.retiroDesde = g("tn-rdesde"); cambios.retiroHasta = g("tn-rhasta");
+      }
+      guardar(cambios, "✓ Ajustes de la tienda guardados.");
+    });
+    contenido.querySelectorAll("[data-tn-sku]").forEach(function (c) {
+      c.addEventListener("change", function () {
+        var oc = datosTienda().ocultos.filter(function (s) { return s !== c.getAttribute("data-tn-sku"); });
+        if (!c.checked) oc.push(c.getAttribute("data-tn-sku"));
+        guardar({ ocultos: oc });
+      });
+    });
+    contenido.querySelectorAll("[data-tn-todos]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var todos = b.getAttribute("data-tn-todos") === "1";
+        guardar({ ocultos: todos ? [] : INVENTARIO.map(function (p) { return p.sku; }) });
+        dibujar("tienda");
+      });
+    });
+    var q = document.getElementById("tn-q");
+    if (q) q.addEventListener("input", function () { var t = normB(q.value); contenido.querySelectorAll("#tn-lista > li").forEach(function (li) { li.hidden = t && li.getAttribute("data-tn-nombre").indexOf(t) < 0; }); });
+  }
+  VISTAS_EXTRA["negocio:tienda"] = { html: vistaTienda, ini: iniciarTienda };
+  VISTAS_EXTRA["negocio:precios"] = { html: vistaPrecios, ini: iniciarPrecios };
+  VISTAS_EXTRA["negocio:categorias"] = { html: vistaCategorias, ini: iniciarCategorias };
+  VISTAS_EXTRA["negocio:stock"] = { html: vistaStock, ini: iniciarStock };
+  VISTAS_EXTRA["negocio:informes-inv"] = { html: vistaInformesInv, ini: iniciarInformesInv };
+
+  // ---------- Tienda online: submenú para verla como cliente y armarla (13-nov-2026) ----------
+  menuDespues("negocio", "tienda", { id: "tienda-ver", t: "Ver mi tienda", i: "vitrina", padre: "tienda", d: "Tu tienda online tal como la ven tus clientes: portada, banners, ofertas, categorías, buscador y canasta. Puedes probarla sin enviar pedidos." });
+  menuDespues("negocio", "tienda-ver", { id: "tienda-diseno", t: "Diseño de la tienda", i: "editar", padre: "tienda", d: "Arma tu tienda: el color, qué secciones se ven y en qué orden, el buscador y los banners de portada con tus promociones." });
+  menuDespues("negocio", "tienda-diseno", { id: "tienda-ofertas", t: "Ofertas y destacados", i: "cupon", padre: "tienda", d: "Pon precio de oferta a tus productos, con fecha de término, y elige los destacados que salen primero en tu tienda." });
+  GRUPO_MENU["tienda-ver"] = GRUPO_MENU["tienda-diseno"] = GRUPO_MENU["tienda-ofertas"] = "Principal";
+  function guardarTienda(cambios) { var t = Object.assign(datosTienda(), cambios); window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "tienda", t); return t; }
+  function tnAccesos(actual) {
+    return '<div class="barra-herr tn-accesos"><a class="' + (actual === "tienda-ver" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda-ver" data-perfil="tienda-ver">👀 Ver mi tienda</a>' +
+      '<a class="' + (actual === "tienda-diseno" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda-diseno" data-perfil="tienda-diseno">🎨 Diseño</a>' +
+      '<a class="' + (actual === "tienda-ofertas" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda-ofertas" data-perfil="tienda-ofertas">🔥 Ofertas y destacados</a>' +
+      '<a class="' + (actual === "tienda" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda" data-perfil="tienda">⚙️ Ajustes y productos</a></div>';
+  }
+  function vistaTiendaVer(sec) {
+    var tp = window.CREDI_DB.tiendaPublica(NEGOCIO.id);
+    return cabSec(sec) + tnAccesos(sec.id) + '<p class="tn-aviso-prev">👀 <b>Vista previa:</b> así ven tu tienda tus clientes. Puedes buscar y llenar la canasta para probarla; no se envía ningún pedido.' + (tp && !tp.activa ? ' Tu tienda está <b>cerrada</b>: ábrela en Ajustes.' : '') + '</p>' + tiendaHtml(tp, true);
+  }
+  function vistaTiendaDiseno(sec) {
+    var t = datosTienda(), secs = seccionesTienda(t), cats = INVENTARIO.map(function (p) { return tnCat(p.categoria); }).filter(function (c, i, l) { return l.indexOf(c) === i; }).sort();
+    var destinos = [["", "Sin botón"], ["ofertas", "Ir a Ofertas"], ["destacados", "Ir a Destacados"], ["catalogo", "Ir al Catálogo"], ["ubicacion", "Ir a Dónde retirar"]].concat(cats.map(function (c) { return ["cat:" + c, "Categoría: " + c]; }))
+      .concat(INVENTARIO.filter(function (p) { return !p.inactivo; }).map(function (p) { return ["sku:" + p.sku, "Producto: " + p.nombre]; }));
+    var nomDest = function (d) { var x = destinos.filter(function (y) { return y[0] === d; })[0]; return x ? x[1] : ""; };
+    return cabSec(sec) + tnAccesos(sec.id) + '<p class="vt-msg ok" id="tnd-ok" role="status" hidden></p>' +
+      '<div class="fin-dos"><section class="db-card"><h2>Color de la tienda</h2><div class="tnd-colores">' + Object.keys(TN_COLORES).map(function (k) {
+        return '<button type="button" data-tnd-color="' + k + '" aria-pressed="' + ((t.color || "azul") === k) + '" style="--c1:' + TN_COLORES[k][0] + ';--c2:' + TN_COLORES[k][1] + '" aria-label="Color ' + k + '"><i></i><span>' + k.charAt(0).toUpperCase() + k.slice(1) + '</span></button>'; }).join("") + '</div>' +
+        '<label class="inv-ajuste inv-switch tnd-sw"><input type="checkbox" id="tnd-buscador"' + (t.buscador !== false ? " checked" : "") + '><span class="sw" aria-hidden="true"></span><span>Mostrar el buscador y el menú de categorías</span></label></section>' +
+      '<section class="db-card"><h2>Secciones y orden</h2><p class="mdl-p">Sube, baja, muestra u oculta cada sección de tu tienda.</p><ol class="tnd-secs">' + secs.map(function (s, i) {
+        var nom = TN_SECCIONES.filter(function (x) { return x[0] === s.id; })[0][1];
+        return '<li class="' + (s.on ? '' : 'off') + '"><span class="tnd-n">' + (i + 1) + '</span><b>' + nom + '</b><span class="tnd-btns"><button type="button" data-tnd-mover="' + i + '" data-dir="-1" aria-label="Subir ' + nom + '"' + (i ? '' : ' disabled') + '>↑</button>' +
+          '<button type="button" data-tnd-mover="' + i + '" data-dir="1" aria-label="Bajar ' + nom + '"' + (i < secs.length - 1 ? '' : ' disabled') + '>↓</button></span>' +
+          '<label class="inv-ajuste inv-switch"><input type="checkbox" data-tnd-on="' + i + '"' + (s.on ? " checked" : "") + '><span class="sw" aria-hidden="true"></span><span class="solo-lector">Mostrar ' + nom + '</span></label></li>'; }).join("") + '</ol></section></div>' +
+      '<section class="db-card"><div class="dc-cab"><h2>Banners de portada</h2><span class="db-sub">' + (t.banners || []).length + ' de 6</span></div><p class="mdl-p">Los banners se ven arriba de tu tienda y se deslizan de lado. Úsalos para tus promociones: «2x1 en bebidas», «Pan recién salido», etc.</p>' +
+        ((t.banners || []).length ? '<div class="tnd-banners">' + t.banners.map(function (b, i) {
+          return '<div class="tnd-banner-fila"><div class="tn-banner tn-bg-' + esc(b.color || "azul") + '"><div><b>' + esc(b.titulo) + '</b>' + (b.texto ? '<p>' + esc(b.texto) + '</p>' : '') + (b.destino ? '<span class="tnd-dest">' + esc(b.boton || "Ver más") + ' → ' + esc(nomDest(b.destino)) + '</span>' : '') + '</div>' + (b.emoji ? '<span class="tn-banner-emoji" aria-hidden="true">' + esc(b.emoji) + '</span>' : '') + '</div>' +
+            '<span class="tnd-btns"><button type="button" data-tnd-bmover="' + i + '" data-dir="-1" aria-label="Subir banner"' + (i ? '' : ' disabled') + '>↑</button><button type="button" data-tnd-bmover="' + i + '" data-dir="1" aria-label="Bajar banner"' + (i < t.banners.length - 1 ? '' : ' disabled') + '>↓</button>' +
+            '<button type="button" class="borrar" data-tnd-bborrar="' + i + '" aria-label="Eliminar banner">×</button></span></div>'; }).join("") + '</div>' : '') +
+        ((t.banners || []).length < 6 ? '<form class="mdl-form" id="tnd-bform" novalidate><h3 class="cj-sub">Nuevo banner</h3><div class="mdl-grid">' +
+          '<div class="campo"><label for="tnd-btit">Título *</label><input id="tnd-btit" maxlength="40" placeholder="Ej: ¡2x1 en bebidas!"></div>' +
+          '<div class="campo"><label for="tnd-btxt">Texto</label><input id="tnd-btxt" maxlength="90" placeholder="Ej: solo este fin de semana"></div>' +
+          '<div class="campo"><label for="tnd-bemo">Ícono (emoji)</label><input id="tnd-bemo" maxlength="4" placeholder="🥤"></div>' +
+          '<div class="campo"><label for="tnd-bcol">Color</label><select id="tnd-bcol">' + Object.keys(TN_COLORES).map(function (k) { return '<option value="' + k + '">' + k.charAt(0).toUpperCase() + k.slice(1) + '</option>'; }).join("") + '</select></div>' +
+          '<div class="campo"><label for="tnd-bdest">Al tocar el botón</label><select id="tnd-bdest">' + destinos.map(function (d) { return '<option value="' + esc(d[0]) + '">' + esc(d[1]) + '</option>'; }).join("") + '</select></div>' +
+          '<div class="campo"><label for="tnd-bbot">Texto del botón</label><input id="tnd-bbot" maxlength="20" placeholder="Ver más"></div></div>' +
+          '<p class="mdl-error" id="tnd-berr" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Agregar banner</button></div></form>' : '<p class="db-sub">Llegaste al máximo de 6 banners: elimina uno para agregar otro.</p>') + '</section>';
+  }
+  function iniciarTiendaDiseno() {
+    var $ = function (id) { return document.getElementById(id); };
+    function listo(t, msg) { try { guardarTienda(t); } catch (ex) { alert(ex.message); return; } dibujar("tienda-diseno"); var o = $("tnd-ok"); if (o && msg) { o.textContent = msg; o.hidden = false; } }
+    contenido.querySelectorAll("[data-tnd-color]").forEach(function (b) { b.addEventListener("click", function () { listo({ color: b.getAttribute("data-tnd-color") }, "Color de la tienda guardado."); }); });
+    $("tnd-buscador").addEventListener("change", function () { listo({ buscador: this.checked }, this.checked ? "El buscador se muestra." : "El buscador quedó oculto."); });
+    contenido.querySelectorAll("[data-tnd-mover]").forEach(function (b) { b.addEventListener("click", function () {
+      var s = seccionesTienda(datosTienda()), i = +b.getAttribute("data-tnd-mover"), j = i + +b.getAttribute("data-dir"), x = s[i]; s[i] = s[j]; s[j] = x; listo({ secciones: s });
+    }); });
+    contenido.querySelectorAll("[data-tnd-on]").forEach(function (c) { c.addEventListener("change", function () { var s = seccionesTienda(datosTienda()); s[+c.getAttribute("data-tnd-on")].on = c.checked; listo({ secciones: s }); }); });
+    contenido.querySelectorAll("[data-tnd-bmover]").forEach(function (b) { b.addEventListener("click", function () {
+      var l = (datosTienda().banners || []).slice(), i = +b.getAttribute("data-tnd-bmover"), j = i + +b.getAttribute("data-dir"), x = l[i]; l[i] = l[j]; l[j] = x; listo({ banners: l });
+    }); });
+    contenido.querySelectorAll("[data-tnd-bborrar]").forEach(function (b) { b.addEventListener("click", function () {
+      var l = (datosTienda().banners || []).slice(), i = +b.getAttribute("data-tnd-bborrar");
+      if (!confirm("¿Eliminar el banner «" + l[i].titulo + "»?")) return; l.splice(i, 1); listo({ banners: l }, "Banner eliminado.");
+    }); });
+    var bf = $("tnd-bform");
+    if (bf) bf.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var tit = $("tnd-btit").value.trim();
+      if (tit.length < 3) return ($("tnd-berr").textContent = "Escribe un título para el banner.");
+      var b = { id: "B" + Date.now().toString(36), titulo: tit, texto: $("tnd-btxt").value.trim(), emoji: $("tnd-bemo").value.trim(), color: $("tnd-bcol").value, destino: $("tnd-bdest").value, boton: $("tnd-bbot").value.trim() };
+      listo({ banners: (datosTienda().banners || []).concat([b]).slice(0, 6) }, "Banner agregado. Míralo en «Ver mi tienda».");
+    });
+  }
+  function vistaTiendaOfertas(sec) {
+    var t = datosTienda(), act = INVENTARIO.filter(function (p) { return !p.inactivo; }), hoy = hoyIso(), dest = t.destacados || [];
+    var sel = tnOfertaSku && act.some(function (p) { return p.sku === tnOfertaSku; }) ? tnOfertaSku : "";
+    var porVencer = partidasPorVencer().filter(function (o, i, l) { return !o.pr.inactivo && l.findIndex(function (x) { return x.pr.sku === o.pr.sku; }) === i && !(t.ofertas || []).some(function (x) { return x.sku === o.pr.sku; }); });
+    return cabSec(sec) + tnAccesos(sec.id) + '<p class="vt-msg ok" id="tno-ok" role="status" hidden></p>' +
+      '<section class="db-card"><h2>Nueva oferta</h2><form class="mdl-form" id="tno-form" novalidate><div class="mdl-grid">' +
+        '<div class="campo"><label for="tno-sku">Producto</label><select id="tno-sku"><option value="">Elige un producto…</option>' + act.map(function (p) { return '<option value="' + esc(p.sku) + '" data-valor="' + (Number(p.valor) || 0) + '"' + (p.sku === sel ? " selected" : "") + '>' + esc(p.nombre) + ' · ' + pesos(p.valor) + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="tno-precio">Precio de oferta</label><input type="number" id="tno-precio" min="1" step="10" inputmode="numeric"><p class="campo-ayuda" id="tno-dcto"></p></div>' +
+        '<div class="campo"><label for="tno-hasta">Válida hasta (opcional)</label><input type="date" id="tno-hasta" min="' + hoy + '"></div></div>' +
+        '<p class="mdl-error" id="tno-err" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Publicar oferta</button></div></form>' +
+        (porVencer.length ? '<div class="tno-sug"><p><b>⏰ Productos por vencer:</b> ofértalos para venderlos a tiempo.</p>' + porVencer.slice(0, 8).map(function (o) {
+          return '<button type="button" class="rc-sec" data-tno-sug="' + esc(o.pr.sku) + '">' + esc(o.pr.nombre) + ' · ' + esc(o.e.texto.toLowerCase()) + ' → −20%</button>'; }).join("") + '</div>' : '') + '</section>' +
+      '<section class="db-card"><h2>Ofertas publicadas</h2>' + ((t.ofertas || []).length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Precio normal</th><th class="num">Oferta</th><th class="num">Descuento</th><th>Hasta</th><th>Estado</th><th></th></tr></thead><tbody>' +
+        t.ofertas.map(function (o, i) {
+          var p = INVENTARIO.filter(function (x) { return x.sku === o.sku; })[0], v = p ? Number(p.valor) || 0 : 0, vig = (!o.hasta || o.hasta >= hoy) && p && !p.inactivo && o.precio < v;
+          return '<tr><td>' + esc(p ? p.nombre : o.sku) + '</td><td class="num">' + pesos(v) + '</td><td class="num db-monto">' + pesos(o.precio) + '</td><td class="num">' + (v ? Math.round((1 - o.precio / v) * 100) + "%" : "—") + '</td>' +
+            '<td>' + (o.hasta ? fechaCorta(desdeIso(o.hasta)) : "Sin término") + '</td><td><span class="estado-chip ' + (vig ? "aldia" : "neutro") + '">' + (vig ? "Vigente" : o.hasta && o.hasta < hoy ? "Terminó" : "No aplica") + '</span></td>' +
+            '<td><button type="button" class="tu-quitar" data-tno-borrar="' + i + '" aria-label="Quitar oferta">×</button></td></tr>'; }).join("") + '</tbody></table></div>'
+        : '<div class="perfil-vacio">Aún no publicas ofertas. Las ofertas vigentes salen en la sección «Ofertas» de tu tienda, con el precio anterior tachado.</div>') + '</section>' +
+      '<section class="db-card"><div class="dc-cab"><h2>Productos destacados</h2><span class="db-sub">' + dest.length + ' de 12</span></div><p class="mdl-p">Los destacados salen en su propia sección de la tienda, en el orden en que los marques.</p>' +
+        (act.length ? '<ul class="tn-lista">' + act.map(function (p) { return '<li><label><input type="checkbox" data-tno-dest="' + esc(p.sku) + '"' + (dest.indexOf(p.sku) >= 0 ? " checked" : "") + '>' + miniProducto(p, "tn-mini") + '<span><b>' + esc(p.nombre) + '</b><small>' + pesos(p.valor) + '</small></span></label></li>'; }).join("") + '</ul>' : invSinProductos()) + '</section>';
+  }
+  function iniciarTiendaOfertas() {
+    var $ = function (id) { return document.getElementById(id); };
+    tnOfertaSku = "";
+    function listo(t, msg) { try { guardarTienda(t); } catch (ex) { alert(ex.message); return; } dibujar("tienda-ofertas"); var o = $("tno-ok"); if (o && msg) { o.textContent = msg; o.hidden = false; } }
+    function dcto() { var op = $("tno-sku").selectedOptions[0], v = op ? Number(op.getAttribute("data-valor")) || 0 : 0, pr = Number($("tno-precio").value) || 0; $("tno-dcto").textContent = v && pr ? (pr < v ? "Descuento de " + Math.round((1 - pr / v) * 100) + "% (precio normal " + pesos(v) + ")" : "Debe ser menor que el precio normal (" + pesos(v) + ").") : ""; }
+    $("tno-sku").addEventListener("change", dcto); $("tno-precio").addEventListener("input", dcto);
+    contenido.querySelectorAll("[data-tno-sug]").forEach(function (b) { b.addEventListener("click", function () {
+      $("tno-sku").value = b.getAttribute("data-tno-sug"); var v = Number($("tno-sku").selectedOptions[0].getAttribute("data-valor")) || 0;
+      $("tno-precio").value = Math.max(10, Math.round(v * 0.8 / 10) * 10); dcto(); $("tno-precio").focus();
+    }); });
+    $("tno-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var sku = $("tno-sku").value, pr = Math.round(Number($("tno-precio").value) || 0), p = INVENTARIO.filter(function (x) { return x.sku === sku; })[0];
+      if (!p) return ($("tno-err").textContent = "Elige el producto en oferta.");
+      if (!(pr > 0) || pr >= (Number(p.valor) || 0)) return ($("tno-err").textContent = "El precio de oferta debe ser mayor a $0 y menor que el precio normal (" + pesos(p.valor) + ").");
+      var l = (datosTienda().ofertas || []).filter(function (o) { return o.sku !== sku; }).concat([{ sku: sku, precio: pr, hasta: $("tno-hasta").value || "" }]);
+      listo({ ofertas: l }, "Oferta publicada: " + p.nombre + " a " + pesos(pr) + ".");
+    });
+    contenido.querySelectorAll("[data-tno-borrar]").forEach(function (b) { b.addEventListener("click", function () {
+      var l = (datosTienda().ofertas || []).slice(); l.splice(+b.getAttribute("data-tno-borrar"), 1); listo({ ofertas: l }, "Oferta quitada.");
+    }); });
+    contenido.querySelectorAll("[data-tno-dest]").forEach(function (c) { c.addEventListener("change", function () {
+      var l = (datosTienda().destacados || []).filter(function (s) { return s !== c.getAttribute("data-tno-dest"); });
+      if (c.checked) { if (l.length >= 12) { c.checked = false; alert("Puedes destacar hasta 12 productos."); return; } l.push(c.getAttribute("data-tno-dest")); }
+      try { guardarTienda({ destacados: l }); } catch (ex) { alert(ex.message); }
+      var s = contenido.querySelector(".dc-cab .db-sub"); if (s) s.textContent = l.length + " de 12";
+    }); });
+  }
+
+  // ===================== Tipo de negocio: productos, servicios o mixto (14-nov-2026) =====================
+  // Se elige al crear el negocio (o después en Configuración › Mi negocio, o en el aviso del Resumen). El menú se adapta:
+  // «productos» = como siempre; «servicios» = sin inventario ni pedidos para retirar, con Agenda y Servicios; «mixto» = todo.
+  var TIPOS_NEGOCIO = [["productos", "🛒", "Productos", "Almacén, minimarket, botillería, panadería, verdulería…"],
+    ["servicios", "🛠️", "Servicios", "Gasfitería, electricidad, construcción, talleres, belleza, clases, salud, transporte…"],
+    ["mixto", "🧩", "Productos y servicios", "Ferretería que instala, taller con repuestos, veterinaria con tienda, salón con productos…"]];
+  function tipoNeg() { return NEGOCIO.tipoNegocio || "productos"; }
+  function vendeProductos() { return tipoNeg() !== "servicios"; }
+  function vendeServicios() { return tipoNeg() !== "productos"; }
+  var MENU_SOLO_PRODUCTOS = ["inventario", "precios", "categorias", "stock", "recepcion", "proveedores", "informes-inv", "pedidos", "pendientes", "canastas"];
+  function menuSegunTipo(id) {
+    if (rol !== "negocio") return true;
+    if (!vendeProductos() && MENU_SOLO_PRODUCTOS.indexOf(id) >= 0) return false;
+    if (!vendeServicios() && (id === "agenda" || id === "servicios")) return false;
+    return true;
+  }
+  function selectorTipoHtml(actual, nombre) {
+    return '<div class="tn-tipos" role="radiogroup" aria-label="Qué vende tu negocio">' + TIPOS_NEGOCIO.map(function (t) {
+      return '<label class="tn-tipo"><input type="radio" name="' + nombre + '" value="' + t[0] + '"' + (actual === t[0] ? " checked" : "") + '><span class="tn-tipo-ico" aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small></label>';
+    }).join("") + '</div>';
+  }
+  function guardarTipoNegocio(tipo, negId) {
+    window.CREDI_DB.guardarDatoNegocio(negId || NEGOCIO.id, "tipoNegocio", tipo);
+    if (!negId || negId === NEGOCIO.id) NEGOCIO.tipoNegocio = tipo;
+  }
+  // Aviso en el Resumen para los negocios que aún no eligen su tipo
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-tipo-neg]");
+    if (!b || rol !== "negocio") return;
+    try { guardarTipoNegocio(b.getAttribute("data-tipo-neg")); } catch (ex) { alert(ex.message); return; }
+    dibujar(secActual || "resumen");
+  });
+  ORDEN_BASE.splice(ORDEN_BASE.indexOf("Ventas") + 1, 0, "Servicios");
+  menuDespues("negocio", "cupones", { id: "agenda", t: "Agenda", i: "turno", d: "Tus trabajos y horas agendadas día a día, en el local o a domicilio: confirma, atiende, cobra en la caja (también con fiado) o marca si no se realizó. Tus clientes agendan o piden cotización desde tu tienda online." });
+  menuDespues("negocio", "agenda", { id: "servicios", t: "Servicios", i: "herramientas", padre: "agenda", d: "Lo que ofreces: cada servicio con su duración, dónde se hace (en el local o a domicilio) y su precio (fijo, desde o a cotizar), y cómo funciona tu agenda." });
+  GRUPO_MENU.agenda = GRUPO_MENU.servicios = "Servicios";
+
+  // ----- Servicios -----
+  var DURACIONES = [15, 20, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300, 360, 480];
+  function serviciosActivos() { return (NEGOCIO.servicios || []).filter(function (s) { return s.activo !== false; }); }
+  function durTxt(m) { m = Number(m) || 0; return m >= 480 ? "jornada completa" : m >= 60 ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "") : m + " min"; }
+  // Dónde se hace el servicio y cómo se cobra (no todos los servicios son en el local ni tienen precio fijo)
+  var LUGARES_SV = [["local", "En mi local"], ["domicilio", "A domicilio (donde el cliente)"], ["ambos", "En mi local o a domicilio"]];
+  var PRECIOS_SV = [["fijo", "Precio fijo"], ["desde", "Precio desde (puede subir)"], ["cotizar", "A cotizar (se ve en terreno)"]];
+  function precioServ(s) { return s.tipoPrecio === "cotizar" ? "A cotizar" : (s.tipoPrecio === "desde" ? "Desde " : "") + pesos(s.precio); }
+  function lugarServ(s) { return s.modalidad === "domicilio" ? "🏠 A domicilio" : s.modalidad === "ambos" ? "🏪 En el local o 🏠 a domicilio" : "🏪 En el local"; }
+  var svEditando = null;
+  function vistaServicios(sec) {
+    var l = NEGOCIO.servicios || [], ag = NEGOCIO.agenda || {}, s = svEditando ? l.filter(function (x) { return x.id === svEditando; })[0] || {} : {};
+    return cabSec(sec) + '<p class="vt-msg ok" id="sv-ok" role="status" hidden></p>' +
+      '<section class="db-card"><h2>' + (svEditando ? "Modificar servicio" : "Nuevo servicio") + '</h2><form class="mdl-form" id="sv-form" novalidate><div class="mdl-grid">' +
+        '<div class="campo"><label for="sv-nombre">Nombre *</label><input id="sv-nombre" maxlength="60" value="' + esc(s.nombre || "") + '" placeholder="Ej: Instalación de calefont"></div>' +
+        '<div class="campo"><label for="sv-tprecio">Cómo cobras</label><select id="sv-tprecio">' + PRECIOS_SV.map(function (o) { return '<option value="' + o[0] + '"' + ((s.tipoPrecio || "fijo") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo" id="sv-precio-caja"><label for="sv-precio">Precio</label><input id="sv-precio" type="number" min="0" step="100" inputmode="numeric" value="' + (s.precio != null ? s.precio : "") + '" placeholder="Ej: 25000"></div>' +
+        '<div class="campo"><label for="sv-lugar">Dónde se hace</label><select id="sv-lugar">' + LUGARES_SV.map(function (o) { return '<option value="' + o[0] + '"' + ((s.modalidad || "local") === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="sv-dur">Duración</label><select id="sv-dur">' + DURACIONES.map(function (m) { return '<option value="' + m + '"' + ((Number(s.duracion) || 30) === m ? " selected" : "") + '>' + durTxt(m) + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="sv-cat">Categoría</label><input id="sv-cat" maxlength="40" value="' + esc(s.categoria || "") + '" placeholder="Ej: Gasfitería"></div>' +
+        '<div class="campo"><label for="sv-emo">Ícono (emoji)</label><input id="sv-emo" maxlength="4" value="' + esc(s.emoji || "") + '" placeholder="🔧"></div>' +
+        '<div class="campo"><label for="sv-desc">Descripción</label><input id="sv-desc" maxlength="140" value="' + esc(s.descripcion || "") + '" placeholder="Ej: incluye materiales básicos"></div></div>' +
+        '<label class="cd-chk"><input type="checkbox" id="sv-tienda"' + (s.enTienda !== false ? " checked" : "") + '> Se puede agendar o pedir cotización desde la tienda online</label>' +
+        '<p class="mdl-error" id="sv-err" role="alert"></p><div class="mdl-acc">' + (svEditando ? '<button type="button" class="rc-sec" id="sv-cancelar">Cancelar</button>' : '') + '<button type="submit" class="rc-btn">' + (svEditando ? "Guardar cambios" : "Agregar servicio") + '</button></div></form></section>' +
+      '<section class="db-card"><h2>Tus servicios</h2>' + (l.length ? '<div class="sv-lista">' + l.map(function (x) {
+        return '<article class="sv-item' + (x.activo === false ? ' off' : '') + '"><span class="sv-emo" aria-hidden="true">' + esc(x.emoji || "🛠️") + '</span><div><b>' + esc(x.nombre) + '</b><small>' + durTxt(x.duracion) + ' · ' + lugarServ(x) + (x.categoria ? ' · ' + esc(x.categoria) : '') + (x.enTienda === false ? ' · no se agenda en línea' : '') + (x.activo === false ? ' · pausado' : '') + '</small>' + (x.descripcion ? '<small>' + esc(x.descripcion) + '</small>' : '') + '</div>' +
+          '<b class="sv-precio">' + precioServ(x) + '</b><span class="sv-acc"><button type="button" class="rc-sec" data-sv-pausar="' + esc(x.id) + '">' + (x.activo === false ? "Activar" : "Pausar") + '</button>' +
+          '<button type="button" class="db-acc" data-sv-edit="' + esc(x.id) + '" aria-label="Modificar">' + icono("editar") + '</button><button type="button" class="db-acc borrar" data-sv-borrar="' + esc(x.id) + '" aria-label="Eliminar">' + icono("borrar") + '</button></span></article>';
+      }).join("") + '</div>' : '<div class="perfil-vacio">Aún no agregas servicios. Agrega el primero arriba: aparecerá en tu Agenda, en la Caja y en tu tienda online.</div>') + '</section>' +
+      '<section class="db-card"><h2>Cómo funciona tu agenda</h2><form class="mdl-form" id="sv-agenda" novalidate><div class="mdl-grid">' +
+        '<div class="campo"><label for="ag-cap">Trabajos que puedes atender a la vez</label><input id="ag-cap" type="number" min="1" max="20" value="' + (Number(ag.capacidad) || 1) + '"><p class="campo-ayuda">Si tienes 2 técnicos, 2 cuadrillas o 2 sillas, pon 2: se pueden agendar dos trabajos a la misma hora.</p></div>' +
+        '<div class="campo"><label for="ag-ant">Anticipación mínima para reservar</label><select id="ag-ant">' + [[0, "Sin mínimo"], [30, "30 minutos"], [60, "1 hora"], [120, "2 horas"], [240, "4 horas"], [1440, "1 día"]].map(function (o) { return '<option value="' + o[0] + '"' + ((ag.anticipacion != null ? Number(ag.anticipacion) : 60) === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="ag-int">Las horas se ofrecen cada</label><select id="ag-int">' + [15, 30, 60].map(function (m) { return '<option value="' + m + '"' + ((Number(ag.intervalo) || 30) === m ? " selected" : "") + '>' + m + ' minutos</option>'; }).join("") + '</select></div></div>' +
+        '<p class="campo-ayuda">La agenda usa los horarios de atención de <a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a> (o el horario de retiro de la tienda, si no los definiste).</p>' +
+        '<div class="mdl-acc"><button type="submit" class="rc-btn">Guardar</button></div></form></section>';
+  }
+  function iniciarServicios() {
+    var $ = function (id) { return document.getElementById(id); };
+    function guardar(l, msg) { try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "servicios", l); NEGOCIO.servicios = l; } catch (ex) { alert(ex.message); return; } svEditando = null; dibujar("servicios"); var o = $("sv-ok"); if (o && msg) { o.textContent = msg; o.hidden = false; } }
+    if ($("sv-cancelar")) $("sv-cancelar").addEventListener("click", function () { svEditando = null; dibujar("servicios"); });
+    var verPrecio = function () { $("sv-precio-caja").hidden = $("sv-tprecio").value === "cotizar"; $("sv-precio-caja").querySelector("label").textContent = $("sv-tprecio").value === "desde" ? "Precio desde" : "Precio"; };
+    $("sv-tprecio").addEventListener("change", verPrecio); verPrecio();
+    $("sv-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var nom = $("sv-nombre").value.trim(), tp = $("sv-tprecio").value, pr = tp === "cotizar" ? 0 : Math.round(Number($("sv-precio").value));
+      if (nom.length < 2) return ($("sv-err").textContent = "Escribe el nombre del servicio.");
+      if (tp !== "cotizar" && (!(pr >= 0) || $("sv-precio").value === "")) return ($("sv-err").textContent = "Escribe el precio (o elige «A cotizar»).");
+      var l = (NEGOCIO.servicios || []).slice(), x = { id: svEditando || "S" + Date.now().toString(36), nombre: nom.slice(0, 60), precio: pr, tipoPrecio: tp, modalidad: $("sv-lugar").value, duracion: +$("sv-dur").value, categoria: $("sv-cat").value.trim(), emoji: $("sv-emo").value.trim(), descripcion: $("sv-desc").value.trim(), enTienda: $("sv-tienda").checked, activo: true };
+      var i = l.map(function (y) { return y.id; }).indexOf(x.id);
+      if (i >= 0) { x.activo = l[i].activo; l[i] = x; } else l.push(x);
+      guardar(l, (i >= 0 ? "Servicio actualizado: " : "Servicio agregado: ") + nom + ".");
+    });
+    contenido.querySelectorAll("[data-sv-edit]").forEach(function (b) { b.addEventListener("click", function () { svEditando = b.getAttribute("data-sv-edit"); dibujar("servicios"); window.scrollTo(0, 0); var f = $("sv-nombre"); if (f) f.focus(); }); });
+    contenido.querySelectorAll("[data-sv-pausar]").forEach(function (b) { b.addEventListener("click", function () { var l = (NEGOCIO.servicios || []).map(function (y) { return Object.assign({}, y); }), x = l.filter(function (y) { return y.id === b.getAttribute("data-sv-pausar"); })[0]; x.activo = x.activo === false; guardar(l, x.activo ? "Servicio activado." : "Servicio pausado: no se puede reservar."); }); });
+    contenido.querySelectorAll("[data-sv-borrar]").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-sv-borrar"), x = (NEGOCIO.servicios || []).filter(function (y) { return y.id === id; })[0]; if (!x || !confirm("¿Eliminar el servicio «" + x.nombre + "»? Las reservas ya hechas no se borran.")) return; guardar(NEGOCIO.servicios.filter(function (y) { return y.id !== id; }), "Servicio eliminado."); }); });
+    $("sv-agenda").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var ag = { capacidad: Math.max(1, Math.min(20, Math.round(Number($("ag-cap").value) || 1))), anticipacion: +$("ag-ant").value, intervalo: +$("ag-int").value };
+      try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "agenda", ag); NEGOCIO.agenda = ag; } catch (ex) { alert(ex.message); return; }
+      dibujar("servicios"); var o = $("sv-ok"); if (o) { o.textContent = "Ajustes de la agenda guardados."; o.hidden = false; }
+    });
+  }
+
+  // ----- Agenda -----
+  var agDia = "", cajaPend = null;
+  var RS_NOMBRE = { reservada: "Por confirmar", confirmada: "Confirmada", atendida: "Atendida", cancelada: "Cancelada", noasistio: "No llegó" };
+  var RS_CLASE = { reservada: "pronto", confirmada: "aldia", atendida: "neutro", cancelada: "vencido", noasistio: "vencido" };
+  function isoDia(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function waReserva(r) {
+    var dig = String(r.telefono || "").replace(/\D/g, ""); if (dig.length === 9) dig = "56" + dig;
+    if (dig.length < 11) return "";
+    var d = new Date(r.inicio);
+    return "https://wa.me/" + dig + "?text=" + encodeURIComponent("Hola " + r.cliente.split(" ")[0] + ", te recordamos tu hora de «" + r.servicio + "» en " + NEGOCIO.nombre + " " + diaRetiroTxt(d) + " a las " + horaCorta(d) + " h. ¡Te esperamos!");
+  }
+  function tarjetaReserva(r, paraNegocio) {
+    var d = new Date(r.inicio), f = new Date(r.fin), viva = r.estado === "reservada" || r.estado === "confirmada", acc = "";
+    if (paraNegocio && viva) {
+      if (r.estado === "reservada") acc += '<button type="button" class="rc-btn" data-rs="confirmada" data-rs-id="' + esc(r.id) + '">✓ Confirmar</button>';
+      acc += '<button type="button" class="rc-btn" data-rs-cobrar="' + esc(r.id) + '">🧾 Atender y cobrar</button>';
+      if (waReserva(r)) acc += '<a class="rc-sec" href="' + esc(waReserva(r)) + '" target="_blank" rel="noopener">💬 Recordar</a>';
+      acc += '<button type="button" class="rc-sec" data-rs="noasistio" data-rs-id="' + esc(r.id) + '">No llegó</button><button type="button" class="rc-sec" data-rs="cancelada" data-rs-id="' + esc(r.id) + '">Cancelar</button>';
+    }
+    if (!paraNegocio && viva) acc = '<button type="button" class="rc-sec" data-rs-cli-cancelar="' + esc(r.id) + '" data-rs-neg="' + esc(r.negocioId) + '">Cancelar mi hora</button>';
+    return '<article class="rs-card rs-' + r.estado + '"><div class="rs-hora"><b>' + horaCorta(d) + '</b><small>' + horaCorta(f) + '</small></div>' +
+      '<div class="rs-cuerpo"><div class="rs-cab"><h3>' + esc(r.servicio) + '</h3><span class="estado-chip ' + RS_CLASE[r.estado] + '">' + RS_NOMBRE[r.estado] + '</span></div>' +
+      '<p class="db-sub">' + (paraNegocio ? esc(r.cliente) + (r.telefono ? ' · ' + esc(r.telefono) : '') + (r.origen === "cliente" ? ' · reservó desde la tienda' : '') : esc(r.negocio || "") + ' · ' + diaRetiroTxt(d)) + ' · ' + durTxt(r.duracion) + ' · ' + (r.tipoPrecio === "cotizar" && !r.ventaId ? "a cotizar" : (r.tipoPrecio === "desde" && !r.ventaId ? "desde " : "") + pesos(r.precio)) + '</p>' +
+      (r.enDomicilio ? '<p class="rs-nota">🏠 A domicilio: ' + esc(r.direccion) + ' · <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.direccion) + '" target="_blank" rel="noopener">Cómo llegar</a></p>' : '') +
+      (r.nota ? '<p class="rs-nota">📝 ' + esc(r.nota) + '</p>' : '') + (r.ventaId ? '<p class="db-sub">🧾 Cobrado en la venta ' + esc(r.ventaId) + '</p>' : '') +
+      (acc ? '<div class="rs-acc">' + acc + '</div>' : '') + '</div></article>';
+  }
+  function vistaAgenda(sec) {
+    if (!agDia) agDia = isoDia(new Date());
+    var todas = window.CREDI_DB.reservasDeNegocio(NEGOCIO.id), h0 = new Date(); h0.setHours(0, 0, 0, 0), dias = [];
+    for (var i = -1; i < 14; i++) { var d = new Date(h0); d.setDate(d.getDate() + i); dias.push(d); }
+    var delDia = todas.filter(function (r) { return r.inicio.slice(0, 10) === agDia || isoDia(new Date(r.inicio)) === agDia; }).sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; });
+    var vivasHoy = todas.filter(function (r) { return isoDia(new Date(r.inicio)) === isoDia(h0) && (r.estado === "reservada" || r.estado === "confirmada"); });
+    var porConfirmar = todas.filter(function (r) { return r.estado === "reservada" && new Date(r.fin) > new Date(); }).length;
+    return cabSec(sec) + '<p class="vt-msg ok" id="ag-ok" role="status" hidden></p>' +
+      '<div class="barra-herr ag-barra"><button type="button" class="rc-btn" id="ag-nueva">+ Nueva reserva</button><a class="rc-sec" href="#perfil-servicios" data-perfil="servicios">🛠️ Servicios (' + serviciosActivos().length + ')</a>' +
+        '<span class="ag-kpi">Hoy: <b>' + vivasHoy.length + '</b> · Por confirmar: <b>' + porConfirmar + '</b> · Hoy se espera: <b>' + pesos(vivasHoy.reduce(function (s, r) { return s + r.precio; }, 0)) + '</b></span></div>' +
+      '<div class="ag-dias" role="group" aria-label="Día">' + dias.map(function (d) {
+        var k = isoDia(d), n = todas.filter(function (r) { return isoDia(new Date(r.inicio)) === k && (r.estado === "reservada" || r.estado === "confirmada"); }).length;
+        return '<button type="button" data-ag-dia="' + k + '" aria-pressed="' + (k === agDia) + '"><small>' + (k === isoDia(h0) ? "hoy" : DIAS_LARGOS[d.getDay() || 7].slice(0, 3).toLowerCase()) + '</small><b>' + d.getDate() + '</b>' + (n ? '<i>' + n + '</i>' : '') + '</button>';
+      }).join("") + '</div>' +
+      '<section class="db-card"><h2>' + esc(diaRetiroTxt(new Date(agDia + "T12:00:00")).replace(/^./, function (c) { return c.toUpperCase(); })) + '</h2>' +
+        (!serviciosActivos().length ? '<div class="perfil-vacio">Primero agrega tus servicios en <a href="#perfil-servicios" data-perfil="servicios">Servicios</a>.</div>'
+          : delDia.length ? '<div class="rs-lista">' + delDia.map(function (r) { return tarjetaReserva(r, true); }).join("") + '</div>' : '<div class="perfil-vacio">No hay reservas este día.</div>') + '</section>';
+  }
+  function iniciarAgenda() {
+    var $ = function (id) { return document.getElementById(id); };
+    function listo(t) { dibujar("agenda"); var o = $("ag-ok"); if (o && t) { o.textContent = t; o.hidden = false; } }
+    contenido.querySelectorAll("[data-ag-dia]").forEach(function (b) { b.addEventListener("click", function () { agDia = b.getAttribute("data-ag-dia"); dibujar("agenda"); }); });
+    $("ag-nueva").addEventListener("click", function () { if (!serviciosActivos().length) { window.CREDI_IR("perfil-servicios"); return; } abrirReservaNegocio(listo); });
+    contenido.querySelectorAll("[data-rs]").forEach(function (b) { b.addEventListener("click", function () {
+      var est = b.getAttribute("data-rs"), id = b.getAttribute("data-rs-id"), motivo = "";
+      if (est === "cancelada") { motivo = prompt("¿Por qué se cancela? (opcional, se le avisa al cliente)", ""); if (motivo === null) return; }
+      try { window.CREDI_DB.cambiarEstadoReserva(NEGOCIO.id, id, est, { motivo: motivo }); } catch (ex) { alert(ex.message); return; }
+      listo({ confirmada: "Reserva confirmada: se le avisó al cliente.", cancelada: "Reserva cancelada.", noasistio: "Marcada como «No llegó»." }[est]);
+    }); });
+    contenido.querySelectorAll("[data-rs-cobrar]").forEach(function (b) { b.addEventListener("click", function () {
+      var r = window.CREDI_DB.reservasDeNegocio(NEGOCIO.id).filter(function (x) { return x.id === b.getAttribute("data-rs-cobrar"); })[0]; if (!r) return;
+      var valor = r.precio;
+      if (r.tipoPrecio === "cotizar" || r.tipoPrecio === "desde") {
+        var resp = prompt("¿Cuánto vas a cobrar por «" + r.servicio + "»? (monto final, con IVA)", r.precio ? String(r.precio) : "");
+        if (resp === null) return;
+        valor = Math.round(Number(String(resp).replace(/\D/g, "")));
+        if (!(valor > 0)) { alert("Escribe un monto mayor a $0."); return; }
+      }
+      cajaPend = { reserva: r.id, cliente: r.clienteId || "", items: [{ sku: "SRV-" + r.servicioId, nombre: r.servicio, cantidad: 1, valor: valor, servicio: true }] };
+      window.CREDI_IR("perfil-caja");
+    }); });
+  }
+  // El negocio agenda una hora (a un cliente registrado o a cualquier persona)
+  function abrirReservaNegocio(alListo) {
+    var sv = serviciosActivos(), activos = clientes.filter(function (c) { return !c.eliminadoEn; });
+    var m = abrirModal('<h2>Nueva reserva</h2><form class="mdl-form" novalidate><div class="mdl-grid">' +
+      '<div class="campo"><label for="nr-sv">Servicio</label><select id="nr-sv">' + sv.map(function (s) { return '<option value="' + esc(s.id) + '">' + esc((s.emoji ? s.emoji + " " : "") + s.nombre + " · " + durTxt(s.duracion) + " · " + pesos(s.precio)) + '</option>'; }).join("") + '</select></div>' +
+      '<div class="campo"><label for="nr-cli">Cliente</label><select id="nr-cli"><option value="">Otra persona (sin cuenta)…</option>' + activos.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.nombre + " " + c.apellido + " · " + idCliente(c)) + '</option>'; }).join("") + '</select></div>' +
+      '<div class="campo" id="nr-libre"><label for="nr-nom">Nombre</label><input id="nr-nom" maxlength="80"></div><div class="campo" id="nr-libre2"><label for="nr-tel">Teléfono</label><input id="nr-tel" type="tel" maxlength="20" placeholder="+56 9…"></div>' +
+      '<div class="campo"><label for="nr-dia">Día</label><input type="date" id="nr-dia" value="' + (agDia || isoDia(new Date())) + '" min="' + isoDia(new Date()) + '"></div>' +
+      '<div class="campo"><label for="nr-hora">Hora</label><select id="nr-hora"></select></div>' +
+      '<div class="campo" id="nr-donde-caja"><label for="nr-donde">Dónde</label><select id="nr-donde"><option value="local">En el local</option><option value="domicilio">A domicilio</option></select></div>' +
+      '<div class="campo" id="nr-dir-caja"><label for="nr-dir">Dirección del trabajo</label><input id="nr-dir" maxlength="160" placeholder="Calle, número, comuna"></div>' +
+      '<div class="campo fin-ancho"><label for="nr-nota">Nota</label><input id="nr-nota" maxlength="200"></div></div>' +
+      '<p class="mdl-error" id="nr-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Agendar</button></div></form>', "mdl-ancha");
+    var q = function (s) { return m.el.querySelector(s); };
+    function horas() {
+      var l = window.CREDI_DB.huecosAgenda(NEGOCIO.id, q("#nr-sv").value, q("#nr-dia").value);
+      q("#nr-hora").innerHTML = l.length ? l.map(function (iso) { return '<option value="' + iso + '">' + horaCorta(new Date(iso)) + ' h</option>'; }).join("") : '<option value="">Sin horas libres ese día</option>';
+    }
+    function libre() { var x = !q("#nr-cli").value; q("#nr-libre").hidden = q("#nr-libre2").hidden = !x; }
+    // Dónde se hace: según el servicio (local, a domicilio o ambos); la dirección se propone con la del cliente
+    function donde() {
+      var s = sv.filter(function (x) { return x.id === q("#nr-sv").value; })[0] || {}, mod = s.modalidad || "local";
+      q("#nr-donde-caja").hidden = mod !== "ambos"; if (mod !== "ambos") q("#nr-donde").value = mod === "domicilio" ? "domicilio" : "local";
+      q("#nr-dir-caja").hidden = q("#nr-donde").value !== "domicilio";
+      var c = clientes.filter(function (x) { return x.id === q("#nr-cli").value; })[0];
+      if (!q("#nr-dir").value && c && c.direccion) q("#nr-dir").value = [c.direccion, c.comuna].filter(Boolean).join(", ");
+    }
+    q("#nr-sv").addEventListener("change", horas); q("#nr-dia").addEventListener("change", horas); q("#nr-cli").addEventListener("change", libre);
+    q("#nr-sv").addEventListener("change", donde); q("#nr-donde").addEventListener("change", donde); q("#nr-cli").addEventListener("change", donde); donde();
+    horas(); libre();
+    q("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!q("#nr-hora").value) return (q("#nr-err").textContent = "Elige un día con horas libres.");
+      try { window.CREDI_DB.crearReserva(NEGOCIO.id, { servicioId: q("#nr-sv").value, inicio: q("#nr-hora").value, nota: q("#nr-nota").value, clienteId: q("#nr-cli").value, cliente: q("#nr-nom").value, telefono: q("#nr-tel").value, enDomicilio: q("#nr-donde").value === "domicilio", direccion: q("#nr-dir").value }); }
+      catch (ex) { q("#nr-err").textContent = ex.message; return; }
+      agDia = q("#nr-dia").value; m.cerrar(); alListo("Reserva agendada.");
+    });
+  }
+  // El cliente reserva desde la tienda (o el negocio prueba en la vista previa)
+  function abrirReservaTienda(tp, s, preview, alListo) {
+    var dias = []; for (var i = 0; i < 14; i++) { var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i); var hs = window.CREDI_DB.huecosAgenda(tp.id, s.id, isoDia(d)); if (hs.length) dias.push({ d: d, hs: hs }); }
+    var sel = 0, m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>' + esc((s.emoji ? s.emoji + " " : "") + s.nombre) + '</h2><p class="mdl-p">' + durTxt(s.duracion) + ' · <b>' + precioServ(s) + '</b> · ' + lugarServ(s) + ' · ' + (s.tipoPrecio === "cotizar" ? "el negocio te dará el precio al ver el trabajo" : "pagas al terminar") + (s.descripcion ? ' · ' + esc(s.descripcion) : '') + '</p>' +
+      (dias.length ? '<h3 class="cj-sub">Elige el día</h3><div class="tc-dias" id="rs-dias">' + dias.map(function (x, i) { return '<button type="button" data-rs-dia="' + i + '" aria-pressed="' + (i === 0) + '"><small>' + esc(/^(hoy|mañana)$/.test(diaRetiroTxt(x.d)) ? diaRetiroTxt(x.d) : DIAS_LARGOS[x.d.getDay() || 7].toLowerCase()) + '</small><b>' + x.d.getDate() + ' ' + MESES_CORTOS[x.d.getMonth()] + '</b></button>'; }).join("") + '</div>' +
+        '<h3 class="cj-sub">Elige la hora</h3><div class="rs-horas" id="rs-horas" role="group" aria-label="Hora"></div>' +
+        (s.modalidad === "ambos" ? '<div class="rs-donde" role="radiogroup" aria-label="Dónde"><label><input type="radio" name="rs-donde" value="local" checked> 🏪 En el local</label><label><input type="radio" name="rs-donde" value="domicilio"> 🏠 A domicilio</label></div>' : '') +
+        (s.modalidad === "domicilio" || s.modalidad === "ambos" ? '<div class="campo" id="rs-dir-caja"' + (s.modalidad === "ambos" ? ' hidden' : '') + '><label for="rs-dir">Dirección donde se hará el trabajo</label><input id="rs-dir" maxlength="160" autocomplete="street-address" placeholder="Calle, número, depto, comuna" value="' + esc((CLIENTE && CLIENTE.direccion) || "") + '"></div>' : '') +
+        '<div class="campo"><label for="rs-nota">' + (s.tipoPrecio === "cotizar" ? "Cuéntale qué necesitas" : "Nota (opcional)") + '</label><input id="rs-nota" maxlength="200" placeholder="Ej: el calefont está en el patio"></div>'
+        : '<div class="perfil-vacio">No hay horas libres en los próximos 14 días.</div>') +
+      '<p class="mdl-error" id="rs-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Volver</button>' + (dias.length ? '<button type="button" class="rc-btn" id="rs-ok" disabled>' + (s.tipoPrecio === "cotizar" ? "Pedir visita de cotización" : "Agendar") + '</button>' : '') + '</div>', "bm-hoja tn-hoja");
+    var q = function (x) { return m.el.querySelector(x); }, hora = "";
+    function pintarHoras() { hora = ""; q("#rs-ok").disabled = true; q("#rs-horas").innerHTML = dias[sel].hs.map(function (iso) { return '<button type="button" data-rs-hora="' + iso + '" aria-pressed="false">' + horaCorta(new Date(iso)) + '</button>'; }).join(""); }
+    if (!dias.length) return;
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-rs-dia")) { sel = +b.getAttribute("data-rs-dia"); m.el.querySelectorAll("[data-rs-dia]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); pintarHoras(); }
+      if (b.hasAttribute("data-rs-hora")) { hora = b.getAttribute("data-rs-hora"); m.el.querySelectorAll("[data-rs-hora]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); q("#rs-ok").disabled = false; }
+    });
+    m.el.addEventListener("change", function (e) { if (e.target.name === "rs-donde" && q("#rs-dir-caja")) { q("#rs-dir-caja").hidden = e.target.value !== "domicilio"; if (e.target.value === "domicilio") q("#rs-dir").focus(); } });
+    q("#rs-ok").addEventListener("click", function () {
+      if (preview) { q("#rs-err").textContent = "Vista previa: así reserva tu cliente. No se guarda nada."; return; }
+      var dom = s.modalidad === "domicilio" || (s.modalidad === "ambos" && (m.el.querySelector('input[name="rs-donde"]:checked') || {}).value === "domicilio");
+      try { var r = window.CREDI_DB.crearReserva(tp.id, { servicioId: s.id, inicio: hora, nota: q("#rs-nota").value, enDomicilio: dom, direccion: dom && q("#rs-dir") ? q("#rs-dir").value : "" }); } catch (ex) { q("#rs-err").textContent = ex.message; return; }
+      m.cerrar(); if (alListo) alListo(r);
+    });
+    pintarHoras();
+  }
+  // Cliente: cancelar su hora
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-rs-cli-cancelar]");
+    if (!b) return;
+    if (!confirm("¿Cancelar tu hora? El negocio recibirá un aviso.")) return;
+    try { window.CREDI_DB.cambiarEstadoReserva(b.getAttribute("data-rs-neg"), b.getAttribute("data-rs-cli-cancelar"), "cancelada"); } catch (ex) { alert(ex.message); return; }
+    dibujar(secActual);
+  });
+
+  // ===================== Fiado inteligente (14-nov-2026) =====================
+  // Puntaje de confianza (0 a 100) de cada cliente según cómo paga: puntualidad de sus cuotas, atraso actual, uso del cupo,
+  // cuántos pagos lleva, antigüedad y promesas de pago cumplidas o no. Sugiere qué hacer con su cupo y avisa en la Caja
+  // antes de fiar a alguien riesgoso.
+  function promesasEstado(c) {
+    var l = window.CREDI_DB.promesasDe ? window.CREDI_DB.promesasDe(c.id, NEGOCIO.id) : [], d = generarDatos(c), pagadoHoy = d.pagos.reduce(function (s, p) { return s + (Number(p.monto) || 0); }, 0), hoy = hoyIso();
+    return l.map(function (p) {
+      var pagadoDesde = pagadoHoy - (Number(p.pagadoAlCrear) || 0), est = pagadoDesde >= p.monto ? "cumplida" : p.fecha < hoy ? "incumplida" : p.fecha === hoy ? "hoy" : "pendiente";
+      return Object.assign(p, { estado: est, pagadoDesde: Math.max(0, pagadoDesde) });
+    }).reverse();
+  }
+  function confianzaCliente(c) {
+    var d = generarDatos(c), p = 55, razones = [];
+    if (d.ciclos > 0) { var punt = d.ciclosAlDia / d.ciclos; p += Math.round((punt - 0.6) * 60); razones.push(Math.round(punt * 100) + "% de cuotas pagadas a tiempo"); }
+    else razones.push("aún sin cuotas vencidas para evaluar");
+    if (d.diasAtraso > 0) { p -= Math.min(35, 8 + d.diasAtraso); razones.push(d.diasAtraso + " días de atraso hoy"); }
+    if (d.usoPct >= 90) { p -= 8; razones.push("usa el " + d.usoPct + "% de su cupo"); } else if (d.cupo > 0 && d.usoPct <= 40) p += 4;
+    if (d.pagos.length >= 6) { p += 8; razones.push(d.pagos.length + " pagos registrados"); } else if (d.pagos.length >= 3) p += 4;
+    var meses = c.creadoEn ? Math.floor((Date.now() - new Date(c.creadoEn).getTime()) / (30 * 86400000)) : 0;
+    if (meses >= 6) { p += 6; razones.push(meses + " meses como cliente"); }
+    var pr = promesasEstado(c), inc = pr.filter(function (x) { return x.estado === "incumplida"; }).length, cum = pr.filter(function (x) { return x.estado === "cumplida"; }).length;
+    if (inc) { p -= 10 * inc; razones.push(inc + (inc === 1 ? " promesa de pago incumplida" : " promesas incumplidas")); }
+    if (cum) { p += 4 * Math.min(3, cum); razones.push(cum + (cum === 1 ? " promesa cumplida" : " promesas cumplidas")); }
+    if (c.inactivo) p -= 15;
+    p = Math.max(0, Math.min(100, p));
+    var nivel = p >= 80 ? ["Excelente", "aldia"] : p >= 60 ? ["Buena", "aldia"] : p >= 40 ? ["Regular", "pronto"] : ["Riesgosa", "vencido"], sug;
+    if (p >= 80 && d.ciclos >= 2 && d.usoPct >= 50) { var nuevo = Math.ceil(d.cupo * 1.25 / 5000) * 5000; sug = "Paga muy bien y usa buena parte de su cupo: podrías subirlo a " + pesos(nuevo) + " (en Autorizaciones)."; }
+    else if (p >= 60) sug = "Mantén su cupo: paga de forma confiable.";
+    else if (p >= 40) sug = "Fía con cuidado: no aumentes su cupo hasta que mejore su puntualidad.";
+    else sug = "Evita fiarle más hasta que se ponga al día. Ofrécele un acuerdo de pago.";
+    return { puntaje: p, nivel: nivel[0], cls: nivel[1], razones: razones, sugerencia: sug, promesas: pr };
+  }
+  function anilloConfianza(k) { var C = 2 * Math.PI * 26; return '<svg class="cf-anillo cf-' + k.cls + '" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="cf-arco" cx="32" cy="32" r="26" stroke-dasharray="' + (k.puntaje / 100 * C).toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="32" y="37" text-anchor="middle">' + k.puntaje + '</text></svg>'; }
+  function confianzaHtml(c) {
+    var k = confianzaCliente(c), pr = k.promesas.slice(0, 4);
+    return '<section class="db-card cf-card"><div class="cf-cab">' + anilloConfianza(k) + '<div><h2>Confianza para fiar: <span class="estado-chip ' + k.cls + '">' + k.nivel + '</span></h2><p class="db-sub">' + esc(k.razones.join(" · ")) + '</p><p class="cf-sug">💡 ' + esc(k.sugerencia) + '</p></div></div>' +
+      (pr.length ? '<h3 class="cj-sub">Promesas de pago del cliente</h3><ul class="cf-promesas">' + pr.map(function (p) {
+        return '<li><span>' + pesos(p.monto) + ' para el ' + fechaCorta(desdeIso(p.fecha)) + (p.nota ? ' · «' + esc(p.nota) + '»' : '') + '</span><span class="estado-chip ' + ({ cumplida: "aldia", incumplida: "vencido", hoy: "pronto", pendiente: "neutro" }[p.estado]) + '">' + ({ cumplida: "Cumplida", incumplida: "No cumplida", hoy: "Es hoy", pendiente: "Pendiente" }[p.estado]) + '</span></li>'; }).join("") + '</ul>' : '') + '</section>';
+  }
+  // Promesas de pago que vencen hoy (para el Resumen)
+  function promesasDeHoy() {
+    var l = [];
+    clientes.forEach(function (c) { if (!c.eliminadoEn) promesasEstado(c).forEach(function (p) { if (p.estado === "hoy") l.push({ c: c, p: p }); }); });
+    return l;
+  }
+
+  // ----- Cliente: «Pago lo que pueda» y su meta para quedar al día -----
+  function deudaClienteExtras(c) {
+    var con = (c.detalleNegocios || []).filter(function (n) { return n.deuda > 0 || (n.compras || []).some(function (x) { return (x.credito || (x.medio === "Crédito F" ? x.total : 0)) > 0; }); });
+    if (!con.length) return "";
+    return con.map(function (n) {
+      var fiado = (n.compras || []).reduce(function (s, x) { return s + (x.credito != null ? Number(x.credito) : (x.medio === "Crédito F" ? Number(x.total) || 0 : 0)); }, 0);
+      var pagado = (n.pagos || []).reduce(function (s, p) { return s + (Number(p.monto) || 0); }, 0), pct0 = fiado ? Math.min(100, Math.round(pagado / fiado * 100)) : 100;
+      var promesas = window.CREDI_DB.promesasDe(c.id, n.id).slice(-3).reverse();
+      return '<section class="db-card cm-card"><h2>' + esc(n.nombre) + '</h2>' +
+        '<div class="cm-meta"><div class="cm-meta-txt"><span>' + (n.deuda > 0 ? 'Vas pagando tu fiado' : '🎉 ¡Estás al día!') + '</span><b>' + pct0 + '%</b></div>' + barraMeta(pct0) +
+          '<p class="db-sub">Has pagado ' + pesos(pagado) + ' de ' + pesos(fiado) + ' fiados' + (n.deuda > 0 ? ' · te faltan <b>' + pesos(n.deuda) + '</b>. Cada cuota a tiempo suma puntos y mejora tu confianza para fiar más.' : '. Sigue así: tu buen historial te ayuda a tener más cupo.') + '</p></div>' +
+        (n.deuda > 0 ? '<form class="mdl-form cm-promesa" data-cm-neg="' + esc(n.id) + '" novalidate><h3 class="cj-sub">💬 «Pago lo que pueda»</h3><p class="db-sub">¿No alcanzas a pagar la cuota completa? Avísale al negocio cuánto podrás abonar y cuándo.</p><div class="mdl-grid">' +
+          '<div class="campo"><label>Monto</label><input type="number" name="monto" min="1" max="' + n.deuda + '" step="100" inputmode="numeric" placeholder="Ej: 5000"></div>' +
+          '<div class="campo"><label>Fecha en que pagarás</label><input type="date" name="fecha" min="' + hoyIso() + '"></div>' +
+          '<div class="campo fin-ancho"><label>Mensaje (opcional)</label><input name="nota" maxlength="160" placeholder="Ej: me pagan el viernes"></div></div>' +
+          '<p class="mdl-error" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Avisar al negocio</button></div></form>' : '') +
+        (promesas.length ? '<ul class="cf-promesas">' + promesas.map(function (p) { return '<li><span>Avisaste ' + pesos(p.monto) + ' para el ' + fechaCorta(desdeIso(p.fecha)) + '</span></li>'; }).join("") + '</ul>' : '') + '</section>';
+    }).join("");
+  }
+  document.addEventListener("submit", function (e) {
+    var f = e.target.closest && e.target.closest(".cm-promesa");
+    if (!f) return;
+    e.preventDefault();
+    try { window.CREDI_DB.crearPromesaPago(f.getAttribute("data-cm-neg"), { monto: f.elements.monto.value, fecha: f.elements.fecha.value, nota: f.elements.nota.value }); }
+    catch (ex) { f.querySelector(".mdl-error").textContent = ex.message; return; }
+    if (window.CREDI_DB.listo) {}
+    cargarSesion(); dibujar("deuda");
+    abrirModal('<h2>✓ Aviso enviado</h2><p class="mdl-p">El negocio ya sabe cuánto y cuándo pagarás. Cumplir tu aviso mejora tu confianza para fiar.</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Listo</button></div>', "mdl-chica");
+  });
+
+  // ----- Cliente: repetir un pedido anterior -----
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-pk-repetir]");
+    if (!b || rol !== "cliente") return;
+    var p = window.CREDI_DB.pedidosDeCliente(CLIENTE.id).filter(function (x) { return x.id === b.getAttribute("data-pk-repetir"); })[0];
+    if (!p) return;
+    var tp = window.CREDI_DB.tiendaPublica(p.negocioId), faltan = [];
+    pedirNeg = p.negocioId; carrito = {};
+    p.items.forEach(function (z) { var pr = tp && tp.catalogo.filter(function (x) { return x.sku === z.sku; })[0]; if (pr) carrito[z.sku] = pr.stock > 0 ? Math.min(z.cantidad, pr.stock) : z.cantidad; else faltan.push(z.nombre); });
+    dibujar("pedir");
+    var btn = document.getElementById("tn-carro-btn");
+    if (btn && !btn.hidden) btn.click();
+    if (faltan.length) setTimeout(function () { alert("Ya no están disponibles: " + faltan.join(", ") + ". El resto quedó en tu canasta."); }, 300);
+  });
+
+  // ----- Resumen: todos tus negocios (sucursales) -----
+  function sucursalesHtml() {
+    var l = window.CREDI_DB.resumenSucursales ? window.CREDI_DB.resumenSucursales() : [];
+    if (l.length < 2) return "";
+    var tot = l.reduce(function (a, x) { a.hoy += x.hoy; a.mes += x.mes; a.deuda += x.deuda; return a; }, { hoy: 0, mes: 0, deuda: 0 });
+    return '<section class="db-card suc-card"><div class="dc-cab"><h2>🏪 Tus ' + l.length + ' negocios</h2><span class="db-sub">Hoy ' + pesos(tot.hoy) + ' · este mes ' + pesos(tot.mes) + ' · por cobrar ' + pesos(tot.deuda) + '</span></div><div class="suc-grid">' + l.map(function (x) {
+      return '<div class="suc-item' + (x.id === NEGOCIO.id ? ' actual' : '') + '"><b>' + esc(x.nombre) + '</b><small>' + esc(x.id) + (x.id === NEGOCIO.id ? ' · en uso' : '') + '</small>' +
+        '<dl><div><dt>Hoy</dt><dd>' + pesos(x.hoy) + '</dd></div><div><dt>Mes</dt><dd>' + pesos(x.mes) + '</dd></div><div><dt>Por cobrar</dt><dd>' + pesos(x.deuda) + '</dd></div>' +
+        (x.tipo !== "servicios" ? '<div><dt>Pedidos</dt><dd>' + x.pedidos + '</dd></div>' : '') + (x.tipo !== "productos" ? '<div><dt>Reservas hoy</dt><dd>' + x.reservasHoy + '</dd></div>' : '') + '</dl>' +
+        (x.id !== NEGOCIO.id ? '<button type="button" class="rc-sec" data-suc-usar="' + esc(x.id) + '">Ir a este negocio</button>' : '') + '</div>';
+    }).join("") + '</div></section>';
+  }
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-suc-usar]"); if (b && rol === "negocio") usarNegocio(b.getAttribute("data-suc-usar")); });
+
+  // ----- Caja: servicios, venta por voz y alerta antes de fiar -----
+  // Convierte lo dicho («dos panes y una leche») en productos del inventario
+  var NUM_VOZ = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, media: 0.5, medio: 0.5 };
+  function interpretarVoz(txt) {
+    var partes = iaNorm(txt).replace(/[.,;]/g, " , ").split(/\s(?:y|,|mas)\s|,/), res = [];
+    partes.forEach(function (pt) {
+      var w = pt.trim().split(/\s+/).filter(Boolean); if (!w.length) return;
+      var n = 1;
+      if (/^\d+$/.test(w[0])) { n = +w[0]; w.shift(); } else if (NUM_VOZ[w[0]] != null) { n = NUM_VOZ[w[0]]; w.shift(); }
+      w = w.filter(function (x) { return ["de", "del", "la", "el", "los", "las", "kilo", "kilos", "unidad", "unidades", "paquete", "paquetes"].indexOf(x) < 0; });
+      if (!w.length) return;
+      var raiz = w.map(function (x) { return x.replace(/(es|s)$/, ""); }), mejor = null, pts = 0;
+      INVENTARIO.forEach(function (p) {
+        if (p.inactivo) return;
+        var nom = iaNorm(p.nombre), s = raiz.filter(function (r) { return r.length > 2 && nom.indexOf(r) >= 0; }).length;
+        if (s > pts || (s === pts && s > 0 && mejor && nom.length < iaNorm(mejor.nombre).length)) { pts = s; mejor = p; }
+      });
+      res.push({ texto: pt.trim(), n: n, pr: pts > 0 ? mejor : null });
+    });
+    return res;
+  }
+
+  // ---------- Imagen del proveedor junto a sus productos (lista de Productos) ----------
+  // El proveedor de un producto es el de su última recepción registrada.
+  var provSku = { clave: "", mapa: {} };
+  function proveedorDeSku(sku) {
+    var rs = NEGOCIO.recepciones || [], clave = NEGOCIO.id + ":" + rs.length;
+    if (provSku.clave !== clave) { provSku = { clave: clave, mapa: {} }; rs.forEach(function (r) { (r.items || []).forEach(function (z) { if (r.proveedorId) provSku.mapa[z.sku] = r.proveedorId; }); }); }
+    return provSku.mapa[sku] ? proveedorDe(provSku.mapa[sku]) : null;
+  }
+  function chipProveedor(pr) {
+    var p = proveedorDeSku(pr.sku);
+    return p ? '<span class="inv-prov" title="Proveedor: ' + esc(p.nombre) + '">' + avatar(p.foto, p.nombre, "pv-logo chico") + '<span>' + esc(p.nombre) + '</span></span>' : '';
+  }
+
+  // =====================================================================================================
+  // Apariencia: modo claro / oscuro / automático y lado del menú (izquierda por defecto o derecha).
+  // Se aplica de inmediato y queda en este navegador (js/tema-inicial.js lo pone antes de dibujar la página)
+  // y en la cuenta (para tenerlo en otros equipos).
+  // =====================================================================================================
+  var mqOscuro = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function aplicarApariencia(tema, lado) {
+    var raizDoc = document.documentElement;
+    if (tema) { try { localStorage.setItem("credi_modo", tema); } catch (e) {} }
+    if (lado) { try { localStorage.setItem("credi_menu_lado", lado); } catch (e) {} }
+    var t = tema || (function () { try { return localStorage.getItem("credi_modo") || "claro"; } catch (e) { return "claro"; } })();
+    var l = lado || (function () { try { return localStorage.getItem("credi_menu_lado") || "izquierda"; } catch (e) { return "izquierda"; } })();
+    var oscuro = t === "oscuro" || (t === "auto" && mqOscuro && mqOscuro.matches);
+    raizDoc.setAttribute("data-credi-modo", oscuro ? "oscuro" : "claro");
+    raizDoc.setAttribute("data-menu-lado", l === "derecha" ? "derecha" : "izquierda");
+    // La franja del reloj y la batería: azul parejo dentro del perfil en teléfono y tablet (js/responsive.js hace lo mismo)
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", oscuro ? "#14172B"
+      : (document.body.classList.contains("ver-perfil") && window.innerWidth <= 1099 ? "#111184" : "#EEF1F6"));
+  }
+  if (mqOscuro && mqOscuro.addEventListener) mqOscuro.addEventListener("change", function () { aplicarApariencia(); });
+  function aplicarNotif() {
+    var modo = "completo"; try { modo = localStorage.getItem("credi_notif_modo") || "completo"; } catch (e) {}
+    document.documentElement.classList.toggle("notif-basico", modo === "basico");
+  }
+  // Al iniciar sesión se toman los ajustes guardados en la cuenta (si este navegador aún no tiene los suyos)
+  function sincronizarAjustesCuenta() {
+    var c = window.CREDI_DB && window.CREDI_DB.miCuenta && window.CREDI_DB.miCuenta();
+    var a = (c && c.ajustes) || {};
+    try {
+      if (a.tema && !localStorage.getItem("credi_modo")) localStorage.setItem("credi_modo", a.tema);
+      if (a.menuLado && !localStorage.getItem("credi_menu_lado")) localStorage.setItem("credi_menu_lado", a.menuLado);
+      if (a.notif) {
+        if (a.notif.modo && !localStorage.getItem("credi_notif_modo")) localStorage.setItem("credi_notif_modo", a.notif.modo);
+        if (a.notif.alertas && !localStorage.getItem("credi_tono_alertas")) localStorage.setItem("credi_tono_alertas", a.notif.alertas);
+        if (a.notif.mensajes && !localStorage.getItem("credi_tono_mensajes")) localStorage.setItem("credi_tono_mensajes", a.notif.mensajes);
+      }
+    } catch (e) {}
+    aplicarApariencia(); aplicarNotif(); pintarAvatar();
+  }
+
+  // ---------- Foto de la persona en el encabezado (acceso a Configuración › Mi cuenta) ----------
+  function pintarAvatar() {
+    var caja = document.getElementById("perfil-avatar-img"); if (!caja) return;
+    var c = window.CREDI_DB && window.CREDI_DB.miCuenta ? window.CREDI_DB.miCuenta() : null;
+    var nombre = c ? [c.nombre, c.apellido].join(" ").trim() : "";
+    // (12-nov-2026) En la cuenta de negocio el botón circular muestra la foto (logo) del negocio en uso;
+    // si el negocio no tiene foto, la de la persona; si tampoco, las iniciales. Al tocarlo se abre su menú.
+    var neg = rol === "negocio" && NEGOCIO.id ? (negociosCfg().filter(function (n) { return n.id === NEGOCIO.id; })[0] || null) : null;
+    var foto = (neg && neg.foto) || (c && c.foto) || "", quien = (neg && neg.nombre) || nombre;
+    // Cuenta de trabajador: el menú de la foto muestra su nombre y su ID (no los datos del administrador)
+    var trab = trabajador(); if (trab) nombre = trab.nombre + " · " + trab.id;
+    caja.innerHTML = foto ? '<img src="' + esc(foto) + '" alt="">' : '<span class="perfil-avatar-ini">' + esc(iniciales(quien || "?")) + '</span>';
+    var b = document.getElementById("perfil-cuenta-btn"); if (b) b.title = (quien ? quien + " · " : "") + "Cuenta, soporte, ayuda y configuración";
+    var q = document.getElementById("perfil-cuenta-quien");
+    if (q) q.innerHTML = '<b>' + esc(quien || "Mi cuenta") + '</b><small>' + esc(neg ? (nombre + " · " + neg.id) : (c ? "ID " + c.id : "")) + '</small>';
+  }
+  window.addEventListener("hashchange", function () { if (/^#perfil/.test(location.hash)) { pintarAvatar(); } });
+  window.addEventListener("storage", function (e) { if (!e.key || e.key === "credibarrio_bd") pintarAvatar(); });
+
+  // ---------- Extras (los enlaces del antiguo pie de página) ----------
+  var extrasBtn = document.getElementById("perfil-extras-btn"), extrasLista = document.getElementById("perfil-extras-lista");
+  function abrirExtras(si) { extrasLista.hidden = !si; extrasBtn.setAttribute("aria-expanded", String(si)); }
+  extrasBtn.addEventListener("click", function (e) { e.stopPropagation(); abrirCuenta(false); abrirExtras(extrasLista.hidden); });
+  extrasLista.addEventListener("click", function (e) { if (e.target.closest("a")) abrirExtras(false); });
+  cuentaBtn.addEventListener("click", function () { abrirExtras(false); });
+  document.addEventListener("click", function (e) { if (!extrasLista.hidden && !e.target.closest("#perfil-extras")) abrirExtras(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !extrasLista.hidden) { abrirExtras(false); extrasBtn.focus(); } });
+
+  // =====================================================================================================
+  // Ventana «Configuración»: en el centro de la pantalla sobre un fondo semitransparente.
+  // Izquierda: el título y el menú (Mi cuenta, Negocios, Cuentas, Suscripción). Derecha: la sección elegida.
+  // =====================================================================================================
+  var CFG_SECCIONES = [
+    { id: "cuenta", t: "Mi cuenta", i: "cuenta", d: "Tu perfil, la apariencia del sitio, tus datos de contacto, las notificaciones y la baja de tu cuenta." },
+    // (12-nov-2026) lo que antes estaba en «Mi cuenta» y «Mi negocio» del menú lateral
+    { id: "seguridad", t: "Seguridad", i: "candado", d: "Ajustes de seguridad: cambia tu clave de acceso y activa o quita la huella de este teléfono." },
+    { id: "negocios", t: "Mi negocio", i: "negocio", d: "Tus negocios y todos sus datos: legales, de contacto, redes sociales, moneda y unidades.", soloNegocio: true },
+    { id: "horarios", t: "Horarios y mapa", i: "mapa", d: "El horario de atención de cada día y la ubicación de tu local, como la ven tus clientes.", soloNegocio: true },
+    { id: "cuentas", t: "Cuentas", i: "turno", d: "Cuentas para tus empleados de cualquier área, con los permisos de lo que pueden ver, registrar y modificar.", soloNegocio: true },
+    { id: "suscripcion", t: "Suscripción", i: "tarjeta", d: "Tu plan actual, el cambio de plan, el historial de facturación y los medios de pago.", soloNegocio: true }
+  ];
+  var PAISES = ["Chile", "Argentina", "Bolivia", "Brasil", "Colombia", "Ecuador", "España", "Estados Unidos", "México", "Paraguay", "Perú", "Uruguay", "Venezuela", "Otro"];
+  var ZONAS = [["America/Santiago", "Chile continental (Santiago)"], ["America/Punta_Arenas", "Magallanes (Punta Arenas)"], ["Pacific/Easter", "Isla de Pascua"], ["America/Argentina/Buenos_Aires", "Argentina (Buenos Aires)"], ["America/Lima", "Perú (Lima)"], ["America/Bogota", "Colombia (Bogotá)"], ["America/Mexico_City", "México (Ciudad de México)"], ["Europe/Madrid", "España (Madrid)"], ["UTC", "Tiempo universal (UTC)"]];
+  var MONEDAS = [["CLP", "Peso chileno (CLP $)"], ["USD", "Dólar estadounidense (USD US$)"], ["EUR", "Euro (EUR €)"], ["ARS", "Peso argentino (ARS $)"], ["PEN", "Sol peruano (PEN S/)"], ["COP", "Peso colombiano (COP $)"], ["MXN", "Peso mexicano (MXN $)"], ["UF", "Unidad de fomento (UF)"]];
+  var IDIOMAS = [["es-CL", "Español (Chile)"], ["es", "Español (Latinoamérica)"], ["en", "English (próximamente)"], ["pt", "Português (próximamente)"]];
+  var PROFESIONES = ["Almacenero/a", "Comerciante", "Administrador/a", "Cajero/a", "Contador/a", "Emprendedor/a", "Vendedor/a", "Estudiante", "Dueño/a de casa", "Otro"];
+  var TONOS_TXT = { vidrio: "Vidrio (predeterminado de alertas)", gota: "Gota (predeterminado de mensajes)", caja: "Caja registradora", silencio: "Silencio" };
+  var DEPARTAMENTOS = ["Caja y ventas", "Bodega e inventario", "Cobranza", "Atención al cliente", "Reparto y pedidos", "Administración", "Contabilidad", "Otro"];
+  var PERMISOS = [
+    ["Ventas", [["ventas.registrar", "Registrar ventas"], ["ventas.modificar", "Modificar ventas"], ["ventas.anular", "Anular ventas"], ["caja.abrir", "Abrir y cerrar caja"], ["cupones.aplicar", "Aplicar cupones y descuentos"]]],
+    // (12-nov-2026) Ver siempre se puede: los permisos son solo para hacer (agregar, modificar, descargar…)
+    ["Clientes", [["clientes.registrar", "Registrar clientes"], ["clientes.modificar", "Modificar clientes y sus tarjetas"], ["cupos.asignar", "Asignar cupos y firmar autorizaciones"]]],
+    ["Cobranza", [["abonos.registrar", "Registrar abonos, pagos y cobros"]]],
+    ["Inventario", [["inventario.agregar", "Agregar y modificar productos y categorías"], ["precios.modificar", "Modificar precios"], ["stock.ajustar", "Ajustar stock"], ["recepcion.registrar", "Registrar recepciones y proveedores"]]],
+    ["Pedidos y tienda", [["pedidos.gestionar", "Gestionar compras a pedido"], ["tienda.administrar", "Administrar la tienda online"]]],
+    ["Gestión", [["documentos.descargar", "Descargar e imprimir documentos e informes"], ["negocio.configurar", "Configurar el negocio (condiciones, puntos, red, turnos)"]]]
+  ];
+  var PERFILES_PERMISO = {
+    cajero: { t: "Cajero/a", p: ["ventas.registrar", "caja.abrir", "cupones.aplicar", "abonos.registrar"] },
+    vendedor: { t: "Vendedor/a", p: ["ventas.registrar", "cupones.aplicar", "clientes.registrar", "pedidos.gestionar"] },
+    bodega: { t: "Bodeguero/a", p: ["inventario.agregar", "stock.ajustar", "recepcion.registrar", "pedidos.gestionar"] },
+    cobranza: { t: "Cobranza", p: ["abonos.registrar", "documentos.descargar"] },
+    supervisor: { t: "Supervisor/a", p: ["ventas.registrar", "ventas.modificar", "ventas.anular", "caja.abrir", "cupones.aplicar", "clientes.registrar", "clientes.modificar", "abonos.registrar", "precios.modificar", "stock.ajustar", "recepcion.registrar", "pedidos.gestionar", "documentos.descargar"] },
+    administrador: { t: "Administrador/a", p: null },
+    personalizado: { t: "Personalizado", p: [] }
+  };
+  function todosLosPermisos() { var l = []; PERMISOS.forEach(function (g) { g[1].forEach(function (p) { l.push(p[0]); }); }); return l; }
+  var PLANES_CFG = [{ id: "barrio", nombre: "Plan Barrio", precio: 5990, items: ["1 negocio", "Hasta 100 clientes con fiado", "Caja, inventario y cobranza"] },
+    { id: "pro", nombre: "Plan Barrio Pro", precio: 9990, items: ["Hasta 3 negocios", "Clientes y cajeros sin límite", "Asistente IA y contratos digitales"] }];
+
+  var cfg = { velo: null, sec: "cuenta", negocio: "", editEmp: null };
+  function opciones(l, sel) { return l.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (v === sel ? " selected" : "") + '>' + esc(t) + '</option>'; }).join(""); }
+  function campo(id, et, html, cls) { return '<div class="campo' + (cls ? " " + cls : "") + '"><label for="' + id + '">' + et + '</label>' + html + '</div>'; }
+  function entrada(id, val, extra) { return '<input id="' + id + '" value="' + esc(val == null ? "" : val) + '"' + (extra || "") + '>'; }
+  function segmentado(nombre, l, sel) {
+    return '<div class="cfg-seg" role="radiogroup">' + l.map(function (o) { return '<label><input type="radio" name="' + nombre + '" value="' + o[0] + '"' + (o[0] === sel ? " checked" : "") + '><span>' + (o[2] ? icono(o[2]) : '') + o[1] + '</span></label>'; }).join("") + '</div>';
+  }
+  function cfgAviso(txt, mal) {
+    var t = cfg.velo && cfg.velo.querySelector(".cfg-toast"); if (!t) return;
+    t.textContent = txt; t.className = "cfg-toast visible" + (mal ? " mal" : "");
+    clearTimeout(t._h); t._h = setTimeout(function () { t.className = "cfg-toast"; }, 2600);
+  }
+  ICONOS.sol = '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>';
+  ICONOS.luna = '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>';
+  ICONOS.auto = '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor"/>';
+  ICONOS.ladoIzq = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>';
+  ICONOS.ladoDer = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/>';
+  ICONOS.cerrarX = '<path d="M6 6l12 12M18 6L6 18"/>';
+  ICONOS.candado = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>';
+  ICONOS.camara = '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>';
+
+  function abrirConfig(sec) {
+    if (rol !== "negocio" && sec !== "cuenta" && sec !== "seguridad") sec = "cuenta";
+    if (trabajador()) sec = "trabajador";   // una cuenta de trabajador solo ve su propia cuenta
+    cfg.sec = sec || "cuenta";
+    // Seguridad y Horarios usan los mismos formularios que las páginas «Mi cuenta» y «Mi negocio»: no pueden estar las dos a la vez
+    if ((secActual === "cuenta" || secActual === "negocio") && window.CREDI_IR) window.CREDI_IR("perfil-resumen");
+    if (!cfg.velo) {
+      cfg.velo = document.createElement("div");
+      cfg.velo.className = "cfg-velo";
+      cfg.velo.innerHTML = '<div class="cfg" role="dialog" aria-modal="true" aria-labelledby="cfg-tit" tabindex="-1">' +
+        '<aside class="cfg-lado"><h2 id="cfg-tit">Configuración</h2><nav class="cfg-nav" aria-label="Secciones de la configuración"></nav>' +
+          '<div class="cfg-lado-pie"><button type="button" class="cfg-salir" data-cfg-salir>' + icono("salir") + '<span>Cerrar sesión</span></button></div></aside>' +
+        '<section class="cfg-panel"><header class="cfg-cab"><div><h3 id="cfg-sec-tit"></h3><p id="cfg-sec-desc"></p></div><button type="button" class="cfg-cerrar" data-cfg-cerrar aria-label="Cerrar la configuración">' + icono("cerrarX") + '</button></header>' +
+          '<div class="cfg-cuerpo" id="cfg-cuerpo"></div></section><p class="cfg-toast" role="status" aria-live="polite"></p></div>';
+      document.body.appendChild(cfg.velo);
+      cfg.velo.addEventListener("mousedown", function (e) { if (e.target === cfg.velo) cerrarConfig(); });
+      cfg.velo.addEventListener("click", clicConfig);
+      cfg.velo.addEventListener("change", cambioConfig);
+      cfg.velo.addEventListener("submit", enviarConfig);
+      cfg.velo.addEventListener("input", function (e) {
+        if (e.target.id === "cf-nombre" || e.target.id === "cf-apodo") { var c = window.CREDI_DB.miCuenta(), q = cfg.velo.querySelector("#cf-clave-perfil");
+          if (q) q.hidden = document.getElementById("cf-nombre").value.trim() === c.nombre && document.getElementById("cf-apodo").value.trim().replace(/^@+/, "") === String(c.apodo || "").replace(/^@+/, ""); }
+        if (e.target.id === "cf-correo" || e.target.id === "cf-tel") { var c2 = window.CREDI_DB.miCuenta(), q2 = cfg.velo.querySelector("#cf-clave-contacto");
+          if (q2) q2.hidden = document.getElementById("cf-correo").value.trim().toLowerCase() === c2.correo && document.getElementById("cf-tel").value.trim() === c2.telefono; }
+      });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && cfg.velo && !cfg.velo.hidden && !document.querySelector(".mdl-velo")) { e.stopPropagation(); cerrarConfig(); } }, true);
+    }
+    cfg.previo = document.activeElement;
+    cfg.velo.hidden = false;
+    document.documentElement.classList.add("con-config");
+    pintarConfig();
+    setTimeout(function () { var d = cfg.velo.querySelector(".cfg"); if (d) d.focus({ preventScroll: true }); }, 30);
+  }
+  function cerrarConfig() {
+    if (!cfg.velo) return;
+    cfg.velo.hidden = true; cfg.editEmp = null;
+    document.documentElement.classList.remove("con-config");
+    pintarAvatar();
+    if (cfg.previo && cfg.previo.focus) try { cfg.previo.focus({ preventScroll: true }); } catch (e) {}
+    // Lo que cambió en la configuración (nombre del negocio, logo, ajustes) se refleja en el perfil
+    try { clientesDe = null; cargarSesion(); if (secActual) dibujar(secActual); } catch (e) {}
+  }
+  window.CREDI_CONFIG_ABRIR = abrirConfig;
+  function pintarConfig() {
+    var trab = trabajador();
+    var secs = trab ? [{ id: "trabajador", t: "Mi cuenta", i: "cuenta", d: "Tu cuenta de trabajador en " + NEGOCIO.nombre + ": tus datos, lo que tienes permitido hacer y tu clave." }]
+      : CFG_SECCIONES.filter(function (s) { return !s.soloNegocio || rol === "negocio"; }), s = secs.filter(function (x) { return x.id === cfg.sec; })[0] || secs[0];
+    cfg.sec = s.id;
+    cfg.velo.querySelector(".cfg-nav").innerHTML = secs.map(function (x) { return '<button type="button" data-cfg-sec="' + x.id + '"' + (x.id === s.id ? ' aria-current="page"' : '') + '>' + icono(x.i) + '<span>' + x.t + '</span></button>'; }).join("");
+    cfg.velo.querySelector("#cfg-sec-tit").textContent = s.t;
+    cfg.velo.querySelector("#cfg-sec-desc").textContent = s.d;
+    var cuerpo = cfg.velo.querySelector("#cfg-cuerpo");
+    var arriba = cfg.pintada === s.id ? cuerpo.scrollTop : 0;   // al volver a dibujar la misma sección se conserva la posición
+    cuerpo.innerHTML = s.id === "trabajador" ? cfgTrabajador(trab) : s.id === "cuenta" ? cfgCuenta() : s.id === "seguridad" ? cfgSeguridad() : s.id === "negocios" ? cfgNegocios() : s.id === "horarios" ? cfgHorarios() : s.id === "cuentas" ? cfgCuentas() : cfgSuscripcion();
+    cuerpo.scrollTop = s.id === "seguridad" || s.id === "horarios" ? arriba : 0; cfg.pintada = s.id;
+    if (s.id === "seguridad") iniciarSeguridad();
+    if (s.id === "cuenta") mostrarPais();
+    if (s.id === "cuenta") { var r = cuerpo.querySelector("#cf-region"); if (r && window.CREDI_ENLAZAR_COMUNAS) { window.CREDI_ENLAZAR_COMUNAS(r, cuerpo.querySelector("#cf-comuna")); var a = window.CREDI_DB.miCuenta().ajustes || {}; ponerRegion(r, cuerpo.querySelector("#cf-comuna"), a.region, a.comuna); } }
+    if (s.id === "negocios") { var r2 = cuerpo.querySelector("#cn-region"); if (r2 && window.CREDI_ENLAZAR_COMUNAS) { window.CREDI_ENLAZAR_COMUNAS(r2, cuerpo.querySelector("#cn-comuna")); var n = negocioCfg(); if (n) ponerRegion(r2, cuerpo.querySelector("#cn-comuna"), n.region, n.comuna); } }
+  }
+  function ponerRegion(r, c, region, comuna) {
+    if (!region) return;
+    r.value = region; r.dispatchEvent(new Event("change"));
+    if (comuna) setTimeout(function () { c.value = comuna; }, 0);
+  }
+
+  // ---------- Mi cuenta ----------
+  function cfgCuenta() {
+    var c = window.CREDI_DB.miCuenta();
+    if (!c) return '<div class="perfil-vacio">No se pudo cargar tu cuenta.</div>';
+    var a = c.ajustes || {}, nombre = [c.nombre, c.apellido].join(" ").trim(), redes = a.redes || {}, nt = a.notif || {};
+    var modo = (function () { try { return localStorage.getItem("credi_modo") || a.tema || "claro"; } catch (e) { return "claro"; } })();
+    var lado = (function () { try { return localStorage.getItem("credi_menu_lado") || a.menuLado || "izquierda"; } catch (e) { return "izquierda"; } })();
+    var bloqueada = c.estado === "desactivada";
+    var h = '<nav class="cfg-sub" aria-label="Partes de Mi cuenta">' + [["cf-perfil", "Perfil"], ["cf-personal", "Personalización"], ["cf-datos", "Cuenta"], ["cf-notif", "Notificaciones"], ["cf-desactivar", "Desactivar cuenta"], ["cf-eliminar", "Eliminar cuenta"]]
+      .map(function (x) { return '<a href="#' + x[0] + '" data-cfg-ir="' + x[0] + '">' + x[1] + '</a>'; }).join("") + '</nav>';
+    if (bloqueada) h += '<p class="vt-aviso">Tu cuenta está desactivada: puedes ver tu información, pero para hacer cambios actívala en <b>Desactivar cuenta</b>.</p>';
+    // Perfil
+    h += '<section class="cfg-bloque" id="cf-perfil"><h4>Perfil</h4><form class="cfg-form" data-cfg-form="perfil" novalidate><div class="cfg-perfil">' +
+      '<div class="cfg-foto"><button type="button" class="cfg-foto-btn" data-cfg-foto="cuenta" title="Cambiar la foto" aria-label="Cambiar la foto de perfil">' +
+        (c.foto ? '<img src="' + esc(c.foto) + '" alt="">' : '<span class="cfg-foto-ini">' + esc(iniciales(nombre)) + '</span>') +
+        '<span class="cfg-foto-capa" aria-hidden="true">' + icono("camara") + '<b>Cambiar</b></span></button>' +
+        (c.foto ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="cuenta">Quitar foto</button>' : '<small>JPG o PNG</small>') +
+        '<input type="file" accept="image/*" hidden data-cfg-foto-arch="cuenta"></div>' +
+      '<div class="mdl-grid cfg-grid">' +
+        campo("cf-nombre", "Nombre", entrada("cf-nombre", nombre, ' maxlength="80" autocomplete="name"')) +
+        campo("cf-nac", "Fecha de nacimiento", '<input type="date" id="cf-nac" value="' + esc(a.nacimiento || "") + '" max="' + new Date().toISOString().slice(0, 10) + '">') +
+        campo("cf-apodo", "Apodo", '<div class="cfg-arroba"><span aria-hidden="true">@</span>' + entrada("cf-apodo", String(c.apodo || "").replace(/^@+/, ""), ' maxlength="24" placeholder="tuapodo" autocomplete="nickname"') + '</div>') +
+        campo("cf-prof", "Rol o profesión", entrada("cf-prof", a.profesion || "", ' maxlength="60" list="cf-prof-l" placeholder="Ej.: Almacenero/a"') + '<datalist id="cf-prof-l">' + PROFESIONES.map(function (p) { return '<option value="' + esc(p) + '">'; }).join("") + '</datalist>') +
+        '<div class="campo cfg-ancho" id="cf-clave-perfil" hidden><label for="cf-clave-p">Tu clave (para cambiar el nombre o el apodo)</label><input type="password" id="cf-clave-p" autocomplete="current-password"><p class="campo-ayuda">El nombre y el apodo se pueden cambiar una vez cada 7 días.' + (c.proxima ? ' Próximo cambio posible: ' + fechaLarga(c.proxima) + '.' : '') + '</p></div>' +
+      '</div></div><div class="cfg-acc"><span class="cfg-id">ID ' + esc(c.id) + ' · ' + (c.tipo === "negocio" ? "Administrador de negocio" : "Cliente") + '</span><button type="submit" class="rc-btn"' + (bloqueada ? " disabled" : "") + '>Guardar perfil</button></div></form></section>';
+    // Personalización
+    h += '<section class="cfg-bloque" id="cf-personal"><h4>Personalización</h4>' +
+      '<div class="cfg-fila"><div><b>Apariencia</b><small>Claro, oscuro o según el equipo (automático).</small></div>' + segmentado("cf-tema", [["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "auto"]], modo) + '</div>' +
+      '<div class="cfg-fila"><div><b>Ubicación del menú</b><small>A la izquierda (predeterminado) o a la derecha.</small></div>' + segmentado("cf-lado", [["izquierda", "Izquierda", "ladoIzq"], ["derecha", "Derecha", "ladoDer"]], lado) + '</div>' +
+      '<div class="mdl-grid cfg-grid">' +
+        campo("cf-idioma", "Idioma", '<select id="cf-idioma" data-cfg-ajuste="idioma">' + opciones(IDIOMAS, a.idioma || "es-CL") + '</select>') +
+        campo("cf-zona", "Zona horaria", '<select id="cf-zona" data-cfg-ajuste="zona">' + opciones(ZONAS, a.zona || "America/Santiago") + '</select>') +
+        // (14-nov-2026) La moneda no es un gusto personal: define los montos guardados. Se cambia donde se convierten.
+        '<div class="campo"><label>Moneda</label><p class="campo-ayuda">' + (rol === "negocio"
+          ? 'Tus precios y todos los montos están en la moneda del negocio. Se cambia en <b>Mi negocio</b>, y ahí mismo se convierten los valores ya registrados.'
+          : 'Cada monto se muestra en la moneda del negocio donde compraste.') + '</p></div>' +
+      '</div><p class="perfil-nota">Se guarda solo al elegir. Por ahora el sitio está disponible en español; el idioma elegido se usará cuando haya más idiomas.</p></section>';
+    // Cuenta (datos de contacto y personales)
+    var redesTxt = [["facebook", "Facebook", "facebook.com/tu.pagina"], ["instagram", "Instagram", "@tuusuario"], ["x", "X (Twitter)", "@tuusuario"]];
+    h += '<section class="cfg-bloque" id="cf-datos"><h4>Cuenta</h4><form class="cfg-form" data-cfg-form="datos" novalidate><div class="mdl-grid cfg-grid">' +
+      campo("cf-correo", "Correo", entrada("cf-correo", c.correo, ' type="email" autocomplete="email"')) +
+      campo("cf-tel", "Teléfono", entrada("cf-tel", c.telefono, ' type="tel" autocomplete="tel"')) +
+      '<div class="campo cfg-ancho" id="cf-clave-contacto" hidden><label for="cf-clave-c">Tu clave (para cambiar el correo o el teléfono)</label><input type="password" id="cf-clave-c" autocomplete="current-password"><p class="campo-ayuda">El correo y el teléfono se usan para ingresar y recuperar la clave; se pueden cambiar una vez cada 7 días.</p></div>' +
+      campo("cf-dir", "Dirección", entrada("cf-dir", a.direccion || "", ' maxlength="160" autocomplete="street-address" placeholder="Calle, número, depto."'), "cfg-ancho") +
+      campo("cf-genero", "Género", '<select id="cf-genero">' + opciones([["", "Prefiero no decirlo"], ["femenino", "Femenino"], ["masculino", "Masculino"], ["no-binario", "No binario"], ["otro", "Otro"]], a.genero || "") + '</select>') +
+      campo("cf-pais", "País", '<select id="cf-pais">' + opciones(PAISES, a.pais || "Chile") + '</select>') +
+      campo("cf-region", "Región", '<select id="cf-region"><option value="">Elige la región</option></select>', "cf-chile") +
+      campo("cf-comuna", "Comuna", '<select id="cf-comuna"><option value="">Primero la región</option></select>', "cf-chile") +
+      campo("cf-region-txt", "Región o estado", entrada("cf-region-txt", (a.pais && a.pais !== "Chile") ? a.region : "", ' maxlength="60"'), "cf-otro-pais") +
+      campo("cf-comuna-txt", "Ciudad", entrada("cf-comuna-txt", (a.pais && a.pais !== "Chile") ? a.comuna : "", ' maxlength="60"'), "cf-otro-pais") +
+      '</div><h5>Redes sociales</h5><div class="mdl-grid cfg-grid">' + redesTxt.map(function (r) { return campo("cf-red-" + r[0], r[1], entrada("cf-red-" + r[0], redes[r[0]] || "", ' maxlength="120" placeholder="' + r[2] + '"')); }).join("") +
+      '</div><div class="cfg-acc"><span></span><button type="submit" class="rc-btn"' + (bloqueada ? " disabled" : "") + '>Guardar datos</button></div></form></section>';
+    // Notificaciones
+    h += '<section class="cfg-bloque" id="cf-notif"><h4>Notificaciones</h4>' +
+      '<div class="cfg-fila"><div><b>Detalle de las notificaciones</b><small>Básico: solo el título. Completo: el título con todo el detalle.</small></div>' +
+        segmentado("cf-nmodo", [["basico", "Básico"], ["completo", "Completo"]], (function () { try { return localStorage.getItem("credi_notif_modo") || nt.modo || "completo"; } catch (e) { return "completo"; } })()) + '</div>' +
+      '<div class="mdl-grid cfg-grid">' +
+        campo("cf-tono-m", "Tono de los mensajes", '<div class="cfg-tono"><select id="cf-tono-m" data-cfg-tono="credi_tono_mensajes">' + opciones(["gota", "vidrio", "caja", "silencio"].map(function (k) { return [k, TONOS_TXT[k]]; }), (function () { try { return localStorage.getItem("credi_tono_mensajes") || nt.mensajes || "gota"; } catch (e) { return "gota"; } })()) + '</select><button type="button" class="rc-sec" data-cfg-probar="cf-tono-m">Probar</button></div>') +
+        campo("cf-tono-a", "Tono de las alertas", '<div class="cfg-tono"><select id="cf-tono-a" data-cfg-tono="credi_tono_alertas">' + opciones(["vidrio", "gota", "caja", "silencio"].map(function (k) { return [k, TONOS_TXT[k]]; }), (function () { try { return localStorage.getItem("credi_tono_alertas") || nt.alertas || "vidrio"; } catch (e) { return "vidrio"; } })()) + '</select><button type="button" class="rc-sec" data-cfg-probar="cf-tono-a">Probar</button></div>') +
+      '</div></section>';
+    // Desactivar / eliminar
+    h += '<section class="cfg-bloque cfg-peligro" id="cf-desactivar"><h4>' + (bloqueada ? "Activar cuenta" : "Desactivar cuenta") + '</h4><form class="cfg-form" data-cfg-form="' + (bloqueada ? "activar" : "desactivar") + '" novalidate>' +
+      '<p class="db-sub">' + (bloqueada ? "Escribe tu clave para activar tu cuenta y volver a hacer cambios." : "Tu cuenta queda bloqueada: no se borra nada, pero no podrás hacer cambios hasta activarla con tu clave.") + '</p>' +
+      '<div class="cfg-linea"><input type="password" name="clave" placeholder="Tu clave" aria-label="Tu clave" autocomplete="current-password"><button type="submit" class="' + (bloqueada ? "rc-btn" : "mc-rojo") + '">' + (bloqueada ? "Activar cuenta" : "Desactivar cuenta") + '</button></div><p class="mdl-error" role="alert"></p></form></section>';
+    h += '<section class="cfg-bloque cfg-peligro" id="cf-eliminar"><h4>Eliminar cuenta</h4><form class="cfg-form" data-cfg-form="eliminar" novalidate>' +
+      '<p class="db-sub">Dejarás de poder ingresar de inmediato. A los 15 días se borran para siempre tu cuenta y todos sus datos.' + (c.tipo === "negocio" ? ' Solo es posible si tus negocios no tienen clientes registrados.' : '') + '</p>' +
+      '<div class="cfg-linea"><input type="password" name="clave" placeholder="Tu clave" aria-label="Tu clave" autocomplete="current-password"><button type="submit" class="mc-rojo">Eliminar cuenta</button></div><p class="mdl-error" role="alert"></p></form></section>';
+    return h;
+  }
+
+  // ---------- Seguridad (clave y huella) y Horarios y mapa: los mismos bloques de «Mi cuenta» y «Mi negocio» ----------
+  function cfgSeguridad() {
+    var c = window.CREDI_DB.miCuenta();
+    if (!c) return '<div class="perfil-vacio">No se pudo cargar tu cuenta.</div>';
+    return '<div class="cfg-incrustado">' + seguridadHtml(c) + '</div>' +
+      '<section class="cfg-bloque"><h4>Sesión en este equipo</h4><div class="cfg-fila"><div><b>Cerrar sesión</b><small>Si compartes este equipo, cierra la sesión al terminar. Para volver a entrar necesitarás tu clave.</small></div>' +
+      '<button type="button" class="rc-sec" data-cfg-salir>Cerrar sesión</button></div></section>';
+  }
+  function cfgHorarios() {
+    var l = negociosCfg(), n = negocioCfg();
+    if (!n) return '<div class="perfil-vacio">Primero registra tu negocio.</div>';
+    cfg.negocio = n.id;
+    var u = n.ubicacion || {}, dir = [n.direccion, n.comuna].filter(Boolean).join(", "), abierto = abiertoAhora(n.horarios);
+    return (l.length > 1 ? '<div class="campo cfg-neg-sel"><label for="ch-neg">Negocio</label><select id="ch-neg" data-cfg-neg-sel>' + opciones(l.map(function (x) { return [x.id, x.nombre + " · " + x.id]; }), n.id) + '</select></div>' : '') +
+      '<section class="cfg-bloque cfg-incrustado">' + (abierto === null ? '' : '<p class="cfg-abierto"><span class="estado-chip ' + (abierto ? "aldia" : "neutro") + '">' + (abierto ? "Abierto ahora" : "Cerrado ahora") + '</span> según el horario guardado de ' + esc(n.nombre) + '.</p>') + horariosHtml(n) + '</section>' +
+      '<section class="cfg-bloque"><h4>Mapa</h4>' + (dir ? '<p class="db-sub">' + esc(dir) + (u.referencia ? ' · ' + esc(u.referencia) : '') + '</p>' +
+        '<div class="cfg-mapa" id="cfg-mapa"><div class="cfg-linea"><button type="button" class="rc-sec" data-cfg-mapa="' + esc(dir + ", Chile") + '">Ver el mapa aquí</button><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Abrir en Google Maps</a></div></div>' +
+        '<p class="perfil-nota">El mapa usa la dirección del negocio (se cambia en <b>Mi negocio</b>) o el enlace de Google Maps que guardes arriba.</p>'
+        : '<p class="db-sub">Agrega la dirección del negocio en <b>Mi negocio</b> para ver el mapa.</p>') + '</section>';
+  }
+
+  // ---------- Negocios ----------
+  function negociosCfg() { try { return window.CREDI_DB.negociosDeSesion(); } catch (e) { return []; } }
+  function negocioCfg() { var l = negociosCfg(); return l.filter(function (n) { return n.id === cfg.negocio; })[0] || l.filter(function (n) { return n.id === NEGOCIO.id; })[0] || l[0] || null; }
+  function cfgNegocios() {
+    var l = negociosCfg(), n = negocioCfg();
+    if (n) cfg.negocio = n.id;
+    var h = '<div class="cfg-negocios"><div class="cfg-neg-lista" role="list">' + l.map(function (x) {
+      return '<button type="button" role="listitem" class="cfg-neg' + (n && x.id === n.id ? ' activo' : '') + '" data-cfg-neg="' + esc(x.id) + '">' + avatar(x.foto, x.nombre, "cfg-neg-logo") +
+        '<span><b>' + esc(x.nombre || "Sin nombre") + '</b><small>' + esc(x.id) + (x.id === NEGOCIO.id ? ' · en uso' : '') + (x.estado === "desactivado" ? ' · desactivado' : '') + '</small></span></button>';
+    }).join("") + '<button type="button" class="cfg-neg cfg-neg-nuevo" data-cfg-neg-nuevo><span class="cfg-mas" aria-hidden="true">+</span><span><b>Crear otro negocio</b><small>Con tu misma cuenta</small></span></button></div>';
+    if (cfg.negocio === "__nuevo") {
+      return h + '<form class="cfg-form cfg-neg-ficha" data-cfg-form="neg-nuevo" novalidate><h4>Nuevo negocio</h4><p class="db-sub">Escribe el nombre y el RUT; después completas el resto de los datos aquí mismo.</p><div class="mdl-grid cfg-grid">' +
+        campo("cn-n-nombre", "Nombre del negocio", entrada("cn-n-nombre", "", ' maxlength="80" placeholder="Ej.: Almacén Don Pepe"')) + campo("cn-n-rut", "RUT del negocio", entrada("cn-n-rut", "", ' maxlength="12" placeholder="76.123.456-7"')) +
+        '</div><p class="mdl-error" role="alert"></p><div class="cfg-acc"><button type="button" class="rc-sec" data-cfg-neg="' + esc(NEGOCIO.id) + '">Cancelar</button><button type="submit" class="rc-btn">Crear negocio</button></div></form></div>';
+    }
+    if (!n) return h + '</div>';
+    var aj = n.ajustes || {}, red = aj.redes || {}, rep = n.representante || {}, giro = n.giro || {}, tipos = window.CREDI_DB.TIPOS_SOCIEDAD || [];
+    var giros = (typeof GIROS_SII !== "undefined" ? GIROS_SII : []);
+    var enLista = giros.some(function (g) { return g[1].some(function (x) { return x[0] === giro.codigo; }); });
+    h += '<form class="cfg-form cfg-neg-ficha" data-cfg-form="negocio" novalidate>' +
+      '<div class="cfg-neg-cab"><div class="cfg-foto chica"><button type="button" class="cfg-foto-btn" data-cfg-foto="negocio" title="Cambiar el logo" aria-label="Cambiar el logo del negocio">' +
+        (n.foto ? '<img src="' + esc(n.foto) + '" alt="">' : '<span class="cfg-foto-ini">' + esc(iniciales(n.nombre)) + '</span>') + '<span class="cfg-foto-capa" aria-hidden="true">' + icono("camara") + '<b>Logo</b></span></button>' +
+        (n.foto ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="negocio">Quitar logo</button>' : '') + '<input type="file" accept="image/*" hidden data-cfg-foto-arch="negocio"></div>' +
+        '<div><h4>' + esc(n.nombre || "Negocio") + '</h4><p class="db-sub">ID ' + esc(n.id) + ' · RUT ' + esc(n.rutNegocio || "—") + (n.id === NEGOCIO.id ? ' · en uso' : '') + '</p>' +
+          '<p class="cfg-neg-acc">' + (n.id !== NEGOCIO.id ? '<button type="button" class="rc-sec" data-cfg-usar-neg="' + esc(n.id) + '">Usar este negocio</button>' : '') +
+          '<button type="button" class="rc-sec" data-cfg-sec="horarios">Horarios y mapa</button>' +
+          '<a class="cfg-enlace-rojo" href="#perfil-negocio" data-perfil="negocio" data-cfg-ver-neg="' + esc(n.id) + '">Desactivar o eliminar…</a></p></div></div>' +
+      '<h5>¿Qué vende este negocio?</h5>' + selectorTipoHtml(n.tipoNegocio || "productos", "cn-tipo-neg") +
+      '<h5>Datos legales</h5><div class="mdl-grid cfg-grid">' +
+        campo("cn-nombre", "Nombre legal (razón social)", entrada("cn-nombre", n.nombre, ' maxlength="80"')) +
+        campo("cn-fantasia", "Nombre de fantasía o apodo", entrada("cn-fantasia", aj.fantasia || "", ' maxlength="60" placeholder="Como te conocen en el barrio"')) +
+        campo("cn-tipo", "Tipo de sociedad", '<select id="cn-tipo"><option value="">Elige…</option>' + opciones(tipos, n.tipoSociedad || "") + '</select>') +
+        campo("cn-rut", "RUT", entrada("cn-rut", n.rutNegocio, ' maxlength="12"')) +
+        campo("cn-giro", "Giro (actividad económica del SII)", '<select id="cn-giro"><option value="">Elige el giro…</option>' + giros.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === giro.codigo ? " selected" : "") + '>' + x[0] + ' · ' + esc(x[1]) + '</option>'; }).join("") + '</optgroup>'; }).join("") +
+          (giro.codigo && !enLista ? '<option value="' + esc(giro.codigo) + '" selected>' + esc(giro.codigo + " · " + (giro.glosa || "")) + '</option>' : '') + '</select>', "cfg-ancho") +
+        campo("cn-actividad", "Actividad (lo que hace tu negocio)", entrada("cn-actividad", aj.actividad || "", ' maxlength="120" placeholder="Ej.: almacén de barrio con venta de pan y verduras"'), "cfg-ancho") +
+        campo("cn-rep", "Representante legal", entrada("cn-rep", rep.nombre || "", ' maxlength="80"')) +
+        campo("cn-rep-rut", "RUT del representante legal", entrada("cn-rep-rut", rep.rut || "", ' maxlength="12"')) +
+      '</div><h5>Contacto</h5><div class="mdl-grid cfg-grid">' +
+        campo("cn-tel", "Teléfono", entrada("cn-tel", n.telefono, ' type="tel" maxlength="20"')) +
+        campo("cn-correo", "Correo del negocio", entrada("cn-correo", aj.correo || "", ' type="email" maxlength="120" placeholder="contacto@tunegocio.cl"')) +
+        campo("cn-dir", "Dirección", entrada("cn-dir", n.direccion, ' maxlength="160"'), "cfg-ancho") +
+        campo("cn-region", "Región", '<select id="cn-region"><option value="">Elige la región</option></select>') +
+        campo("cn-comuna", "Comuna", '<select id="cn-comuna"><option value="">Primero la región</option></select>') +
+      '</div><h5>Redes sociales</h5><div class="mdl-grid cfg-grid">' +
+        [["facebook", "Facebook"], ["instagram", "Instagram"], ["x", "X (Twitter)"], ["tiktok", "TikTok"], ["youtube", "YouTube"]].map(function (r) { return campo("cn-red-" + r[0], r[1], entrada("cn-red-" + r[0], red[r[0]] || "", ' maxlength="120" placeholder="Nombre o enlace de ' + r[1] + '"')); }).join("") +
+      '</div><h5>Moneda, unidades y números</h5><div class="mdl-grid cfg-grid">' +
+        campo("cn-moneda", "Tipo de moneda", '<select id="cn-moneda">' + opciones(MONEDAS, aj.moneda || "CLP") + '</select>') +
+        campo("cn-unidad", "Unidad de moneda (símbolo)", entrada("cn-unidad", aj.unidadMoneda || "$", ' maxlength="4"')) +
+        campo("cn-peso", "Unidad de peso", '<select id="cn-peso">' + opciones([["kg", "Kilogramos (kg)"], ["g", "Gramos (g)"], ["lb", "Libras (lb)"]], aj.peso || "kg") + '</select>') +
+        campo("cn-miles", "Separador de miles", '<select id="cn-miles">' + opciones([[".", "Punto (1.000)"], [",", "Coma (1,000)"]], aj.miles || ".") + '</select>') +
+        campo("cn-dec", "Separador de decimales", '<select id="cn-dec">' + opciones([[",", "Coma (0,5)"], [".", "Punto (0.5)"]], aj.decimales || ",") + '</select>') +
+        '<div class="campo"><span class="cfg-ejemplo">Ejemplo: <b id="cn-ej"></b></span></div>' +
+      '</div><p class="mdl-error" role="alert"></p><div class="cfg-acc"><span class="db-sub">Guardar pide la clave del administrador.</span><button type="submit" class="rc-btn">Guardar negocio</button></div></form></div>';
+    setTimeout(ejemploNumero, 0);
+    return h;
+  }
+  // (14-nov-2026) Al cambiar la moneda del negocio: el dueño confirma con cuánto se convierten los montos. La conversión
+  // se hace una sola vez y queda fija; los montos no se recalculan después con el tipo de cambio del día.
+  var TASA_REF = { CLP: 1, USD: 0.00105, EUR: 0.00097, ARS: 1.06, PEN: 0.0039, COP: 4.3, MXN: 0.019, UF: 0.000026 };
+  function nombreMoneda(c) { var x = MONEDAS.filter(function (m) { return m[0] === c; })[0]; return x ? x[1] : c; }
+  function montoEn(v, cod, simbolo) {
+    var d = window.CREDI_DB.decimalesMoneda(cod), t = d ? Number(v).toFixed(d) : String(Math.round(Number(v) || 0)), p = t.split(".");
+    return (simbolo || "$") + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (p[1] ? "," + p[1] : "");
+  }
+  function ventanaMoneda(de, a, simbolo, alOk) {
+    var ref = TASA_REF[a] && TASA_REF[de] ? TASA_REF[a] / TASA_REF[de] : 1;
+    var sug = ref >= 1 ? Math.round(ref * 1000) / 1000 : Number(ref.toPrecision(4));
+    var prod = INVENTARIO.filter(function (p) { return !p.inactivo && Number(p.valor) > 0; })[0] || null;
+    var cupo = Number(MONTO_BASE) || 100000;
+    var m = abrirModal('<h2>Cambiar la moneda del negocio</h2>' +
+      '<p class="mdl-p">Vas a pasar de <b>' + esc(nombreMoneda(de)) + '</b> a <b>' + esc(nombreMoneda(a)) + '</b>. Los montos se convierten <b>una sola vez</b>, con el valor que escribas aquí, y quedan guardados así: no vuelven a cambiar solos con el tipo de cambio del día ni con el IPC.</p>' +
+      '<form class="mdl-form" novalidate><div class="campo"><label for="mn-tasa">¿Cuánto vale 1 ' + esc(de) + ' en ' + esc(a) + '?</label>' +
+        '<input id="mn-tasa" type="number" step="any" min="0" value="' + sug + '" inputmode="decimal">' +
+        '<p class="campo-ayuda">Es un valor de referencia: cámbialo por el que corresponda. El que dejes aquí queda fijo.</p></div>' +
+      '<div class="aj-calc" id="mn-ej" aria-live="polite"></div>' +
+      '<p class="mdl-error" id="mn-error" role="alert"></p>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button>' +
+        '<button type="button" class="rc-sec" id="mn-solo">Solo cambiar el símbolo</button>' +
+        '<button type="submit" class="rc-btn">Convertir los montos</button></div>' +
+      '<p class="campo-ayuda">«Convertir los montos» cambia los precios, los costos, los cupos y también las deudas, las ventas y los pedidos ya registrados. En el historial de cada producto queda anotado cuánto valía antes. «Solo cambiar el símbolo» deja los números tal como están.</p></form>', "mdl-chica");
+    var q = function (s) { return m.el.querySelector(s); };
+    function ejemplo() {
+      var t = Number(q("#mn-tasa").value) || 0;
+      q("#mn-ej").innerHTML = [[prod ? prod.nombre : "Un producto de " + pesos(2000), (prod ? Number(prod.valor) : 2000)], ["Un cupo de " + pesos(cupo), cupo]]
+        .map(function (x) { return '<div><span class="et">' + esc(String(x[0]).slice(0, 28)) + '</span><span class="val">' + esc(pesos(x[1])) + ' → ' + esc(t > 0 ? montoEn(x[1] * t, a, simbolo) : "—") + '</span></div>'; }).join("");
+    }
+    q("#mn-tasa").addEventListener("input", function () { q("#mn-error").textContent = ""; ejemplo(); });
+    ejemplo();
+    q("#mn-solo").addEventListener("click", function () { m.cerrar(); alOk({ convertir: false, tasa: 0 }); });
+    q("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var t = Number(q("#mn-tasa").value);
+      if (!(t > 0)) { q("#mn-error").textContent = "Escribe cuánto vale 1 " + de + " en " + a + "."; return; }
+      m.cerrar(); alOk({ convertir: true, tasa: t });
+    });
+  }
+  function ejemploNumero() {
+    var el = cfg.velo && cfg.velo.querySelector("#cn-ej"); if (!el) return;
+    var u = cfg.velo.querySelector("#cn-unidad").value || "$", mi = cfg.velo.querySelector("#cn-miles").value, de = cfg.velo.querySelector("#cn-dec").value;
+    el.textContent = u + "1" + mi + "234" + mi + "567" + de + "50 · 2" + de + "5 " + cfg.velo.querySelector("#cn-peso").value;
+  }
+
+  // ---------- Cuentas de empleados ----------
+  // (12-nov-2026) Primero se elige el negocio y después se crean sus cuentas: cada cuenta de trabajador sirve para entrar
+  // solo a ese negocio, con su ID de trabajador (TR123456) y su clave, y con los permisos que se le den.
+  function negocioCuentas() { var l = negociosCfg(); if (l.length === 1) cfg.negCuentas = l[0].id; return l.filter(function (n) { return n.id === cfg.negCuentas; })[0] || null; }
+  function cuentasEquipo() { var n = negocioCuentas() || {}; return (n.cuentasEquipo || []).slice(); }
+  function cfgCuentas() {
+    var negs = negociosCfg(), neg = negocioCuentas();
+    var h = '<section class="cfg-bloque cfg-paso"><h4><span class="cfg-num">1</span>Elige el negocio</h4><p class="db-sub">La cuenta que crees servirá para entrar solo al negocio que elijas aquí.</p><div class="cfg-neg-lista cfg-neg-fila" role="list">' + negs.map(function (x) {
+      return '<button type="button" role="listitem" class="cfg-neg' + (neg && x.id === neg.id ? ' activo' : '') + '" data-cfg-neg-cta="' + esc(x.id) + '" aria-pressed="' + !!(neg && x.id === neg.id) + '">' + avatar(x.foto, x.nombre, "cfg-neg-logo") +
+        '<span><b>' + esc(x.nombre || "Sin nombre") + '</b><small>' + esc(x.id) + ' · ' + (x.cuentasEquipo || []).length + ((x.cuentasEquipo || []).length === 1 ? ' cuenta' : ' cuentas') + '</small></span></button>';
+    }).join("") + '</div></section>';
+    if (!neg) return h + '<div class="perfil-vacio">Elige un negocio para ver y crear sus cuentas de trabajadores.</div>';
+    var l = cuentasEquipo(), e = cfg.editEmp;
+    h += '<section class="cfg-bloque cfg-paso"><h4><span class="cfg-num">2</span>Cuentas de ' + esc(neg.nombre) + '</h4>' +
+      (cfg.ultimoTrab ? '<p class="vt-msg ok cfg-trab-nuevo">✓ Cuenta lista. Entrégale a <b>' + esc(cfg.ultimoTrab.nombre) + '</b> su ID de trabajador <b class="id-cli">' + esc(cfg.ultimoTrab.id) + '</b> y la clave que escribiste. Entra en «Ingresar» › Negocio, escribiendo ese ID en lugar del ID del negocio.</p>' : '') +
+      '<div class="cfg-acc cfg-acc-arriba"><p class="db-sub">' + (l.length ? l.length + (l.length === 1 ? " cuenta creada" : " cuentas creadas") : "Aún no hay cuentas de trabajadores") + '. Cada una entra al perfil de este negocio y solo puede hacer lo que le autorices; el resto lo ve sin poder agregar, modificar ni descargar.</p>' +
+      (e ? '' : '<button type="button" class="rc-btn" data-cfg-emp="nuevo">+ Nueva cuenta</button>') + '</div>';
+    cfg.ultimoTrab = null;
+    if (e) {
+      var emp = e === "nuevo" ? { nombre: "", rut: "", correo: "", departamento: DEPARTAMENTOS[0], perfil: "cajero", permisos: PERFILES_PERMISO.cajero.p.slice() } : l.filter(function (x) { return x.id === e; })[0];
+      if (!emp) { cfg.editEmp = null; return cfgCuentas(); }
+      var perm = emp.perfil === "administrador" ? todosLosPermisos() : (emp.permisos || []);
+      h += '<form class="cfg-form cfg-emp-form" data-cfg-form="empleado" novalidate><h4>' + (e === "nuevo" ? "Nueva cuenta de empleado" : "Modificar cuenta de " + esc(emp.nombre)) + '</h4><div class="mdl-grid cfg-grid">' +
+        campo("ce-nombre", "Nombre completo", entrada("ce-nombre", emp.nombre, ' maxlength="80" autocomplete="off"')) +
+        campo("ce-rut", "RUT", entrada("ce-rut", emp.rut, ' maxlength="12" placeholder="12.345.678-9" autocomplete="off"')) +
+        campo("ce-correo", "Correo", entrada("ce-correo", emp.correo, ' type="email" maxlength="120" autocomplete="off"')) +
+        campo("ce-depto", "Departamento", '<select id="ce-depto">' + opciones(DEPARTAMENTOS, emp.departamento) + '</select>') +
+        campo("ce-id", "ID de trabajador", entrada("ce-id", /^TR\d{6}$/.test(emp.id || "") ? emp.id : "Se asigna al guardar", ' readonly tabindex="-1"')) +
+        campo("ce-clave", e === "nuevo" || !emp.clave ? "Clave de acceso (mínimo 8 caracteres)" : "Nueva clave (vacío = no cambiarla)", '<input type="password" id="ce-clave" autocomplete="new-password" maxlength="64">') +
+        campo("ce-perfil", "Permisos predeterminados", '<select id="ce-perfil">' + opciones(Object.keys(PERFILES_PERMISO).map(function (k) { return [k, PERFILES_PERMISO[k].t]; }), emp.perfil || "personalizado") + '</select>', "cfg-ancho") +
+        '</div><h5>Permisos por actividad</h5><div class="cfg-permisos">' + PERMISOS.map(function (g) {
+          return '<fieldset><legend>' + g[0] + '</legend>' + g[1].map(function (p) { return '<label><input type="checkbox" data-permiso="' + p[0] + '"' + (perm.indexOf(p[0]) >= 0 ? " checked" : "") + '> ' + p[1] + '</label>'; }).join("") + '</fieldset>';
+        }).join("") + '</div>' +
+        // (19-nov-2026) Secciones del menú que esta cuenta no verá: la página entera, con su submenú o solo el submenú
+        seccionesOcultasHtml(emp.ocultas || []) +
+        '<p class="mdl-error" role="alert"></p><div class="cfg-acc"><button type="button" class="rc-sec" data-cfg-emp="">Cancelar</button><button type="submit" class="rc-btn">' + (e === "nuevo" ? "Crear cuenta" : "Guardar cambios") + '</button></div></form>';
+    }
+    if (l.length) h += '<ul class="cfg-emps">' + l.map(function (x) {
+      var p = x.perfil === "administrador" ? todosLosPermisos().length : (x.permisos || []).length;
+      return '<li><span class="cfg-emp-ini" aria-hidden="true">' + esc(iniciales(x.nombre)) + '</span><div><b>' + esc(x.nombre) + '</b><small><b class="id-cli">' + (/^TR\d{6}$/.test(x.id) ? esc(x.id) : "Sin ID") + '</b>' + (x.clave ? '' : ' · <span class="cfg-sin-clave">sin clave: modifícala para que pueda entrar</span>') + '</small><small>' + esc(x.departamento) + ' · ' + esc((PERFILES_PERMISO[x.perfil] || PERFILES_PERMISO.personalizado).t) + ' · ' + p + ' permisos</small><small>' + esc(x.rut) + ' · ' + esc(x.correo) + '</small></div>' +
+        '<span class="estado-chip ' + (x.estado === "suspendida" ? "vencido" : "aldia") + '">' + (x.estado === "suspendida" ? "Suspendida" : "Activa") + '</span>' +
+        '<div class="cfg-emp-acc"><button type="button" class="tb-ver" data-cfg-emp="' + esc(x.id) + '">Modificar</button><button type="button" class="rc-sec" data-cfg-emp-estado="' + esc(x.id) + '">' + (x.estado === "suspendida" ? "Reactivar" : "Suspender") + '</button><button type="button" class="rc-sec" data-cfg-emp-borrar="' + esc(x.id) + '">Eliminar</button></div></li>';
+    }).join("") + '</ul>';
+    else if (!e) h += '<div class="perfil-vacio">Crea una cuenta para cada persona de tu equipo (caja, bodega, cobranza…) y elige qué puede ver, registrar y modificar. Puedes partir de un perfil predeterminado y ajustarlo.</div>';
+    return h + '<p class="perfil-nota">El trabajador entra en «Ingresar» › Negocio con su <b>ID de trabajador</b> y su clave, y ve el mismo perfil del negocio con sus restricciones. Donde el sitio pide la clave del administrador, a él le pide la suya. Los cajeros que ya usas en <b>Turno</b> siguen funcionando igual.</p></section>';
+  }
+  function guardarCuentasEquipo(l) { window.CREDI_DB.guardarDatoNegocio((negocioCuentas() || NEGOCIO).id, "cuentasEquipo", l); }
+  // (19-nov-2026) Ocultar secciones del menú a una cuenta: la página completa (con su submenú) o solo el submenú.
+  // Lo oculto no aparece en el menú lateral, ni en «Más funciones», ni en la barra del teléfono, ni en el buscador.
+  function seccionesOcultasHtml(ocultas) {
+    var grupos = {}, orden = [];
+    MENU.negocio.forEach(function (m) {
+      if (m.id === "resumen" || m.id === "cuenta") return;   // siempre visibles
+      var g = GRUPO_MENU[m.id] || "Gestión";
+      if (!grupos[g]) { grupos[g] = []; orden.push(g); }
+      grupos[g].push(m);
+    });
+    return '<h5>Secciones que esta cuenta no verá</h5>' +
+      '<p class="db-sub">Marca las páginas que quieres esconderle. Si escondes una sección con submenú, puedes esconder la página completa o dejarle solo el submenú.</p>' +
+      '<div class="cfg-permisos cfg-ocultas">' + orden.map(function (g) {
+        return '<fieldset><legend>' + esc(g) + '</legend>' + grupos[g].map(function (m) {
+          var hijos = MENU.negocio.filter(function (x) { return x.padre === m.id; });
+          if (m.padre) return "";
+          return '<label><input type="checkbox" data-oculta="' + esc(m.id) + '"' + (ocultas.indexOf(m.id) >= 0 ? " checked" : "") + '> ' + esc(m.t) + (hijos.length ? ' <small>(y su submenú)</small>' : '') + '</label>' +
+            hijos.map(function (hx) { return '<label class="cfg-oculta-hija"><input type="checkbox" data-oculta="' + esc(hx.id) + '"' + (ocultas.indexOf(hx.id) >= 0 ? " checked" : "") + '> ' + esc(hx.t) + ' <small>(solo el submenú)</small></label>'; }).join("");
+        }).join("") + '</fieldset>';
+      }).join("") + '</div>';
+  }
+  // Secciones ocultas para la cuenta de trabajador que está usando el perfil ahora
+  function seccionesOcultasActuales() {
+    try {
+      var t = window.CREDI_DB.trabajadorSesion ? window.CREDI_DB.trabajadorSesion() : null;
+      if (!t || rol !== "negocio") return [];
+      var c = (NEGOCIO.cuentasEquipo || []).filter(function (x) { return x.id === t.id; })[0];
+      return c && Array.isArray(c.ocultas) ? c.ocultas : [];
+    } catch (e) { return []; }
+  }
+  function seccionOculta(id) {
+    var l = seccionesOcultasActuales();
+    if (!l.length) return false;
+    if (l.indexOf(id) >= 0) return true;
+    var m = MENU.negocio.filter(function (x) { return x.id === id; })[0];
+    return !!(m && m.padre && l.indexOf(m.padre) >= 0);
+  }
+
+  // ---------- Suscripción ----------
+  function datosSuscripcion() { var n = window.CREDI_DB.sesionActual() || {}; return Object.assign({ plan: "barrio", estado: "prueba", desde: n.creadoEn || "", historial: [], medios: [], automatico: false, medioAuto: "" }, n.suscripcion || {}); }
+  function cfgSuscripcion() {
+    var s = datosSuscripcion(), plan = PLANES_CFG.filter(function (p) { return p.id === s.plan; })[0] || PLANES_CFG[0];
+    var estadoTxt = { prueba: ["Periodo de prueba", "pronto"], activa: ["Activa", "aldia"], pendiente: ["Pendiente de pago", "pronto"], cancelada: ["Cancelada", "vencido"] }[s.estado] || ["Activa", "aldia"];
+    var h = '<section class="cfg-bloque"><h4>Tu suscripción actual</h4><div class="cfg-plan-actual"><div><b>' + esc(plan.nombre) + '</b><span class="estado-chip ' + estadoTxt[1] + '">' + estadoTxt[0] + '</span>' +
+      '<small>' + pesos(plan.precio) + ' al mes' + (s.desde ? ' · desde el ' + fechaLarga(new Date(s.desde)) : '') + '</small></div><ul>' + plan.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join("") + '</ul></div></section>';
+    h += '<section class="cfg-bloque"><h4>Cambiar de plan</h4><div class="cfg-planes">' + PLANES_CFG.map(function (p) {
+      var es = p.id === plan.id;
+      return '<article class="cfg-plan' + (es ? ' actual' : '') + '"><b>' + esc(p.nombre) + '</b><span class="cfg-precio">' + pesos(p.precio) + '<small>/mes</small></span><ul>' + p.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join("") + '</ul>' +
+        (es ? '<span class="cfg-plan-tuyo">Tu plan</span>' : '<button type="button" class="rc-btn" data-cfg-plan="' + p.id + '">Cambiar a este plan</button>') + '</article>';
+    }).join("") + '</div><p class="perfil-nota">El cambio se aplica desde el próximo periodo. <a href="#precios" data-pagina="precios" data-cfg-cerrar-ir>Ver la comparación completa de planes</a>.</p></section>';
+    h += '<section class="cfg-bloque"><h4>Historial de facturación</h4>' + (s.historial.length
+      ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Fecha</th><th>Detalle</th><th class="num">Monto</th><th>Estado</th></tr></thead><tbody>' + s.historial.slice().reverse().map(function (x) {
+          return '<tr><td>' + fechaCorta(new Date(x.fecha)) + '</td><td>' + esc(x.detalle) + '</td><td class="num">' + pesos(x.monto) + '</td><td><span class="estado-chip ' + (x.estado === "Pagado" ? "aldia" : x.estado === "Rechazado" ? "vencido" : "pronto") + '">' + esc(x.estado) + '</span></td></tr>'; }).join("") + '</tbody></table></div>'
+      : '<div class="perfil-vacio">Aún no hay cobros. Aquí aparecerá cada factura con su fecha, monto y estado.</div>') + '</section>';
+    h += '<section class="cfg-bloque"><h4>Medios de pago</h4>' + (s.medios.length ? '<ul class="cfg-medios">' + s.medios.map(function (m) {
+        return '<li><span class="cfg-tarjeta" aria-hidden="true">' + icono("tarjeta") + '</span><div><b>' + esc(m.marca) + ' ' + esc(m.tipo) + ' terminada en ' + esc(m.ultimos) + '</b><small>' + esc(m.titular) + ' · vence ' + esc(m.vence) + '</small></div>' +
+          (s.automatico && s.medioAuto === m.id ? '<span class="estado-chip aldia">Pago automático</span>' : '<button type="button" class="tb-ver" data-cfg-medio-auto="' + esc(m.id) + '">Usar para pago automático</button>') +
+          '<button type="button" class="rc-sec" data-cfg-medio-borrar="' + esc(m.id) + '">Quitar</button></li>'; }).join("") + '</ul>' : '<p class="db-sub">No tienes medios de pago guardados.</p>') +
+      (s.medios.length ? '<label class="inv-ajuste inv-switch cfg-auto"><input type="checkbox" data-cfg-auto' + (s.automatico ? " checked" : "") + '><span class="sw" aria-hidden="true"></span><span>Pago automático mensual' + (s.automatico && s.medioAuto ? '' : ' (elige una tarjeta)') + '</span></label>' : '') +
+      '<details class="cfg-agregar"><summary>+ Agregar medio de pago</summary><form class="cfg-form" data-cfg-form="medio" novalidate><p class="db-sub">Por seguridad no guardamos el número completo de la tarjeta: solo la marca y los últimos 4 dígitos para reconocerla. El cobro lo hará el proveedor de pagos.</p><div class="mdl-grid cfg-grid">' +
+        campo("cm-tipo", "Tipo", '<select id="cm-tipo">' + opciones(["Crédito", "Débito", "Prepago"], "Crédito") + '</select>') +
+        campo("cm-marca", "Marca", '<select id="cm-marca">' + opciones(["Visa", "Mastercard", "American Express", "Redcompra", "Otra"], "Visa") + '</select>') +
+        campo("cm-ult", "Últimos 4 dígitos", entrada("cm-ult", "", ' inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off"')) +
+        campo("cm-vence", "Vencimiento (MM/AA)", entrada("cm-vence", "", ' maxlength="5" placeholder="08/29" autocomplete="off"')) +
+        campo("cm-titular", "Titular", entrada("cm-titular", "", ' maxlength="60" autocomplete="off"'), "cfg-ancho") +
+        '<label class="cfg-check cfg-ancho"><input type="checkbox" id="cm-auto" checked> Usarla para el pago automático mensual</label>' +
+      '</div><p class="mdl-error" role="alert"></p><div class="cfg-acc"><span></span><button type="submit" class="rc-btn">Agregar medio de pago</button></div></form></details></section>';
+    h += '<section class="cfg-bloque cfg-peligro"><h4>Desactivar o eliminar la cuenta</h4><p class="db-sub">Puedes dejar tu cuenta en pausa (desactivarla) o eliminarla. Ambas opciones piden tu clave.</p>' +
+      '<div class="cfg-linea"><button type="button" class="rc-sec" data-cfg-baja="cf-desactivar">Desactivar cuenta</button><button type="button" class="mc-rojo" data-cfg-baja="cf-eliminar">Eliminar cuenta</button></div></section>';
+    return h;
+  }
+  function guardarSuscripcion(s) { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "suscripcion", s); }
+
+  // ---------- Acciones de la ventana ----------
+  function subirFoto(que, archivo) {
+    miniaturaFoto(archivo, 320).then(function (url) {
+      try { window.CREDI_DB.cambiarFoto(que, url, cfg.negocio || NEGOCIO.id); } catch (ex) { cfgAviso(ex.message, true); return; }
+      cfgAviso(que === "negocio" ? "✓ Logo actualizado" : "✓ Foto actualizada"); pintarConfig(); pintarAvatar();
+    }, function () { cfgAviso("No se pudo leer la imagen. Prueba con otra.", true); });
+  }
+  function clicConfig(e) {
+    var t = e.target, b;
+    if (t.closest("[data-cfg-cerrar]")) { cerrarConfig(); return; }
+    if (t.closest("[data-cfg-cerrar-ir]")) { cerrarConfig(); return; }
+    if (t.closest("[data-cfg-salir]")) { cerrarConfig(); document.getElementById("perfil-salir").click(); return; }
+    if ((b = t.closest("[data-cfg-sec]"))) { cfg.sec = b.getAttribute("data-cfg-sec"); cfg.editEmp = null; cfg.negCuentas = null; segClaveAbierta = false; pintarConfig(); return; }
+    if ((b = t.closest("[data-cfg-neg-cta]"))) { cfg.negCuentas = b.getAttribute("data-cfg-neg-cta"); cfg.editEmp = null; pintarConfig(); return; }
+    if ((b = t.closest("[data-cfg-mapa]"))) {
+      // El mapa se carga solo cuando se pide (usa la dirección del local en Google Maps)
+      var caja = cfg.velo.querySelector("#cfg-mapa"), fr = document.createElement("iframe");
+      fr.title = "Mapa del local"; fr.loading = "lazy"; fr.referrerPolicy = "no-referrer";
+      fr.src = "https://www.google.com/maps?q=" + encodeURIComponent(b.getAttribute("data-cfg-mapa")) + "&output=embed";
+      b.remove(); caja.appendChild(fr); return;
+    }
+    if ((b = t.closest("[data-cfg-usar-neg]"))) { var idN = b.getAttribute("data-cfg-usar-neg"); cerrarConfig(); usarNegocio(idN); return; }
+    if ((b = t.closest("[data-cfg-ver-neg]"))) { negocioVisto = b.getAttribute("data-cfg-ver-neg"); panelBajaNeg = true; cfg.velo.hidden = true; document.documentElement.classList.remove("con-config"); return; }
+    if ((b = t.closest("[data-cfg-ir]"))) { e.preventDefault(); var dest = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-ir")); if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if ((b = t.closest("[data-cfg-baja]"))) { cfg.sec = "cuenta"; pintarConfig(); var d2 = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-baja")); if (d2) { d2.scrollIntoView({ block: "start" }); var i2 = d2.querySelector("input"); if (i2) i2.focus({ preventScroll: true }); } return; }
+    if ((b = t.closest("[data-cfg-foto]"))) { b.parentNode.querySelector("[data-cfg-foto-arch]").click(); return; }
+    if ((b = t.closest("[data-cfg-foto-quitar]"))) {
+      var q = b.getAttribute("data-cfg-foto-quitar");
+      if (!confirm(q === "negocio" ? "¿Quitar el logo del negocio?" : "¿Quitar tu foto de perfil?")) return;
+      try { window.CREDI_DB.cambiarFoto(q, "", cfg.negocio || NEGOCIO.id); cfgAviso("✓ Listo"); pintarConfig(); pintarAvatar(); } catch (ex) { cfgAviso(ex.message, true); }
+      return;
+    }
+    if ((b = t.closest("[data-cfg-probar]"))) { var sel = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-probar")); if (window.CREDI_SONIDO && window.CREDI_SONIDO.probar) window.CREDI_SONIDO.probar(sel.value); return; }
+    if ((b = t.closest("[data-cfg-neg]"))) { cfg.negocio = b.getAttribute("data-cfg-neg"); pintarConfig(); return; }
+    if (t.closest("[data-cfg-neg-nuevo]")) { cfg.negocio = "__nuevo"; pintarConfig(); var f0 = cfg.velo.querySelector("#cn-n-nombre"); if (f0) f0.focus(); return; }
+    if ((b = t.closest("[data-cfg-emp]"))) { cfg.editEmp = b.getAttribute("data-cfg-emp") || null; pintarConfig(); var f1 = cfg.velo.querySelector("#ce-nombre"); if (f1) f1.focus(); return; }
+    if ((b = t.closest("[data-cfg-emp-estado]"))) {
+      var id = b.getAttribute("data-cfg-emp-estado"), l = cuentasEquipo();
+      l.forEach(function (x) { if (x.id === id) x.estado = x.estado === "suspendida" ? "activa" : "suspendida"; });
+      try { guardarCuentasEquipo(l); cfgAviso("✓ Cuenta actualizada"); } catch (ex) { cfgAviso(ex.message, true); }
+      pintarConfig(); return;
+    }
+    if ((b = t.closest("[data-cfg-emp-borrar]"))) {
+      var id2 = b.getAttribute("data-cfg-emp-borrar"), x2 = cuentasEquipo().filter(function (x) { return x.id === id2; })[0];
+      if (!x2) return;
+      pedirClave({ titulo: "Eliminar cuenta de empleado", texto: "La cuenta de " + esc(x2.nombre) + " se elimina y deja de tener permisos.", boton: "Eliminar",
+        alOk: function () { try { guardarCuentasEquipo(cuentasEquipo().filter(function (x) { return x.id !== id2; })); cfgAviso("✓ Cuenta eliminada"); } catch (ex) { cfgAviso(ex.message, true); } pintarConfig(); } });
+      return;
+    }
+    if ((b = t.closest("[data-cfg-plan]"))) {
+      var p = PLANES_CFG.filter(function (x) { return x.id === b.getAttribute("data-cfg-plan"); })[0], s = datosSuscripcion();
+      if (!p || !confirm("¿Cambiar a " + p.nombre + " (" + pesos(p.precio) + " al mes)? El cambio se aplica desde el próximo periodo.")) return;
+      s.historial.push({ fecha: new Date().toISOString(), detalle: "Cambio de plan a " + p.nombre, monto: p.precio, estado: "Pendiente" });
+      s.plan = p.id; if (s.estado === "cancelada") s.estado = "pendiente";
+      try { guardarSuscripcion(s); cfgAviso("✓ Plan cambiado a " + p.nombre); } catch (ex) { cfgAviso(ex.message, true); }
+      pintarConfig(); return;
+    }
+    if ((b = t.closest("[data-cfg-medio-auto]"))) { var s2 = datosSuscripcion(); s2.automatico = true; s2.medioAuto = b.getAttribute("data-cfg-medio-auto"); try { guardarSuscripcion(s2); cfgAviso("✓ Pago automático activado"); } catch (ex) { cfgAviso(ex.message, true); } pintarConfig(); return; }
+    if ((b = t.closest("[data-cfg-medio-borrar]"))) {
+      if (!confirm("¿Quitar este medio de pago?")) return;
+      var s3 = datosSuscripcion(), mid = b.getAttribute("data-cfg-medio-borrar");
+      s3.medios = s3.medios.filter(function (m) { return m.id !== mid; });
+      if (s3.medioAuto === mid) { s3.medioAuto = ""; s3.automatico = false; }
+      try { guardarSuscripcion(s3); cfgAviso("✓ Medio de pago quitado"); } catch (ex) { cfgAviso(ex.message, true); }
+      pintarConfig(); return;
+    }
+  }
+  function cambioConfig(e) {
+    var t = e.target;
+    if (t.matches("[data-cfg-foto-arch]")) { if (t.files && t.files[0]) subirFoto(t.getAttribute("data-cfg-foto-arch"), t.files[0]); t.value = ""; return; }
+    if (t.name === "cf-tema" || t.name === "cf-lado") {
+      var tema = (cfg.velo.querySelector('input[name="cf-tema"]:checked') || {}).value, lado = (cfg.velo.querySelector('input[name="cf-lado"]:checked') || {}).value;
+      aplicarApariencia(tema, lado);
+      // (con cuenta de trabajador queda solo en este equipo: los ajustes de la cuenta son del administrador)
+      if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ tema: tema, menuLado: lado }); } catch (ex) {}
+      cfgAviso("✓ Apariencia guardada"); return;
+    }
+    if (t.name === "cf-nmodo") {
+      try { localStorage.setItem("credi_notif_modo", t.value); } catch (ex) {}
+      aplicarNotif(); guardarNotif(); cfgAviso(t.value === "basico" ? "✓ Notificaciones en modo básico" : "✓ Notificaciones en modo completo"); return;
+    }
+    if (t.hasAttribute("data-cfg-tono")) { try { localStorage.setItem(t.getAttribute("data-cfg-tono"), t.value); } catch (ex) {} guardarNotif(); if (window.CREDI_SONIDO && window.CREDI_SONIDO.probar) window.CREDI_SONIDO.probar(t.value); cfgAviso("✓ Tono guardado"); return; }
+    if (t.hasAttribute("data-cfg-ajuste")) { var o = {}; o[t.getAttribute("data-cfg-ajuste")] = t.value; try { window.CREDI_DB.guardarAjustesCuenta(o); cfgAviso("✓ Guardado"); } catch (ex) { cfgAviso(ex.message, true); } return; }
+    if (t.hasAttribute("data-cfg-neg-sel")) { cfg.negocio = t.value; pintarConfig(); return; }
+    if (t.id === "cf-pais") { mostrarPais(); return; }
+    if (/^cn-(unidad|miles|dec|peso)$/.test(t.id)) { ejemploNumero(); return; }
+    if (t.id === "ce-perfil") {
+      var pf = PERFILES_PERMISO[t.value]; if (!pf) return;
+      var lista = pf.p === null ? todosLosPermisos() : pf.p;
+      if (t.value !== "personalizado") cfg.velo.querySelectorAll("[data-permiso]").forEach(function (c) { c.checked = lista.indexOf(c.getAttribute("data-permiso")) >= 0; });
+      return;
+    }
+    if (t.hasAttribute("data-permiso")) { var sp = cfg.velo.querySelector("#ce-perfil"); if (sp) sp.value = "personalizado"; return; }
+    if (t.hasAttribute("data-cfg-auto")) {
+      var s = datosSuscripcion();
+      if (t.checked && !s.medioAuto) s.medioAuto = (s.medios[0] || {}).id || "";
+      s.automatico = t.checked && !!s.medioAuto;
+      try { guardarSuscripcion(s); cfgAviso(s.automatico ? "✓ Pago automático activado" : "Pago automático desactivado"); } catch (ex) { cfgAviso(ex.message, true); }
+      pintarConfig(); return;
+    }
+  }
+  function guardarNotif() {
+    var g = function (k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+    try { window.CREDI_DB.guardarAjustesCuenta({ notif: { modo: g("credi_notif_modo", "completo"), mensajes: g("credi_tono_mensajes", "gota"), alertas: g("credi_tono_alertas", "vidrio") } }); } catch (e) {}
+  }
+  function mostrarPais() {
+    var p = cfg.velo.querySelector("#cf-pais"); if (!p) return;
+    var chile = p.value === "Chile";
+    cfg.velo.querySelectorAll(".cf-chile").forEach(function (x) { x.hidden = !chile; });
+    cfg.velo.querySelectorAll(".cf-otro-pais").forEach(function (x) { x.hidden = chile; });
+  }
+  function errorDe(f, msg) { var er = f.querySelector(".mdl-error"); if (er) er.textContent = msg || ""; else if (msg) cfgAviso(msg, true); }
+  function enviarConfig(e) {
+    if (e.target.id === "hz-form") { enviarHorario(e); return; }   // Horarios y mapa: el mismo guardado de «Mi negocio»
+    var f = e.target, tipo = f.getAttribute("data-cfg-form"); if (!tipo) return;
+    e.preventDefault(); errorDe(f, "");
+    var $c = function (id) { return cfg.velo.querySelector("#" + id); }, DB = window.CREDI_DB, c = DB.miCuenta();
+    if (tipo === "trab-clave") {
+      DB.cambiarClaveTrabajador($c("tc-actual").value, $c("tc-nueva").value).then(function () { cfgAviso("✓ Tu clave se cambió"); f.reset(); }).catch(function (x) { errorDe(f, x.message); });
+      return;
+    }
+    if (trabajador()) return;   // el resto de la configuración es solo del administrador
+    if (tipo === "perfil" || tipo === "datos") {
+      var ajustes = tipo === "perfil" ? { nacimiento: $c("cf-nac").value, profesion: $c("cf-prof").value.trim() } : (function () {
+        var pais = $c("cf-pais").value, chile = pais === "Chile";
+        return { direccion: $c("cf-dir").value.trim(), genero: $c("cf-genero").value, pais: pais, region: chile ? $c("cf-region").value : $c("cf-region-txt").value.trim(), comuna: chile ? $c("cf-comuna").value : $c("cf-comuna-txt").value.trim(),
+          redes: { facebook: $c("cf-red-facebook").value.trim(), instagram: $c("cf-red-instagram").value.trim(), x: $c("cf-red-x").value.trim() } };
+      })();
+      var cambios = {};
+      if (tipo === "perfil") {
+        if ($c("cf-nombre").value.trim() !== [c.nombre, c.apellido].join(" ").trim()) cambios.nombre = $c("cf-nombre").value.trim();
+        if ($c("cf-apodo").value.trim().replace(/^@+/, "") !== String(c.apodo || "").replace(/^@+/, "")) cambios.apodo = $c("cf-apodo").value.trim();
+      } else {
+        if ($c("cf-correo").value.trim().toLowerCase() !== c.correo) cambios.correo = $c("cf-correo").value.trim();
+        if ($c("cf-tel").value.trim() !== c.telefono) cambios.telefono = $c("cf-tel").value.trim();
+      }
+      try { DB.guardarAjustesCuenta(ajustes); } catch (ex) { cfgAviso(ex.message, true); return; }
+      if (!Object.keys(cambios).length) { cfgAviso("✓ Cambios guardados"); pintarConfig(); return; }
+      cambios.claveActual = $c(tipo === "perfil" ? "cf-clave-p" : "cf-clave-c").value;
+      if (!cambios.claveActual) { cfgAviso("Escribe tu clave para cambiar " + (tipo === "perfil" ? "el nombre o el apodo." : "el correo o el teléfono."), true); var q = $c(tipo === "perfil" ? "cf-clave-perfil" : "cf-clave-contacto"); if (q) { q.hidden = false; q.querySelector("input").focus(); } return; }
+      var btn = f.querySelector('button[type="submit"]'); btn.disabled = true;
+      DB.actualizarMiCuenta(cambios).then(function () { cfgAviso("✓ Datos actualizados"); try { clientesDe = null; cargarSesion(); } catch (ex) {} pintarConfig(); pintarAvatar(); })
+        .catch(function (x) { cfgAviso(x.message, true); btn.disabled = false; });
+      return;
+    }
+    if (tipo === "desactivar" || tipo === "activar" || tipo === "eliminar") {
+      var clave = f.elements.clave.value;
+      if (!clave) { errorDe(f, "Escribe tu clave."); return; }
+      if (tipo === "eliminar" && !confirm("¿Seguro que quieres eliminar tu cuenta? A los 15 días se borra para siempre.")) return;
+      DB.estadoMiCuenta(tipo, clave).then(function () {
+        if (tipo === "eliminar") { cerrarConfig(); alert("Tu cuenta fue eliminada. Se borrará por completo en 15 días."); window.CREDI_IR(""); return; }
+        cfgAviso(tipo === "activar" ? "✓ Tu cuenta está activa" : "Tu cuenta quedó desactivada"); pintarConfig();
+      }).catch(function (x) { errorDe(f, x.message); });
+      return;
+    }
+    if (tipo === "neg-nuevo") {
+      DB.agregarNegocioDeDueno({ negocio: $c("cn-n-nombre").value, rutNegocio: $c("cn-n-rut").value }).then(function (n) {
+        cfg.negocio = (n && n.id) || ""; cfgAviso("✓ Negocio creado. Completa sus datos."); pintarConfig();
+      }).catch(function (x) { errorDe(f, x.message); });
+      return;
+    }
+    if (tipo === "negocio") {
+      var n = negocioCfg(); if (!n) return;
+      var gSel = $c("cn-giro"), gTxt = gSel.selectedOptions[0] ? gSel.selectedOptions[0].textContent.replace(/^\d{6} · /, "") : "";
+      var datos = { nombre: $c("cn-nombre").value, tipoSociedad: $c("cn-tipo").value, rutNegocio: $c("cn-rut").value, giro: { codigo: gSel.value, glosa: gTxt },
+        direccion: $c("cn-dir").value, region: $c("cn-region").value, comuna: $c("cn-comuna").value, telefono: $c("cn-tel").value, logo: "",
+        representante: { nombre: $c("cn-rep").value, rut: $c("cn-rep-rut").value } };
+      var aj = { correo: $c("cn-correo").value.trim(), fantasia: $c("cn-fantasia").value.trim(), actividad: $c("cn-actividad").value.trim(), moneda: $c("cn-moneda").value, unidadMoneda: $c("cn-unidad").value.trim() || "$",
+        peso: $c("cn-peso").value, miles: $c("cn-miles").value, decimales: $c("cn-dec").value,
+        redes: { facebook: $c("cn-red-facebook").value.trim(), instagram: $c("cn-red-instagram").value.trim(), x: $c("cn-red-x").value.trim(), tiktok: $c("cn-red-tiktok").value.trim(), youtube: $c("cn-red-youtube").value.trim() } };
+      if (aj.miles === aj.decimales) { errorDe(f, "El separador de miles y el de decimales deben ser distintos."); return; }
+      if (aj.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(aj.correo)) { errorDe(f, "El correo del negocio no es válido."); return; }
+      // (14-nov-2026) Si cambió la moneda, antes de guardar se pregunta con cuánto se convierten los montos ya registrados
+      var monedaAntes = String((n.ajustes || {}).moneda || "CLP").toUpperCase();
+      var guardarNegocio = function (mon) {
+        pedirClave({ titulo: "Guardar datos del negocio", texto: "Se actualizan los datos de " + esc(n.nombre) + ".", boton: "Guardar",
+          alOk: function () {
+            var r = null;
+            try {
+              DB.configurarNegocio(n.id, datos);
+              // (guardarDatoNegocio acepta cualquiera de los negocios del mismo dueño)
+              DB.guardarDatoNegocio(n.id, "ajustes", Object.assign({}, n.ajustes || {}, aj));
+              var tn = f.querySelector('input[name="cn-tipo-neg"]:checked'); if (tn) { guardarTipoNegocio(tn.value, n.id); setTimeout(function () { dibujar(secActual || "resumen"); }, 0); }
+              if (mon) r = DB.cambiarMonedaNegocio(n.id, { desde: monedaAntes, moneda: aj.moneda, simbolo: aj.unidadMoneda, tasa: mon.tasa, convertir: mon.convertir });
+            } catch (ex) { errorDe(f, ex.message); return; }
+            try { clientesDe = null; cargarSesion(); if (secActual) dibujar(secActual); } catch (ex) {}
+            cfgAviso(r && r.convertidos ? "✓ Moneda cambiada a " + r.destino + ": se convirtieron " + r.convertidos + " montos"
+              : r ? "✓ Moneda cambiada a " + r.destino : "✓ Datos del negocio guardados");
+            pintarConfig();
+          } });
+      };
+      if (aj.moneda !== monedaAntes) { ventanaMoneda(monedaAntes, aj.moneda, aj.unidadMoneda, guardarNegocio); return; }
+      guardarNegocio(null);
+      return;
+    }
+    if (tipo === "empleado") {
+      var nombre = $c("ce-nombre").value.trim(), rut = $c("ce-rut").value.trim(), correo = $c("ce-correo").value.trim().toLowerCase();
+      if (nombre.length < 3) { errorDe(f, "Escribe el nombre completo."); return; }
+      if (!/^\d{1,2}\.?\d{3}\.?\d{3}-?[\dkK]$/.test(rut)) { errorDe(f, "Revisa el RUT (ej.: 12.345.678-9)."); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) { errorDe(f, "Revisa el correo."); return; }
+      var l = cuentasEquipo(), perfil = $c("ce-perfil").value, permisos = [].map.call(cfg.velo.querySelectorAll("[data-permiso]:checked"), function (x) { return x.getAttribute("data-permiso"); });
+      if (!permisos.length) { errorDe(f, "Elige al menos un permiso."); return; }
+      if (l.some(function (x) { return x.id !== cfg.editEmp && (x.correo === correo || x.rut.replace(/\W/g, "").toUpperCase() === rut.replace(/\W/g, "").toUpperCase()); })) { errorDe(f, "Ya existe una cuenta con ese RUT o correo."); return; }
+      var negT = negocioCuentas(); if (!negT) { errorDe(f, "Primero elige el negocio."); return; }
+      var ocultas = [].map.call(cfg.velo.querySelectorAll("[data-oculta]:checked"), function (x) { return x.getAttribute("data-oculta"); });
+      var dato = { id: cfg.editEmp === "nuevo" ? "" : cfg.editEmp, nombre: nombre, rut: rut, correo: correo, departamento: $c("ce-depto").value, perfil: perfil, permisos: permisos, ocultas: ocultas };
+      var esNueva = cfg.editEmp === "nuevo", bt = f.querySelector('button[type="submit"]'); bt.disabled = true;
+      // La base de datos asigna el ID de trabajador (TR123456) y guarda la clave protegida (nunca en texto)
+      DB.guardarTrabajador(negT.id, dato, $c("ce-clave").value).then(function (x) {
+        cfg.ultimoTrab = { id: x.id, nombre: x.nombre };
+        cfgAviso(esNueva ? "✓ Cuenta creada · ID " + x.id : "✓ Cuenta actualizada"); cfg.editEmp = null; pintarConfig();
+      }).catch(function (ex) { errorDe(f, ex.message); bt.disabled = false; });
+      return;
+    }
+    if (tipo === "medio") {
+      var ult = $c("cm-ult").value.replace(/\D/g, ""), vence = $c("cm-vence").value.trim(), titular = $c("cm-titular").value.trim();
+      if (ult.length !== 4) { errorDe(f, "Escribe los últimos 4 dígitos de la tarjeta."); return; }
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(vence)) { errorDe(f, "Escribe el vencimiento como MM/AA."); return; }
+      if (titular.length < 3) { errorDe(f, "Escribe el nombre del titular."); return; }
+      var s = datosSuscripcion(), m = { id: "MP-" + Date.now().toString(36).toUpperCase(), tipo: $c("cm-tipo").value, marca: $c("cm-marca").value, ultimos: ult, vence: vence, titular: titular, agregadoEn: new Date().toISOString() };
+      s.medios.push(m);
+      if ($c("cm-auto").checked) { s.automatico = true; s.medioAuto = m.id; }
+      try { guardarSuscripcion(s); } catch (ex) { errorDe(f, ex.message); return; }
+      cfgAviso("✓ Medio de pago agregado"); pintarConfig();
+    }
+  }
+  // =====================================================================================================
+  // (12-nov-2026) Cuenta de trabajador: entra con su ID (TR123456) y su clave al mismo perfil del negocio, pero solo puede
+  // HACER lo que le autorizaron (Configuración › Cuentas). Todo lo demás lo ve, sin poder agregar, modificar ni descargar.
+  // Cada sección pide alguno de los permisos de la tabla; descargar o imprimir pide «documentos.descargar» en cualquier parte.
+  // =====================================================================================================
+  function trabajador() { return rol === "negocio" && window.CREDI_DB && window.CREDI_DB.trabajadorSesion ? window.CREDI_DB.trabajadorSesion() : null; }
+  var PERMISO_SECCION = {
+    resumen: null, notificaciones: null, herramientas: null, ranking: null,   // libres: no cambian datos del negocio
+    caja: ["ventas.registrar", "caja.abrir"], cierres: ["caja.abrir"], libro: ["ventas.registrar"], compras: ["ventas.registrar", "ventas.modificar", "ventas.anular"],
+    tienda: ["tienda.administrar"], pedidos: ["pedidos.gestionar"], pendientes: ["pedidos.gestionar"], cupones: ["cupones.aplicar"],
+    deudas: ["abonos.registrar"], pagos: ["abonos.registrar"], cupos: ["cupos.asignar"], autorizaciones: ["cupos.asignar"],
+    clientes: ["clientes.modificar", "clientes.registrar"], "nuevo-cliente": ["clientes.registrar"], tarjetas: ["clientes.modificar"],
+    inventario: ["inventario.agregar", "precios.modificar", "stock.ajustar"], precios: ["precios.modificar"], categorias: ["inventario.agregar"], stock: ["stock.ajustar"],
+    recepcion: ["recepcion.registrar"], proveedores: ["recepcion.registrar"],
+    "informes-inv": ["documentos.descargar"], reportes: ["documentos.descargar"], "documentos-local": ["documentos.descargar"],
+    turno: ["caja.abrir"], cajeros: ["caja.abrir"],
+    cuenta: ["__admin"], negocio: ["__admin"]   // la cuenta y los negocios del administrador: nunca con cuenta de trabajador
+  };
+  function permisosDeSeccion(id) {
+    if (/^cliente-\d+$/.test(id || "")) id = "clientes";
+    return Object.prototype.hasOwnProperty.call(PERMISO_SECCION, id) ? PERMISO_SECCION[id] : ["negocio.configurar"];   // lo demás es configuración del negocio
+  }
+  function trabPuede(t, perms) {
+    if (!t || perms === null) return true;
+    if (perms.indexOf("__admin") >= 0 || (t.estado && t.estado !== "activa")) return false;
+    if (t.perfil === "administrador") return true;
+    return perms.some(function (p) { return (t.permisos || []).indexOf(p) >= 0; });
+  }
+  function avisoTrabajador(txt) {
+    var a = document.getElementById("trab-aviso");
+    if (!a) { a = document.createElement("p"); a.id = "trab-aviso"; a.className = "trab-aviso"; a.setAttribute("role", "status"); raiz.appendChild(a); }
+    // Las ventanas emergentes van encima del perfil: ahí el aviso se muestra dentro de la ventana
+    var ms = document.querySelectorAll(".mdl-velo .mdl"); (ms[ms.length - 1] || raiz).appendChild(a);
+    a.textContent = txt; a.classList.add("visible");
+    clearTimeout(a._h); a._h = setTimeout(function () { a.classList.remove("visible"); }, 3200);
+  }
+  var TRAB_ZONA = "#perfil-contenido, .mdl-velo, .cx-envoltura, .rc-pop";
+  // Controles que solo sirven para mirar: pestañas, filtros, «Ver», «Detalle», cerrar ventanas…
+  var TRAB_LECTURA = '[role="tab"], [data-cerrar], .db-chip, .filtro-btn, .menu-plegar, [data-cat-ver], [data-cat-volver], [data-dl-vista], [data-dl-cat], [data-em-cat], [data-dl-orden], [data-pk-filtro], [data-st-f], [data-rc-vista], [data-inv-ir], [data-pv-ver], [data-rc-ver], [data-mp-vista], summary, .inv-num-b[disabled]';
+  var TRAB_VER = /^(ver|detalle|ficha|cerrar|cancelar|volver|buscar|filtro|historial|lista|cuadr[ií]cula|←|todos|todas|entendido|siguiente|anterior|mostrar|ocultar|pantalla completa|salir de pantalla completa|✕)/i;
+  var TRAB_FILTRO = ".filtro-panel, .inv2-filtros, .dl-barra, .dl-der, .barra-herr, .inv-buscar-caja, [role=\"search\"], .pg-tabs, .mp-ctl";
+  function trabBloquea(e, ctl) {
+    var t = trabajador(); if (!t) return false;
+    var txt = String(ctl.getAttribute("aria-label") || ctl.textContent || ctl.title || ctl.value || "").replace(/^[^A-Za-zÁÉÍÓÚáéíóú←✕]+/, "").trim();
+    var descarga = !!ctl.closest(".dl-menu, [data-fmt], [data-inf-fmt], a[download]") || /descargar|\bpdf\b|\bcsv\b|excel|imprimir|exportar/i.test(txt);
+    var msg = "";
+    if (descarga) { if (!trabPuede(t, ["documentos.descargar"])) msg = "Tu cuenta de trabajador no tiene permiso para descargar ni imprimir."; }
+    else if (!trabPuede(t, permisosDeSeccion(secActual))) msg = t.estado && t.estado !== "activa" ? "Tu cuenta de trabajador está " + (t.estado === "suspendida" ? "suspendida" : "eliminada") + ": solo puedes ver la información."
+      : "Tu cuenta de trabajador no tiene permiso para hacer cambios aquí. Puedes ver la información.";
+    if (!msg) return false;
+    e.preventDefault(); e.stopImmediatePropagation(); avisoTrabajador(msg);
+    return true;
+  }
+  document.addEventListener("click", function (e) {
+    var el = e.target; if (!el.closest || !el.closest(TRAB_ZONA) || el.closest(".cfg-velo")) return;
+    var ctl = el.closest('button, input[type="checkbox"], input[type="radio"], input[type="file"], input[type="submit"], input[type="button"], [role="button"], .db-acc, a[download], label');
+    if (!ctl || !trabajador()) return;
+    if (ctl.tagName === "LABEL" && !ctl.querySelector('input[type="checkbox"], input[type="radio"], input[type="file"]')) return;
+    if (ctl.closest("a[data-perfil], a[href^='#perfil']")) return;
+    var txt = String(ctl.getAttribute("aria-label") || ctl.textContent || ctl.title || "").replace(/^[^A-Za-zÁÉÍÓÚáéíóú←✕]+/, "").trim();
+    var esDescarga = !!ctl.closest(".dl-menu, [data-fmt], [data-inf-fmt], a[download]") || /descargar|\bpdf\b|\bcsv\b|excel|imprimir|exportar/i.test(txt);
+    if (!esDescarga && (ctl.matches(TRAB_LECTURA) || TRAB_VER.test(txt) || (ctl.closest(TRAB_FILTRO) && !ctl.matches(".rc-btn")))) return;
+    trabBloquea(e, ctl);
+  }, true);
+  document.addEventListener("submit", function (e) {
+    var f = e.target; if (!f.closest || !f.closest(TRAB_ZONA) || f.closest(".cfg-velo") || !trabajador()) return;
+    if (f.matches('[role="search"], #em-form')) return;
+    trabBloquea(e, f.querySelector('button[type="submit"]') || f);
+  }, true);
+  // Campos que guardan solos al cambiar o al presionar Enter (fuera de los filtros y buscadores)
+  document.addEventListener("change", function (e) {
+    var el = e.target; if (!el.closest || !el.closest(TRAB_ZONA) || el.closest(".cfg-velo") || !trabajador()) return;
+    if (!el.matches("select, input, textarea") || el.type === "search" || el.closest(TRAB_FILTRO) || el.closest("form")) return;
+    trabBloquea(e, el);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    var el = e.target; if (!el.closest || !el.closest(TRAB_ZONA) || el.closest(".cfg-velo") || !trabajador()) return;
+    if (!el.matches("input, select") || el.type === "search" || el.closest(TRAB_FILTRO) || el.id === "mdl-clave") return;
+    trabBloquea(e, el);
+  }, true);
+  // Lo que se ve distinto con una cuenta de trabajador: el rótulo del menú y la marca en la página
+  function pintarTrabajador() {
+    var t = trabajador();
+    document.documentElement.classList.toggle("es-trabajador", !!t);
+    if (t && rolTexto) rolTexto.textContent = "Cuenta de trabajador";
+  }
+  // Su ventana de Configuración: sus datos, lo que tiene permitido, la apariencia y el cambio de su clave
+  function cfgTrabajador(t) {
+    var todos = t.perfil === "administrador", modo = (function () { try { return localStorage.getItem("credi_modo") || "claro"; } catch (e) { return "claro"; } })();
+    var lado = (function () { try { return localStorage.getItem("credi_menu_lado") || "izquierda"; } catch (e) { return "izquierda"; } })();
+    return '<section class="cfg-bloque"><h4>Mi cuenta de trabajador</h4>' + (t.estado !== "activa" ? '<p class="vt-aviso">Tu cuenta está ' + (t.estado === "suspendida" ? "suspendida" : "eliminada") + ': solo puedes ver la información. Habla con el administrador del negocio.</p>' : '') +
+      '<table class="neg-datos"><tbody><tr><th>Nombre</th><td>' + esc(t.nombre) + '</td></tr><tr><th>ID de trabajador</th><td><b class="id-cli">' + esc(t.id) + '</b></td></tr>' +
+      '<tr><th>Negocio</th><td>' + esc(NEGOCIO.nombre) + ' · ' + esc(NEGOCIO.id) + '</td></tr><tr><th>Departamento</th><td>' + esc(t.departamento || "—") + '</td></tr>' +
+      '<tr><th>Perfil</th><td>' + esc((PERFILES_PERMISO[t.perfil] || PERFILES_PERMISO.personalizado).t) + '</td></tr></tbody></table></section>' +
+      '<section class="cfg-bloque"><h4>Lo que puedes hacer</h4><p class="db-sub">Lo marcado lo puedes hacer. Todo lo demás lo puedes ver, pero sin agregar, modificar ni descargar. Los permisos los cambia el administrador del negocio.</p><div class="cfg-permisos solo-ver">' +
+        PERMISOS.map(function (g) { return '<fieldset><legend>' + g[0] + '</legend>' + g[1].map(function (p) { var si = t.estado === "activa" && (todos || (t.permisos || []).indexOf(p[0]) >= 0); return '<p class="' + (si ? "si" : "no") + '">' + (si ? "✓" : "—") + ' ' + p[1] + '</p>'; }).join("") + '</fieldset>'; }).join("") + '</div></section>' +
+      '<section class="cfg-bloque"><h4>Apariencia en este equipo</h4><div class="cfg-fila"><div><b>Apariencia</b><small>Claro, oscuro o automático.</small></div>' + segmentado("cf-tema", [["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "auto"]], modo) + '</div>' +
+        '<div class="cfg-fila"><div><b>Ubicación del menú</b><small>Izquierda o derecha.</small></div>' + segmentado("cf-lado", [["izquierda", "Izquierda", "ladoIzq"], ["derecha", "Derecha", "ladoDer"]], lado) + '</div></section>' +
+      '<section class="cfg-bloque"><h4>Cambiar mi clave</h4><form class="cfg-form" data-cfg-form="trab-clave" novalidate><div class="mdl-grid cfg-grid">' +
+        campo("tc-actual", "Clave actual", '<input type="password" id="tc-actual" autocomplete="current-password">') + campo("tc-nueva", "Nueva clave (mínimo 8)", '<input type="password" id="tc-nueva" autocomplete="new-password">') +
+        '</div><p class="mdl-error" role="alert"></p><div class="cfg-acc"><span></span><button type="submit" class="rc-btn"' + (t.estado !== "activa" ? " disabled" : "") + '>Guardar nueva clave</button></div></form></section>';
+  }
+
+  // Botón «Configuración» del menú lateral y del menú de Ayuda
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-config-abrir]");
+    if (!b) return;
+    // «cuenta#cf-personal» abre la sección y baja hasta esa parte (ej.: Personalización)
+    var dest = (b.getAttribute("data-config-abrir") || "cuenta").split("#");
+    e.preventDefault(); abrirMenu(false); abrirConfig(dest[0] || "cuenta");
+    if (dest[1]) setTimeout(function () { var el = cfg.velo && cfg.velo.querySelector("#" + dest[1]); if (el) el.scrollIntoView({ block: "start" }); }, 60);
+  });
+  // Al mostrar el perfil: ajustes de la cuenta, foto del encabezado y apariencia
+  var irPerfilOrig = window.CREDI_PERFIL_IR;
+  if (irPerfilOrig) window.CREDI_PERFIL_IR = function (n) { var r = irPerfilOrig.apply(this, arguments); try { sincronizarAjustesCuenta(); sincronizarCategorias(); } catch (e) {} try { pintarTrabajador(); } catch (e) {} return r; };
+  aplicarApariencia(); aplicarNotif();
+
+  // =====================================================================================================
+  // Íconos propios en lugar de emojis: los textos de botones, estados e indicadores (listo, recolectado,
+  // retirado, firmado…) usan un set de íconos de línea con el mismo trazo del menú. No toca los íconos
+  // que cada negocio eligió para sus productos (.inv-emoji y similares) ni los campos de texto.
+  // =====================================================================================================
+  var ICO_EMOJI = {
+    "👆": '<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10"/><path d="M12 9.5a1.5 1.5 0 0 1 3 0V11M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a5.5 5.5 0 0 1-4.3-2.1L4.5 15.6a1.5 1.5 0 0 1 2.3-1.9L9 16"/>',
+    "🤝": '<path d="M3 11l4-4 4 2 3-2 3 1 4 4"/><path d="M7 7v6l4 4 2-1 2 2 2-1 2-2-6-6"/><path d="M3 11v3l2 2M21 12v2l-2 2"/>',
+    "✍": '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4M14 20h6"/>',
+    "⭐": ICONOS.puntos, "🔒": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
+    "🔐": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
+    "🔓": '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2M12 15v2"/>',
+    "🔎": '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+    "🖨": '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+    "⭳": '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', "📥": '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', "📤": '<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+    "⏳": '<path d="M7 3h10M7 21h10M8 3v3a4 4 0 0 0 8 0V3M8 21v-3a4 4 0 0 1 8 0v3"/>',
+    "💬": '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
+    "📦": ICONOS.inventario, "🛍": ICONOS.compras, "🧺": ICONOS.canasta, "🛒": '<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2.5l2.2 11h11.5l2-8H6.4"/>',
+    "🏅": '<circle cx="12" cy="15" r="5"/><path d="M8.5 11.4L6 3h4l2 5 2-5h4l-2.5 8.4"/>', "🥇": '<circle cx="12" cy="15" r="5"/><path d="M8.5 11.4L6 3h4l2 5 2-5h4l-2.5 8.4M12 13v4"/>',
+    "🥈": '<circle cx="12" cy="15" r="5"/><path d="M8.5 11.4L6 3h4l2 5 2-5h4l-2.5 8.4"/>', "🥉": '<circle cx="12" cy="15" r="5"/><path d="M8.5 11.4L6 3h4l2 5 2-5h4l-2.5 8.4"/>',
+    "🏆": ICONOS.ranking, "💵": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v.01M18 14.5v.01"/>',
+    "💰": '<circle cx="9" cy="13" r="6"/><path d="M14.5 8.3A6 6 0 1 1 15 19.5"/><path d="M9 10v6M7.5 11.5h2.3a1.2 1.2 0 0 1 0 2.4H8.2a1.2 1.2 0 0 0 0 2.4h2.3"/>',
+    "💸": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M17 3l3 3-3 3"/>',
+    "🪪": ICONOS.tarjeta, "⚡": ICONOS.rayo, "📩": '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    "🎟": ICONOS.cupon, "🛡": ICONOS.escudo, "🎁": '<rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M3 9h18M12 9v11M12 9c-1.5-4-6-4-6-1.5S12 9 12 9zM12 9c1.5-4 6-4 6-1.5S12 9 12 9z"/>',
+    "🎂": '<path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 15c2 1.5 4 1.5 5.3 0 1.4 1.5 4 1.5 5.4 0 1.3 1.5 3.3 1.5 5.3 0M12 11V8M12 5.5v.01"/>',
+    "🏠": '<path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5M10 20v-5h4v5"/>', "🏪": ICONOS.negocio, "🏦": '<path d="M3 9l9-5 9 5M4 20h16M5 9v9M9.5 9v9M14.5 9v9M19 9v9"/>',
+    "🧾": '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>', "📎": '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"/>',
+    "📄": ICONOS.documento, "📜": ICONOS.documento, "📝": ICONOS.editar, "✏": ICONOS.editar, "📒": ICONOS.libro,
+    "💛": ICONOS.corazon, "✅": '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/>', "✔": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    "📷": '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>',
+    "🎉": '<path d="M4 20l5-13 8 8z"/><path d="M14 4v2M19 9h2M17.5 5.5l1.5-1.5M12 8.5l1-1"/>', "📍": '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
+    "👪": ICONOS.clientes, "🕘": ICONOS.historial, "⏰": '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 1.5M4 5l3-2M20 5l-3-2"/>', "🏷": ICONOS.etiqueta,
+    "⚠": '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/>', "🔥": '<path d="M12 21c-4 0-6.5-2.7-6.5-6.3 0-3.2 2.3-5 3.3-7.7.6 1.9 1.6 2.9 2.9 3.4-.3-3 1-5.6 3.3-7.4.3 3.5 3.5 5.4 3.5 10 0 4.6-2.5 8-6.5 8z"/>',
+    "👩‍🍳": '<path d="M7 14.5h10V20H7z"/><path d="M7 14.5A4 4 0 0 1 6.2 6.8 4.5 4.5 0 0 1 12 4a4.5 4.5 0 0 1 5.8 2.8A4 4 0 0 1 17 14.5"/><path d="M10 17.5h4"/>',
+    "❄": '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>', "📈": ICONOS.margen, "💡": '<path d="M9 18h6M10 21h4M8 14.5a6 6 0 1 1 8 0c-.8.8-1 1.6-1 2.5H9c0-.9-.2-1.7-1-2.5z"/>',
+    "👋": '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12M11 6a1.5 1.5 0 0 1 3 0v6M14 7.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6 6.5 6.5 0 0 1-5.4-3L3.4 14a1.5 1.5 0 0 1 2.4-1.8L8 15"/>',
+    "🔗": '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    "🚫": '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>', "⛔": '<circle cx="12" cy="12" r="9"/><path d="M7.5 12h9"/>',
+    "⚙": ICONOS.config, "🗑": ICONOS.borrar, "🔑": '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>', "🗂": ICONOS.carpeta, "📁": ICONOS.carpeta,
+    "📱": '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>', "📞": '<path d="M5 4h4l1.5 4.5-2.3 1.4a11 11 0 0 0 5.9 5.9l1.4-2.3L20 15v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+    "⚖": ICONOS.balanza, "⛶": '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', "😊": '<circle cx="12" cy="12" r="9"/><path d="M8.5 14a4 4 0 0 0 7 0M9 9.5v.01M15 9.5v.01"/>',
+    "📅": '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', "✂": '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8 8l12 10M8 16L20 6"/>',
+    "♻": '<path d="M7 19H4.5L8 13M17 19h2.5L16 13M9 6l3-3 3 3M12 3v6M7.5 13L4 7M16.5 13L20 7"/>', "👍": '<path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 2 2v4h5.5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 17.3 20H7"/>',
+    "🚦": '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/>',
+    "⌨": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>', "🔁": '<path d="M4 11V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/>',
+    "🎤": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', "🌱": '<path d="M12 21v-9M12 12C12 7 8 5 4 5c0 4 3 7 8 7zM12 14c0-4 3-6.5 7-6.5 0 3.5-2.5 6.5-7 6.5z"/>',
+    "📴": '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M3 3l18 18"/>', "📊": ICONOS.resumen, "🧮": ICONOS.calculadora
+  };
+  var PUNTOS_ESTADO = { "🟢": "#16A34A", "🟡": "#EAB308", "🔴": "#DC2626", "⚪": "#CBD2E1", "🟠": "#F97316" };
+  var EMOJI_RE = /(?:[☀-➿⬀-⯿⌚-⏿]|[\uD83C-\uD83E][\uDC00-\uDFFF])(?:️|‍(?:[☀-➿]|[\uD83C-\uD83E][\uDC00-\uDFFF])️?)*/g;
+  var EXCLUIR_EMOJI = 'input, textarea, select, option, script, style, svg, [contenteditable], [class*="emoji"], .inv-foto, .cx-prod, .pd-prod-ico, [data-sin-iconos]';
+  function iconoEmoji(e) {
+    var base = e.replace(/️/g, "");
+    if (PUNTOS_ESTADO[base]) return '<i class="ico-punto" style="--c:' + PUNTOS_ESTADO[base] + '" aria-hidden="true"></i>';
+    var p = ICO_EMOJI[base] || ICO_EMOJI[e];
+    return p ? '<span class="ico-e" aria-hidden="true"><svg viewBox="0 0 24 24">' + p + '</svg></span>' : null;
+  }
+  function reemplazarEmojis(raizNodo) {
+    if (!raizNodo || raizNodo.nodeType !== 1 && raizNodo.nodeType !== 11) return;
+    var w = document.createTreeWalker(raizNodo, NodeFilter.SHOW_TEXT, null), nodos = [], n;
+    while ((n = w.nextNode())) { EMOJI_RE.lastIndex = 0; if (EMOJI_RE.test(n.nodeValue)) nodos.push(n); }
+    nodos.forEach(function (t) {
+      var p = t.parentElement; if (!p || p.closest(EXCLUIR_EMOJI)) return;
+      var txt = t.nodeValue, html = "", ult = 0, cambio = false, m;
+      EMOJI_RE.lastIndex = 0;
+      while ((m = EMOJI_RE.exec(txt))) {
+        var ic = iconoEmoji(m[0]);
+        if (!ic) continue;
+        html += esc(txt.slice(ult, m.index)) + ic; ult = m.index + m[0].length; cambio = true;
+      }
+      if (!cambio) return;
+      html += esc(txt.slice(ult));
+      var tmp = document.createElement("span"); tmp.innerHTML = html;
+      var frag = document.createDocumentFragment(); while (tmp.firstChild) frag.appendChild(tmp.firstChild);
+      p.replaceChild(frag, t);
+    });
+  }
+  // Solo dentro del perfil y de sus ventanas (no en las páginas públicas)
+  var ZONAS_ICONOS = "#vista-perfil, .mdl-velo, .rc-pop, .cfg-velo, #soporte-panel, .cx-envoltura, .ia-panel";
+  var colaIconos = [], iconosProg = false;
+  new MutationObserver(function (lista) {
+    lista.forEach(function (r) { r.addedNodes.forEach(function (x) { var el = x.nodeType === 3 ? x.parentElement : x; if (el && el.nodeType === 1 && el.closest(ZONAS_ICONOS)) colaIconos.push(el); }); if (r.type === "characterData" && r.target.parentElement && r.target.parentElement.closest(ZONAS_ICONOS)) colaIconos.push(r.target.parentElement); });
+    if (colaIconos.length && !iconosProg) { iconosProg = true; (window.requestAnimationFrame || setTimeout)(function () { iconosProg = false; var l = colaIconos.splice(0); l.forEach(function (el) { if (el.isConnected) reemplazarEmojis(el); }); }); }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  document.querySelectorAll(ZONAS_ICONOS).forEach(reemplazarEmojis);
+
+  // =====================================================================================================
+  // (14-nov-2026) Dos cosas del encabezado y de las tarjetas:
+  //   1. Una línea delgada de lado a lado, debajo del encabezado, para esconderlo o mostrarlo. Queda recordado.
+  //   2. Tocar la tarjeta de un cliente la muestra a pantalla completa (en el teléfono, girada para que se vea grande).
+  // =====================================================================================================
+  (function () {
+    var cab = document.querySelector(".perfil-cab"), caja = document.querySelector(".perfil"), cont = document.getElementById("perfil-contenido");
+    if (!cab || !caja || !cont) return;
+    // (15-nov-2026) Se quitó del sitio entero el botón de esconder y mostrar el encabezado: siempre está a la vista.
+    try { localStorage.removeItem("credi_cab_oculta"); } catch (e) {}
+    caja.classList.remove("cab-oculta");
+
+    // Tarjeta a pantalla completa
+    cont.addEventListener("click", function (e) {
+      var t = e.target.closest(".tj");
+      if (!t || e.target.closest("button, a, input, select, label")) return;
+      if (document.getElementById("tarjeta-full")) return;
+      var v = document.createElement("div");
+      v.id = "tarjeta-full"; v.className = "tjf";
+      v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Tarjeta a pantalla completa");
+      v.innerHTML = '<button type="button" class="tjf-x" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<div class="tjf-caja">' + t.outerHTML + '</div><p class="tjf-ayuda">Toca fuera de la tarjeta para cerrar</p>';
+      document.body.appendChild(v);
+      document.documentElement.classList.add("con-tarjeta-full");
+      requestAnimationFrame(function () { v.classList.add("tjf-entra"); });
+      function cerrar() {
+        document.removeEventListener("keydown", tecla, true);
+        document.documentElement.classList.remove("con-tarjeta-full");
+        v.classList.remove("tjf-entra");
+        setTimeout(function () { v.remove(); }, 300);
+      }
+      function tecla(ev) { if (ev.key === "Escape") { ev.stopPropagation(); cerrar(); } }
+      document.addEventListener("keydown", tecla, true);
+      v.addEventListener("click", function (ev) { if (ev.target === v || ev.target.closest(".tjf-x, .tjf-ayuda")) cerrar(); });
+      setTimeout(function () { var x = v.querySelector(".tjf-x"); if (x) x.focus({ preventScroll: true }); }, 320);
+    });
+  })();
+
+  // =====================================================================================================
+  // (19-nov-2026) Historial de ventas: su propia sección del menú Ventas.
+  // Se abre con las ventas de hoy arriba, resaltadas y con un separador, y debajo el resto del historial
+  // dentro del mismo registro. Conserva los filtros (periodo, cliente, medio de pago, orden y búsqueda),
+  // tiene un listado de resumen por ID, fecha y valor que se expande, y descarga filtrada en CSV o PDF.
+  // =====================================================================================================
+  var hvF = { q: "", ord: "", per: "todo", d1: "", d2: "", cli: "", med: "", hoja: 25, pagina: 1 };
+
+  function hvInicioDeHoy() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
+  function hvRango() {
+    var p = hvF.per, hoy = new Date(), y = hoy.getFullYear(), m = hoy.getMonth();
+    function d0(a, b, c) { return new Date(a, b, c, 0, 0, 0, 0); }
+    function d1(a, b, c) { return new Date(a, b, c, 23, 59, 59, 999); }
+    if (p === "hoy") return [hvInicioDeHoy(), d1(y, m, hoy.getDate())];
+    if (p === "ayer") { var a = new Date(hvInicioDeHoy().getTime() - DIA); return [a, new Date(a.getTime() + DIA - 1)]; }
+    if (p === "semana") { var de = new Date(hoy.getTime() - 7 * DIA); de.setHours(0, 0, 0, 0); return [de, hoy]; }
+    if (p === "mes") return [d0(y, m, 1), d1(y, m + 1, 0)];
+    if (p === "mes-ant") return [d0(y, m - 1, 1), d1(y, m, 0)];
+    if (p === "sem-act") return m < 6 ? [d0(y, 0, 1), d1(y, 5, 30)] : [d0(y, 6, 1), d1(y, 11, 31)];
+    if (p === "sem-ant") return m < 6 ? [d0(y - 1, 6, 1), d1(y - 1, 11, 31)] : [d0(y, 0, 1), d1(y, 5, 30)];
+    if (p === "anual") return [d0(y, 0, 1), d1(y, 11, 31)];
+    if (p === "rango") {
+      var v1 = hvF.d1 ? desdeIso(hvF.d1) : null, v2 = hvF.d2 ? desdeIso(hvF.d2) : null;
+      if (v2) v2.setHours(23, 59, 59, 999);
+      if (!v1 && !v2) return null;
+      return [v1 || new Date(1970, 0, 1), v2 || new Date(2999, 0, 1)];
+    }
+    return null;
+  }
+  function hvLista() {
+    var r = hvRango(), q = hvF.q.trim().toLowerCase();
+    var l = todasLasVentas().filter(function (v) {
+      if (hvF.cli !== "" && String(v.c.id) !== hvF.cli) return false;
+      if (hvF.med !== "" && v.x.medio !== hvF.med) return false;
+      if (r && (v.x.fecha < r[0] || v.x.fecha > r[1])) return false;
+      if (q && (v.x.id + " " + v.c.nombre + " " + v.c.apellido + " " + idCliente(v.c) + " " + (v.x.asistente || "") + " " +
+        (v.x.items || []).map(function (z) { return z.nombre; }).join(" ")).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    // Lo más nuevo primero siempre que no se pida otro orden
+    if (hvF.ord === "antiguas") l.reverse();
+    else if (hvF.ord === "mayor") l.sort(function (a, b) { return b.x.total - a.x.total; });
+    else if (hvF.ord === "menor") l.sort(function (a, b) { return a.x.total - b.x.total; });
+    return l;
+  }
+  function hvFilaVenta(v, deHoy) {
+    var x = v.x, c = v.c, cuo = textoCuotas(x);
+    return '<tr class="db-compra' + (deHoy ? " hv-hoy" : "") + '" data-hv-id="' + esc(x.id) + '">' +
+      '<td><button type="button" class="db-fila-btn" aria-expanded="false" aria-label="Ver el desglose de la venta ' + esc(x.id) + '">' + icono("chevron") +
+        '<span class="db-id">' + esc(x.id) + '</span></button>' +
+        (deHoy ? '<span class="hv-chip-hoy">Hoy</span>' : '') +
+        (x.antigua ? '<span class="rc-ejemplo">Venta antigua</span>' : '') +
+        (x.modificada ? '<span class="rc-ejemplo">Modificada</span>' : '') +
+        (x.firma ? '<span class="ff-chip" title="Firmada por el cliente">✍ Firmada</span>' : x.firmaPendiente ? '<span class="ff-chip pend" title="El cliente aún no firma esta compra">⏳ Por firmar</span>' : '') + '</td>' +
+      '<td>' + esc(c.nombre + " " + c.apellido) + '<span class="db-cuotas">ID de cliente ' + idCliente(c) + '</span></td>' +
+      '<td>' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h</td>' +
+      '<td><span class="db-medio ' + claseMedio(x.medio) + '">' + esc(x.medio) + '</span>' + (cuo ? '<span class="db-cuotas">' + cuo + '</span>' : '') +
+        (x.resto ? '<span class="db-cuotas">+ ' + pesos(x.resto.monto) + ' en ' + esc(x.resto.medio) + '</span>' : '') + '</td>' +
+      '<td>' + esc(x.asistente || "—") + '</td><td class="num db-monto">' + pesos(x.total) + '</td></tr>';
+  }
+  function vistaHistorialNeg() {
+    var h = '<section class="db-card hv-card">' +
+      '<div class="gm-cab"><div><h2>Ventas registradas</h2>' +
+        '<p class="db-sub hv-intro">Primero las ventas de <b>hoy</b> y después el resto del historial, en el mismo registro. Lo más nuevo va siempre arriba.</p>' +
+        '<p class="db-sub" id="hv-sub"></p></div>' +
+      '<div class="vt-desc">' + menuDescarga("hv-dl", ["csv", "pdf"]) + '</div></div>' +
+      '<div class="vt-filtros">' +
+        '<div class="campo"><label for="hv-q">Buscar</label><input type="search" id="hv-q" placeholder="ID de venta, cliente, producto, cajero…" value="' + esc(hvF.q) + '"></div>' +
+        '<div class="campo"><label for="hv-ord">Ordenar por</label><select id="hv-ord">' +
+          [["", "Más recientes primero"], ["antiguas", "Más antiguas primero"], ["mayor", "Mayor total"], ["menor", "Menor total"]]
+            .map(function (o) { return '<option value="' + o[0] + '"' + (hvF.ord === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="hv-per">Periodo</label><select id="hv-per">' +
+          [["todo", "Todo el historial"], ["hoy", "Solo hoy"], ["ayer", "Ayer"], ["semana", "Última semana"], ["mes", "Mes actual"],
+           ["mes-ant", "Mes anterior"], ["sem-act", "Semestre actual"], ["sem-ant", "Semestre anterior"], ["anual", "Año actual"], ["rango", "Elegir fechas…"]]
+            .map(function (o) { return '<option value="' + o[0] + '"' + (hvF.per === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo" id="hv-cd"' + (hvF.per === "rango" ? "" : " hidden") + '><label for="hv-d1">Desde</label><input type="date" id="hv-d1" value="' + esc(hvF.d1) + '"></div>' +
+        '<div class="campo" id="hv-ch"' + (hvF.per === "rango" ? "" : " hidden") + '><label for="hv-d2">Hasta</label><input type="date" id="hv-d2" value="' + esc(hvF.d2) + '"></div>' +
+        '<div class="campo"><label for="hv-cli">Cliente</label><select id="hv-cli"><option value="">Todos los clientes</option>' +
+          clientes.filter(function (c) { return !c.eliminadoEn; }).map(function (c) {
+            return '<option value="' + esc(c.id) + '"' + (hvF.cli === String(c.id) ? " selected" : "") + '>' + idCliente(c) + ' · ' + esc(c.nombre + " " + c.apellido) + '</option>'; }).join("") +
+          '<option value="MOSTRADOR"' + (hvF.cli === "MOSTRADOR" ? " selected" : "") + '>Ventas sin cliente (mostrador)</option></select></div>' +
+        '<div class="campo"><label for="hv-med">Medio de pago</label><select id="hv-med"><option value="">Todos los medios</option>' +
+          MEDIOS_COMPRA.map(function (m) { return '<option' + (hvF.med === m ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="hv-hoja">Ventas por hoja</label><select id="hv-hoja">' +
+          [10, 25, 50, 100].map(function (n) { return '<option value="' + n + '"' + (hvF.hoja === n ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></div>' +
+      '</div>' +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla db-tabla hv-tabla" data-filtro="propio"><thead><tr>' +
+        '<th>ID de venta</th><th>Cliente</th><th>Fecha</th><th>Medio de pago</th><th>Cajero</th><th class="num">Total</th>' +
+      '</tr></thead><tbody id="hv-cuerpo"></tbody></table></div>' +
+      '<div class="vt-pag"><button type="button" id="hv-prev">← Anterior</button>' +
+      '<span class="vt-pag-txt" id="hv-pag-txt" aria-live="polite"></span>' +
+      '<button type="button" id="hv-next">Siguiente →</button></div>' +
+      // Listado de resumen por ID, fecha y valor: se expande cuando se necesita
+      '<details class="hv-resumen"><summary>Resumen por ID, fecha y valor <small id="hv-res-n"></small></summary>' +
+        '<div class="rc-tabla-wrap"><table class="rc-tabla hv-tabla-res"><thead><tr><th>ID</th><th>Fecha</th><th class="num">Valor</th></tr></thead>' +
+        '<tbody id="hv-res-cuerpo"></tbody></table></div></details>' +
+    '</section>';
+    h += '<p class="perfil-nota">¿Falta una venta de otro día? Regístrala en ' +
+      '<a href="#perfil-compras" data-perfil="compras">Registrar ventas antiguas</a>.</p>';
+    return h;
+  }
+  function iniciarHistorialNeg() {
+    var $ = function (id) { return document.getElementById(id); };
+    if (!$("hv-cuerpo")) return;
+
+    function pintar() {
+      var lista = hvLista(), h0 = hvInicioDeHoy();
+      var hoyL = lista.filter(function (v) { return v.x.fecha >= h0; });
+      var resto = lista.filter(function (v) { return v.x.fecha < h0; });
+      var hojas = Math.max(1, Math.ceil(resto.length / hvF.hoja));
+      if (hvF.pagina > hojas) hvF.pagina = hojas;
+      if (hvF.pagina < 1) hvF.pagina = 1;
+      var vis = resto.slice((hvF.pagina - 1) * hvF.hoja, hvF.pagina * hvF.hoja);
+      var totalHoy = hoyL.reduce(function (s, v) { return s + v.x.total; }, 0);
+
+      var filas = "";
+      // Las ventas del día, resaltadas y con su propio encabezado separador
+      if (hoyL.length) {
+        filas += '<tr class="hv-sep hv-sep-hoy"><td colspan="6"><b>★ Ventas de hoy</b>' +
+          '<span>' + hoyL.length + (hoyL.length === 1 ? " venta" : " ventas") + ' · ' + pesos(totalHoy) + '</span></td></tr>';
+        filas += hoyL.map(function (v) { return hvFilaVenta(v, true); }).join("");
+      } else {
+        filas += '<tr class="hv-sep hv-sep-hoy"><td colspan="6"><b>★ Ventas de hoy</b><span>Todavía no hay ventas hoy</span></td></tr>';
+      }
+      // Y después, el resto del historial dentro del mismo registro
+      if (resto.length) {
+        filas += '<tr class="hv-sep"><td colspan="6"><b>Resto del historial</b>' +
+          '<span>' + resto.length + (resto.length === 1 ? " venta" : " ventas") + ' · hoja ' + hvF.pagina + ' de ' + hojas + '</span></td></tr>';
+        filas += vis.map(function (v) { return hvFilaVenta(v, false); }).join("");
+      } else if (hoyL.length) {
+        filas += '<tr class="hv-sep"><td colspan="6"><b>Resto del historial</b><span>Sin ventas anteriores con estos filtros</span></td></tr>';
+      }
+      if (!lista.length) filas = '<tr><td colspan="6" class="db-sin">' + (todasLasVentas().length ? "No hay ventas con esos filtros." : "Aún no hay ventas registradas. Vende desde la Caja.") + '</td></tr>';
+      $("hv-cuerpo").innerHTML = filas;
+
+      $("hv-sub").innerHTML = lista.length
+        ? '<b>' + lista.length + '</b> ' + (lista.length === 1 ? "venta" : "ventas") + ' con estos filtros · hoy ' + hoyL.length + ' por ' + pesos(totalHoy) +
+          ' · total del periodo ' + pesos(lista.reduce(function (s, v) { return s + v.x.total; }, 0))
+        : "Sin ventas con estos filtros.";
+      $("hv-pag-txt").innerHTML = 'Historial anterior: hoja <b>' + hvF.pagina + '</b> de <b>' + hojas + '</b> · ' + vis.length + ' de ' + resto.length;
+      $("hv-prev").disabled = hvF.pagina <= 1;
+      $("hv-next").disabled = hvF.pagina >= hojas;
+
+      // Listado de resumen (ID · fecha · valor) de todo lo filtrado
+      $("hv-res-n").textContent = "(" + lista.length + (lista.length === 1 ? " venta)" : " ventas)");
+      $("hv-res-cuerpo").innerHTML = lista.map(function (v) {
+        return '<tr' + (v.x.fecha >= h0 ? ' class="hv-hoy"' : '') + '><td><button type="button" class="hv-res-btn" data-hv-ver="' + esc(v.x.id) + '">' + esc(v.x.id) + '</button></td>' +
+          '<td>' + fechaCorta(v.x.fecha) + '</td><td class="num">' + pesos(v.x.total) + '</td></tr>';
+      }).join("") || '<tr><td colspan="3" class="db-sin">Sin ventas.</td></tr>';
+    }
+
+    function cambio(id, campo, num) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener(id === "hv-q" ? "input" : "change", function () {
+        hvF[campo] = num ? parseInt(el.value, 10) || 25 : el.value;
+        if (campo === "per") { $("hv-cd").hidden = el.value !== "rango"; $("hv-ch").hidden = el.value !== "rango"; }
+        hvF.pagina = 1;
+        pintar();
+      });
+    }
+    cambio("hv-q", "q"); cambio("hv-ord", "ord"); cambio("hv-per", "per");
+    cambio("hv-d1", "d1"); cambio("hv-d2", "d2"); cambio("hv-cli", "cli"); cambio("hv-med", "med");
+    cambio("hv-hoja", "hoja", true);
+    $("hv-prev").addEventListener("click", function () { hvF.pagina--; pintar(); });
+    $("hv-next").addEventListener("click", function () { hvF.pagina++; pintar(); });
+
+    // Cada fila se abre con su desglose completo
+    $("hv-cuerpo").addEventListener("click", function (e) {
+      var tr = e.target.closest("tr[data-hv-id]");
+      if (!tr) return;
+      var btn = tr.querySelector(".db-fila-btn"), sig = tr.nextElementSibling;
+      if (sig && sig.classList.contains("db-des-fila")) { sig.remove(); btn.setAttribute("aria-expanded", "false"); tr.classList.remove("abierta"); return; }
+      var v = todasLasVentas().filter(function (z) { return z.x.id === tr.getAttribute("data-hv-id"); })[0];
+      if (!v) return;
+      var fila = document.createElement("tr"), td = document.createElement("td");
+      fila.className = "db-des-fila"; td.colSpan = 6; td.innerHTML = desgloseHtml(v.x, v.c);
+      fila.appendChild(td); tr.parentNode.insertBefore(fila, tr.nextSibling);
+      btn.setAttribute("aria-expanded", "true"); tr.classList.add("abierta");
+    });
+    // Desde el resumen, el ID abre el desglose en una ventana
+    $("hv-res-cuerpo").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-hv-ver]");
+      if (!b) return;
+      var v = todasLasVentas().filter(function (z) { return z.x.id === b.getAttribute("data-hv-ver"); })[0];
+      if (!v) return;
+      abrirModal('<h2>Venta ' + esc(v.x.id) + '</h2><p class="mdl-p">' + esc(v.c.nombre + " " + v.c.apellido) + ' · ' + fechaCorta(v.x.fecha) + ', ' + horaDe(v.x.fecha) + ' h</p>' +
+        desgloseHtml(v.x, v.c) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
+    });
+
+    iniciarDescarga(contenido, "hv-dl", function (fmt) {
+      filtrarDescarga({ titulo: "Historial de ventas", tipo: "ventas", formato: fmt, archivo: "credibarrio-historial-ventas",
+        columnas: ["ID de venta", "Cliente", "ID de cliente", "Fecha y hora", "Medio de pago", "Cuotas", "Cajero", "Total"],
+        campos: ["periodo", "cliente"], inicial: { cliente: hvF.cli && hvF.cli !== "MOSTRADOR" ? hvF.cli : "", medio: hvF.med },
+        extra: [{ id: "medio", et: "Medio de pago", opciones: [["", "Todos los medios"]].concat(MEDIOS_COMPRA.map(function (m) { return [m, m]; })) }],
+        esPesos: function (i) { return i === 7; },
+        filas: function (v) {
+          return todasLasVentas().filter(function (z) { return v.dentro(z.x.fecha) && (!v.cliente || z.c.id === v.cliente) && (!v.medio || z.x.medio === v.medio); })
+            .map(function (z) {
+              var x = z.x;
+              return [x.id + (x.antigua ? " (antigua)" : ""), z.c.nombre + " " + z.c.apellido, idCliente(z.c),
+                fechaCorta(x.fecha) + " " + horaDe(x.fecha), x.medio, textoCuotas(x) || "", x.asistente || "", x.total];
+            });
+        } });
+    });
+
+    pintar();
+  }
+  VISTAS_EXTRA["negocio:historial-neg"] = { html: vistaHistorialNeg, ini: iniciarHistorialNeg };
+
+  // =====================================================================================================
+  // (19-nov-2026) CANASTAS FIJAS Y PEDIDOS: horario de retiro, QR y cobro en la caja.
+  // Cada canasta y cada pedido para retiro tiene su código QR. El cliente lo presenta en la caja y la caja
+  // reconoce de qué se trata: carga el listado de productos y su valor, y sigue el mismo proceso de una venta.
+  // El negocio la prepara con un margen antes de la hora de retiro y la guarda un margen después; si no se
+  // retira, se disuelve (así no quedan recursos acaparados) y el cliente decide si la conserva, la modifica
+  // o la elimina.
+  // =====================================================================================================
+  function margenCanasta() {
+    var r = NEGOCIO.canastasReglas || {};
+    return { antes: Number(r.antes) > 0 ? Number(r.antes) : 60, despues: Number(r.despues) > 0 ? Number(r.despues) : 60, aviso: r.aviso !== false };
+  }
+  function guardarMargenCanasta(r) {
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "canastasReglas", r); NEGOCIO.canastasReglas = r; return true; }
+    catch (e) { alert(e.message); return false; }
+  }
+  function textoQRCanasta(clienteId) { return "CREDIBARRIO:CN:" + clienteId; }
+  function textoQRPedido(pedidoId) { return "CREDIBARRIO:PK:" + pedidoId; }
+  // Dibuja un QR dentro de un contenedor ya puesto en pantalla
+  function pintarQREn(caja, texto, tam) {
+    if (!caja) return;
+    cargarQR().then(function (ok) {
+      if (!ok || !caja.isConnected) return;
+      caja.innerHTML = "";
+      new window.QRCode(caja, { text: texto, width: tam || 150, height: tam || 150, correctLevel: window.QRCode.CorrectLevel.M });
+    });
+  }
+  // Estado de la canasta de hoy respecto de su hora de retiro
+  function estadoRetiroCanasta(k) {
+    if (!k || !k.hora) return null;
+    var p = String(k.hora).split(":"), f = new Date();
+    f.setHours(parseInt(p[0], 10) || 0, parseInt(p[1], 10) || 0, 0, 0);
+    var mg = margenCanasta(), desde = new Date(f.getTime() - mg.antes * 60000), hasta = new Date(f.getTime() + mg.despues * 60000), ahora = new Date();
+    if (ahora < desde) return { estado: "programada", hora: f, desde: desde, hasta: hasta, txt: "Programada para las " + horaCorta(f) + " h" };
+    if (ahora <= hasta) return { estado: "lista", hora: f, desde: desde, hasta: hasta, txt: "Preparada para retiro hasta las " + horaCorta(hasta) + " h" };
+    return { estado: "vencida", hora: f, desde: desde, hasta: hasta, txt: "No se retiró: venció a las " + horaCorta(hasta) + " h" };
+  }
+  // Panel del QR de la canasta (se muestra al cliente y al negocio)
+  function qrCanastaHtml(clienteId, k, paraCliente) {
+    var er = estadoRetiroCanasta(k);
+    return '<section class="db-card cn-qr-card"><div class="cn-qr-cuerpo">' +
+      '<div class="cn-qr" data-cn-qr="' + esc(clienteId) + '"></div>' +
+      '<div class="cn-qr-txt"><h2>🧺 Código de tu canasta</h2>' +
+        '<p class="db-sub">' + (paraCliente ? 'Muéstralo en la caja al llegar y di tu nombre: el cajero ve al tiro el listado de productos y su valor, y se genera la venta.'
+          : 'El cliente presenta este código en la caja. Imprímelo o compártelo con él.') + '</p>' +
+        (k && k.hora ? '<p class="cn-qr-hora"><b>Hora de retiro:</b> ' + esc(k.hora) + ' h' +
+          (er ? ' · <span class="estado-chip ' + (er.estado === "lista" ? "aldia" : er.estado === "vencida" ? "vencido" : "neutro") + '">' + esc(er.txt) + '</span>' : '') + '</p>'
+          : '<p class="campo-ayuda">Sin hora de retiro: agrégale una para que el negocio la deje preparada.</p>') +
+      '</div></div></section>';
+  }
+  // La caja reconoce los códigos de canasta y de pedido
+  function cargarCanastaEnCaja(clienteId) {
+    var c = clientePorId(clienteId);
+    if (!c || !c.canasta) { alert("Esa canasta ya no existe."); return false; }
+    var k = c.canasta, items = [];
+    k.items.forEach(function (it) {
+      var p = INVENTARIO.filter(function (x) { return x.sku === it.sku; })[0];
+      if (p) items.push({ sku: p.sku, nombre: p.nombre, cantidad: it.cantidad, valor: Number(p.valor) || 0, medida: p.medida });
+    });
+    if (!items.length) { alert("Los productos de esa canasta ya no están en el inventario."); return false; }
+    cx.items = items;
+    cx.cliTxt = idCliente(c);
+    dibujar("caja");
+    setTimeout(function () {
+      var inp = document.getElementById("cx-cli");
+      if (inp) { inp.value = idCliente(c); inp.dispatchEvent(new Event("input")); }
+      var b = document.getElementById("cx-busca");
+      if (b) { b.className = "vt-busca ok"; b.textContent = "🧺 Canasta fija de " + c.nombre + " " + c.apellido + ": " + items.length + (items.length === 1 ? " producto" : " productos") + " por " + pesos(totalItems(items)) + ". Elige el medio de pago y cobra."; }
+    }, 150);
+    return true;
+  }
+  function cargarPedidoEnCaja(pedidoId) {
+    var p = (window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []).filter(function (x) { return x.id === pedidoId; })[0];
+    if (!p) { alert("Ese pedido no es de este negocio o ya no existe."); return false; }
+    if (p.estado === "retirado" || p.estado === "cancelado") { alert("El pedido " + p.id + " ya está cerrado (" + p.estado + ")."); return false; }
+    cx.items = p.items.map(function (z) { return { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, valor: z.valor, medida: z.medida }; });
+    cx.pedido = p.id;
+    cx.cliTxt = p.clienteId || "";
+    dibujar("caja");
+    setTimeout(function () {
+      var inp = document.getElementById("cx-cli");
+      if (inp && p.clienteId) { inp.value = p.clienteId; inp.dispatchEvent(new Event("input")); }
+      var b = document.getElementById("cx-busca");
+      if (b) { b.className = "vt-busca ok"; b.textContent = "🛍 Pedido " + p.id + " de " + p.cliente + ": " + p.items.length + (p.items.length === 1 ? " producto" : " productos") + " por " + pesos(p.total) + ". Elige el medio de pago y cobra."; }
+    }, 150);
+    return true;
+  }
+  // Se engancha a lo que se digita o escanea en el campo de código de la caja
+  function codigoEspecialCaja(txt) {
+    var t = String(txt || "").trim().toUpperCase();
+    var mc = t.match(/^CREDIBARRIO:CN:(C\d{6})$/);
+    if (mc) return cargarCanastaEnCaja(mc[1]);
+    var mp = t.match(/^CREDIBARRIO:PK:(PK-[A-Z0-9]+)$/);
+    if (mp) return cargarPedidoEnCaja(mp[1]);
+    return false;
+  }
+
+  // =====================================================================================================
+  // (19-nov-2026) FIADO LITE: vender fiado a alguien que no tiene acuerdo previo.
+  // En la caja, al digitar el RUT de un cliente que no está registrado, el medio de pago ofrece
+  // «Fiado Lite (cliente sin acuerdo)». Al cobrar se crea su perfil con ese RUT y la venta queda anotada
+  // como fiado, con sus cuotas y su firma de respaldo, igual que el fiado con acuerdo.
+  // =====================================================================================================
+  function crearClienteFiadoLite(rut, alListo) {
+    var m = abrirModal('<div class="fl-cab"><div><h2>🧾 Fiado Lite · cliente nuevo</h2>' +
+      '<p class="mdl-p">Este RUT no está registrado en tu negocio. Con sus datos se crea su perfil al instante y la venta queda anotada como fiado a su nombre. ' +
+      'Después puedes ofrecerle un acuerdo de compras con pago diferido desde <b>Cupos de compra</b>.</p></div>' +
+      '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
+      '<form class="mdl-form" id="fl-form" novalidate><div class="mdl-grid">' +
+      '<div class="campo"><label for="fl-rut">RUT</label><input id="fl-rut" maxlength="12" value="' + esc(rut) + '" readonly></div>' +
+      '<div class="campo"><label for="fl-nombre">Nombre <span class="rc-req" aria-hidden="true">*</span></label><input id="fl-nombre" maxlength="40" autocomplete="off"></div>' +
+      '<div class="campo"><label for="fl-apellido">Apellido <span class="rc-req" aria-hidden="true">*</span></label><input id="fl-apellido" maxlength="40" autocomplete="off"></div>' +
+      '<div class="campo"><label for="fl-tel">Teléfono (opcional)</label><input id="fl-tel" maxlength="15" inputmode="numeric" autocomplete="off"></div>' +
+      '</div><p class="campo-ayuda">Queda como cliente sin contrato y sin cupo: sus compras fiadas se anotan con Fiado Lite.</p>' +
+      '<p class="mdl-error" id="fl-err" role="alert"></p>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Crear perfil y seguir con el cobro</button></div></form>', "mdl-chica");
+    var q = function (s) { return m.el.querySelector(s); };
+    q("#fl-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var nom = q("#fl-nombre").value.trim(), ape = q("#fl-apellido").value.trim();
+      if (nom.length < 2 || ape.length < 2) { q("#fl-err").textContent = "Escribe el nombre y el apellido del cliente."; return; }
+      try {
+        window.CREDI_DB.guardarClienteDeNegocio(NEGOCIO.id, { nombre: nom, apellido: ape, rut: rut, telefono: q("#fl-tel").value.trim(),
+          monto: 0, credito: 0, sinContrato: true, fiadoLite: true });
+      } catch (ex) { q("#fl-err").textContent = ex.message; return; }
+      clientesDe = null;
+      cargarSesion();
+      m.cerrar();
+      var inp = document.getElementById("cx-cli");
+      if (inp) { inp.value = rut; inp.dispatchEvent(new Event("input")); }
+      var med = document.getElementById("cx-medio");
+      if (med && [].some.call(med.options, function (o) { return esFiadoLite(o.value); })) { med.value = "Fiado Lite"; med.dispatchEvent(new Event("change")); }
+      if (alListo) setTimeout(alListo, 60);
+    });
+  }
+  // Registro de los fiados sin acuerdo (para la gestión financiera y contable del negocio)
+  function fiadosLiteHtml() {
+    var l = (NEGOCIO.fiadoLite || []).slice().reverse();
+    var total = l.reduce(function (s, x) { return s + (Number(x.monto) || 0); }, 0);
+    return '<section class="db-card"><div class="dc-cab"><h2>Fiados sin acuerdo (Fiado Lite)</h2>' +
+      '<span class="db-sub">' + l.length + (l.length === 1 ? " fiado" : " fiados") + ' · ' + pesos(total) + ' en total</span></div>' +
+      (l.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla db-tabla"><thead><tr><th>Fecha</th><th>Cliente</th><th>RUT</th><th>Venta</th><th>Cuotas</th><th>Cajero</th><th>Respaldo</th><th class="num">Monto</th></tr></thead><tbody>' +
+        l.slice(0, 200).map(function (x) {
+          return '<tr><td>' + fechaCorta(new Date(x.fecha)) + '</td><td>' + esc(x.nombre) + '</td><td>' + esc(x.rut || "—") + '</td>' +
+            '<td>' + esc(x.ventaId) + '</td><td>' + x.cuotas + ' ' + esc(String(x.periodo || "").toLowerCase()) + '</td><td>' + esc(x.cajero || "—") + '</td>' +
+            '<td>' + (x.firma ? '<span class="ff-chip">✍ Firmado</span>' : '<span class="ff-chip pend">⏳ Sin firma</span>') + '</td>' +
+            '<td class="num db-monto">' + pesos(x.monto) + '</td></tr>';
+        }).join("") + '</tbody></table></div>'
+        : '<div class="perfil-vacio">Todavía no hay fiados sin acuerdo. En la Caja, al digitar el RUT de un cliente, aparece «Fiado Lite (cliente sin acuerdo)» como medio de pago.</div>') +
+      '</section>';
+  }
+
+  // =====================================================================================================
+  // (19-nov-2026) LIBRO DIARIO (Código de Comercio de Chile, artículos 25 a 28 y 31).
+  // El Libro diario es el registro contable donde el negocio anota TODAS sus operaciones en orden
+  // cronológico, día por día, mediante asientos de partida doble (debe = haber), expresando el carácter
+  // y las circunstancias de cada operación (la glosa). Aquí los asientos se arman solos desde lo que ya
+  // ocurre en el sistema —ventas al contado y fiadas, abonos de clientes, recepciones de mercadería,
+  // gastos, devoluciones y diferencias de caja— y el negocio puede agregar asientos a mano.
+  // =====================================================================================================
+  var PLAN_CUENTAS = [
+    ["1101", "Caja", "activo"], ["1102", "Banco", "activo"],
+    ["1103", "Clientes (deudores por venta)", "activo"], ["1104", "Mercaderías (existencias)", "activo"],
+    ["1105", "IVA crédito fiscal", "activo"],
+    ["2101", "Proveedores", "pasivo"], ["2102", "IVA débito fiscal", "pasivo"],
+    ["3101", "Capital", "patrimonio"],
+    ["4101", "Ventas", "ganancia"], ["4102", "Otros ingresos", "ganancia"],
+    ["5101", "Costo de ventas", "perdida"], ["5102", "Gastos de operación", "perdida"],
+    ["5103", "Diferencias de caja", "perdida"], ["5104", "Devoluciones sobre ventas", "perdida"]
+  ];
+  function nombreCuenta(c) { var x = PLAN_CUENTAS.filter(function (p) { return p[0] === String(c); })[0]; return x ? x[1] : "Cuenta " + c; }
+  // La cuenta de entrada del dinero según cómo pagó el cliente
+  function cuentaDeMedio(m) { return m === "Efectivo" ? "1101" : (m === "Crédito F" || m === "Fiado Lite" ? "1103" : "1102"); }
+  function guardarAsientos() {
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "asientos", NEGOCIO.asientos); } catch (e) { alert(e.message); }
+  }
+  // ---------- Asientos automáticos: se arman cada vez desde las operaciones ya registradas ----------
+  function asientosAutomaticos() {
+    var l = [];
+    function asiento(fecha, glosa, origen, ref, lineas) {
+      var ls = lineas.filter(function (x) { return Math.round(x[2] || 0) !== 0 || Math.round(x[3] || 0) !== 0; })
+        .map(function (x) { return { cuenta: x[0], nombre: x[1] || nombreCuenta(x[0]), debe: Math.round(x[2] || 0), haber: Math.round(x[3] || 0) }; });
+      if (!ls.length) return;
+      l.push({ fecha: fecha, glosa: glosa, origen: origen, ref: ref, lineas: ls, auto: true });
+    }
+    // 1 · Ventas: al contado entra dinero; fiadas nace un derecho sobre el cliente. Siempre con su IVA.
+    todasLasVentas().forEach(function (o) {
+      var x = o.x, total = Math.round(x.total) || 0;
+      if (!total) return;
+      var quien = o.c.mostrador ? "cliente de mostrador" : o.c.nombre + " " + o.c.apellido + " (" + idCliente(o.c) + ")";
+      var iva = Math.round(ivaDe(total)), neto = total - iva;
+      var partes = partesVenta(x), deb = {};
+      partes.forEach(function (p) { var cu = cuentaDeMedio(p.medio); deb[cu] = (deb[cu] || 0) + Math.round(p.monto); });
+      var lineas = Object.keys(deb).map(function (cu) { return [cu, nombreCuenta(cu), deb[cu], 0]; });
+      lineas.push(["4101", "Ventas", 0, neto], ["2102", "IVA débito fiscal", 0, iva]);
+      var circunstancias = "Venta " + x.id + " a " + quien + " · " + partes.map(function (p) { return (NOMBRE_MEDIO[p.medio] || p.medio) + " " + pesos(p.monto); }).join(" + ") +
+        (x.cuotas ? " · " + x.cuotas + (x.cuotas === 1 ? " cuota " : " cuotas ") + String(x.periodo || "").toLowerCase() : "") +
+        " · cajero " + (x.asistente || "sin cajero") + (x.antigua ? " · registro posterior (venta antigua)" : "") +
+        (x.pickup ? " · retiro en tienda " + x.pickup : "") + (x.canasta ? " · canasta fija" : "");
+      asiento(x.fecha, circunstancias, "venta", x.id, lineas);
+      // Devoluciones de esa venta
+      (x.devoluciones || []).forEach(function (dv) {
+        var m2 = Math.round(dv.monto) || 0, iva2 = Math.round(ivaDe(m2));
+        asiento(new Date(dv.fecha), "Devolución de la venta " + x.id + " a " + quien + (dv.motivo ? " · " + dv.motivo : ""), "devolucion", x.id,
+          [["5104", "Devoluciones sobre ventas", m2 - iva2, 0], ["2102", "IVA débito fiscal", iva2, 0], [cuentaDeMedio(dv.medio || "Efectivo"), null, 0, m2]]);
+      });
+    });
+    // 2 · Abonos y pagos de clientes: baja lo que deben y entra el dinero
+    todosLosPagos().forEach(function (o) {
+      var p = o.p, m2 = Math.round(p.monto) || 0;
+      if (!m2) return;
+      asiento(new Date(p.fecha), "Abono " + (p.id || "") + " de " + o.c.nombre + " " + o.c.apellido + " (" + idCliente(o.c) + ") a su deuda · " + (NOMBRE_MEDIO[p.medio] || p.medio), "abono", p.id || "",
+        [[cuentaDeMedio(p.medio), null, m2, 0], ["1103", "Clientes (deudores por venta)", 0, m2]]);
+    });
+    // 3 · Recepciones de mercadería: aumenta la existencia y nace la deuda con el proveedor
+    (NEGOCIO.recepciones || []).forEach(function (r) {
+      var total = Math.round(Number(r.total) || 0);
+      if (!total) return;
+      var iva = Math.round(ivaDe(total)), prov = proveedorDe && r.proveedorId ? (proveedorDe(r.proveedorId) || {}).nombre : "";
+      asiento(new Date(r.fecha || r.creadoEn || Date.now()),
+        "Recepción de mercadería " + (r.id || "") + (prov ? " de " + prov : "") + (r.documento ? " · " + r.documento : "") + " · " + (r.items || []).length + " productos", "recepcion", r.id || "",
+        [["1104", "Mercaderías (existencias)", total - iva, 0], ["1105", "IVA crédito fiscal", iva, 0], ["2101", "Proveedores", 0, total]]);
+    });
+    // 4 · Gastos del negocio
+    (NEGOCIO.gastos || []).forEach(function (g) {
+      var m2 = Math.round(Number(g.monto) || 0);
+      if (!m2) return;
+      asiento(desdeIso(g.fecha), "Gasto de " + (g.categoria || "operación") + (g.detalle ? " · " + g.detalle : "") + " · pagado con " + (g.medio || "efectivo"), "gasto", g.id || "",
+        [["5102", "Gastos de operación", m2, 0], [cuentaDeMedio(g.medio === "Efectivo" ? "Efectivo" : "Débito"), null, 0, m2]]);
+    });
+    // 5 · Cierres de caja: el faltante o sobrante se deja anotado
+    (NEGOCIO.cierres || []).forEach(function (c) {
+      var dif = Math.round(Number(c.diferencia) || 0);
+      if (!dif) return;
+      asiento(new Date(c.fecha), "Cierre de caja " + c.id + " · cajero " + (c.cajero || "—") + " · " + (dif < 0 ? "faltante" : "sobrante") + " de " + pesos(Math.abs(dif)) +
+        (c.nota ? " · " + c.nota : ""), "cierre", c.id,
+        dif < 0 ? [["5103", "Diferencias de caja", -dif, 0], ["1101", "Caja", 0, -dif]]
+                : [["1101", "Caja", dif, 0], ["4102", "Otros ingresos", 0, dif]]);
+    });
+    // 6 · Asientos escritos a mano por el negocio
+    (NEGOCIO.asientos || []).forEach(function (a) {
+      l.push({ fecha: new Date(a.fecha), glosa: a.glosa, origen: "manual", ref: a.id, lineas: a.lineas, auto: false, id: a.id });
+    });
+    // Orden cronológico, día por día (lo más nuevo primero para leerlo en pantalla)
+    l.sort(function (a, b) { return b.fecha - a.fecha; });
+    // Numeración correlativa del libro: el asiento N.º 1 es el más antiguo
+    var n = l.length;
+    l.forEach(function (a) { a.n = n--; });
+    return l;
+  }
+  var ldPer = "mes", ldD1 = "", ldD2 = "", ldCuenta = "", ldOrigen = "", ldTab = "diario", ldInfDia = "";
+  function ldRango() {
+    var hoy = new Date(), y = hoy.getFullYear(), m = hoy.getMonth();
+    function a0(a, b, c) { return new Date(a, b, c, 0, 0, 0, 0); }
+    function a1(a, b, c) { return new Date(a, b, c, 23, 59, 59, 999); }
+    if (ldPer === "hoy") return [a0(y, m, hoy.getDate()), a1(y, m, hoy.getDate())];
+    if (ldPer === "ayer") { var d = new Date(hoy.getTime() - DIA); return [a0(d.getFullYear(), d.getMonth(), d.getDate()), a1(d.getFullYear(), d.getMonth(), d.getDate())]; }
+    if (ldPer === "semana") { var de = new Date(hoy.getTime() - 7 * DIA); de.setHours(0, 0, 0, 0); return [de, a1(y, m, hoy.getDate())]; }
+    if (ldPer === "mes") return [a0(y, m, 1), a1(y, m + 1, 0)];
+    if (ldPer === "mes-ant") return [a0(y, m - 1, 1), a1(y, m, 0)];
+    if (ldPer === "anio") return [a0(y, 0, 1), a1(y, 11, 31)];
+    if (ldPer === "rango") {
+      var v1 = ldD1 ? desdeIso(ldD1) : null, v2 = ldD2 ? desdeIso(ldD2) : null;
+      if (v2) v2.setHours(23, 59, 59, 999);
+      if (!v1 && !v2) return null;
+      return [v1 || new Date(1970, 0, 1), v2 || new Date(2999, 0, 1)];
+    }
+    return null;
+  }
+  function ldAsientosFiltrados() {
+    var r = ldRango();
+    return asientosAutomaticos().filter(function (a) {
+      if (r && (a.fecha < r[0] || a.fecha > r[1])) return false;
+      if (ldOrigen && a.origen !== ldOrigen) return false;
+      if (ldCuenta && !a.lineas.some(function (x) { return x.cuenta === ldCuenta; })) return false;
+      return true;
+    });
+  }
+  var ORIGEN_TXT = { venta: "Ventas", abono: "Abonos de clientes", recepcion: "Compras y recepciones", gasto: "Gastos", cierre: "Cierres de caja", devolucion: "Devoluciones", manual: "Asientos manuales" };
+  function ldSelectorPeriodo(idp) {
+    return '<div class="campo"><label for="' + idp + '-per">Periodo</label><select id="' + idp + '-per">' +
+      [["hoy", "Hoy"], ["ayer", "Ayer"], ["semana", "Últimos 7 días"], ["mes", "Este mes"], ["mes-ant", "Mes anterior"], ["anio", "Este año"], ["todo", "Todo"], ["rango", "Elegir fechas…"]]
+        .map(function (o) { return '<option value="' + o[0] + '"' + (ldPer === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
+      '<div class="campo" id="' + idp + '-cd"' + (ldPer === "rango" ? "" : " hidden") + '><label for="' + idp + '-d1">Desde</label><input type="date" id="' + idp + '-d1" value="' + esc(ldD1) + '"></div>' +
+      '<div class="campo" id="' + idp + '-ch"' + (ldPer === "rango" ? "" : " hidden") + '><label for="' + idp + '-d2">Hasta</label><input type="date" id="' + idp + '-d2" value="' + esc(ldD2) + '"></div>';
+  }
+  function vistaLibroDiarioContable() {
+    var h = '<div class="barra-herr ld-herr"><div class="pg-tabs ld-tabs" role="tablist">' +
+      [["diario", "📒 Libro diario"], ["informe", "📊 Informe de ventas"], ["mayor", "📗 Libro mayor"]].map(function (x) {
+        return '<button type="button" role="tab" data-ld2="' + x[0] + '" aria-selected="' + (ldTab === x[0]) + '">' + x[1] + '</button>'; }).join("") + '</div>' +
+      menuDescarga("ld2-dl", ["csv", "pdf"]) + '</div>';
+    if (ldTab === "informe") return h + informeVentasHtml();
+    if (ldTab === "mayor") return h + libroMayorHtml();
+    return h + libroDiarioHtml();
+  }
+  function libroDiarioHtml() {
+    var l = ldAsientosFiltrados();
+    var debe = 0, haber = 0;
+    l.forEach(function (a) { a.lineas.forEach(function (x) { debe += x.debe; haber += x.haber; }); });
+    var h = '<section class="db-card ld2-card">' +
+      '<div class="gm-cab"><div><h2>Libro diario</h2>' +
+        '<p class="db-sub">Todas las operaciones del negocio en orden cronológico, día por día, en asientos de partida doble. ' +
+        'Cada asiento expresa el carácter y las circunstancias de la operación, como pide el Código de Comercio.</p></div>' +
+        '<button type="button" class="rc-btn" id="ld2-nuevo">+ Asiento manual</button></div>' +
+      '<div class="vt-filtros">' + ldSelectorPeriodo("ld2") +
+        '<div class="campo"><label for="ld2-origen">Tipo de operación</label><select id="ld2-origen"><option value="">Todas</option>' +
+          Object.keys(ORIGEN_TXT).map(function (k) { return '<option value="' + k + '"' + (ldOrigen === k ? " selected" : "") + '>' + ORIGEN_TXT[k] + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="ld2-cuenta">Cuenta</label><select id="ld2-cuenta"><option value="">Todas las cuentas</option>' +
+          PLAN_CUENTAS.map(function (c) { return '<option value="' + c[0] + '"' + (ldCuenta === c[0] ? " selected" : "") + '>' + c[0] + ' · ' + c[1] + '</option>'; }).join("") + '</select></div>' +
+      '</div>' +
+      '<div class="ld2-totales"><span><small>Asientos</small><b>' + l.length + '</b></span>' +
+        '<span><small>Suma del debe</small><b>' + pesos(debe) + '</b></span>' +
+        '<span><small>Suma del haber</small><b>' + pesos(haber) + '</b></span>' +
+        '<span class="' + (debe === haber ? "ld2-cuadra" : "ld2-descuadra") + '"><small>Partida doble</small><b>' + (debe === haber ? "✓ Cuadra" : "⚠ Descuadre " + pesos(Math.abs(debe - haber))) + '</b></span></div>';
+    if (!l.length) return h + '<div class="perfil-vacio">No hay operaciones registradas en este periodo. Las ventas de la Caja, los abonos, las recepciones de mercadería y los gastos pasan solos al Libro diario.</div></section>';
+    // Agrupado por día, como manda el libro
+    var dias = {}, orden = [];
+    l.forEach(function (a) {
+      var k = isoDia(a.fecha);
+      if (!dias[k]) { dias[k] = []; orden.push(k); }
+      dias[k].push(a);
+    });
+    h += orden.map(function (k) {
+      var ls = dias[k], dD = 0, dH = 0;
+      ls.forEach(function (a) { a.lineas.forEach(function (x) { dD += x.debe; dH += x.haber; }); });
+      return '<div class="ld2-dia"><h3>' + fechaLarga(desdeIso(k)) + '<small>' + ls.length + (ls.length === 1 ? " asiento" : " asientos") + ' · debe ' + pesos(dD) + ' · haber ' + pesos(dH) + '</small></h3>' +
+        '<div class="rc-tabla-wrap"><table class="rc-tabla ld2-tabla"><thead><tr><th>N.º</th><th>Hora</th><th>Cuenta</th><th>Glosa (carácter y circunstancias)</th><th class="num">Debe</th><th class="num">Haber</th></tr></thead><tbody>' +
+        ls.map(function (a) {
+          return a.lineas.map(function (x, i) {
+            return '<tr class="ld2-fila' + (i === 0 ? " ld2-primera" : "") + '">' +
+              (i === 0 ? '<td rowspan="' + a.lineas.length + '" class="ld2-n">' + a.n + (a.auto ? '' : '<span class="ld2-manual" title="Asiento escrito a mano">✍</span>') + '</td>' +
+                '<td rowspan="' + a.lineas.length + '">' + horaDe(a.fecha) + '</td>' : '') +
+              '<td class="ld2-cuenta"><b>' + esc(x.cuenta) + '</b> ' + esc(x.nombre) + '</td>' +
+              (i === 0 ? '<td rowspan="' + a.lineas.length + '" class="ld2-glosa">' + esc(a.glosa) +
+                '<span class="ld2-origen">' + esc(ORIGEN_TXT[a.origen] || a.origen) + (a.ref ? ' · ' + esc(a.ref) : '') + '</span>' +
+                (a.auto ? '' : '<button type="button" class="ld2-borrar" data-ld2-borrar="' + esc(a.id) + '">Eliminar</button>') + '</td>' : '') +
+              '<td class="num">' + (x.debe ? pesos(x.debe) : "") + '</td><td class="num">' + (x.haber ? pesos(x.haber) : "") + '</td></tr>';
+          }).join("");
+        }).join("") + '</tbody></table></div></div>';
+    }).join("");
+    return h + '<p class="campo-ayuda">Los asientos de ventas, abonos, recepciones, gastos y cierres se arman solos con lo que registras en el sistema. ' +
+      'Con «+ Asiento manual» anotas lo que no pasa por el sistema (aportes de capital, préstamos, ajustes).</p></section>';
+  }
+  function libroMayorHtml() {
+    var l = ldAsientosFiltrados(), cuentas = {};
+    l.forEach(function (a) { a.lineas.forEach(function (x) {
+      var c = cuentas[x.cuenta] || (cuentas[x.cuenta] = { cuenta: x.cuenta, nombre: x.nombre, debe: 0, haber: 0, n: 0 });
+      c.debe += x.debe; c.haber += x.haber; c.n++;
+    }); });
+    var ls = PLAN_CUENTAS.map(function (p) { return cuentas[p[0]]; }).filter(Boolean);
+    var tD = ls.reduce(function (s, c) { return s + c.debe; }, 0), tH = ls.reduce(function (s, c) { return s + c.haber; }, 0);
+    return '<section class="db-card ld2-card"><div class="gm-cab"><div><h2>Libro mayor</h2>' +
+      '<p class="db-sub">El saldo de cada cuenta en el periodo, sumando los asientos del Libro diario. Sirve para armar el balance.</p></div></div>' +
+      '<div class="vt-filtros">' + ldSelectorPeriodo("ld2") + '</div>' +
+      (ls.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Cuenta</th><th>Tipo</th><th class="num">Movimientos</th><th class="num">Debe</th><th class="num">Haber</th><th class="num">Saldo</th></tr></thead><tbody>' +
+        ls.map(function (c) {
+          var tipo = (PLAN_CUENTAS.filter(function (p) { return p[0] === c.cuenta; })[0] || [])[2] || "";
+          var saldo = c.debe - c.haber, deudor = saldo >= 0;
+          return '<tr><td><b>' + esc(c.cuenta) + '</b> ' + esc(c.nombre) + '</td><td>' + esc({ activo: "Activo", pasivo: "Pasivo", patrimonio: "Patrimonio", ganancia: "Resultado · ganancia", perdida: "Resultado · pérdida" }[tipo] || "—") + '</td>' +
+            '<td class="num">' + c.n + '</td><td class="num">' + pesos(c.debe) + '</td><td class="num">' + pesos(c.haber) + '</td>' +
+            '<td class="num db-monto">' + pesos(Math.abs(saldo)) + ' <small>' + (deudor ? "deudor" : "acreedor") + '</small></td></tr>';
+        }).join("") + '</tbody><tfoot><tr><th colspan="3">Totales</th><th class="num">' + pesos(tD) + '</th><th class="num">' + pesos(tH) + '</th><th class="num">' + (tD === tH ? "✓ cuadra" : "⚠ descuadre") + '</th></tr></tfoot></table></div>'
+        : '<div class="perfil-vacio">Sin movimientos en el periodo.</div>') + '</section>';
+  }
+  // =====================================================================================================
+  // (19-nov-2026) Informe de ventas del día o del periodo (dentro del Libro diario).
+  // =====================================================================================================
+  function informeVentasDatos() {
+    var r = ldRango(), d0 = r ? r[0] : new Date(1970, 0, 1), d1 = r ? r[1] : new Date(2999, 0, 1);
+    var ventas = todasLasVentas().filter(function (o) { return o.x.fecha >= d0 && o.x.fecha <= d1; });
+    var dur = Math.max(1, Math.round((d1 - d0) / DIA));
+    var antes0 = new Date(d0.getTime() - dur * DIA), antes1 = new Date(d0.getTime() - 1);
+    var antes = todasLasVentas().filter(function (o) { return o.x.fecha >= antes0 && o.x.fecha <= antes1; });
+    var medios = {}, cajeros = {}, productos = {}, clientesAt = {}, unidades = 0, fiado = 0, total = 0;
+    ventas.forEach(function (o) {
+      var x = o.x;
+      total += x.total;
+      fiado += creditoDe(x);
+      if (!o.c.mostrador) clientesAt[o.c.id] = o.c;
+      partesVenta(x).forEach(function (p) { var m = medios[p.medio] || (medios[p.medio] = { n: 0, monto: 0 }); m.monto += p.monto; });
+      medios[x.medio] = medios[x.medio] || { n: 0, monto: 0 };
+      medios[x.medio].n++;
+      var k = x.asistente || "Sin cajero", c = cajeros[k] || (cajeros[k] = { n: 0, total: 0 });
+      c.n++; c.total += x.total;
+      (x.items || []).forEach(function (z) {
+        unidades += Number(z.cantidad) || 0;
+        var p2 = productos[z.nombre] || (productos[z.nombre] = { n: 0, monto: 0 });
+        p2.n += Number(z.cantidad) || 0; p2.monto += subtotalLinea(z);
+      });
+    });
+    var totalAntes = antes.reduce(function (s, o) { return s + o.x.total; }, 0);
+    var cierres = (NEGOCIO.cierres || []).filter(function (c) { var f = new Date(c.fecha); return f >= d0 && f <= d1; });
+    var meta = metaAvance();
+    // Venta proyectada del día: lo vendido hasta ahora, llevado al cierre del local (o a las 24 h)
+    var proyectada = 0, pctProy = 0;
+    if (ldPer === "hoy") {
+      var cierra = cierreDeHoy(), abre = new Date(); abre.setHours(8, 0, 0, 0);
+      var finDia = cierra || new Date(new Date().setHours(23, 59, 0, 0));
+      var transcurrido = Math.max(1, Date.now() - abre.getTime()), jornada = Math.max(transcurrido, finDia - abre.getTime());
+      proyectada = Math.round(total * (jornada / transcurrido));
+      pctProy = proyectada ? Math.round(total / proyectada * 100) : 0;
+    }
+    return { d0: d0, d1: d1, ventas: ventas, total: total, fiado: fiado, medios: medios, cajeros: cajeros, productos: productos,
+      clientes: Object.keys(clientesAt).map(function (k) { return clientesAt[k]; }), unidades: unidades,
+      antes: antes, totalAntes: totalAntes, cierres: cierres, meta: meta, proyectada: proyectada, pctProy: pctProy };
+  }
+  function informeVentasHtml() {
+    var d = informeVentasDatos();
+    var variacion = d.totalAntes ? Math.round((d.total - d.totalAntes) / d.totalAntes * 100) : (d.total ? 100 : 0);
+    var ticket = d.ventas.length ? Math.round(d.total / d.ventas.length) : 0;
+    var topProd = Object.keys(d.productos).map(function (k) { return { nombre: k, n: d.productos[k].n, monto: d.productos[k].monto }; })
+      .sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+    var cajeros = Object.keys(d.cajeros).map(function (k) { return { nombre: k, n: d.cajeros[k].n, total: d.cajeros[k].total }; })
+      .sort(function (a, b) { return b.total - a.total; });
+    var h = '<section class="db-card ld2-card"><div class="gm-cab"><div><h2>Informe de ventas</h2>' +
+      '<p class="db-sub">Del ' + fechaLarga(d.d0) + ' al ' + fechaLarga(d.d1) + '. Todo lo que pasó en la caja, resumido para cerrar el día.</p></div></div>' +
+      '<div class="vt-filtros">' + ldSelectorPeriodo("ld2") + '</div>';
+    // 1 · Indicadores principales
+    var kpis = [["N.º de ventas", String(d.ventas.length), "ticket promedio " + pesos(ticket)],
+      ["Total vendido", pesos(d.total), (variacion >= 0 ? "▲ " : "▼ ") + Math.abs(variacion) + "% respecto al periodo anterior (" + pesos(d.totalAntes) + ")"],
+      ["Clientes atendidos", String(d.clientes.length), d.ventas.length - d.clientes.length >= 0 ? (d.ventas.filter(function (o) { return o.c.mostrador; }).length) + " ventas sin cliente" : ""],
+      ["Ventas fiadas", pesos(d.fiado), d.total ? Math.round(d.fiado / d.total * 100) + "% de lo vendido" : "sin ventas"],
+      ["Productos vendidos", String(Math.round(d.unidades * 100) / 100), topProd.length + (topProd.length === 1 ? " producto distinto" : " productos distintos")]];
+    if (ldPer === "hoy") kpis.push(["Venta proyectada al día", pesos(d.proyectada), "llevas el " + d.pctProy + "% de lo proyectado"]);
+    if (d.meta.diaria && ldPer === "hoy") kpis.push(["Meta del día", d.meta.pctHoy + "%", "meta " + pesos(d.meta.diaria)]);
+    h += '<div class="perfil-tarjetas inf-kpis">' + kpis.map(function (k) {
+      return '<div class="perfil-tarjeta"><span class="et">' + k[0] + '</span><span class="val">' + k[1] + '</span><small class="inf-sub">' + esc(k[2] || "") + '</small></div>'; }).join("") + '</div>';
+    // 2 · Medios de pago
+    h += '<h3 class="cj-sub">Ventas por medio de pago</h3><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Medio de pago</th><th class="num">Ventas</th><th class="num">Monto</th><th class="num">% del total</th></tr></thead><tbody>' +
+      Object.keys(d.medios).filter(function (m) { return d.medios[m].monto > 0 || d.medios[m].n > 0; }).sort(function (a, b) { return d.medios[b].monto - d.medios[a].monto; }).map(function (m) {
+        return '<tr><td><span class="db-medio ' + claseMedio(m) + '">' + esc(NOMBRE_MEDIO[m] || m) + '</span></td><td class="num">' + d.medios[m].n + '</td>' +
+          '<td class="num db-monto">' + pesos(d.medios[m].monto) + '</td><td class="num">' + (d.total ? Math.round(d.medios[m].monto / d.total * 100) : 0) + '%</td></tr>';
+      }).join("") + '</tbody><tfoot><tr><th>Total</th><th class="num">' + d.ventas.length + '</th><th class="num">' + pesos(d.total) + '</th><th class="num">100%</th></tr></tfoot></table></div>';
+    // 3 · Cajeros
+    h += '<h3 class="cj-sub">Cajeros del periodo</h3><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Cajero</th><th class="num">Ventas</th><th class="num">Vendido</th><th class="num">Ticket promedio</th><th class="num">% del total</th></tr></thead><tbody>' +
+      (cajeros.length ? cajeros.map(function (c) {
+        return '<tr><td>' + esc(c.nombre) + '</td><td class="num">' + c.n + '</td><td class="num db-monto">' + pesos(c.total) + '</td>' +
+          '<td class="num">' + pesos(Math.round(c.total / c.n)) + '</td><td class="num">' + (d.total ? Math.round(c.total / d.total * 100) : 0) + '%</td></tr>';
+      }).join("") : '<tr><td colspan="5" class="db-sin">Sin ventas en el periodo.</td></tr>') + '</tbody></table></div>';
+    // 4 · Productos más vendidos
+    h += '<h3 class="cj-sub">Productos más vendidos</h3>' + (topProd.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>#</th><th>Producto</th><th class="num">Unidades</th><th class="num">Vendido</th></tr></thead><tbody>' +
+      topProd.map(function (p, i) { return '<tr><td class="ld2-n">' + (i + 1) + '</td><td>' + esc(p.nombre) + '</td><td class="num">' + (Math.round(p.n * 100) / 100) + '</td><td class="num db-monto">' + pesos(p.monto) + '</td></tr>'; }).join("") +
+      '</tbody></table></div>' : '<div class="perfil-vacio">Sin productos vendidos en el periodo.</div>');
+    // 5 · Cuadre de caja
+    h += '<h3 class="cj-sub">Cierres y cuadre de caja</h3>' + (d.cierres.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Cierre</th><th>Encargado del cierre</th><th>Fecha</th><th class="num">Fondo</th><th class="num">Esperado</th><th class="num">Contado</th><th class="num">Diferencia</th></tr></thead><tbody>' +
+      d.cierres.slice().reverse().map(function (c) {
+        return '<tr><td><b>' + esc(c.id) + '</b></td><td>' + esc(c.cajero || "—") + (c.rut ? '<span class="db-cuotas">' + esc(c.rut) + '</span>' : '') + '</td>' +
+          '<td>' + fechaHora(new Date(c.fecha)) + '</td><td class="num">' + pesos(c.fondo || 0) + '</td><td class="num">' + pesos(c.esperado || 0) + '</td><td class="num">' + pesos(c.contado || 0) + '</td>' +
+          '<td class="num"><span class="estado-chip ' + (c.diferencia ? "vencido" : "aldia") + '">' + (c.diferencia ? (c.diferencia < 0 ? "Falta " : "Sobra ") + pesos(Math.abs(c.diferencia)) : "Cuadrada") + '</span>' +
+          (c.nota ? '<span class="db-cuotas">' + esc(c.nota) + '</span>' : '') + '</td></tr>';
+      }).join("") + '</tbody></table></div>' : '<div class="perfil-vacio">No hay cierres de caja en el periodo. El cierre se hace desde la Caja, al terminar el turno.</div>');
+    // 6 · Listado de las ventas, al final
+    h += '<h3 class="cj-sub">Listado de las ventas del periodo</h3>' + tablaVentasDia(d.ventas);
+    return h + '</section>';
+  }
+  function iniciarLibroDiarioContable() {
+    var $ = function (id) { return document.getElementById(id); };
+    contenido.querySelectorAll("[data-ld2]").forEach(function (b) {
+      b.addEventListener("click", function () { ldTab = b.getAttribute("data-ld2"); dibujar("libro"); });
+    });
+    function liga(id, set) { var e = $(id); if (e) e.addEventListener("change", function () { set(e.value); dibujar("libro"); }); }
+    liga("ld2-per", function (v) { ldPer = v; });
+    liga("ld2-d1", function (v) { ldD1 = v; });
+    liga("ld2-d2", function (v) { ldD2 = v; });
+    liga("ld2-origen", function (v) { ldOrigen = v; });
+    liga("ld2-cuenta", function (v) { ldCuenta = v; });
+    if ($("ld2-nuevo")) $("ld2-nuevo").addEventListener("click", nuevoAsientoManual);
+    contenido.querySelectorAll("[data-ld2-borrar]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-ld2-borrar");
+        if (!confirm("¿Eliminar este asiento manual? Los asientos automáticos no se pueden borrar.")) return;
+        NEGOCIO.asientos = (NEGOCIO.asientos || []).filter(function (a) { return a.id !== id; });
+        guardarAsientos();
+        dibujar("libro");
+      });
+    });
+    // Descargar: el libro diario, el informe de ventas o el libro mayor, según la pestaña
+    iniciarDescarga(contenido, "ld2-dl", function (fmt) {
+      if (ldTab === "mayor") return descargarMayor(fmt);
+      if (ldTab === "informe") return descargarInformeVentas(fmt);
+      descargarLibroDiario(fmt);
+    });
+  }
+  // Descarga sin ventana de filtros: el periodo ya viene elegido arriba, en la propia sección
+  function descargaDirecta(fmt, titulo, archivo, columnas, filas, esPesos, extraInfo, tipo) {
+    var r = ldRango();
+    var info = infoDocumento(titulo, [["Periodo", r ? fechaCorta(r[0]) + " al " + fechaCorta(r[1]) : "Todo el historial"],
+      ["Filas", String(filas.length)]].concat(extraInfo || []));
+    return exportarDocumento({ formato: fmt, tipo: tipo || "libro", archivo: archivo, titulo: titulo, info: info, columnas: columnas, filas: filas, esPesos: esPesos })
+      .catch(function (err) { alert("No se pudo generar el archivo: " + (err && err.message || err)); });
+  }
+  function descargarLibroDiario(fmt) {
+    var l = ldAsientosFiltrados(), filas = [];
+    l.slice().reverse().forEach(function (a) {
+      a.lineas.forEach(function (x, i) {
+        filas.push([String(a.n), fechaCorta(a.fecha), horaDe(a.fecha), x.cuenta, x.nombre, i === 0 ? a.glosa : "", x.debe || "", x.haber || ""]);
+      });
+    });
+    descargaDirecta(fmt, "Libro diario", "libro-diario-" + NEGOCIO.id,
+      ["N.º de asiento", "Fecha", "Hora", "Cuenta", "Nombre de la cuenta", "Glosa (carácter y circunstancias)", "Debe", "Haber"], filas, function (i) { return i === 6 || i === 7; });
+  }
+  function descargarMayor(fmt) {
+    var l = ldAsientosFiltrados(), cuentas = {};
+    l.forEach(function (a) { a.lineas.forEach(function (x) {
+      var c = cuentas[x.cuenta] || (cuentas[x.cuenta] = { nombre: x.nombre, debe: 0, haber: 0, n: 0 });
+      c.debe += x.debe; c.haber += x.haber; c.n++;
+    }); });
+    var filas = PLAN_CUENTAS.filter(function (p) { return cuentas[p[0]]; }).map(function (p) {
+      var c = cuentas[p[0]];
+      return [p[0], c.nombre, String(c.n), c.debe, c.haber, c.debe - c.haber];
+    });
+    descargaDirecta(fmt, "Libro mayor", "libro-mayor-" + NEGOCIO.id, ["Cuenta", "Nombre", "Movimientos", "Debe", "Haber", "Saldo"], filas, function (i) { return i >= 3; });
+  }
+  function descargarInformeVentas(fmt) {
+    var d = informeVentasDatos(), filas = [];
+    filas.push(["Resumen", "N.º de ventas", String(d.ventas.length), ""]);
+    filas.push(["Resumen", "Total vendido", d.total, ""]);
+    filas.push(["Resumen", "Clientes atendidos", String(d.clientes.length), ""]);
+    filas.push(["Resumen", "Ventas fiadas", d.fiado, ""]);
+    filas.push(["Resumen", "Productos vendidos (unidades)", String(Math.round(d.unidades * 100) / 100), ""]);
+    filas.push(["Resumen", "Periodo anterior", d.totalAntes, d.totalAntes ? Math.round((d.total - d.totalAntes) / d.totalAntes * 100) + "%" : ""]);
+    if (ldPer === "hoy") filas.push(["Resumen", "Venta proyectada al día", d.proyectada, d.pctProy + "% alcanzado"]);
+    Object.keys(d.medios).forEach(function (m) { filas.push(["Medio de pago", NOMBRE_MEDIO[m] || m, d.medios[m].monto, String(d.medios[m].n) + " ventas"]); });
+    Object.keys(d.cajeros).forEach(function (c) { filas.push(["Cajero", c, d.cajeros[c].total, String(d.cajeros[c].n) + " ventas"]); });
+    Object.keys(d.productos).sort(function (a, b) { return d.productos[b].n - d.productos[a].n; }).slice(0, 20)
+      .forEach(function (p) { filas.push(["Producto vendido", p, d.productos[p].monto, String(Math.round(d.productos[p].n * 100) / 100) + " unidades"]); });
+    d.cierres.forEach(function (c) { filas.push(["Cierre de caja", c.id + " · " + (c.cajero || ""), c.contado || 0, c.diferencia ? "Diferencia " + c.diferencia : "Cuadrada"]); });
+    d.ventas.forEach(function (o) { filas.push(["Venta", o.x.id + " · " + fechaCorta(o.x.fecha) + " " + horaDe(o.x.fecha) + " · " + (o.c.mostrador ? "sin cliente" : o.c.nombre + " " + o.c.apellido), o.x.total, o.x.medio + " · " + (o.x.asistente || "")]); });
+    descargaDirecta(fmt, "Informe de ventas", "informe-ventas-" + NEGOCIO.id, ["Sección", "Detalle", "Monto", "Observación"], filas, function (i) { return i === 2; }, null, "ventas");
+  }
+  // Ventana para escribir un asiento a mano (partida doble: debe = haber)
+  function nuevoAsientoManual() {
+    var opc = PLAN_CUENTAS.map(function (c) { return '<option value="' + c[0] + '">' + c[0] + ' · ' + c[1] + '</option>'; }).join("");
+    function fila() {
+      return '<tr><td><select class="as-cuenta">' + opc + '</select></td>' +
+        '<td><input type="number" class="as-debe" min="0" step="1" placeholder="0"></td>' +
+        '<td><input type="number" class="as-haber" min="0" step="1" placeholder="0"></td>' +
+        '<td><button type="button" class="as-x" aria-label="Quitar línea">✕</button></td></tr>';
+    }
+    var m = abrirModal('<div class="fl-cab"><div><h2>Asiento manual</h2>' +
+      '<p class="mdl-p">Para lo que no pasa por el sistema: aportes de capital, préstamos, ajustes contables. La suma del debe y la del haber tienen que ser iguales.</p></div>' +
+      '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
+      '<div class="mdl-grid"><div class="campo"><label for="as-fecha">Fecha</label><input type="date" id="as-fecha" value="' + hoyIso() + '" max="' + hoyIso() + '"></div>' +
+      '<div class="campo fin-ancho"><label for="as-glosa">Glosa: carácter y circunstancias de la operación</label>' +
+      '<input id="as-glosa" maxlength="200" placeholder="Ej: Aporte de capital del dueño en efectivo"></div></div>' +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla as-tabla"><thead><tr><th>Cuenta</th><th>Debe</th><th>Haber</th><th></th></tr></thead>' +
+      '<tbody id="as-cuerpo">' + fila() + fila() + '</tbody>' +
+      '<tfoot><tr><th>Sumas</th><th id="as-td">$0</th><th id="as-th">$0</th><th></th></tr></tfoot></table></div>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" id="as-mas">+ Agregar línea</button>' +
+      '<button type="button" class="rc-btn" id="as-ok">Guardar asiento</button></div>' +
+      '<p class="mdl-error" id="as-err" role="alert"></p>', "mdl-ancha");
+    var q = function (s) { return m.el.querySelector(s); };
+    function sumar() {
+      var d = 0, h = 0;
+      m.el.querySelectorAll("#as-cuerpo tr").forEach(function (tr) {
+        d += Math.round(Number(tr.querySelector(".as-debe").value) || 0);
+        h += Math.round(Number(tr.querySelector(".as-haber").value) || 0);
+      });
+      q("#as-td").textContent = pesos(d); q("#as-th").textContent = pesos(h);
+      q("#as-td").className = q("#as-th").className = d === h && d > 0 ? "ld2-cuadra" : "";
+      return { d: d, h: h };
+    }
+    q("#as-cuerpo").addEventListener("input", sumar);
+    q("#as-cuerpo").addEventListener("click", function (e) {
+      var x = e.target.closest(".as-x");
+      if (x && m.el.querySelectorAll("#as-cuerpo tr").length > 2) { x.closest("tr").remove(); sumar(); }
+    });
+    q("#as-mas").addEventListener("click", function () { q("#as-cuerpo").insertAdjacentHTML("beforeend", fila()); });
+    q("#as-ok").addEventListener("click", function () {
+      var s = sumar(), glosa = q("#as-glosa").value.trim();
+      if (glosa.length < 5) { q("#as-err").textContent = "Escribe la glosa: el carácter y las circunstancias de la operación."; return; }
+      if (!s.d || s.d !== s.h) { q("#as-err").textContent = "El asiento no cuadra: la suma del debe tiene que ser igual a la del haber."; return; }
+      var lineas = [];
+      m.el.querySelectorAll("#as-cuerpo tr").forEach(function (tr) {
+        var cu = tr.querySelector(".as-cuenta").value;
+        var de = Math.round(Number(tr.querySelector(".as-debe").value) || 0), ha = Math.round(Number(tr.querySelector(".as-haber").value) || 0);
+        if (de || ha) lineas.push({ cuenta: cu, nombre: nombreCuenta(cu), debe: de, haber: ha });
+      });
+      var f = desdeIso(q("#as-fecha").value || hoyIso());
+      f.setHours(12, 0, 0, 0);
+      NEGOCIO.asientos = (NEGOCIO.asientos || []).concat([{ id: "AS" + Date.now().toString(36).toUpperCase(), fecha: f.toISOString(), glosa: glosa, lineas: lineas, creadoEn: new Date().toISOString() }]);
+      guardarAsientos();
+      m.cerrar();
+      dibujar("libro");
+    });
+  }
+
+  // =====================================================================================================
+  // (19-nov-2026) Recordatorio de cierre de caja.
+  // Una hora antes (o los minutos que elija el negocio) de que cierre el local, aparece un aviso en el centro
+  // de la pantalla para terminar las ventas del día y hacer el cierre de caja.
+  // =====================================================================================================
+  function recCierre() { var a = NEGOCIO.avisoCierre || {}; return { activo: a.activo !== false, minutos: Number(a.minutos) > 0 ? Number(a.minutos) : 60 }; }
+  function textoBotonRecCierre() { var r = recCierre(); return (r.activo ? "🔔" : "🔕") + ' Recordatorio ' + (r.activo ? r.minutos + " min antes" : "apagado"); }
+  function guardarRecCierre(r) {
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "avisoCierre", r); NEGOCIO.avisoCierre = r; } catch (e) { alert(e.message); return false; }
+    return true;
+  }
+  // Hora de cierre de hoy según el horario de atención del negocio (o null si hoy está cerrado o no hay horario)
+  function cierreDeHoy() {
+    var hs = NEGOCIO.horarios;
+    if (!hs || !hs.length) return null;
+    var dia = new Date().getDay() || 7, h = hs.filter(function (x) { return x.dia === dia; })[0];
+    if (!h || h.cerrado || !h.cierra) return null;
+    var p = String(h.cierra).split(":"), d = new Date();
+    d.setHours(parseInt(p[0], 10) || 0, parseInt(p[1], 10) || 0, 0, 0);
+    return d;
+  }
+  function claveAvisoCierre() { return "credi_aviso_cierre_" + NEGOCIO.id + "_" + hoyIso(); }
+  var recCierrePospuesto = 0, recCierreAbierto = false;
+  function revisarAvisoCierre() {
+    if (rol !== "negocio" || !NEGOCIO.id || recCierreAbierto) return;
+    var r = recCierre();
+    if (!r.activo || !NEGOCIO.turno) return;             // solo con la caja abierta: es un recordatorio de cierre de caja
+    var cierra = cierreDeHoy();
+    if (!cierra) return;
+    var ahora = Date.now(), faltan = cierra.getTime() - ahora;
+    if (faltan <= 0 || faltan > r.minutos * 60000) return;
+    if (recCierrePospuesto && ahora < recCierrePospuesto) return;
+    try { if (localStorage.getItem(claveAvisoCierre()) === "1") return; } catch (e) {}
+    mostrarAvisoCierre(Math.max(1, Math.round(faltan / 60000)), cierra);
+  }
+  function mostrarAvisoCierre(minutos, cierra) {
+    recCierreAbierto = true;
+    var hhmm = ("0" + cierra.getHours()).slice(-2) + ":" + ("0" + cierra.getMinutes()).slice(-2);
+    var h0 = new Date(); h0.setHours(0, 0, 0, 0);
+    var hoyV = todasLasVentas().filter(function (o) { return o.x.fecha >= h0; });
+    var total = hoyV.reduce(function (s, o) { return s + o.x.total; }, 0);
+    var m = abrirModal('<div class="rc-cierre-aviso">' +
+      '<div class="rc-cierre-ico" aria-hidden="true">⏰</div>' +
+      '<h2>Queda ' + (minutos === 1 ? "1 minuto" : minutos + " minutos") + ' para cerrar</h2>' +
+      '<p class="mdl-p">Tu local cierra a las <b>' + esc(hhmm) + '</b> h. Ve terminando las ventas del día y haz el cierre de caja.</p>' +
+      '<div class="rc-cierre-datos"><div><span>Vendido hoy</span><b>' + pesos(total) + '</b></div>' +
+        '<div><span>Ventas</span><b>' + hoyV.length + '</b></div>' +
+        '<div><span>Cajero de turno</span><b>' + esc(NEGOCIO.turno ? NEGOCIO.turno.cajero : "—") + '</b></div></div>' +
+      '<div class="mdl-acc rc-cierre-acc">' +
+        '<button type="button" class="rc-sec" id="rc-c-luego">Recordar en 15 minutos</button>' +
+        '<button type="button" class="rc-sec" id="rc-c-no">No avisar más hoy</button>' +
+        '<button type="button" class="rc-btn" id="rc-c-ya">Hacer el cierre de caja</button></div></div>', "mdl-chica mdl-cierre-aviso");
+    function cerrar() { recCierreAbierto = false; m.cerrar(); }
+    m.el.querySelector("#rc-c-luego").addEventListener("click", function () { recCierrePospuesto = Date.now() + 15 * 60000; cerrar(); });
+    m.el.querySelector("#rc-c-no").addEventListener("click", function () { try { localStorage.setItem(claveAvisoCierre(), "1"); } catch (e) {} cerrar(); });
+    m.el.querySelector("#rc-c-ya").addEventListener("click", function () {
+      try { localStorage.setItem(claveAvisoCierre(), "1"); } catch (e) {}
+      cerrar();
+      if (secActual !== "caja") window.CREDI_IR("perfil-caja");
+      setTimeout(function () { try { abrirCierreCaja(); } catch (e) {} }, secActual === "caja" ? 50 : 400);
+    });
+    if (window.CREDI_SONIDO && window.CREDI_SONIDO.aviso) { try { window.CREDI_SONIDO.aviso(); } catch (e) {} }
+  }
+  setInterval(function () { try { revisarAvisoCierre(); } catch (e) {} }, 30000);
+  setTimeout(function () { try { revisarAvisoCierre(); } catch (e) {} }, 4000);
+
+  // ----- (19-nov-2026) Las notificaciones llegan al instante -----
+  // Antes el contador solo se refrescaba al cambiar de sección: por eso el aviso de «nuevo pedido» aparecía
+  // junto con el de «cancelado», los dos de golpe. Ahora se revisan cada 3 segundos.
+  var ultimoAvisoId = null;
+  setInterval(function () {
+    try {
+      if (!window.CREDI_DB || !document.body.classList.contains("ver-perfil")) return;
+      var l = rol === "negocio" && NEGOCIO.id ? window.CREDI_DB.avisosDeNegocio(NEGOCIO.id)
+        : (rol === "cliente" && CLIENTE ? window.CREDI_DB.avisosDeCliente(CLIENTE.id) : []);
+      var ahora = l.length ? l[0].id + ":" + l.filter(function (a) { return !a.leido; }).length : "0";
+      if (ahora === ultimoAvisoId) return;
+      var primera = ultimoAvisoId === null;
+      ultimoAvisoId = ahora;
+      pintarContadorAvisos();
+      if (!primera && secActual === "notificaciones") {
+        var y = scroll.scrollTop;
+        dibujar("notificaciones");
+        scroll.scrollTop = y;
+      }
+    } catch (e) {}
+  }, 3000);
+  // Botón de la caja: enciende o apaga el recordatorio y elige con cuántos minutos avisar
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#cx-rec");
+    if (!b || rol !== "negocio") return;
+    var r = recCierre();
+    var m = abrirModal('<h2>🔔 Recordatorio de cierre de caja</h2>' +
+      '<p class="mdl-p">Avisa en el centro de la pantalla antes de que cierre el local, para terminar las ventas del día y cuadrar la caja. ' +
+      'Usa el horario de atención de <a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a>.</p>' +
+      '<label class="cd-chk"><input type="checkbox" id="rcc-activo"' + (r.activo ? " checked" : "") + '> Avisarme antes del cierre</label>' +
+      '<div class="campo"><label for="rcc-min">¿Con cuánta anticipación?</label><select id="rcc-min">' +
+        [15, 30, 45, 60, 90, 120].map(function (n) { return '<option value="' + n + '"' + (n === r.minutos ? " selected" : "") + '>' + (n >= 60 ? (n / 60) + (n === 60 ? " hora" : " horas") : n + " minutos") + ' antes</option>'; }).join("") +
+      '</select></div>' +
+      '<p class="campo-ayuda">' + (cierreDeHoy() ? "Hoy el local cierra a las " + ("0" + cierreDeHoy().getHours()).slice(-2) + ":" + ("0" + cierreDeHoy().getMinutes()).slice(-2) + " h." : "Hoy no hay horario de cierre definido: define tu horario de atención en Mi negocio.") + '</p>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="rcc-ok">Guardar</button></div>', "mdl-chica");
+    m.el.querySelector("#rcc-ok").addEventListener("click", function () {
+      var nuevo = { activo: m.el.querySelector("#rcc-activo").checked, minutos: parseInt(m.el.querySelector("#rcc-min").value, 10) || 60 };
+      if (!guardarRecCierre(nuevo)) return;
+      try { localStorage.removeItem(claveAvisoCierre()); } catch (ex) {}
+      recCierrePospuesto = 0;
+      m.cerrar();
+      var btn = document.getElementById("cx-rec");
+      if (btn) btn.innerHTML = textoBotonRecCierre();
+    });
+  });
+
+  // =====================================================================================================
+  // (19-nov-2026) Varias ventas antiguas de una vez.
+  // Un formulario compacto con las mismas columnas de los 4 pasos del registro individual (cliente, productos,
+  // medio de pago y cuotas, cajero y fecha). Se elige cuántas ventas se van a registrar: con más de dos se
+  // pide el número de filas y el formulario se arma con esa cantidad.
+  // =====================================================================================================
+  var loteFilas = 0;
+  function loteAntiguasHtml() {
+    return '<div class="vt-lote" id="vt-lote" hidden>' +
+      '<section class="db-card lt-card">' +
+        '<h2>📋 Registrar varias ventas antiguas</h2>' +
+        '<p class="db-sub">Para cuando quedaron varias ventas sin registrar (un corte de luz, un día sin internet). ' +
+          'Cada fila es una venta completa, con las mismas columnas del registro individual.</p>' +
+        '<div class="lt-cuantas">' +
+          '<div class="campo"><label for="lt-n">¿Cuántas ventas vas a registrar?</label><select id="lt-n">' +
+            '<option value="1">1 venta</option><option value="2">2 ventas</option><option value="mas">Más de dos…</option></select></div>' +
+          '<div class="campo" id="lt-filas-caja" hidden><label for="lt-filas">Número de filas</label>' +
+            '<input type="number" id="lt-filas" min="3" max="60" step="1" value="5">' +
+            '<p class="campo-ayuda">Se crea el formulario con esa cantidad de filas (hasta 60).</p></div>' +
+          '<div class="campo lt-acc-crear"><button type="button" class="rc-btn" id="lt-crear">Crear el formulario</button></div>' +
+        '</div>' +
+        '<div id="lt-form-caja" hidden>' +
+          '<div class="rc-tabla-wrap"><table class="rc-tabla lt-tabla"><thead><tr>' +
+            '<th>#</th><th>Cliente <small>(ID o RUT · vacío = sin cliente)</small></th>' +
+            '<th>Productos <small>(SKU×cantidad, separados por coma)</small></th>' +
+            '<th>Medio de pago</th><th>Cuotas y periodo</th><th>Cajero</th><th>Fecha y hora</th>' +
+            '<th class="num">Total</th><th><span class="solo-lector">Quitar</span></th>' +
+          '</tr></thead><tbody id="lt-cuerpo"></tbody></table></div>' +
+          '<div class="lt-pie">' +
+            '<label class="cd-chk"><input type="checkbox" id="lt-stock" checked> Descontar los productos del inventario</label>' +
+            '<div class="lt-total" id="lt-total"></div>' +
+          '</div>' +
+          '<p class="mdl-error" id="lt-error" role="alert"></p>' +
+          '<div class="sii-acciones"><button type="button" class="rc-sec" id="lt-agregar-fila">+ Agregar una fila</button>' +
+            '<button type="button" class="rc-sec" id="lt-cerrar">Cancelar</button>' +
+            '<button type="button" class="rc-btn" id="lt-guardar">Registrar todas las ventas</button></div>' +
+        '</div>' +
+        '<div class="vt-ok" id="lt-ok" role="status" hidden></div>' +
+      '</section></div>';
+  }
+  function iniciarLoteAntiguas() {
+    var $ = function (id) { return document.getElementById(id); };
+    var caja = $("vt-lote"), btn = $("vt-varias");
+    if (!caja || !btn) return;
+    var ayer = new Date(Date.now() - DIA); ayer.setHours(12, 0, 0, 0);
+
+    btn.addEventListener("click", function () {
+      var abrir = caja.hidden;
+      caja.hidden = !abrir;
+      btn.setAttribute("aria-expanded", String(abrir));
+      var panel = $("vt-panel");
+      if (abrir && panel) { panel.hidden = true; caja.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    });
+    $("lt-n").addEventListener("change", function () { $("lt-filas-caja").hidden = $("lt-n").value !== "mas"; });
+
+    function filaHtml(i) {
+      return '<tr class="lt-fila" data-lt="' + i + '">' +
+        '<td class="lt-num">' + (i + 1) + '</td>' +
+        '<td><input type="text" class="lt-cli" maxlength="14" placeholder="C100000 o 12.345.678-9" autocomplete="off">' +
+          '<small class="lt-cli-nom">Sin cliente (mostrador)</small></td>' +
+        '<td><input type="text" class="lt-prod" placeholder="SKU-1001x2, SKU-1004" autocomplete="off">' +
+          '<small class="lt-prod-nom">—</small></td>' +
+        '<td><select class="lt-medio">' + MEDIOS_COMPRA.map(function (m) { return '<option' + (m === "Efectivo" ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></td>' +
+        '<td><select class="lt-cuotas" disabled>' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (n === CUOTA_BASE ? " selected" : "") + '>' + n + (n === 1 ? " cuota" : " cuotas") + '</option>'; }).join("") + '</select>' +
+          '<select class="lt-per" disabled>' + PERIODOS.map(function (x) { return '<option' + (x === PERIODO_BASE ? " selected" : "") + '>' + x + '</option>'; }).join("") + '</select></td>' +
+        '<td><select class="lt-asis">' + (NEGOCIO.turno ? '<option selected>' + esc(NEGOCIO.turno.cajero) + '</option>' : '<option value="">Elige…</option>') +
+          asistentesVenta().map(function (a) { return '<option>' + esc(a) + '</option>'; }).join("") + '</select></td>' +
+        '<td><input type="datetime-local" class="lt-fecha" value="' + aLocal(ayer) + '" max="' + aLocal(new Date()) + '"></td>' +
+        '<td class="num lt-tot">—</td>' +
+        '<td><button type="button" class="lt-x" aria-label="Quitar esta fila">✕</button></td></tr>';
+    }
+    function crear(n) {
+      loteFilas = n;
+      var cuerpo = $("lt-cuerpo"), h = "";
+      for (var i = 0; i < n; i++) h += filaHtml(i);
+      cuerpo.innerHTML = h;
+      $("lt-form-caja").hidden = false;
+      renumerar();
+      calcularTodo();
+    }
+    function renumerar() {
+      [].forEach.call($("lt-cuerpo").querySelectorAll("tr.lt-fila"), function (tr, i) { tr.querySelector(".lt-num").textContent = i + 1; });
+    }
+    // Lee «SKU-1001x2, 7801...x1» y lo convierte en los productos del inventario
+    function leerProductos(txt) {
+      var res = { items: [], total: 0, faltan: [] };
+      String(txt || "").split(/[,;]+/).forEach(function (p) {
+        p = p.trim(); if (!p) return;
+        var m = p.match(/^(.*?)(?:\s*[x*×]\s*(\d+(?:[.,]\d+)?))?$/i);
+        var cod = (m[1] || "").trim().toUpperCase(), cant = m[2] ? Number(String(m[2]).replace(",", ".")) : 1;
+        if (!cod || !(cant > 0)) return;
+        var pr = INVENTARIO.filter(function (x) { return String(x.sku).toUpperCase() === cod || String(x.barra || "").toUpperCase() === cod; })[0];
+        if (!pr) { res.faltan.push(cod); return; }
+        res.items.push({ nombre: pr.nombre, sku: pr.sku, cantidad: redCant(cant), valor: Number(pr.valor) || 0 });
+        res.total += (Number(pr.valor) || 0) * cant;
+      });
+      res.total = Math.round(res.total);
+      return res;
+    }
+    function leerFila(tr) {
+      var cli = tr.querySelector(".lt-cli").value.trim();
+      var idx = cli ? buscarClientePorDato(cli) : -1;
+      var pr = leerProductos(tr.querySelector(".lt-prod").value);
+      var medio = tr.querySelector(".lt-medio").value;
+      return { tr: tr, cli: cli, idx: idx, prod: pr, medio: medio,
+        cuotas: parseInt(tr.querySelector(".lt-cuotas").value, 10) || 1,
+        periodo: tr.querySelector(".lt-per").value,
+        asis: tr.querySelector(".lt-asis").value,
+        fecha: tr.querySelector(".lt-fecha").value };
+    }
+    function calcularTodo() {
+      var total = 0, n = 0;
+      [].forEach.call($("lt-cuerpo").querySelectorAll("tr.lt-fila"), function (tr) {
+        var f = leerFila(tr), fi = esFiadoAlguno(f.medio);
+        tr.querySelector(".lt-cuotas").disabled = !fi;
+        tr.querySelector(".lt-per").disabled = !fi;
+        tr.querySelector(".lt-cli-nom").textContent = !f.cli ? "Sin cliente (mostrador)"
+          : f.idx >= 0 ? clientes[f.idx].nombre + " " + clientes[f.idx].apellido : "⚠ no se encontró";
+        tr.querySelector(".lt-cli-nom").className = "lt-cli-nom" + (f.cli && f.idx < 0 ? " mal" : "");
+        tr.querySelector(".lt-prod-nom").textContent = f.prod.items.length
+          ? f.prod.items.map(function (z) { return z.nombre + " ×" + z.cantidad; }).join(" · ") + (f.prod.faltan.length ? " · ⚠ sin hallar: " + f.prod.faltan.join(", ") : "")
+          : (f.prod.faltan.length ? "⚠ sin hallar: " + f.prod.faltan.join(", ") : "—");
+        tr.querySelector(".lt-tot").textContent = f.prod.total ? pesos(f.prod.total) : "—";
+        if (f.prod.total) { total += f.prod.total; n++; }
+      });
+      $("lt-total").innerHTML = n ? '<b>' + n + '</b> ' + (n === 1 ? "venta lista" : "ventas listas") + ' · total ' + pesos(total) : "Completa al menos una fila.";
+    }
+    $("lt-crear").addEventListener("click", function () {
+      var v = $("lt-n").value;
+      var n = v === "mas" ? Math.max(3, Math.min(60, Math.round(Number($("lt-filas").value) || 3))) : parseInt(v, 10);
+      crear(n);
+      $("lt-form-caja").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    $("lt-agregar-fila").addEventListener("click", function () {
+      $("lt-cuerpo").insertAdjacentHTML("beforeend", filaHtml($("lt-cuerpo").children.length));
+      renumerar(); calcularTodo();
+    });
+    $("lt-cerrar").addEventListener("click", function () { caja.hidden = true; btn.setAttribute("aria-expanded", "false"); });
+    $("lt-cuerpo").addEventListener("input", calcularTodo);
+    $("lt-cuerpo").addEventListener("change", calcularTodo);
+    $("lt-cuerpo").addEventListener("click", function (e) {
+      var x = e.target.closest(".lt-x");
+      if (!x) return;
+      if ($("lt-cuerpo").children.length <= 1) return;
+      x.closest("tr").remove(); renumerar(); calcularTodo();
+    });
+
+    // ----- Guardar todas las ventas de una vez -----
+    $("lt-guardar").addEventListener("click", function () {
+      var err = $("lt-error"), ok = $("lt-ok");
+      err.textContent = "";
+      var filas = [].map.call($("lt-cuerpo").querySelectorAll("tr.lt-fila"), leerFila).filter(function (f) { return f.cli || f.prod.items.length || f.prod.faltan.length; });
+      if (!filas.length) { err.textContent = "Completa al menos una fila con su cliente y sus productos."; return; }
+      var descontar = $("lt-stock").checked, ahora = Date.now();
+      // Primero se revisa todo: si una fila está mal, no se registra ninguna
+      for (var i = 0; i < filas.length; i++) {
+        var f = filas[i], n = i + 1;
+        if (!f.prod.items.length) { err.textContent = "Fila " + n + ": digita al menos un producto con su SKU o código de barra."; return; }
+        if (f.prod.faltan.length) { err.textContent = "Fila " + n + ": no están en el inventario " + f.prod.faltan.join(", ") + "."; return; }
+        if (f.cli && f.idx < 0) { err.textContent = "Fila " + n + ": no hay ningún cliente con «" + f.cli + "»."; return; }
+        if (!f.asis) { err.textContent = "Fila " + n + ": elige el cajero que atendió."; return; }
+        var fe = new Date(f.fecha);
+        if (isNaN(fe.getTime())) { err.textContent = "Fila " + n + ": indica la fecha y hora reales de la venta."; return; }
+        if (fe.getTime() > ahora - 30 * 60000) { err.textContent = "Fila " + n + ": una venta antigua debe tener una fecha pasada."; return; }
+        f.fechaD = fe;
+        if (esFiado(f.medio)) {
+          if (f.idx < 0) { err.textContent = "Fila " + n + ": una venta con Crédito F necesita un cliente registrado."; return; }
+          var dC = generarDatos(clientes[f.idx]);
+          if (f.prod.total > dC.disponible) { err.textContent = "Fila " + n + ": " + pesos(f.prod.total) + " supera el cupo disponible de " + clientes[f.idx].nombre + " (" + pesos(dC.disponible) + ")."; return; }
+        }
+      }
+      // Todo correcto: se registran una por una
+      var hechas = [], totalGen = 0;
+      filas.forEach(function (f) {
+        ventaSeq++;
+        var venta = { id: "V-" + ventaSeq, fecha: f.fechaD, total: f.prod.total, medio: f.medio, asistente: f.asis,
+          items: f.prod.items, antigua: true, registradaEn: new Date().toISOString(), lote: true };
+        if (esFiadoAlguno(f.medio)) { venta.credito = f.prod.total; venta.cuotas = f.cuotas; venta.periodo = f.periodo; }
+        if (f.medio === "Efectivo") venta.efectivo = { monto: f.prod.total, paga: f.prod.total, vuelto: 0 };
+        if (f.idx < 0) { MOSTRADOR.unshift(venta); }
+        else {
+          var c = clientes[f.idx], d = generarDatos(c);
+          d.compras.push(venta);
+          d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); });
+          d.deuda += (venta.credito || 0);
+          recalcular(d);
+          guardarMovs(c);
+          try { avisarCompra(c, d, venta, "nueva"); } catch (e) {}
+        }
+        venta.items.forEach(function (z) {
+          var p = INVENTARIO.filter(function (x) { return x.sku === z.sku; })[0];
+          if (!p || !descontar) return;
+          p.stock = redCant((Number(p.stock) || 0) - z.cantidad);
+          salirFIFO(p, z.cantidad);
+          anotarBitacora(p, "Venta antigua " + venta.id + " (registro por lote): se descontaron " + z.cantidad + " unidades (quedan " + p.stock + ").");
+        });
+        hechas.push(venta.id);
+        totalGen += venta.total;
+      });
+      guardarMostrador();
+      guardarInv();
+      $("lt-cuerpo").innerHTML = "";
+      $("lt-form-caja").hidden = true;
+      ok.innerHTML = '✓ Se registraron <b>' + hechas.length + '</b> ' + (hechas.length === 1 ? "venta antigua" : "ventas antiguas") + ' por <b>' + pesos(totalGen) + '</b> (' + esc(hechas.join(", ")) + '). ' +
+        'Ya están en el <a href="#perfil-historial-neg" data-perfil="historial-neg">Historial de ventas</a>.';
+      ok.hidden = false;
+      ok.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
 })();

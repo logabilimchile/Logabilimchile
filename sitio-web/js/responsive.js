@@ -64,13 +64,21 @@
   var meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
   function pintar() {
+    // (14-nov-2026) En el teléfono y la tablet el perfil tiene el azul parejo del ícono: la franja del reloj y la
+    // batería va del mismo color exacto, sin degradado, para que se vea como una sola superficie.
+    if (document.body && document.body.classList.contains("ver-perfil") &&
+        window.innerWidth <= 1099 && document.documentElement.getAttribute("data-credi-modo") !== "oscuro") {
+      meta.setAttribute("content", "#111184");
+      return;
+    }
     var c = getComputedStyle(document.body || document.documentElement).backgroundColor;
     if (!c || c === "rgba(0, 0, 0, 0)" || c === "transparent") c = getComputedStyle(document.documentElement).backgroundColor;
     if (c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent") meta.setAttribute("content", c);
   }
   pintar();
-  new MutationObserver(function () { setTimeout(pintar, 50); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-credi-tema", "data-credi-color", "class", "style"] });
+  new MutationObserver(function () { setTimeout(pintar, 50); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-credi-tema", "data-credi-color", "data-credi-modo", "class", "style"] });
   if (document.body) new MutationObserver(function () { setTimeout(pintar, 50); }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", function () { setTimeout(pintar, 120); });
 })();
 // ===================== App instalable (PWA) =====================
 // Registra el service worker (permite instalar la app y abrirla sin señal) y muestra «Instalar app» cuando se puede.
@@ -131,7 +139,9 @@
     }
     return el;
   }
-  function mostrar(cls, html) { var e = caja(); clearTimeout(ocultar); e.innerHTML = html; e.className = "sync-aviso visible " + cls; }
+  // 11-nov-2026: el aviso ya no se ve en pantalla (se pidió quitar «Sincronizando / Todo sincronizado»). El guardado sin
+  // internet sigue igual; el texto queda solo para lectores de pantalla («solo-lector»), sin cuadro flotante.
+  function mostrar(cls, html) { var e = caja(); clearTimeout(ocultar); e.innerHTML = html; e.className = "sync-aviso solo-lector " + cls; }
   // Sin número: una sola venta guarda varias cosas (venta, stock, avisos) y «6 cambios» confundía
   function texto(n, anteriores) { return n || anteriores ? "tus ventas y cambios quedan guardados" : ""; }
   function pintar(s) {

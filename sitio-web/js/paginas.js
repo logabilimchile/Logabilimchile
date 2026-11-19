@@ -132,7 +132,7 @@
       pintarAyuda();
     });
     var sop = caja.querySelector("[data-abrir-soporte]");
-    if (sop) sop.addEventListener("click", function () { var s = document.getElementById("pg-soporte"); if (s) s.click(); });
+    if (sop) sop.addEventListener("click", function () { if (window.CREDI_CENTRO_SOPORTE) window.CREDI_CENTRO_SOPORTE(); });
     pintarAyuda();
   }
 
@@ -563,7 +563,7 @@
         (c.tipo === "negocio" ? ' · <button type="button" class="rec-link" id="rec-soporte">Escribir a Soporte</button>' : '') + '</p>';
       panel.querySelector("#rec-volver").addEventListener("click", pantallaBuscar);
       var sop = panel.querySelector("#rec-soporte");
-      if (sop) sop.addEventListener("click", function () { var b = document.getElementById("pg-soporte"); if (b) b.click(); });
+      if (sop) sop.addEventListener("click", function () { if (window.CREDI_CENTRO_SOPORTE) window.CREDI_CENTRO_SOPORTE(); });
       panel.querySelector("#rec-codigo").addEventListener("click", function () { pantallaCodigo(c); });
       var bCo = panel.querySelector("#rec-correo");
       bCo.addEventListener("click", function () { enviarCodigo(c, this); });
@@ -1007,15 +1007,53 @@
     window.CREDI_DB.cerrarSesion(); window.CREDI_DB.cerrarSesionCliente();
     window.CREDI_IR("");
   });
+  // (14-nov-2026) «Soporte» siempre muestra información: antes, sin sesión solo llevaba a la página Ayuda (y si ya estabas
+  // ahí, no pasaba nada) y con sesión te sacaba de la página. Ahora abre el centro de soporte en la misma página: chatear
+  // con un ejecutivo (con sesión), llamar, WhatsApp, emergencias y ayuda rápida. La ventana va dentro de #vista porque en
+  // las páginas informativas todo lo que está fuera de #vista se oculta.
+  var TEL_SOPORTE = "+56989898989";
+  function abrirCentroSoporte() {
+    var previo = document.getElementById("cs-velo"); if (previo) previo.remove();
+    var conSesion = haySesion(), dig = TEL_SOPORTE.replace(/\D/g, "");
+    var velo = document.createElement("div"); velo.className = "mdl-velo cs-velo"; velo.id = "cs-velo";
+    var op = function (ico, t, sub, attrs) { return '<' + (attrs.indexOf("href=") === 0 ? 'a ' : 'button type="button" ') + 'class="cs-op" ' + attrs + '><i aria-hidden="true">' + ico + '</i><b>' + t + '</b><small>' + sub + '</small></' + (attrs.indexOf("href=") === 0 ? 'a' : 'button') + '>'; };
+    var temas = [["olvido-clave", "🔑", "Olvidé mi clave"], ["registrar", "📝", "Crear mi cuenta"], ["instructivo", "📘", "Cómo funciona"], ["ayuda", "❓", "Preguntas frecuentes"], ["precios", "💳", "Planes y precios"], ["verificar", "🔎", "Verificar un documento"]];
+    velo.innerHTML = '<div class="mdl cs-mdl" role="dialog" aria-modal="true" aria-labelledby="cs-tit" tabindex="-1">' +
+      '<div class="cs-cab"><span class="cs-ico" aria-hidden="true">🎧</span><div><h2 id="cs-tit">Soporte CREDIBARRIO</h2><p class="mdl-p">Estamos para ayudarte. Elige cómo prefieres que te atendamos.</p></div><button type="button" class="cs-cerrar" data-cs-cerrar aria-label="Cerrar">✕</button></div>' +
+      '<div class="cs-ops">' +
+        op("💬", "Chatear con un ejecutivo", conSesion ? "Te responde una persona del equipo" : "Inicia sesión para chatear", 'data-cs="chat"') +
+        op("📞", "Llamar", TEL_SOPORTE, 'href="tel:' + TEL_SOPORTE + '"') +
+        op("🟢", "WhatsApp", "Escríbenos por WhatsApp", 'href="https://wa.me/' + dig + '?text=' + encodeURIComponent("Hola, necesito ayuda con CREDIBARRIO.") + '" target="_blank" rel="noopener"') +
+        op("🚨", "Emergencia con mi cuenta", "Acceso no autorizado, cobros que no reconoces…", 'data-cs="emergencia"') +
+      '</div><h3 class="cs-sub">Ayuda rápida</h3><div class="cs-temas">' + temas.map(function (x) { return '<a href="#' + x[0] + '" data-cs-ir="' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + x[2] + '</a>'; }).join("") + '</div>' +
+      '<p class="cs-pie">Nunca te pediremos tu clave por teléfono, chat ni WhatsApp.</p></div>';
+    (document.body.classList.contains("ver-pagina") && document.getElementById("vista") ? document.getElementById("vista") : document.body).appendChild(velo);
+    var cerrar = function () { velo.remove(); document.removeEventListener("keydown", tecla); };
+    var tecla = function (e) { if (e.key === "Escape") cerrar(); };
+    document.addEventListener("keydown", tecla);
+    velo.addEventListener("click", function (e) {
+      if (e.target === velo || e.target.closest("[data-cs-cerrar]")) return cerrar();
+      var ir = e.target.closest("[data-cs-ir]");
+      if (ir) { e.preventDefault(); cerrar(); window.CREDI_IR(ir.getAttribute("data-cs-ir")); return; }
+      var b = e.target.closest("[data-cs]"); if (!b) return;
+      var que = b.getAttribute("data-cs");
+      if (!conSesion) {
+        if (que === "emergencia") { location.href = "tel:" + TEL_SOPORTE; return; }
+        cerrar(); window.CREDI_IR("");
+        setTimeout(function () { var acc = document.querySelector(".inicio .acceso"); if (acc) acc.scrollIntoView({ behavior: "smooth", block: "center" }); var c = document.getElementById("negocio-id"); if (c) c.focus({ preventScroll: true }); }, 350);
+        return;
+      }
+      cerrar(); window.CREDI_IR("perfil-resumen");
+      setTimeout(function () {
+        if (que === "chat" && window.CREDI_SOPORTE_ABRIR) window.CREDI_SOPORTE_ABRIR();
+        else if (window.CREDI_SOPORTE_MENU) { window.CREDI_SOPORTE_MENU(); var em = document.querySelector('#soporte-menu [data-op="emergencia"]'); if (em) em.click(); }
+      }, 300);
+    });
+    var c0 = velo.querySelector(".cs-op"); if (c0) c0.focus({ preventScroll: true });
+  }
+  window.CREDI_CENTRO_SOPORTE = abrirCentroSoporte;
   var soporte = document.getElementById("pg-soporte");
-  if (soporte) soporte.addEventListener("click", function () {
-    if (haySesion() && document.getElementById("soporte-btn")) {
-      window.CREDI_IR("perfil-resumen");
-      setTimeout(function () { var b = document.getElementById("soporte-btn"); if (b) b.click(); }, 250);
-    } else {
-      window.CREDI_IR("ayuda");
-    }
-  });
+  if (soporte) soporte.addEventListener("click", abrirCentroSoporte);
   // Flecha de volver: a la página anterior del sitio; si no hay, al inicio (o al Resumen con sesión)
   var atras = document.getElementById("pg-atras");
   if (atras) atras.addEventListener("click", function () {

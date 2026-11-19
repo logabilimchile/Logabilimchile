@@ -46,14 +46,31 @@
     }
     return h + '</div>';
   }
+  // (19-nov-2026) Formato enfocado por tipo de documento: el encabezado y el pie son siempre iguales
+  // (logo y datos del negocio, marca CREDIBARRIO, folio, área, responsable y fecha) y lo demás cambia.
+  var FORMATOS = {
+    ventas:      { rotulo: "Informe de ventas", color: "#0E9F6E", cierre: "Informe de ventas emitido por el negocio. Los montos incluyen IVA salvo que la columna diga lo contrario." },
+    libro:       { rotulo: "Libro diario · registro contable", color: "#2563EB", cierre: "Registro llevado en orden cronológico, día por día, mediante asientos de partida doble, conforme a los artículos 25 a 28 del Código de Comercio." },
+    abonos:      { rotulo: "Informe de pagos y abonos", color: "#0E9F6E", cierre: "Comprobante de los pagos y abonos recibidos en el periodo." },
+    deudas:      { rotulo: "Estado de deuda", color: "#D42518", cierre: "Estado de deuda a la fecha de emisión." },
+    informe:     { rotulo: "Informe de cobranza", color: "#D97706", cierre: "Detalle de la deuda del cliente, cuota por cuota. Sin intereses ni recargos." },
+    clientes:    { rotulo: "Informe de clientes", color: "#7C3AED", cierre: "Contiene datos personales: consérvalo con el cuidado que exige la ley 19.628." },
+    inventario:  { rotulo: "Informe de inventario", color: "#0891B2", cierre: "Existencias a la fecha de emisión. Salen por orden de vencimiento y de llegada (FIFO)." },
+    recepciones: { rotulo: "Recepción de mercadería", color: "#0891B2", cierre: "Comprobante de la mercadería recibida y revisada por el negocio." },
+    proveedores: { rotulo: "Propuesta a proveedor", color: "#2563EB", cierre: "Propuesta comercial sin valor de orden de compra hasta su aceptación por escrito." },
+    contrato:    { rotulo: "Contrato", color: "#0B2A3C", cierre: "Las partes declaran haber leído y aceptado este documento." },
+    indicador:   { rotulo: "Reporte de indicadores", color: "#7C3AED", cierre: "Reporte calculado con los datos registrados en el sistema a la fecha de emisión." }
+  };
+  function formatoDe(tipo) { return FORMATOS[tipo] || { rotulo: "Documento", color: "", cierre: "" }; }
   // Documento en pantalla: encabezado, datos, indicadores, gráficos, tabla, totales y pie (como el PDF)
   function render(d, o) {
     o = o || {};
     var n = d.negocio || {}, max = o.maxFilas || 200, filas = d.filas || [];
+    var fd = formatoDe(d.tipo);
     var esNum = (d.columnas || []).map(function (c, k) { return filas.length && filas.every(function (f) { return esOculto(f[k]) || typeof f[k] === "number" || /^\$?-?[\d.]+$/.test(String(f[k]).trim()); }); });
-    return '<article class="vd-doc">' +
+    return '<article class="vd-doc vd-tipo-' + esc(d.tipo || "otro") + '"' + (fd.color ? ' style="--vd-acento:' + esc(fd.color) + '"' : '') + '>' +
       '<header class="vd-cab"><div><b>' + esc(n.nombre || "") + '</b><small>' + esc([n.direccion, n.comuna].filter(Boolean).join(", ")) + '</small></div><span class="vd-marca" aria-label="CREDIBARRIO"></span></header>' +
-      '<p class="vd-eyebrow">Documento</p><h2 class="vd-titulo">' + esc(d.titulo) + '</h2>' +
+      '<p class="vd-eyebrow">' + esc(fd.rotulo) + '</p><h2 class="vd-titulo">' + esc(d.titulo) + '</h2>' +
       ((d.info || []).length ? '<dl class="vd-info">' + d.info.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + val(x[1]) + '</dd></div>'; }).join("") + '</dl>' : '') +
       ((d.kpis || []).length ? '<p class="vd-eyebrow">Indicadores</p><div class="vd-kpis">' + d.kpis.map(function (k, i) { return '<div class="vd-kpi" style="--k:' + ACENTOS[i % 6] + '"><span>' + esc(k[0]) + '</span><b>' + esc(k[1]) + '</b>' + (k[2] ? '<small>' + esc(k[2]) + '</small>' : '') + '</div>'; }).join("") + '</div>' : '') +
       ((d.graficos || []).length ? '<div class="vd-grafs">' + d.graficos.map(grafico).join("") + '</div>' : '') +
@@ -62,6 +79,7 @@
         (filas.length > max ? '<tr><td colspan="' + d.columnas.length + '" class="vd-mas">… y ' + (filas.length - max) + ' filas más (están completas en el archivo descargado)</td></tr>' : '') +
       '</tbody></table></div>' +
       ((d.totales || []).length ? '<dl class="vd-totales">' + d.totales.map(function (t) { return '<div><dt>' + esc(t[0]) + '</dt><dd>' + esc(t[1]) + '</dd></div>'; }).join("") + '</dl>' : '') +
+      (fd.cierre ? '<p class="vd-cierre"><b>Condiciones de este documento</b><span>' + esc(fd.cierre) + '</span></p>' : '') +
       (d.pie ? '<footer class="vd-pie">' + [["N.º de documento", d.pie.folio], ["Área", d.pie.area], ["Responsable", d.pie.responsable], ["Fecha", d.pie.fecha]].map(function (x) { return '<div><span>' + x[0] + '</span><b>' + val(x[1]) + '</b></div>'; }).join("") + '</footer>' : '') +
       '</article>';
   }

@@ -1,0 +1,23 @@
+{
+  "appId": "cl.credibarrio.app",
+  "appName": "CREDIBARRIO",
+  "webDir": "www",
+  "backgroundColor": "#111184",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    },
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#111184",
+      "androidScaleType": "CENTER_INSIDE",
+      "showSpinner": false
+    }
+  }
+}

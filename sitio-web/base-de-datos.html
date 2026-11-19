@@ -205,6 +205,82 @@ button.primario[hidden], #chat-tomar[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .escribe-puntos i { animation: none; } }
 @keyframes latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.5); } 50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); } }
 @media (prefers-reduced-motion: reduce) { .emergencias > div { animation: none; } }
+
+/* =====================================================================================================
+   (14-nov-2026) Diseño al día con la esencia actual del sitio: fondo gris azulado, tarjetas blancas de
+   esquinas redondas con sombra suave, pestañas tipo píldora, botones con el degradado de la marca,
+   tablas livianas y pantalla de acceso con el azul profundo de la app.
+   ===================================================================================================== */
+:root:not([data-credi-tema="dark"]) {
+  --bd-fondo: #EEF1F6; --bd-papel: #FFFFFF; --bd-linea: rgba(30, 42, 74, .08); --bd-tinta: #1E2A4A; --bd-suave: #6B7593;
+  --bd-campo: #F6F7FC; --bd-sombra: 0 1px 2px rgba(30, 42, 74, .04), 0 18px 34px -28px rgba(30, 42, 74, .45);
+  --bd-grad: linear-gradient(135deg, #4152D9 0%, #0096C7 100%);
+}
+:root[data-credi-tema="dark"] {
+  --bd-fondo: var(--D-fondo); --bd-papel: var(--D-papel); --bd-linea: var(--D-linea); --bd-tinta: var(--D-tinta); --bd-suave: var(--D-suave);
+  --bd-campo: var(--D-campo); --bd-sombra: 0 18px 34px -28px rgba(0, 0, 0, .8); --bd-grad: linear-gradient(135deg, #4152D9 0%, #0096C7 100%);
+}
+body { padding: 26px 18px 56px; background: var(--bd-fondo); color: var(--bd-tinta); }
+.bd { max-width: 1320px; }
+/* Encabezado: una barra blanca, como el del perfil */
+.bd > header { align-items: center; gap: 14px; margin-bottom: 20px; padding: 14px 20px; background: var(--bd-papel); border: 1px solid var(--bd-linea); border-radius: 20px; box-shadow: var(--bd-sombra); }
+.bd-marca .bd-titulo { color: var(--bd-suave); }
+.bd-logo { background-color: var(--bd-tinta); }
+.bd-reloj { color: var(--bd-suave); font-weight: 700; }
+/* Indicadores */
+.bd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.bd-kpis > div { display: grid; gap: 2px; padding: 16px 18px; background: var(--bd-papel); border: 1px solid var(--bd-linea); border-radius: 18px; box-shadow: var(--bd-sombra); }
+.bd-kpis span { font-size: .64rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--bd-suave); }
+.bd-kpis b { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.bd-kpis small { font-size: .68rem; color: var(--bd-suave); }
+/* Pestañas tipo píldora */
+.pestanas { gap: 6px; margin-bottom: 18px; }
+.pestanas button { padding: 9px 16px; border-radius: 999px; background: var(--bd-papel); border: 1px solid var(--bd-linea); color: var(--bd-suave); font-weight: 600; box-shadow: none; transition: color .15s, background .15s, transform .15s; }
+.pestanas button:hover { color: var(--bd-tinta); transform: translateY(-1px); }
+.pestanas button[aria-selected="true"] { color: #FFFFFF; background: var(--bd-grad); border-color: transparent; box-shadow: 0 10px 22px -12px rgba(65, 82, 217, .9); }
+.pestanas b { font-weight: 800; }
+/* Tarjetas */
+section { padding: 22px; background: var(--bd-papel); border: 1px solid var(--bd-linea); border-radius: 22px; box-shadow: var(--bd-sombra); }
+.sub { color: var(--bd-suave); }
+/* Botones y campos */
+button { padding: 9px 15px; border-radius: 12px; background: var(--bd-papel); border: 1px solid var(--bd-linea); color: var(--bd-tinta); font-weight: 600; transition: border-color .15s, transform .15s, box-shadow .15s; }
+button:hover { border-color: rgba(30, 42, 74, .22); transform: translateY(-1px); }
+button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(var(--marca-rgb, 0 150 199), .35); }
+.primario { padding: 10px 20px; border-radius: 999px; color: #FFFFFF; background: var(--bd-grad); border-color: transparent; font-weight: 700; box-shadow: 0 12px 26px -14px rgba(65, 82, 217, .95); }
+.primario:hover { border-color: transparent; }
+.peligro { border-radius: 999px; }
+.barra input, .buscador input, .campo input, .campo select, .chat-form textarea, .chat-form input, .chat-form select, .ia-item textarea, .bloqueo input {
+  background: var(--bd-campo); border: 1px solid var(--bd-linea); border-radius: 12px; }
+.barra input:focus, .buscador input:focus, .campo input:focus, .campo select:focus, .bloqueo input:focus { outline: none; border-color: var(--marca); box-shadow: 0 0 0 3px rgba(0, 150, 199, .18); }
+.buscador input { padding: 14px 18px; border-radius: 16px; background: var(--bd-papel); box-shadow: var(--bd-sombra); }
+/* Tablas livianas */
+.tabla { border: 1px solid var(--bd-linea); border-radius: 16px; overflow: auto hidden; }
+table { font-size: .74rem; }
+th { padding: 12px 14px; font-size: .6rem; font-weight: 700; color: var(--bd-suave); background: var(--bd-campo); border-bottom: 1px solid var(--bd-linea); }
+td { padding: 12px 14px; border-bottom: 1px solid var(--bd-linea); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--bd-campo); }
+td.id { color: var(--marca); }
+.vacio { color: var(--bd-suave); }
+.nota { color: var(--bd-suave); }
+/* Ventanas */
+dialog { border: 1px solid var(--bd-linea); border-radius: 24px; background: var(--bd-papel); box-shadow: 0 40px 80px -30px rgba(10, 16, 60, .7); }
+dialog::backdrop { background: rgba(10, 16, 60, .55); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+.ficha-datos, .ia-item, .tn-card, .tn-mi, .eq-permisos, .chat-hilo { background: var(--bd-campo); border: 1px solid var(--bd-linea); border-radius: 16px; }
+.chat-msg { border-radius: 16px; border: 1px solid var(--bd-linea); background: var(--bd-papel); }
+.chat-msg.mio { color: #FFFFFF; background: var(--bd-grad); border-color: transparent; }
+.chat-msg.mio header, .chat-msg.mio header b { color: rgba(255, 255, 255, .85); }
+.chat-cuentas button[aria-pressed="true"] { background: var(--bd-grad); border-color: transparent; }
+.chat-filtros button[aria-pressed="true"], .bq-modos button[aria-pressed="true"] { background: var(--bd-grad); border-color: transparent; }
+/* Pantalla de acceso: se conserva el degradado del sitio (css/12-esencia.css) y se pulen la tarjeta y el botón */
+.bloqueo form { border-radius: 26px; border: 1px solid rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .96); box-shadow: 0 40px 80px -30px rgba(10, 30, 70, .55); }
+:root[data-credi-tema="dark"] .bloqueo form { background: color-mix(in srgb, var(--D-papel) 94%, transparent); }
+body .bloqueo button[type="submit"] { padding: 12px 20px; border-radius: 999px; color: #FFFFFF; background: var(--bd-grad); border-color: transparent; font-weight: 700; box-shadow: 0 14px 28px -14px rgba(65, 82, 217, .95); }
+.bq-lema { color: rgba(255, 255, 255, .78); }
+/* Sin barras de desplazamiento a la vista, igual que en el sitio */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+::-webkit-scrollbar { width: 0; height: 0; }
+@media (max-width: 760px) { body { padding: 16px 12px 40px; } .bd > header { padding: 12px 14px; border-radius: 16px; } section { padding: 16px; border-radius: 18px; } }
 </style>
 </head>
 <body>

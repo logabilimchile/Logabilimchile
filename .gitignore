@@ -2,3 +2,8 @@
 privado/
 node_modules/
 android/
+
+# Copias y cosas que se vuelven a generar solas (el historial ya lo guarda Git)
+versiones/
+android-app/www/
+android-app/CREDIBARRIO.apk

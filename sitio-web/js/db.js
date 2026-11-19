@@ -7,6 +7,10 @@
 (function () {
   var CLAVE_BD = "credibarrio_bd";
   var VERSION = 1;
+  // (19-nov-2026) Los dos modos de fiado: «Crédito F» es el fiado con acuerdo de pago diferido (cupo y contrato)
+  // y «Fiado Lite» es el fiado que el negocio anota sin acuerdo previo. Los dos son deuda del cliente y los dos
+  // generan cuotas y vencimientos.
+  function esFiadoMedio(m) { return m === "Crédito F" || m === "Fiado Lite"; }
   // «ventas_activas»: compras en curso compartidas en tiempo real entre la caja del negocio y la cuenta del cliente
   var COLECCIONES = ["negocios", "clientes", "chats", "bajas", "ia", "conversaciones", "blog", "equipo", "ventas_activas"];
 
@@ -521,6 +525,8 @@
     var MAL = new Error("Los datos de ingreso o la clave no coinciden con ningún negocio registrado.");
     var bd = leerBD(), u = String(identificador || "").trim(), lista = [];
     // Atajo: el número solo (ej. «00001») es el ID RNEG000001
+    // (12-nov-2026) Con un ID de trabajador (TR123456) entra una cuenta de trabajador: mismo perfil del negocio, con permisos
+    if (/^TR\d{6}$/i.test(u)) return iniciarSesionTrabajador(u, clave);
     if (/^\d{1,6}$/.test(u)) u = "RNEG" + ("000000" + u).slice(-6);
     if (u.indexOf("@") > 0) return Promise.reject(new Error("Ingresa con el ID de tu negocio o tu RUT (no con el correo)."));
     if (bd.negocios[u.toUpperCase()]) lista = [bd.negocios[u.toUpperCase()]];
@@ -545,6 +551,99 @@
     });
   }
 
+  // ===================== Cuentas de trabajadores (12-nov-2026) =====================
+  // negocio.cuentasEquipo = [{ id: "TR123456", nombre, rut, correo, departamento, perfil, permisos: [..], estado: "activa"|"suspendida",
+  //   clave: { sal, huella }, creadoEn, modificadoEn, claveCambiadaEn }]
+  // El trabajador entra con su ID y su clave al MISMO perfil del negocio donde fue creada su cuenta. Lo que puede hacer
+  // (agregar, modificar, descargar…) depende de sus permisos; el resto solo lo puede ver (lo aplica js/perfil.js).
+  // La sesión sigue siendo la del negocio; aparte se anota qué trabajador la abrió.
+  var CLAVE_TRABAJADOR = "credi_sesion_trabajador";
+  function leerTrabajador() { try { return JSON.parse(localStorage.getItem(CLAVE_TRABAJADOR) || "null"); } catch (e) { return null; } }
+  function ponerTrabajador(negocioId, empId) {
+    try { if (empId) localStorage.setItem(CLAVE_TRABAJADOR, JSON.stringify({ negocio: negocioId, id: empId })); else localStorage.removeItem(CLAVE_TRABAJADOR); } catch (e) {}
+  }
+  function trabajadorCrudo(bd) {
+    var t = leerTrabajador(), nid = idSesion("negocio");
+    if (!t || !nid || t.negocio !== nid || !bd.negocios[nid]) return null;
+    return (bd.negocios[nid].cuentasEquipo || []).filter(function (x) { return x.id === t.id; })[0] || null;
+  }
+  function sinClave(x) { var c = copia(x); delete c.clave; return c; }
+  // Trabajador con la sesión abierta (sin su clave) o null si quien entró es el administrador. Una cuenta suspendida o
+  // eliminada queda sin ningún permiso (solo lectura) hasta que cierre la sesión.
+  function trabajadorSesion() {
+    var t = leerTrabajador(), nid = idSesion("negocio");
+    if (!t || !nid || t.negocio !== nid) return null;
+    var x = trabajadorCrudo(cache);
+    if (!x) return { id: t.id, nombre: "Cuenta eliminada", negocio: nid, estado: "eliminada", perfil: "personalizado", permisos: [], departamento: "" };
+    var p = sinClave(x); p.negocio = nid;
+    if (p.estado === "suspendida") p.permisos = [];
+    return p;
+  }
+  function nuevoIdTrabajador(bd) {
+    var id, usado = function (v) { return Object.keys(bd.negocios).some(function (k) { return (bd.negocios[k].cuentasEquipo || []).some(function (x) { return x.id === v; }); }); };
+    do { var a = new Uint32Array(1); crypto.getRandomValues(a); id = "TR" + ("000000" + (a[0] % 1000000)).slice(-6); } while (usado(id));
+    return id;
+  }
+  // Crea o modifica una cuenta de trabajador del negocio indicado (solo el administrador). «clave» es obligatoria al crear;
+  // al modificar, si viene vacía se conserva la anterior.
+  function guardarTrabajador(negocioId, d, clave) {
+    if (trabajadorSesion()) return Promise.reject(new Error("Solo el administrador del negocio puede crear o modificar cuentas."));
+    var bd0 = leerBD();
+    try { duenoDe(bd0, negocioId); } catch (e) { return Promise.reject(e); }
+    var existente = (bd0.negocios[negocioId].cuentasEquipo || []).filter(function (x) { return x.id === d.id; })[0];
+    clave = String(clave || "");
+    if (!existente || !existente.clave) { if (clave.length < 8) return Promise.reject(new Error("Escribe una clave de al menos 8 caracteres para esta cuenta.")); }
+    else if (clave && clave.length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
+    var sal = clave ? nuevaSal() : "";
+    return (clave ? huella(clave, sal) : Promise.resolve("")).then(function (h) {
+      var bd = leerBD(), n = duenoDe(bd, negocioId), l = n.cuentasEquipo || [], ahora = new Date().toISOString();
+      var x = l.filter(function (y) { return y.id === d.id; })[0];
+      if (!x) { x = { id: nuevoIdTrabajador(bd), estado: "activa", creadoEn: ahora }; l.push(x); }
+      else { x.modificadoEn = ahora; if (!/^TR\d{6}$/.test(x.id)) x.id = nuevoIdTrabajador(bd); }   // las cuentas antiguas reciben su ID de trabajador
+      ["nombre", "rut", "correo", "departamento", "perfil"].forEach(function (k) { x[k] = String(d[k] == null ? "" : d[k]).trim().slice(0, 120); });
+      x.permisos = (d.permisos || []).map(String).slice(0, 60);
+      // (19-nov-2026) Secciones del menú que esta cuenta no verá (página completa o solo su submenú)
+      x.ocultas = (d.ocultas || []).map(String).slice(0, 80);
+      if (h) { x.clave = { sal: sal, huella: h }; x.claveCambiadaEn = ahora; }
+      n.cuentasEquipo = l;
+      guardarBD(bd);
+      return sinClave(x);
+    });
+  }
+  function iniciarSesionTrabajador(id, clave) {
+    var MAL = new Error("El ID de trabajador o la clave no coinciden con ninguna cuenta.");
+    var bd = leerBD(), u = String(id || "").trim().toUpperCase(), n = null, x = null;
+    Object.keys(bd.negocios).forEach(function (k) { (bd.negocios[k].cuentasEquipo || []).forEach(function (y) { if (y.id === u) { n = bd.negocios[k]; x = y; } }); });
+    if (!n || !x || !x.clave) return Promise.reject(MAL);
+    return huella(clave, x.clave.sal).then(function (h) {
+      if (h !== x.clave.huella) throw MAL;
+      if (x.estado === "suspendida") throw new Error("Tu cuenta de trabajador está suspendida. Habla con el administrador del negocio.");
+      if (n.estado === "eliminado" || (n.dueno && n.dueno.estado === "eliminada")) throw new Error("El negocio de esta cuenta ya no está disponible.");
+      guardarSesion("negocio", n.id);
+      ponerTrabajador(n.id, x.id);
+      return publico(n);
+    });
+  }
+  function verificarClaveTrabajador(clave) {
+    var x = trabajadorCrudo(cache);
+    if (!x || !x.clave || x.estado === "suspendida") return Promise.resolve(false);
+    return huella(clave, x.clave.sal).then(function (h) { return h === x.clave.huella; }).catch(function () { return false; });
+  }
+  function cambiarClaveTrabajador(actual, nueva) {
+    if (String(nueva || "").length < 8) return Promise.reject(new Error("La nueva clave debe tener al menos 8 caracteres."));
+    return verificarClaveTrabajador(actual).then(function (ok) {
+      if (!ok) throw new Error("Tu clave actual no es correcta.");
+      var sal = nuevaSal();
+      return huella(nueva, sal).then(function (h) {
+        var bd = leerBD(), x = trabajadorCrudo(bd);
+        if (!x) throw new Error("No se encontró tu cuenta.");
+        x.clave = { sal: sal, huella: h }; x.claveCambiadaEn = new Date().toISOString();
+        guardarBD(bd);
+        return true;
+      });
+    });
+  }
+
   // Negocios del dueño con la sesión abierta (para el selector y "Mi negocio")
   function negociosDeSesion() {
     var s = sesionActual();
@@ -553,6 +652,7 @@
   }
   function cambiarNegocio(id) {
     var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
+    if (trabajadorSesion()) return false;   // una cuenta de trabajador solo sirve en el negocio donde fue creada
     if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut) || n.estado === "eliminado") return false;
     negociosDelDueno(bd, n.dueno.rut).forEach(function (x) { x.dueno.ultimoNegocio = id; });
     guardarBD(bd);
@@ -603,13 +703,15 @@
       return { tipo: "negocio", id: (suyos[0] || n).id, nombre: n.dueno.nombre, apellido: "", apodo: n.dueno.apodo || "", foto: n.dueno.foto || "",
         rut: n.dueno.rut, correo: n.dueno.correo, telefono: n.dueno.telefono,
         creadaEn: n.dueno.creadoEn || (suyos[0] && suyos[0].creadoEn), estado: n.dueno.estado || "activa",
-        eliminadaEn: n.dueno.eliminadaEn, modificadoEn: n.dueno.modificadoEn, proxima: proximaEdicion(n.dueno.modificadoEn), claveCambiadaEn: n.dueno.claveCambiadaEn || "" };
+        eliminadaEn: n.dueno.eliminadaEn, modificadoEn: n.dueno.modificadoEn, proxima: proximaEdicion(n.dueno.modificadoEn), claveCambiadaEn: n.dueno.claveCambiadaEn || "",
+        ajustes: copia(n.dueno.ajustes || {}) };
     }
     var c = bd.clientes[s.id];
     if (!c || !c.cuenta) return null;
     return { tipo: "cliente", id: c.id, nombre: c.nombre, apellido: c.apellido, apodo: c.apodo || "", foto: c.foto || "",
       rut: c.rut, correo: c.correo, telefono: c.telefono, creadaEn: c.cuenta.activadaEn, estado: c.cuenta.estado || "activa",
-      eliminadaEn: c.cuenta.eliminadaEn, modificadoEn: c.cuenta.modificadoEn, proxima: proximaEdicion(c.cuenta.modificadoEn), claveCambiadaEn: c.cuenta.claveCambiadaEn || "" };
+      eliminadaEn: c.cuenta.eliminadaEn, modificadoEn: c.cuenta.modificadoEn, proxima: proximaEdicion(c.cuenta.modificadoEn), claveCambiadaEn: c.cuenta.claveCambiadaEn || "",
+      ajustes: copia(c.ajustes || {}) };
   }
   function verificarClaveSesion(clave) {
     var s = leerSesion(), bd = leerBD();
@@ -640,6 +742,29 @@
       if (valor) c.foto = valor; else delete c.foto;
     }
     guardarBD(bd);
+  }
+  // Ajustes personales de la cuenta (ventana «Configuración»): fecha de nacimiento, profesión, dirección, redes, género,
+  // país/región/comuna, apariencia (tema y lado del menú), idioma, zona horaria, moneda y notificaciones.
+  // No son datos de acceso: no usan la regla de 7 días. Se guardan en «dueno.ajustes» (todos sus negocios) o «cliente.ajustes».
+  var AJUSTES_CUENTA = ["nacimiento", "profesion", "direccion", "redes", "genero", "pais", "region", "comuna", "tema", "menuLado",
+    "idioma", "zona", "moneda", "notif"];
+  function guardarAjustesCuenta(cambios) {
+    var s = leerSesion();
+    if (!s) throw new Error("Inicia sesión para guardar tus ajustes.");
+    var bd = leerBD(), limpio = {};
+    AJUSTES_CUENTA.forEach(function (k) { if (cambios && cambios[k] !== undefined) limpio[k] = JSON.parse(JSON.stringify(cambios[k])); });
+    function aplicar(obj) { obj.ajustes = Object.assign({}, obj.ajustes || {}, limpio); }
+    if (s.tipo === "negocio") {
+      var n0 = bd.negocios[s.id];
+      if (!n0) throw new Error("No se encontró tu cuenta.");
+      negociosDelDueno(bd, n0.dueno.rut).forEach(function (n) { aplicar(n.dueno); });
+    } else {
+      var c = bd.clientes[s.id];
+      if (!c || !c.cuenta) throw new Error("No se encontró tu cuenta.");
+      aplicar(c);
+    }
+    guardarBD(bd);
+    return true;
   }
   // Cambios de "Mi cuenta": se aplican en todo el sistema (en todos los negocios del administrador del negocio, o en el
   // cliente en todos sus negocios) y solo se permiten una vez cada 7 días. El ID nunca cambia.
@@ -919,8 +1044,9 @@
   function rolSesion() { var s = leerSesion(); return s ? s.tipo : "negocio"; }
   function haySesion() { return !!(sesionActual() || sesionCliente()); }
 
-  function abrirSesion(id) { guardarSesion("negocio", id); }
-  function cerrarSesion() { if (idSesion("negocio")) guardarSesion(null, null); }
+  // (abrir la sesión como administrador borra la marca de trabajador; la sesión de trabajador la abre iniciarSesionTrabajador)
+  function abrirSesion(id) { guardarSesion("negocio", id); ponerTrabajador(null, null); }
+  function cerrarSesion() { if (idSesion("negocio")) guardarSesion(null, null); ponerTrabajador(null, null); }
   // Negocio con la sesión abierta (o null)
   function sesionActual() {
     var id = idSesion("negocio"), n = id ? cache.negocios[id] : null;
@@ -986,7 +1112,8 @@
     // Dos tipos de cliente: con contrato (firma en dos pasos: 1. RUT digitado y 2. firma dibujada) o sin contrato
     // (para quien prefiere no firmar documentos: se le anotan los fiados igual y el negocio puede asignarle cupo después)
     if (d.sinContrato) {
-      c.fichas[negocioId] = { monto: Number(d.monto) || 0, montoContrato: Number(d.monto) || 0, credito: d.credito || "no", fecha: d.fecha || "", creadoEn: new Date().toISOString(), sinContrato: true };
+      // (19-nov-2026) fiadoLite: el cliente nació de una venta con Fiado Lite en la caja (sin acuerdo previo)
+      c.fichas[negocioId] = { monto: Number(d.monto) || 0, montoContrato: Number(d.monto) || 0, credito: d.credito || "no", fecha: d.fecha || "", creadoEn: new Date().toISOString(), sinContrato: true, fiadoLite: !!d.fiadoLite };
     } else {
       var fi = d.firma || {};
       if (limpiarRut(fi.rut) !== limpiarRut(d.rut)) throw new Error("El RUT de la firma no coincide con el RUT del cliente.");
@@ -1167,6 +1294,113 @@
     });
   }
   function abrirSesionCliente(id) { guardarSesion("cliente", id); }
+
+  // ===================== Ingreso con Google (14-nov-2026) =====================
+  // Google confirma quién es la persona (Firebase Authentication). Su identificador de Google (uid) queda vinculado a la
+  // cuenta de CREDIBARRIO: negocio.dueno.google (en todos los negocios del dueño) o cliente.cuenta.google = { uid, correo, vinculadoEn }.
+  // Para vincular hay que haber entrado antes con la clave (Configuración › Seguridad) o venir de registrarse con Google.
+  // En el sitio se usa la ventana de Google; dentro de la app Android, la pieza nativa (@capacitor-firebase/authentication),
+  // porque Google no permite su ventana dentro de una app.
+  var CLAVE_GOOGLE_PEND = "credi_google_pendiente";
+  function googleDisponible() {
+    return typeof firebase !== "undefined" && !!firebase.auth && !!firebase.apps && firebase.apps.length > 0;
+  }
+  function pluginGoogleNativo() {
+    var C = window.Capacitor;
+    return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.FirebaseAuthentication ? C.Plugins.FirebaseAuthentication : null;
+  }
+  // Pide a Google que la persona elija su cuenta y devuelve { uid, correo, nombre }
+  function identidadGoogle() {
+    if (!googleDisponible()) return Promise.reject(new Error("El ingreso con Google no está disponible en este momento (sin conexión o en modo de prueba)."));
+    var auth = firebase.auth(), nativo = pluginGoogleNativo();
+    var paso = nativo
+      ? nativo.signInWithGoogle().then(function (r) {
+          var tk = r && r.credential && r.credential.idToken;
+          if (!tk) throw new Error("Google no entregó los datos de tu cuenta.");
+          return auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tk));
+        })
+      : (function () { var p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); return auth.signInWithPopup(p); })();
+    return paso.then(function (r) {
+      var u = r && r.user;
+      if (!u) throw new Error("No se pudo confirmar tu cuenta de Google.");
+      var id = { uid: u.uid, correo: u.email || "", nombre: u.displayName || "" };
+      return auth.signOut().catch(function () {}).then(function () { if (nativo && nativo.signOut) nativo.signOut().catch(function () {}); return id; });
+    }, function (e) {
+      var c = e && (e.code || "");
+      if (/popup-closed|cancelled|canceled|12501/i.test(c + " " + (e.message || ""))) throw new Error("Cancelaste el ingreso con Google.");
+      if (/popup-blocked/.test(c)) throw new Error("El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e inténtalo de nuevo.");
+      if (/unauthorized-domain/.test(c)) throw new Error("Este sitio aún no está autorizado para ingresar con Google (falta configurarlo en Firebase).");
+      if (/operation-not-allowed/.test(c)) throw new Error("El ingreso con Google aún no está activado en Firebase.");
+      throw new Error("No se pudo ingresar con Google" + (c ? " (" + c + ")" : "") + ".");
+    });
+  }
+  function negociosConGoogle(bd, uid) { return Object.keys(bd.negocios).map(function (k) { return bd.negocios[k]; }).filter(function (n) { return n.dueno && n.dueno.google && n.dueno.google.uid === uid && n.estado !== "eliminado"; }); }
+  function clienteConGoogle(bd, uid) { return Object.keys(bd.clientes).map(function (k) { return bd.clientes[k]; }).filter(function (c) { return c.cuenta && c.cuenta.google && c.cuenta.google.uid === uid && c.cuenta.estado !== "eliminada"; })[0] || null; }
+  // Ingresar con Google como «negocio» o «cliente». Si la cuenta de Google no está vinculada, el error trae los datos
+  // de Google (err.codigo = "sin-vinculo", err.google) para ofrecer registrarse o vincularla.
+  function iniciarSesionGoogle(tipo) {
+    return identidadGoogle().then(function (g) {
+      var bd = leerBD();
+      if (tipo === "negocio") {
+        var l = negociosConGoogle(bd, g.uid);
+        if (l.length) {
+          var n0 = l[0];
+          if (n0.dueno.estado === "eliminada") throw errorEliminada(n0.dueno.eliminadaEn);
+          var elegido = l.filter(function (x) { return x.id === n0.dueno.ultimoNegocio; })[0] || l[l.length - 1];
+          abrirSesion(elegido.id);
+          return publico(elegido);
+        }
+      } else {
+        var c = clienteConGoogle(bd, g.uid);
+        if (c) { abrirSesionCliente(c.id); return publicoCliente(c); }
+      }
+      try { sessionStorage.setItem(CLAVE_GOOGLE_PEND, JSON.stringify({ tipo: tipo, uid: g.uid, correo: g.correo, nombre: g.nombre, en: Date.now() })); } catch (e) {}
+      var err = new Error("Tu cuenta de Google (" + g.correo + ") aún no está vinculada a una cuenta de " + (tipo === "negocio" ? "negocio" : "cliente") + " de CREDIBARRIO.");
+      err.codigo = "sin-vinculo"; err.google = g;
+      throw err;
+    });
+  }
+  function ponerGoogle(bd, g) {
+    var s = leerSesion();
+    if (!s) throw new Error("Ingresa primero a tu cuenta.");
+    var dato = { uid: g.uid, correo: g.correo, vinculadoEn: new Date().toISOString() };
+    if (s.tipo === "negocio") {
+      if (trabajadorSesion()) throw new Error("Solo el administrador del negocio puede vincular Google.");
+      var otro = negociosConGoogle(bd, g.uid).filter(function (n) { return !rutIgual(n.dueno.rut, bd.negocios[s.id].dueno.rut); })[0];
+      if (otro) throw new Error("Esa cuenta de Google ya está vinculada a otro negocio.");
+      negociosDelDueno(bd, bd.negocios[s.id].dueno.rut).forEach(function (n) { n.dueno.google = dato; });
+    } else {
+      var c0 = clienteConGoogle(bd, g.uid);
+      if (c0 && c0.id !== s.id) throw new Error("Esa cuenta de Google ya está vinculada a otro cliente.");
+      if (!bd.clientes[s.id] || !bd.clientes[s.id].cuenta) throw new Error("No se encontró tu cuenta.");
+      bd.clientes[s.id].cuenta.google = dato;
+    }
+    guardarBD(bd);
+    return dato;
+  }
+  // Vincula la cuenta de Google que la persona elija a la cuenta con la sesión abierta
+  function vincularGoogle() { return identidadGoogle().then(function (g) { return ponerGoogle(leerBD(), g); }); }
+  // Después de registrarse con Google (o de ingresar una vez con la clave tras intentar con Google): vincula sin pedir de nuevo
+  function vincularGooglePendiente() {
+    var p = null; try { p = JSON.parse(sessionStorage.getItem(CLAVE_GOOGLE_PEND) || "null"); } catch (e) {}
+    var s = leerSesion();
+    if (!p || !s || p.tipo !== s.tipo || Date.now() - (p.en || 0) > 30 * 60000) return null;
+    try { sessionStorage.removeItem(CLAVE_GOOGLE_PEND); } catch (e) {}
+    try { return ponerGoogle(leerBD(), p); } catch (e) { return null; }
+  }
+  function googlePendiente() { try { return JSON.parse(sessionStorage.getItem(CLAVE_GOOGLE_PEND) || "null"); } catch (e) { return null; } }
+  function desvincularGoogle() {
+    var bd = leerBD(), s = leerSesion();
+    if (!s) throw new Error("Ingresa primero a tu cuenta.");
+    if (s.tipo === "negocio") negociosDelDueno(bd, bd.negocios[s.id].dueno.rut).forEach(function (n) { delete n.dueno.google; });
+    else if (bd.clientes[s.id] && bd.clientes[s.id].cuenta) delete bd.clientes[s.id].cuenta.google;
+    guardarBD(bd);
+  }
+  function googleDeMiCuenta() {
+    var bd = leerBD(), s = leerSesion(); if (!s) return null;
+    var g = s.tipo === "negocio" ? (bd.negocios[s.id] && bd.negocios[s.id].dueno && bd.negocios[s.id].dueno.google) : (bd.clientes[s.id] && bd.clientes[s.id].cuenta && bd.clientes[s.id].cuenta.google);
+    return g ? copia(g) : null;
+  }
   function cerrarSesionCliente() {
     var id = idSesion("cliente");
     if (!id) return;
@@ -1213,7 +1447,7 @@
     // Se fijan aquí, una sola vez (también en los objetos de la página, para que se vean al tiro).
     var dp = c.fichas[negocioId].diaPago;
     if (dp && dp.tipo) (movs.compras || []).forEach(function (v) {
-      if (v && !v.vencimientos && v.medio === "Crédito F" && v.cuotas && v.credito && new Date(v.fecha) >= new Date(dp.desde || 0))
+      if (v && !v.vencimientos && esFiadoMedio(v.medio) && v.cuotas && v.credito && new Date(v.fecha) >= new Date(dp.desde || 0))
         v.vencimientos = fechasCuotas(new Date(v.fecha), v.cuotas, v.periodo, dp).map(function (f) { return f.toISOString(); });
     });
     c.fichas[negocioId].movs = JSON.parse(JSON.stringify(movs));
@@ -1307,7 +1541,7 @@
   function deudaDeFicha(f) {
     var m = f.movs || {}, fiado = 0, abonado = 0;
     // Igual que en el perfil: lo fiado de cada venta es «credito» o, en ventas antiguas, el total si fue Crédito F
-    (m.compras || []).forEach(function (v) { if (v) fiado += v.credito != null ? Number(v.credito) || 0 : (v.medio === "Crédito F" ? Number(v.total) || 0 : 0); });
+    (m.compras || []).forEach(function (v) { if (v) fiado += v.credito != null ? Number(v.credito) || 0 : (esFiadoMedio(v.medio) ? Number(v.total) || 0 : 0); });
     (m.pagos || []).forEach(function (p) { abonado += Number(p.monto) || 0; });
     return { fiado: fiado, abonado: abonado, deuda: Math.max(0, fiado - abonado) };
   }
@@ -1383,7 +1617,7 @@
   // Fechas de pago de una venta con pago diferido: una cuota por periodo desde la fecha de la compra
   // (o en los días de pago del cliente, si la compra quedó con sus fechas fijadas en «vencimientos»)
   function vencimientos(venta) {
-    if (venta.medio !== "Crédito F" || !venta.cuotas || !venta.credito) return [];
+    if (!esFiadoMedio(venta.medio) || !venta.cuotas || !venta.credito) return [];
     var fechas = Array.isArray(venta.vencimientos) && venta.vencimientos.length === venta.cuotas
       ? venta.vencimientos.map(function (x) { return new Date(x); }) : fechasCuotas(new Date(venta.fecha), venta.cuotas, venta.periodo, null);
     var lista = [], monto = Math.round(venta.credito / venta.cuotas);
@@ -1838,7 +2072,12 @@
     if (!items.length) throw new Error("Agrega al menos un producto a la canasta.");
     if (!dias.length) throw new Error("Elige qué días se arma la canasta.");
     var activa = quien === "cliente" || !!d.autorizada;
-    x.f.canasta = { estado: activa ? "activa" : "propuesta", items: items, dias: dias, creadaEn: antes.creadaEn || new Date().toISOString(), modificadaEn: new Date().toISOString(), por: quien,
+    // (19-nov-2026) Horario de retiro: el negocio la prepara con un margen antes y la guarda un margen después.
+    // Si no se retira dentro de ese plazo, se disuelve y el negocio puede vender esos productos a otra persona.
+    var hora = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(d.hora || "")) ? String(d.hora) : (antes.hora || "");
+    var hasta = d.hasta && /^\d{4}-\d{2}-\d{2}$/.test(String(d.hasta)) ? String(d.hasta) : (antes.hasta || "");
+    x.f.canasta = { estado: activa ? "activa" : "propuesta", items: items, dias: dias, hora: hora, hasta: hasta,
+      creadaEn: antes.creadaEn || new Date().toISOString(), modificadaEn: new Date().toISOString(), por: quien,
       aceptadaEn: activa ? new Date().toISOString() : "", autorizadaPor: quien === "negocio" && d.autorizada ? "negocio (el cliente lo autorizó en el local)" : "", ultima: antes.ultima || "", entregas: antes.entregas || [] };
     var cli = [x.c.nombre, x.c.apellido].join(" ").trim(), txt = items.map(function (it) { return it.cantidad + " " + it.nombre; }).join(", ") + " · " + dias.map(function (k) { return DIAS_SEMANA[k]; }).join(", ");
     if (quien === "cliente") agregarAviso(x.n, { tipo: "canasta", clienteId: x.c.id, texto: cli + " (" + x.c.id + ") programó su canasta fija: " + txt + ". Se anota sola como fiado esos días." });
@@ -1878,6 +2117,20 @@
     if (!e) throw new Error("No se encontró esa canasta.");
     e.entregada = true; e.entregadaEn = new Date().toISOString();
     agregarAviso(x.c, { tipo: "canasta", texto: "Tu canasta fija del " + e.dia.split("-").reverse().join("/") + " (" + pesosTxt0(e.total) + ") fue entregada por " + (x.n.nombre || negocioId) + "." });
+    guardarBD(bd);
+  }
+  // (19-nov-2026) La canasta de ese día no se retiró dentro del plazo: se disuelve y queda anotado
+  function marcarCanastaDisuelta(negocioId, clienteId, dia) {
+    var bd = leerBD(), x = fichaDe(bd, negocioId, clienteId), e = ((x.f.canasta || {}).entregas || []).filter(function (y) { return y.dia === dia; })[0];
+    if (!e || e.entregada) return;
+    e.disuelta = true; e.disueltaEn = new Date().toISOString();
+    guardarBD(bd);
+  }
+  // Aviso al negocio (el equivalente de avisarCliente)
+  function avisarNegocio(negocioId, aviso) {
+    var bd = leerBD(), n = bd.negocios[negocioId];
+    if (!n) return;
+    agregarAviso(n, aviso || {});
     guardarBD(bd);
   }
 
@@ -2145,6 +2398,15 @@
     return { encontrado: true, compartida: true, mostrable: true, clienteId: c.id, nombre: c.nombre + " " + String(c.apellido || "").charAt(0) + ".", negocios: r.negocios, desde: r.desde,
       aTiempo: r.aTiempo, puntualidad: Math.round(r.puntualidad * 100), nivel: r.nivel, garantia: r.nivel === "oro" };
   }
+  // (12-nov-2026) Resumen de pagos del propio cliente para su score personal (Mi reputación). Lo ve solo él:
+  // no depende de que comparta su reputación con la red.
+  function miReputacion(clienteId) {
+    var c = cache.clientes[clienteId];
+    if (!c) return null;
+    var r = resumenPagosCliente(c);
+    r.puntualidad = Math.round(r.puntualidad * 100);
+    return r;
+  }
   function registrarGarantia(negocioId, clienteId, cupo) {
     var bd = leerBD(), n = duenoSesion(bd, negocioId), rep = reputacionRed(clienteId);
     if (!n.red || !n.red.adherido) throw new Error("Primero únete a la red.");
@@ -2406,8 +2668,193 @@
   function catalogoNegocio(negocioId) {
     var n = leerBD().negocios[negocioId];
     if (!n) return [];
-    return (n.inventario || []).filter(function (p) { return !p.inactivo && (n.venderSinStock || (Number(p.stock) || 0) > 0); })
+    // Tienda online (perfil › Tienda online): cerrada = sin productos para pedir; los productos ocultos no se muestran
+    var tienda = n.tienda || {}, ocultos = tienda.ocultos || [];
+    if (tienda.activa === false) return [];
+    return (n.inventario || []).filter(function (p) { return !p.inactivo && ocultos.indexOf(p.sku) < 0 && (n.venderSinStock || (Number(p.stock) || 0) > 0); })
       .map(function (p) { return { sku: p.sku, nombre: p.nombre, valor: Number(p.valor) || 0, stock: Number(p.stock) || 0, emoji: p.emoji || "📦", foto: p.foto || "", categoria: p.categoria || "", medida: p.medida || "un" }; });
+  }
+  // (13-nov-2026) Tienda online con aspecto de tienda: precio de oferta vigente, datos públicos y horario de retiro.
+  // negocio.tienda += { ofertas: [{ sku, precio, hasta }], destacados: [sku], banners: [{ id, titulo, texto, color, destino }],
+  //   secciones: [{ id, on }], color, preparacion (minutos), retiroDesde, retiroHasta ("HH:MM", si no hay horarios del local) }
+  // pedido += { retiro: ISO (hora elegida), retiroHasta: ISO (retiro + 2 h) }. Si no se retira antes de retiroHasta, se anula solo.
+  var PLAZO_RETIRO_MS = 2 * 3600000;
+  function ofertaVigente(t, sku) {
+    var hoy = new Date(), iso = hoy.getFullYear() + "-" + ("0" + (hoy.getMonth() + 1)).slice(-2) + "-" + ("0" + hoy.getDate()).slice(-2);
+    return ((t && t.ofertas) || []).filter(function (o) { return o.sku === sku && Number(o.precio) > 0 && (!o.hasta || o.hasta >= iso); })[0] || null;
+  }
+  // Horario de retiro de un día (1 = lunes … 7 = domingo): el del local (Mi negocio › Horarios) o el de la tienda
+  function horarioRetiroDia(n, dia) {
+    var hs = Array.isArray(n.horarios) ? n.horarios : null, t = n.tienda || {};
+    if (hs && hs.length) { var h = hs.filter(function (x) { return x.dia === dia; })[0]; return h && !h.cerrado && h.abre && h.cierra ? { abre: h.abre, cierra: h.cierra } : null; }
+    return { abre: t.retiroDesde || "09:00", cierra: t.retiroHasta || "21:00" };
+  }
+  function validarRetiro(n, iso) {
+    var d = new Date(iso), t = n.tienda || {}, prep = Math.max(0, Number(t.preparacion) || 30);
+    if (!iso || isNaN(d.getTime())) throw new Error("Elige el día y la hora en que pasarás a retirar.");
+    if (d.getTime() < Date.now() + prep * 60000 - 60000) throw new Error("Elige una hora de retiro con al menos " + prep + " minutos de anticipación (el tiempo para preparar tu pedido).");
+    if (d.getTime() > Date.now() + 7 * 86400000) throw new Error("Puedes programar el retiro hasta 7 días adelante.");
+    var h = horarioRetiroDia(n, d.getDay() || 7), hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+    if (!h) throw new Error("Ese día el local está cerrado. Elige otro día.");
+    if (hm < h.abre || hm > h.cierra) throw new Error("Ese día se retira entre " + h.abre + " y " + h.cierra + " h.");
+    return d;
+  }
+  // Los pedidos que no se retiraron dentro de las 2 horas siguientes a la hora elegida se anulan solos (con aviso a ambos)
+  var ultimaRevisionRetiros = 0;
+  function vencerPedidosAtrasados() {
+    if (Date.now() - ultimaRevisionRetiros < 30000) return 0;
+    ultimaRevisionRetiros = Date.now();
+    var bd = leerBD(), ahora = new Date(), n0 = 0;
+    Object.keys(bd.negocios || {}).forEach(function (k) {
+      var n = bd.negocios[k];
+      (n.pedidos || []).forEach(function (p) {
+        if (!p.retiroHasta || p.estado === "retirado" || p.estado === "cancelado" || new Date(p.retiroHasta) > ahora) return;
+        p.estado = "cancelado"; p.motivo = "No se retiró dentro de las 2 horas siguientes al horario elegido";
+        p.historial = (p.historial || []).concat([{ estado: "cancelado", fecha: ahora.toISOString(), quien: "Sistema (plazo de retiro vencido)" }]);
+        var cli = bd.clientes[p.clienteId];
+        if (cli) agregarAviso(cli, { tipo: "pedido", pedidoId: p.id, texto: "Tu pedido " + p.id + " en " + n.nombre + " se anuló porque no se retiró dentro de las 2 horas siguientes al horario elegido." });
+        agregarAviso(n, { tipo: "pedido", pedidoId: p.id, texto: "El pedido " + p.id + " de " + p.cliente + " se anuló: no se retiró a tiempo." });
+        n0++;
+      });
+    });
+    if (n0) guardarBD(bd);
+    return n0;
+  }
+  // Todo lo que muestra la tienda al cliente (y al negocio en la vista previa)
+  function tiendaPublica(negocioId) {
+    var n = leerBD().negocios[negocioId];
+    if (!n) return null;
+    var t = copia(n.tienda || {}), vend = {};
+    (n.pedidos || []).forEach(function (p) { if (p.estado !== "cancelado") (p.items || []).forEach(function (z) { vend[z.sku] = (vend[z.sku] || 0) + (Number(z.cantidad) || 0); }); });
+    var cat = catalogoNegocio(negocioId).map(function (p) {
+      var o = ofertaVigente(t, p.sku); p.vendidos = vend[p.sku] || 0;
+      if (o && Number(o.precio) < p.valor) { p.precioNormal = p.valor; p.valor = Number(o.precio); p.ofertaHasta = o.hasta || ""; }
+      return p;
+    });
+    var tipo = n.tipoNegocio || "productos";
+    var servicios = tipo === "productos" || t.activa === false ? [] : (n.servicios || []).filter(function (s) { return s.activo !== false && s.enTienda !== false; })
+      .map(function (s) { return { id: s.id, nombre: s.nombre, duracion: Number(s.duracion) || 30, precio: Number(s.precio) || 0, tipoPrecio: s.tipoPrecio || "fijo", modalidad: s.modalidad || "local", categoria: s.categoria || "", descripcion: s.descripcion || "", emoji: s.emoji || "🛠️" }; });
+    return { id: negocioId, nombre: n.nombre, foto: n.foto || "", direccion: n.direccion || "", comuna: n.comuna || "", telefono: n.telefono || "",
+      horarios: Array.isArray(n.horarios) ? copia(n.horarios) : null, tienda: t, activa: t.activa !== false, tipo: tipo,
+      catalogo: tipo === "servicios" ? [] : cat, servicios: servicios };
+  }
+  // ===================== Servicios y reservas (14-nov-2026) =====================
+  // negocio.reservas = [{ id, servicioId, servicio, duracion, precio, clienteId, cliente, telefono, inicio, fin (ISO),
+  //   estado: "reservada"|"confirmada"|"atendida"|"cancelada"|"noasistio", nota, origen: "cliente"|"negocio", creadoEn, ventaId, motivo }]
+  // La agenda usa el horario del local (Mi negocio › Horarios, o el de retiro de la tienda). «capacidad» = cuántas personas
+  // se pueden atender a la vez (por defecto 1). El cliente reserva desde la tienda; el negocio, desde Agenda.
+  var ESTADOS_RESERVA = ["reservada", "confirmada", "atendida", "cancelada", "noasistio"];
+  function agendaDe(n) { var a = n.agenda || {}; return { capacidad: Math.max(1, Math.min(20, Number(a.capacidad) || 1)), anticipacion: Math.max(0, Number(a.anticipacion) || 60), intervalo: [15, 30, 60].indexOf(Number(a.intervalo)) >= 0 ? Number(a.intervalo) : 30 }; }
+  function reservaActiva(r) { return r.estado === "reservada" || r.estado === "confirmada"; }
+  // Horas de inicio libres para un servicio en un día (AAAA-MM-DD)
+  function huecosAgendaN(n, servicioId, diaIso) {
+    var s = (n.servicios || []).filter(function (x) { return x.id === servicioId && x.activo !== false; })[0];
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(diaIso || "")) return [];
+    var p = diaIso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]), h = horarioRetiroDia(n, d.getDay() || 7);
+    if (!h) return [];
+    var ag = agendaDe(n), dur = Math.max(5, Number(s.duracion) || 30) * 60000, a = h.abre.split(":"), c = h.cierra.split(":");
+    var ini = new Date(d); ini.setHours(+a[0], +a[1], 0, 0); var fin = new Date(d); fin.setHours(+c[0], +c[1], 0, 0);
+    var desde = Date.now() + ag.anticipacion * 60000, paso = ag.intervalo * 60000, l = [];
+    var ocupadas = (n.reservas || []).filter(reservaActiva).map(function (r) { return [new Date(r.inicio).getTime(), new Date(r.fin).getTime()]; });
+    for (var t = ini.getTime(); t + dur <= fin.getTime(); t += paso) {
+      if (t < desde) continue;
+      var cruces = ocupadas.filter(function (o) { return o[0] < t + dur && o[1] > t; }).length;
+      if (cruces < ag.capacidad) l.push(new Date(t).toISOString());
+    }
+    return l;
+  }
+  function huecosAgenda(negocioId, servicioId, diaIso) { var n = leerBD().negocios[negocioId]; return n ? huecosAgendaN(n, servicioId, diaIso) : []; }
+  function reservasDeNegocio(negocioId) { var n = leerBD().negocios[negocioId]; return n && n.reservas ? copia(n.reservas) : []; }
+  function reservasDeCliente(clienteId) {
+    var bd = leerBD(), l = [];
+    Object.keys(bd.negocios).forEach(function (k) { (bd.negocios[k].reservas || []).forEach(function (r) { if (r.clienteId === clienteId) l.push(Object.assign(copia(r), { negocioId: k, negocio: bd.negocios[k].nombre })); }); });
+    return l.sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; });
+  }
+  function fechaHoraTxt(d) { return d.getDate() + "/" + (d.getMonth() + 1) + " a las " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " h"; }
+  // d = { servicioId, inicio (ISO), nota, clienteId? (solo el negocio), cliente?, telefono? (persona sin cuenta, solo el negocio) }
+  function crearReserva(negocioId, d) {
+    var bd = leerBD(), n = bd.negocios[negocioId], cid = idSesion("cliente"), c = null;
+    if (!n) throw new Error("El negocio no existe.");
+    if (cid) {
+      c = bd.clientes[cid];
+      if (!c || !c.cuenta || c.negocios.indexOf(negocioId) < 0 || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) throw new Error("Solo puedes reservar en tus negocios vinculados.");
+    } else {
+      duenoDe(bd, negocioId);
+      if (d.clienteId) c = bd.clientes[d.clienteId] || null;
+    }
+    var s = (n.servicios || []).filter(function (x) { return x.id === d.servicioId && x.activo !== false; })[0];
+    if (!s) throw new Error("Ese servicio ya no está disponible.");
+    var inicio = new Date(d.inicio);
+    if (isNaN(inicio.getTime())) throw new Error("Elige el día y la hora.");
+    // El negocio puede agendar en cualquier hora libre del horario; el cliente, solo en las que ofrece la agenda
+    var libres = huecosAgendaN(n, s.id, inicio.getFullYear() + "-" + ("0" + (inicio.getMonth() + 1)).slice(-2) + "-" + ("0" + inicio.getDate()).slice(-2));
+    if (cid && libres.indexOf(inicio.toISOString()) < 0) throw new Error("Esa hora ya no está disponible. Elige otra.");
+    var nombre = c ? (c.nombre + " " + (c.apellido || "")).trim() : String(d.cliente || "").trim().slice(0, 80);
+    if (!nombre) throw new Error("Escribe el nombre de la persona.");
+    // (14-nov-2026) Servicios a domicilio (gasfíter, electricista, constructor…) y a cotizar
+    var modo = s.modalidad || "local", enDomicilio = modo === "domicilio" || (modo === "ambos" && !!d.enDomicilio);
+    var direccion = String(d.direccion || "").trim().slice(0, 160);
+    if (enDomicilio && direccion.length < 5) throw new Error("Escribe la dirección donde se hará el trabajo.");
+    var r = { id: "RS-" + Date.now().toString(36).toUpperCase().slice(-6), servicioId: s.id, servicio: s.nombre, duracion: Number(s.duracion) || 30, precio: Number(s.precio) || 0,
+      tipoPrecio: s.tipoPrecio || "fijo", enDomicilio: enDomicilio, direccion: enDomicilio ? direccion : "",
+      clienteId: c ? c.id : "", cliente: nombre, telefono: c ? (c.telefono || "") : String(d.telefono || "").trim().slice(0, 20), inicio: inicio.toISOString(),
+      fin: new Date(inicio.getTime() + (Number(s.duracion) || 30) * 60000).toISOString(), estado: cid ? "reservada" : "confirmada", nota: String(d.nota || "").trim().slice(0, 200),
+      origen: cid ? "cliente" : "negocio", creadoEn: new Date().toISOString() };
+    n.reservas = (n.reservas || []).concat([r]).slice(-2000);
+    if (cid) agregarAviso(n, { tipo: "reserva", texto: "Nueva reserva " + r.id + ": " + r.servicio + " para " + r.cliente + " el " + fechaHoraTxt(inicio) + "." });
+    else if (c) agregarAviso(c, { tipo: "reserva", texto: n.nombre + " te agendó «" + r.servicio + "» el " + fechaHoraTxt(inicio) + "." });
+    guardarBD(bd);
+    return copia(r);
+  }
+  function cambiarEstadoReserva(negocioId, id, estado, extra) {
+    if (ESTADOS_RESERVA.indexOf(estado) < 0) throw new Error("Estado no válido.");
+    var bd = leerBD(), n = bd.negocios[negocioId], cid = idSesion("cliente");
+    if (!n) throw new Error("El negocio no existe.");
+    if (!cid) duenoDe(bd, negocioId);
+    var r = (n.reservas || []).filter(function (x) { return x.id === id; })[0];
+    if (!r || (cid && r.clienteId !== cid)) throw new Error("La reserva no existe.");
+    if (cid && (estado !== "cancelada" || !reservaActiva(r))) throw new Error("Solo puedes cancelar una reserva vigente.");
+    if (!reservaActiva(r) && estado !== "atendida") throw new Error("Esta reserva ya está cerrada.");
+    r.estado = estado; r.cambiadoEn = new Date().toISOString();
+    if (extra && extra.ventaId) r.ventaId = extra.ventaId;
+    if (extra && extra.motivo) r.motivo = String(extra.motivo).slice(0, 200);
+    var cli = r.clienteId ? bd.clientes[r.clienteId] : null, cuando = fechaHoraTxt(new Date(r.inicio));
+    var txt = { confirmada: "confirmó tu reserva de «" + r.servicio + "» para el " + cuando, cancelada: "canceló tu reserva de «" + r.servicio + "» del " + cuando + (r.motivo ? " (" + r.motivo + ")" : "") }[estado];
+    if (cli && txt && !cid) agregarAviso(cli, { tipo: "reserva", texto: n.nombre + " " + txt + "." });
+    if (cid) agregarAviso(n, { tipo: "reserva", texto: r.cliente + " canceló su reserva de «" + r.servicio + "» del " + cuando + "." });
+    guardarBD(bd);
+    return copia(r);
+  }
+  // ===================== Promesas de pago del cliente (14-nov-2026) =====================
+  // ficha.promesas = [{ id, monto, fecha (AAAA-MM-DD), nota, creadaEn, pagadoAlCrear }]. El cliente avisa cuánto podrá abonar y
+  // cuándo; el negocio la ve en la ficha. Se cumple si, desde que la hizo, pagó ese monto antes de la fecha (lo calcula js/perfil.js).
+  function crearPromesaPago(negocioId, d) {
+    var cid = idSesion("cliente"), bd = leerBD(), c = cid ? bd.clientes[cid] : null, n = bd.negocios[negocioId];
+    if (!c || !n || !c.fichas[negocioId]) throw new Error("Solo puedes avisar pagos en tus negocios vinculados.");
+    var f = c.fichas[negocioId], movs = f.movs || {}, monto = Math.round(Number(d.monto) || 0), deuda = Number(movs.deuda) || 0;
+    if (!(monto > 0)) throw new Error("Escribe cuánto podrás pagar.");
+    if (monto > deuda) throw new Error("Es más de lo que debes (" + pesosTxt0(deuda) + ").");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d.fecha || "")) throw new Error("Elige la fecha en que pagarás.");
+    var pagado = (movs.pagos || []).reduce(function (s, p) { return s + (Number(p.monto) || 0); }, 0);
+    var pr = { id: "PP-" + Date.now().toString(36).toUpperCase().slice(-5), monto: monto, fecha: d.fecha, nota: String(d.nota || "").trim().slice(0, 160), creadaEn: new Date().toISOString(), pagadoAlCrear: pagado };
+    f.promesas = (f.promesas || []).concat([pr]).slice(-50);
+    agregarAviso(n, { tipo: "promesa", clienteId: c.id, texto: c.nombre + " " + (c.apellido || "") + " avisa que pagará " + pesosTxt0(monto) + " el " + d.fecha.split("-").reverse().join("/") + (pr.nota ? " («" + pr.nota + "»)" : "") + "." });
+    guardarBD(bd);
+    return copia(pr);
+  }
+  function promesasDe(clienteId, negocioId) { var c = leerBD().clientes[clienteId], f = c && c.fichas[negocioId]; return f && f.promesas ? copia(f.promesas) : []; }
+  // ===================== Resumen de todos los negocios del dueño (14-nov-2026) =====================
+  function resumenSucursales() {
+    var s = sesionActual(); if (!s) return [];
+    var bd = leerBD(), h0 = new Date(); h0.setHours(0, 0, 0, 0); var m0 = new Date(h0.getFullYear(), h0.getMonth(), 1);
+    return negociosDelDueno(bd, s.dueno.rut).filter(function (n) { return n.estado !== "eliminado"; }).map(function (n) {
+      var hoy = 0, mes = 0, nv = 0, deuda = 0, fiado = 0;
+      function sumar(x) { var f = new Date(x.fecha), t = Number(x.total) || 0; if (f >= m0) { mes += t; } if (f >= h0) { hoy += t; nv++; } }
+      (n.mostrador || []).forEach(sumar);
+      Object.keys(bd.clientes).forEach(function (k) { var f = bd.clientes[k].fichas && bd.clientes[k].fichas[n.id]; if (!f || f.eliminadoEn || !f.movs) return; (f.movs.compras || []).forEach(sumar); deuda += Number(f.movs.deuda) || 0; });
+      return { id: n.id, nombre: n.nombre || "Negocio", hoy: hoy, mes: mes, ventasHoy: nv, deuda: deuda, pedidos: (n.pedidos || []).filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length,
+        reservasHoy: (n.reservas || []).filter(function (r) { var f = new Date(r.inicio); return reservaActiva(r) && f >= h0 && f < new Date(h0.getTime() + 86400000); }).length, tipo: n.tipoNegocio || "productos" };
+    });
   }
   function pedidosDeNegocio(negocioId) { var n = leerBD().negocios[negocioId]; return n && n.pedidos ? copia(n.pedidos) : []; }
   function pedidosDeCliente(clienteId) {
@@ -2418,24 +2865,32 @@
     return l.sort(function (a, b) { return a.creadoEn < b.creadoEn ? 1 : -1; });
   }
   // El cliente (con sesión) pide productos a un negocio al que está vinculado. Pago: solo efectivo al retirar.
-  function crearPedido(negocioId, items, nota) {
+  function crearPedido(negocioId, items, nota, retiro) {
     var cid = idSesion("cliente"), bd = leerBD(), c = cid ? bd.clientes[cid] : null, n = bd.negocios[negocioId];
     if (!c || !c.cuenta) throw new Error("Inicia sesión como cliente para hacer un pedido.");
     if (!n || c.negocios.indexOf(negocioId) < 0 || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) throw new Error("Solo puedes pedir en tus negocios vinculados.");
+    if (n.tienda && n.tienda.activa === false) throw new Error("La tienda de " + n.nombre + " está cerrada por ahora.");
+    var horaRetiro = validarRetiro(n, retiro);
     var inv = {}; (n.inventario || []).forEach(function (p) { inv[p.sku] = p; });
     var lineas = (items || []).map(function (z) {
       var p = inv[z.sku], cant = Math.max(1, Math.min(999, Math.round(Number(z.cantidad) || 0)));
       if (!p || p.inactivo) throw new Error("Un producto ya no está disponible. Actualiza tu pedido.");
       if (!n.venderSinStock && cant > (Number(p.stock) || 0)) throw new Error("No hay stock suficiente de " + p.nombre + " (quedan " + (Number(p.stock) || 0) + ").");
-      return { sku: p.sku, nombre: p.nombre, cantidad: cant, valor: Number(p.valor) || 0, emoji: p.emoji || "📦", medida: p.medida || "un", ubicacion: p.ubicacion || "" };
+      var of = ofertaVigente(n.tienda, p.sku), precio = of && Number(of.precio) < (Number(p.valor) || 0) ? Number(of.precio) : (Number(p.valor) || 0);
+      return { sku: p.sku, nombre: p.nombre, cantidad: cant, valor: precio, emoji: p.emoji || "📦", medida: p.medida || "un", ubicacion: p.ubicacion || "", oferta: precio < (Number(p.valor) || 0) || undefined };
     });
     if (!lineas.length) throw new Error("Agrega al menos un producto a tu pedido.");
+    var totalP = lineas.reduce(function (s, z) { return s + z.cantidad * z.valor; }, 0), minimo = Number((n.tienda || {}).minimo) || 0;
+    if (minimo && totalP < minimo) throw new Error("El pedido mínimo en esta tienda es de " + pesosTxt0(minimo) + ".");
     var ahora = new Date().toISOString();
     var pedido = { id: "PK-" + Date.now().toString(36).toUpperCase().slice(-6), clienteId: c.id, cliente: (c.nombre + " " + (c.apellido || "")).trim(),
-      telefono: c.telefono || "", items: lineas, total: lineas.reduce(function (s, z) { return s + z.cantidad * z.valor; }, 0), pago: "Efectivo al retirar",
+      telefono: c.telefono || "", items: lineas, total: totalP, pago: "Efectivo al retirar",
+      retiro: horaRetiro.toISOString(), retiroHasta: new Date(horaRetiro.getTime() + PLAZO_RETIRO_MS).toISOString(),
       nota: String(nota || "").trim().slice(0, 300), estado: "solicitado", historial: [{ estado: "solicitado", fecha: ahora, quien: "Cliente" }], creadoEn: ahora };
     n.pedidos = (n.pedidos || []).concat([pedido]).slice(-300);
-    agregarAviso(n, { tipo: "pedido", pedidoId: pedido.id, texto: "Nuevo pedido " + pedido.id + " de " + pedido.cliente + " por " + pesosTxt0(pedido.total) + " para retiro (pago en efectivo)." });
+    var hr = ("0" + horaRetiro.getHours()).slice(-2) + ":" + ("0" + horaRetiro.getMinutes()).slice(-2);
+    agregarAviso(n, { tipo: "pedido", pedidoId: pedido.id, texto: "Nuevo pedido " + pedido.id + " de " + pedido.cliente + " por " + pesosTxt0(pedido.total) + " para retiro el " +
+      horaRetiro.getDate() + "/" + (horaRetiro.getMonth() + 1) + " a las " + hr + " h (pago en efectivo)." });
     guardarBD(bd);
     return copia(pedido);
   }
@@ -2604,14 +3059,106 @@
   // negocio.proveedores = [{ id, nombre, rut, contacto, telefono, correo, direccion, rubro, notas, creadoEn }]
   // negocio.recepciones = [{ id, fecha, proveedorId, proveedor, documento: { tipo, numero }, docId, items: [{ sku, nombre, cantidad, costo, stockAntes, stockDespues }],
   //   total, recibidoPor, pago: { estado: "pagada"|"por pagar", vence, pagadaEn }, nota, registradaEn }]
-  var CLAVES_NEGOCIO = ["cupones", "stockMinimo", "horarios", "ubicacion", "documentos", "cierres", "proveedores", "recepciones", "venderSinStock"];
+  // «ajustes» (correo, nombre de fantasía, redes, moneda, peso, separadores), «cuentasEquipo» (cuentas de empleados con
+  // permisos), «suscripcion» (plan, historial de facturación y medios de pago) y «tienda» (tienda online): ventana «Configuración»
+  var CLAVES_NEGOCIO = ["cupones", "stockMinimo", "horarios", "ubicacion", "documentos", "cierres", "proveedores", "recepciones", "venderSinStock",
+    "ajustes", "cuentasEquipo", "suscripcion", "tienda",
+    "categorias",   // categorías de productos creadas por el negocio (Inventario › Categorías)
+    // (13-nov-2026) diasVence = con cuántos días de anticipación se avisa que un producto vence (por defecto 15) ·
+    // metaVentas = { diaria, mensual } · gastos = [{ id, fecha, categoria, detalle, monto, medio, creadoEn }] ·
+    // datosFinancieros = { caja, banco, otrosActivos, activoFijo, pasivoCorriente, pasivoLargo, capital, … } (lo que el negocio
+    // declara a mano) · indicadores = [{ id, nombre, formula, formato, enResumen }] (indicadores financieros propios)
+    "diasVence", "metaVentas", "gastos", "datosFinancieros", "indicadores",
+    // (14-nov-2026) tipoNegocio = "productos"|"servicios"|"mixto" · servicios = [{ id, nombre, duracion (min), precio, categoria,
+    // descripcion, emoji, activo, enTienda }] · agenda = { capacidad, anticipacion (min), intervalo (min) }
+    "tipoNegocio", "servicios", "agenda",
+    // (19-nov-2026) avisoCierre = { activo, minutos } recordatorio de cierre de caja antes de que cierre el local ·
+    // asientos = [{ id, fecha, glosa, origen, lineas: [{ cuenta, nombre, debe, haber }] }] del Libro diario (partida doble) ·
+    // puestos = [{ n, cajero, rut, desde }] puntos de venta abiertos a la vez · canastasReglas = { antes, despues, aviso } ·
+    // fiadoLite = [{ id, rut, nombre, ventaId, monto, cuotas, periodo, fecha, firma }] fiados sin acuerdo previo
+    "avisoCierre", "asientos", "puestos", "canastasReglas", "fiadoLite"];
   function guardarDatoNegocio(negocioId, clave, valor) {
     if (CLAVES_NEGOCIO.indexOf(clave) < 0) throw new Error("Dato no permitido.");
+    if ((clave === "cuentasEquipo" || clave === "suscripcion") && trabajadorSesion()) throw new Error("Solo el administrador del negocio puede cambiar esto.");
     var bd = leerBD(), n = duenoDe(bd, negocioId);
     n[clave] = JSON.parse(JSON.stringify(valor));
     guardarBD(bd);
     return n[clave];
   }
+  // ===================== Moneda del negocio (14-nov-2026) =====================
+  // La moneda se elige en Configuración › Mi negocio. Al cambiarla, los montos ya registrados se convierten UNA SOLA
+  // VEZ con el valor que el dueño confirma, y quedan guardados así: NO se vuelven a calcular con el tipo de cambio del
+  // día, por lo que un producto no cambia de precio solo (ni por el dólar ni por el IPC). En el historial de cada
+  // producto queda anotado cuánto valía antes, y el negocio guarda la lista de los cambios en negocio.monedaHistorial.
+  var MONEDA_DECIMALES = { CLP: 0, COP: 0, ARS: 0, PYG: 0, USD: 2, EUR: 2, PEN: 2, MXN: 2, UF: 2 };
+  function decimalesMoneda(cod) { var d = MONEDA_DECIMALES[String(cod || "CLP").toUpperCase()]; return d == null ? 0 : d; }
+  function cambiarMonedaNegocio(negocioId, d) {
+    if (trabajadorSesion()) throw new Error("Solo el administrador del negocio puede cambiar la moneda.");
+    d = d || {};
+    var bd = leerBD(), n = duenoDe(bd, negocioId), aj = n.ajustes || {};
+    // «desde» permite guardar primero los demás ajustes y convertir después, sin perder cuál era la moneda anterior
+    var origen = String(d.desde || aj.moneda || "CLP").toUpperCase(), destino = String(d.moneda || origen).toUpperCase();
+    var tasa = Number(d.tasa), convertir = !!d.convertir && destino !== origen;
+    if (convertir && !(tasa > 0)) throw new Error("Escribe cuánto vale 1 " + origen + " en " + destino + ".");
+    var dec = decimalesMoneda(destino), pot = Math.pow(10, dec), tocados = 0;
+    function m(v) { tocados++; return Math.round(v * tasa * pot) / pot; }
+    function mm(o, claves) { if (!o || typeof o !== "object") return; claves.forEach(function (k) { if (typeof o[k] === "number" && isFinite(o[k])) o[k] = m(o[k]); }); }
+    function ml(arr, claves, fn) { if (!Array.isArray(arr)) return; arr.forEach(function (x) { if (!x || typeof x !== "object") return; mm(x, claves); if (fn) fn(x); }); }
+    if (convertir) {
+      var hoy = new Date().toISOString(), quien = (n.dueno && n.dueno.nombre) || "";
+      // Productos: en su historial queda cuánto valían antes del cambio
+      (n.inventario || []).forEach(function (p) {
+        var vA = p.valor, cA = p.costo;
+        mm(p, ["valor", "costo"]);
+        p.bitacora = (p.bitacora || []).concat([{ fecha: hoy, quien: quien,
+          texto: "Cambio de moneda de " + origen + " a " + destino + ": el precio de venta pasó de " + vA + " " + origen + " a " + p.valor + " " + destino +
+            (cA ? ", y el costo de " + cA + " a " + p.costo : "") + " (1 " + origen + " = " + tasa + " " + destino + "). El monto queda fijo: no cambia con el tipo de cambio del día." }]);
+      });
+      ml(n.servicios, ["precio"]);
+      ml(n.cupones, [], function (c) { if (c.descuento && c.descuento.modo === "$") mm(c.descuento, ["valor"]); });
+      if (n.condiciones) {
+        mm(n.condiciones, ["montoBase", "cupoMaximo"]);
+        if (Array.isArray(n.condiciones.montos)) n.condiciones.montos = n.condiciones.montos.map(function (x) { return typeof x === "number" ? m(x) : x; });
+      }
+      mm(n.cupoGanado, ["monto", "tope"]);
+      mm(n.metaVentas, ["monto", "meta", "diaria", "mensual"]);
+      ml(n.gastos, ["monto"]);
+      ml(n.documentos, ["monto"]);
+      ml(n.cierres, ["total", "descuentos", "fondo", "abonosEfectivo", "esperado", "contado", "diferencia"], function (c) {
+        if (c.medios) Object.keys(c.medios).forEach(function (k) { if (typeof c.medios[k] === "number") c.medios[k] = m(c.medios[k]); });
+      });
+      ml(n.recepciones, ["total"], function (r) { ml(r.items, ["costo"]); });
+      ml(n.pedidos, ["total"], function (p) { ml(p.items, ["valor"]); });
+      ml(n.reservas, ["precio"]);
+      ml(n.mostrador, ["total"], function (v) { ml(v.items, ["valor"]); mm(v.efectivo, ["monto", "paga", "vuelto"]); });
+      ml(n.colectivas, ["tope"], function (k) { ml(k.compras, ["monto"]); ml(k.pagos, ["monto"]); });
+      if (n.tienda) { mm(n.tienda, ["minimo"]); ml(n.tienda.ofertas, ["precio"]); }
+      if (n.puntos) ml(n.puntos.catalogo, ["monto"]);
+      ml(n.redOfertas, ["precio", "antes"]);
+      ml(n.redGarantias, ["cupo", "respaldo"]);
+      ml(n.redConjuntas, ["precioObjetivo"]);
+      if (n.redFondo) ml(n.redFondo.movs, ["monto"]);
+      // Clientes de este negocio: su cupo, su deuda, sus compras, sus pagos y sus acuerdos
+      Object.keys(bd.clientes || {}).forEach(function (cid) {
+        var c = bd.clientes[cid], f = c && c.fichas && c.fichas[negocioId];
+        if (!f) return;
+        mm(f, ["monto", "montoContrato"]);
+        var mv = f.movs || {};
+        mm(mv, ["deuda"]);
+        ml(mv.compras, ["total", "credito", "abonado", "pagado"], function (x) { ml(x.items, ["valor"]); mm(x.efectivo, ["monto", "paga", "vuelto"]); });
+        ml(mv.pagos, ["monto"]);
+        ml(f.acuerdos, ["monto", "deuda", "pagadoAntes"], function (a) { ml(a.plan, ["monto"]); });
+        if (f.familia && f.familia.reglas) mm(f.familia.reglas, ["tope"]);
+        if (f.canasta) ml(f.canasta.entregas, ["total"]);
+        mm(f.cupoGanado, ["monto"]);
+      });
+      n.monedaHistorial = (n.monedaHistorial || []).concat([{ de: origen, a: destino, tasa: tasa, fecha: hoy, montos: tocados }]).slice(-20);
+    }
+    n.ajustes = Object.assign({}, aj, { moneda: destino, unidadMoneda: String(d.simbolo || aj.unidadMoneda || "$").slice(0, 4), decimalesMoneda: dec });
+    guardarBD(bd);
+    return { origen: origen, destino: destino, tasa: convertir ? tasa : 0, convertidos: tocados, decimales: dec };
+  }
+
   // Envía un cupón a clientes del negocio: les llega como aviso en su cuenta
   function enviarCupon(negocioId, cuponId, clienteIds) {
     var bd = leerBD(), n = duenoDe(bd, negocioId), cu = (n.cupones || []).filter(function (x) { return x.id === cuponId; })[0];
@@ -3627,6 +4174,7 @@
     agregarNegocioDeDueno: agregarNegocioDeDueno,
     miCuenta: miCuenta,
     actualizarMiCuenta: actualizarMiCuenta,
+    guardarAjustesCuenta: guardarAjustesCuenta,
     cambiarMiClave: cambiarMiClave,
     estadoMiCuenta: estadoMiCuenta,
     actualizarNegocio: actualizarNegocio,
@@ -3676,10 +4224,13 @@
     familiaDe: familiaDe, crearLinkFamilia: crearLinkFamilia, desactivarLinkFamilia: desactivarLinkFamilia, libretaPorToken: libretaPorToken, avisarPagoFamiliar: avisarPagoFamiliar,
     resolverPagoFamiliar: resolverPagoFamiliar, guardarReglasFamilia: guardarReglasFamilia, guardarTransferencia: guardarTransferencia, CATEGORIAS_FAMILIA: CATEGORIAS_FAMILIA,
     guardarCanasta: guardarCanasta, accionCanasta: accionCanasta, anotarCanasta: anotarCanasta, entregarCanasta: entregarCanasta,
+    marcarCanastaDisuelta: marcarCanastaDisuelta, avisarNegocio: avisarNegocio,
     TIPOS_COLECTIVA: TIPOS_COLECTIVA, colectivasDe: colectivasDe, colectivasDeCliente: colectivasDeCliente, guardarColectiva: guardarColectiva, movColectiva: movColectiva, cerrarColectiva: cerrarColectiva,
     fidelizacionDe: fidelizacionDe, transferenciaDe: function (id) { var n = cache.negocios[id]; return n && n.transferencia ? copia(n.transferencia) : null; },
     campanasRed: campanasRed, adheridos: function () { return copia(adheridos()); }, redDe: redDe, adherirRed: adherirRed, guardarCatalogoRed: guardarCatalogoRed, canjearEnRed: canjearEnRed, usosSemanaRed: usosSemanaRed,
-    compensacionRed: compensacionRed, compartirReputacion: compartirReputacion, reputacionRed: reputacionRed, registrarGarantia: registrarGarantia, activarGarantia: activarGarantia, cerrarGarantia: cerrarGarantia,
+    compensacionRed: compensacionRed, compartirReputacion: compartirReputacion, reputacionRed: reputacionRed, miReputacion: miReputacion,
+    trabajadorSesion: trabajadorSesion, guardarTrabajador: guardarTrabajador, verificarClaveTrabajador: verificarClaveTrabajador, cambiarClaveTrabajador: cambiarClaveTrabajador,
+    registrarGarantia: registrarGarantia, activarGarantia: activarGarantia, cerrarGarantia: cerrarGarantia,
     garantiasDe: function (id) { return copia(((cache.negocios[id] || {}).redGarantias) || []); }, pulsoPrecios: pulsoPrecios, prediccionDemanda: prediccionDemanda, buscarStockRed: buscarStockRed, pedirPrestamo: pedirPrestamo,
     prestamosEnviados: function (id) { return copia(((cache.negocios[id] || {}).redPrestamos) || []).reverse(); }, prestamosRecibidos: prestamosRecibidos, responderPrestamo: responderPrestamo,
     crearConjunta: crearConjunta, conjuntasRed: conjuntasRed, sumarseConjunta: sumarseConjunta, cerrarConjunta: cerrarConjunta, publicarOferta: publicarOferta, quitarOferta: quitarOferta,
@@ -3741,6 +4292,24 @@
     quitarCajero: quitarCajero,
     guardarFichaCajero: guardarFichaCajero,
     catalogoNegocio: catalogoNegocio,
+    tiendaPublica: tiendaPublica,
+    huecosAgenda: huecosAgenda,
+    reservasDeNegocio: reservasDeNegocio,
+    reservasDeCliente: reservasDeCliente,
+    crearReserva: crearReserva,
+    cambiarEstadoReserva: cambiarEstadoReserva,
+    crearPromesaPago: crearPromesaPago,
+    promesasDe: promesasDe,
+    resumenSucursales: resumenSucursales,
+    googleDisponible: googleDisponible,
+    iniciarSesionGoogle: iniciarSesionGoogle,
+    vincularGoogle: vincularGoogle,
+    vincularGooglePendiente: vincularGooglePendiente,
+    googlePendiente: googlePendiente,
+    desvincularGoogle: desvincularGoogle,
+    googleDeMiCuenta: googleDeMiCuenta,
+    vencerPedidosAtrasados: vencerPedidosAtrasados,
+    horarioRetiroDia: function (negocioId, dia) { var n = leerBD().negocios[negocioId]; return n ? horarioRetiroDia(n, dia) : null; },
     pedidosDeNegocio: pedidosDeNegocio,
     pedidosDeCliente: pedidosDeCliente,
     crearPedido: crearPedido,
@@ -3749,6 +4318,7 @@
     editarItemsPedido: editarItemsPedido,
     mensajePedido: mensajePedido,
     guardarDatoNegocio: guardarDatoNegocio,
+    cambiarMonedaNegocio: cambiarMonedaNegocio, decimalesMoneda: decimalesMoneda,
     cuentasParaRecuperar: cuentasParaRecuperar,
     crearRecuperacion: crearRecuperacion,
     verificarRecuperacion: verificarRecuperacion,

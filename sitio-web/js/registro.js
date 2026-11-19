@@ -252,6 +252,30 @@
     }).then(function () { boton.disabled = false; });
   }
 
+  // (14-nov-2026) Registro con Google: Google confirma quién eres. En el negocio completa tu nombre y tu correo; en el
+  // cliente, tus datos siguen viniendo de los que registró el negocio. Al terminar el registro, tu cuenta de Google queda
+  // vinculada (js/perfil.js) y desde entonces entras con «Continuar con Google». La clave se crea igual: se usa para
+  // confirmar acciones importantes. Si esa cuenta de Google ya estaba vinculada, entra directo al perfil.
+  vista.querySelectorAll('[data-google^="registro-"]').forEach(function (b) {
+    b.addEventListener("click", function () {
+      var tipo = b.getAttribute("data-google") === "registro-negocio" ? "negocio" : "cliente";
+      var nota = document.getElementById(tipo === "negocio" ? "rn-google-nota" : "rcl-google-nota"), err = tipo === "negocio" ? errorNegocio : errorCliente;
+      err.textContent = ""; b.disabled = true;
+      window.CREDI_DB.iniciarSesionGoogle(tipo).then(irACuenta).catch(function (x) {
+        if (x.codigo !== "sin-vinculo") { err.textContent = x.message; return; }
+        var g = x.google;
+        if (tipo === "negocio") {
+          var nom = formNegocio.elements.nombre, cor = formNegocio.elements.correo;
+          if (nom && !nom.value.trim() && g.nombre) nom.value = g.nombre;
+          if (cor && !cor.value.trim() && g.correo) cor.value = g.correo;
+        }
+        nota.textContent = "✓ Cuenta de Google " + g.correo + " lista. " + (tipo === "negocio" ? "Completamos tu nombre y tu correo: revisa y termina el formulario. " : "Termina tu registro con el ID de tu negocio y tu RUT. ") +
+          "Al crear tu cuenta quedará vinculada y podrás entrar con Google. Igual crea una clave: la usarás para confirmar acciones importantes.";
+        nota.hidden = false;
+      }).then(function () { b.disabled = false; });
+    });
+  });
+
   document.getElementById("registro-continuar").addEventListener("click", irACuenta);
 
   window.CREDI_REGISTRO_INICIAR = reiniciar;

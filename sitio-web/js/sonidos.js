@@ -156,5 +156,14 @@
       o.connect(g); g.connect(salida); o.start(t0); o.stop(t0 + 1.15);
     });
   }
-  window.CREDI_SONIDO = { aviso: aviso, gota: gota_, emergencia: emergencia, caja: caja, activo: activo, activar: activar, icono: icono };
+  // Tonos elegidos en Configuración › Mi cuenta › Notificaciones (guardados en este navegador):
+  // «credi_tono_alertas» para los avisos y «credi_tono_mensajes» para el chat. Valores: vidrio, gota, caja, silencio.
+  var TONOS = { vidrio: aviso, gota: gota_, caja: caja, silencio: function () {} };
+  function tonoDe(clave, base) { var v = ""; try { v = localStorage.getItem(clave) || ""; } catch (e) {} return TONOS[v] || base; }
+  function avisoElegido() { return tonoDe("credi_tono_alertas", aviso)(); }
+  function mensajeElegido() { return tonoDe("credi_tono_mensajes", gota_)(); }
+  // Probar un tono desde la configuración (suena aunque se haya tocado otro hace poco)
+  function probar(nombre) { ultimo = { aviso: 0, gota: 0, emergencia: 0, caja: 0 }; (TONOS[nombre] || aviso)(); }
+  window.CREDI_SONIDO = { aviso: avisoElegido, gota: mensajeElegido, emergencia: emergencia, caja: caja, activo: activo, activar: activar, icono: icono,
+    probar: probar, TONOS: ["vidrio", "gota", "caja", "silencio"] };
 })();

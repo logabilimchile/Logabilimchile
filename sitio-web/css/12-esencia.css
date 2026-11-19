@@ -94,6 +94,13 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
   display: flex; flex-direction: column; align-items: center !important; text-align: center !important; gap: 12px; }
 .inicio .saludo { min-height: 0; margin: 0; padding: 6px 14px; font-size: .72rem; letter-spacing: .08em; border-radius: 999px;
   background: var(--vidrio); border: 1px solid rgba(11, 42, 60, .07); color: var(--suave); }
+/* (12-nov-2026) El saludo ya no se sale de su recuadro: el texto visible iba «flotando» encima (position: absolute) y, al
+   no caber en una línea, la segunda quedaba afuera. Ahora el texto va dentro del recuadro, que crece con él. */
+.inicio .saludo { width: fit-content !important; max-width: 100%; height: auto !important; box-sizing: border-box; border-radius: 16px; line-height: 1.5; }
+.inicio .saludo > span[aria-hidden="true"] { position: static !important; display: inline !important; width: auto !important; }
+/* (14-nov-2026) El «molde» invisible (que reserva el ancho de la frase completa) se sumaba al texto que se va escribiendo y el
+   recuadro quedaba con un espacio de más. En la portada el recuadro mide justo lo que el texto: crece letra a letra. */
+.inicio .saludo > span.saludo-molde[aria-hidden="true"] { display: none !important; }
 .in-titulo { margin: 0; font-size: clamp(2.8rem, 6.6vw, 5.6rem) !important; line-height: .96 !important; color: var(--tinta); }
 .in-titulo em { font-style: normal; color: var(--marca-oscura); }
 .in-sub { max-width: 600px; margin: 2px 0 0; font-size: clamp(.92rem, 1.15vw, 1.05rem); line-height: 1.55; color: var(--suave); }

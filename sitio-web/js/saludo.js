@@ -137,6 +137,26 @@ document.querySelectorAll("form[data-destino]").forEach(function (f) {
   });
 });
 
+// (14-nov-2026) «Continuar con Google»: entra a la cuenta que tenga vinculada esa cuenta de Google. Si aún no está
+// vinculada, se explica cómo: ingresando una vez con el ID o RUT y la clave (queda vinculada sola) o registrándose.
+document.querySelectorAll('[data-google^="ingreso-"]').forEach(function (b) {
+  b.addEventListener("click", function () {
+    var tipo = b.getAttribute("data-google") === "ingreso-negocio" ? "negocio" : "cliente";
+    var error = document.getElementById(tipo + "-error");
+    if (!window.CREDI_DB || !window.CREDI_DB.iniciarSesionGoogle) return;
+    error.textContent = "";
+    b.disabled = true;
+    window.CREDI_DB.iniciarSesionGoogle(tipo)
+      .then(function () { if (window.CREDI_IR) window.CREDI_IR("perfil-resumen"); })
+      .catch(function (err) {
+        error.textContent = err.codigo === "sin-vinculo"
+          ? err.message + " Si ya tienes cuenta, ingresa ahora con tu " + (tipo === "negocio" ? "ID o RUT" : "ID de cliente o RUT") + " y tu clave: tu Google quedará vinculado. Si eres nuevo, toca «Registrarse»."
+          : err.message;
+      })
+      .then(function () { b.disabled = false; });
+  });
+});
+
 // Ingreso del negocio: ID (se pasa a mayúsculas) o RUT
 var idNegocio = document.getElementById("negocio-id");
 if (idNegocio) {
