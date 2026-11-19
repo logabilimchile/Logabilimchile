@@ -3144,3 +3144,8 @@ html body #perfil-contenido .cx-alerta-fiado.grave:not(#_) { background: rgba(22
 /* --- Categorias: botones de documentos --- */
 #perfil-contenido .cat2-det-acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
 #perfil-contenido .cat2-det-cab { flex-wrap: wrap; gap: 10px; }
+/* --- Canastas sin RUT (cliente anonimo) --- */
+#perfil-contenido .cl-card { margin-top: 16px; }
+#perfil-contenido .cl-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#perfil-contenido .cl-acc .rc-sec { font-size: .72rem; padding: 4px 10px; }
+#perfil-contenido .cl-pago { color: #0E9F6E !important; font-weight: 600; }

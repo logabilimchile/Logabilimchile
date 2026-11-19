@@ -3076,7 +3076,9 @@
     // asientos = [{ id, fecha, glosa, origen, lineas: [{ cuenta, nombre, debe, haber }] }] del Libro diario (partida doble) ·
     // puestos = [{ n, cajero, rut, desde }] puntos de venta abiertos a la vez · canastasReglas = { antes, despues, aviso } ·
     // fiadoLite = [{ id, rut, nombre, ventaId, monto, cuotas, periodo, fecha, firma }] fiados sin acuerdo previo
-    "avisoCierre", "asientos", "puestos", "canastasReglas", "fiadoLite"];
+    // canastasLibres = canastas de clientes sin RUT (anónimos, con nombre o apodo): se pagan en la caja con
+    // cualquier medio, porque sin RUT no se puede fiar
+    "avisoCierre", "asientos", "puestos", "canastasReglas", "fiadoLite", "canastasLibres"];
   function guardarDatoNegocio(negocioId, clave, valor) {
     if (CLAVES_NEGOCIO.indexOf(clave) < 0) throw new Error("Dato no permitido.");
     if ((clave === "cuentasEquipo" || clave === "suscripcion") && trabajadorSesion()) throw new Error("Solo el administrador del negocio puede cambiar esto.");

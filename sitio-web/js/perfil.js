@@ -828,6 +828,7 @@
     NEGOCIO.canastasReglas = n && n.canastasReglas ? n.canastasReglas : { antes: 60, despues: 60, aviso: true };
     NEGOCIO.fiadoLite = n && Array.isArray(n.fiadoLite) ? n.fiadoLite : [];
     NEGOCIO.cuentasEquipo = n && Array.isArray(n.cuentasEquipo) ? n.cuentasEquipo : [];
+    NEGOCIO.canastasLibres = n && Array.isArray(n.canastasLibres) ? n.canastasLibres : [];
     NEGOCIO.estado = n ? (n.estado || "activo") : "";
     // Cuentas nuevas: el negocio se registra dentro del perfil (las anteriores no tienen la marca y ya están completas)
     NEGOCIO.configurado = !n || n.configurado !== false;
@@ -12827,6 +12828,8 @@
         '<small>Se paga ' + (c.diaPago ? esc(window.CREDI_DB.textoDiaPago(c.diaPago).toLowerCase()) : 'a fin de mes (sin día de pago indicado)') + '</small></div>' +
         '<div class="cn-qr-chico" data-cn-qr="' + esc(idCliente(c)) + '" title="Código de la canasta"></div></li>';
     }).join("") + '</ul>' : '<div class="perfil-vacio">Aún no hay canastas fijas. Prográmalas aquí o desde la ficha del cliente; el cliente también puede hacerlo desde su cuenta.</div>') + '</section>';
+    // (19-nov-2026) Canastas de clientes que no dan su RUT: se pagan en la caja con cualquier medio
+    h += canastasLibresHtml();
     return h + '<p class="mdl-error" id="cn-err-sec" role="alert"></p>';
   }
   function iniciarCanastasNeg() {
@@ -12870,6 +12873,7 @@
     contenido.querySelectorAll("[data-cn-qr]").forEach(function (c) { pintarQREn(c, textoQRCanasta(c.getAttribute("data-cn-qr")), 64); });
     contenido.querySelectorAll("[data-cn-qr-cli]").forEach(function (c) { pintarQREn(c, textoQRCanasta(c.getAttribute("data-cn-qr-cli")), 120); });
     contenido.querySelectorAll("[data-pk-qr]").forEach(function (c) { pintarQREn(c, textoQRPedido(c.getAttribute("data-pk-qr")), 96); });
+    contenido.querySelectorAll("[data-cl-qr]").forEach(function (c) { pintarQREn(c, textoQRCanastaLibre(c.getAttribute("data-cl-qr")), 64); });
   }
 
   var colAbierta = null;
@@ -17665,6 +17669,139 @@
   }
   function textoQRCanasta(clienteId) { return "CREDIBARRIO:CN:" + clienteId; }
   function textoQRPedido(pedidoId) { return "CREDIBARRIO:PK:" + pedidoId; }
+  function textoQRCanastaLibre(id) { return "CREDIBARRIO:CL:" + id; }
+  // ---------- Canastas de clientes sin RUT (anónimos, con nombre o apodo) ----------
+  // Sin RUT no se puede fiar, así que estas canastas se pagan en la caja con cualquier medio.
+  function canastasLibres() { return (NEGOCIO.canastasLibres || []).slice(); }
+  function guardarCanastasLibres(l) {
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "canastasLibres", l); NEGOCIO.canastasLibres = l; return true; }
+    catch (e) { alert(e.message); return false; }
+  }
+  function totalCanastaLibre(k) {
+    return (k.items || []).reduce(function (s, it) {
+      var p = INVENTARIO.filter(function (x) { return x.sku === it.sku; })[0];
+      return s + (p ? Math.round((Number(p.valor) || 0) * it.cantidad) : 0);
+    }, 0);
+  }
+  function canastasLibresHtml() {
+    var l = canastasLibres();
+    var h = '<section class="db-card cl-card"><div class="dc-cab"><h2>Canastas sin RUT (cliente anónimo)</h2>' +
+      '<button type="button" class="rc-btn" id="cl-nueva">🧺 Nueva canasta anónima</button></div>' +
+      '<p class="db-sub">Para quien no quiere dar su RUT. Se identifica con su nombre, su apodo o solo con el número de la canasta, ' +
+      'y se paga en el negocio al retirarla, con cualquier medio de pago (sin RUT no se puede fiar).</p>';
+    if (!l.length) return h + '<div class="perfil-vacio">Todavía no hay canastas anónimas. Crea una y entrégale su código al cliente.</div></section>';
+    return h + '<ul class="fam-lista cn-todas">' + l.slice().reverse().map(function (k) {
+      var er = estadoRetiroCanasta(k);
+      return '<li><div class="cn-item-txt"><b>' + esc(k.nombre || "Cliente anónimo") + (k.apodo ? ' («' + esc(k.apodo) + '»)' : '') + '</b>' +
+        '<small>Canasta <b>' + esc(k.id) + '</b> · ' + (k.items || []).map(function (it) { return esc(String(it.cantidad).replace(".", ",") + " " + it.nombre); }).join(", ") + ' · ' + pesos(totalCanastaLibre(k)) + ' cada vez</small>' +
+        '<small>' + (k.dias || []).slice().sort().map(function (d) { return DIAS_CORTOS[d]; }).join(", ") + (k.hora ? ' · 🕒 retiro a las ' + esc(k.hora) + ' h' : ' · sin hora de retiro') + (er ? ' · ' + esc(er.txt) : '') + '</small>' +
+        '<small class="cl-pago">Se paga en el negocio al retirar, con cualquier medio de pago.</small></div>' +
+        '<div class="cl-acc"><div class="cn-qr-chico" data-cl-qr="' + esc(k.id) + '" title="Código de la canasta ' + esc(k.id) + '"></div>' +
+        '<button type="button" class="rc-sec" data-cl-editar="' + esc(k.id) + '">Modificar</button>' +
+        '<button type="button" class="rc-sec" data-cl-pausar="' + esc(k.id) + '">' + (k.estado === "pausada" ? "Reanudar" : "Pausar") + '</button>' +
+        '<button type="button" class="tu-quitar" data-cl-quitar="' + esc(k.id) + '" aria-label="Eliminar la canasta ' + esc(k.id) + '">×</button></div></li>';
+    }).join("") + '</ul></section>';
+  }
+  // Ventana para crear o modificar una canasta anónima
+  function editarCanastaLibre(id) {
+    var k = id ? canastasLibres().filter(function (x) { return x.id === id; })[0] : null;
+    var items = k ? k.items.map(function (it) { return Object.assign({}, it); }) : [];
+    var inv = INVENTARIO.filter(function (p) { return !p.inactivo; }).sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre)); });
+    var mg = margenCanasta();
+    var m = abrirModal('<div class="fl-cab"><div><h2>🧺 Canasta sin RUT</h2>' +
+      '<p class="mdl-p">Para un cliente que no entrega su RUT. Identifícalo con su nombre o su apodo (o déjalo en blanco: basta el número de la canasta). ' +
+      'Se paga en el negocio al retirarla, con cualquier medio de pago.</p></div><button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
+      '<div class="mdl-grid">' +
+        '<div class="campo"><label for="cl-nombre">Nombre (opcional)</label><input id="cl-nombre" maxlength="60" value="' + esc(k ? k.nombre : "") + '" autocomplete="off"></div>' +
+        '<div class="campo"><label for="cl-apodo">Apodo (opcional)</label><input id="cl-apodo" maxlength="40" value="' + esc(k ? k.apodo : "") + '" placeholder="Ej: la señora del pan" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="cn-agregar"><select id="cl-prod" aria-label="Producto"><option value="">Elige un producto…</option>' +
+        inv.map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc((p.emoji ? p.emoji + " " : "") + p.nombre) + ' · ' + pesos(Number(p.valor) || 0) + '</option>'; }).join("") + '</select>' +
+        '<input id="cl-cant" type="number" min="0.1" step="0.5" value="1" aria-label="Cantidad" inputmode="decimal"><button type="button" class="rc-sec" id="cl-mas">Agregar</button></div>' +
+      '<ul class="cn-lista" id="cl-lista"></ul><p class="cn-total" id="cl-total"></p>' +
+      '<fieldset class="cn-dias"><legend>Días en que se arma</legend>' + [1, 2, 3, 4, 5, 6, 0].map(function (x) {
+        return '<label><input type="checkbox" value="' + x + '"' + (k && k.dias.indexOf(x) >= 0 ? ' checked' : '') + '><span>' + DIAS_CORTOS[x] + '</span></label>'; }).join("") + '</fieldset>' +
+      '<div class="mdl-grid cn-horario">' +
+        '<div class="campo"><label for="cl-hora">Hora de retiro</label><input type="time" id="cl-hora" value="' + esc(k ? k.hora || "" : "") + '">' +
+          '<p class="campo-ayuda">Se prepara ' + mg.antes + ' minutos antes y se guarda hasta ' + mg.despues + ' minutos después.</p></div>' +
+        '<div class="campo"><label for="cl-hasta">Hasta qué fecha (opcional)</label><input type="date" id="cl-hasta" min="' + hoyIso() + '" value="' + esc(k ? k.hasta || "" : "") + '"></div>' +
+      '</div>' +
+      '<p class="mdl-error" id="cl-err" role="alert"></p>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cl-ok">' + (k ? "Guardar cambios" : "Crear la canasta") + '</button></div>', "mdl-canasta");
+    var el = m.el;
+    function precio(sku) { var p = inv.filter(function (x) { return x.sku === sku; })[0]; return p ? Number(p.valor) || 0 : 0; }
+    function pintar() {
+      el.querySelector("#cl-lista").innerHTML = items.length ? items.map(function (it, i) {
+        return '<li><span>' + esc(String(it.cantidad).replace(".", ",") + " × " + it.nombre) + '</span><b>' + pesos(Math.round(precio(it.sku) * it.cantidad)) + '</b>' +
+          '<button type="button" class="cn-x" data-cl-x="' + i + '" aria-label="Quitar ' + esc(it.nombre) + '">×</button></li>';
+      }).join("") : '<li class="cn-vacia">Aún no hay productos.</li>';
+      var t = items.reduce(function (s, it) { return s + Math.round(precio(it.sku) * it.cantidad); }, 0);
+      el.querySelector("#cl-total").innerHTML = items.length ? 'Total de cada canasta (precio de hoy): <b>' + pesos(t) + '</b>' : '';
+    }
+    pintar();
+    el.querySelector("#cl-mas").addEventListener("click", function () {
+      var sku = el.querySelector("#cl-prod").value, cant = Number(el.querySelector("#cl-cant").value) || 1, p = inv.filter(function (x) { return x.sku === sku; })[0];
+      if (!p) { el.querySelector("#cl-err").textContent = "Elige un producto."; return; }
+      el.querySelector("#cl-err").textContent = "";
+      var ya = items.filter(function (it) { return it.sku === sku; })[0];
+      if (ya) ya.cantidad = Math.round((ya.cantidad + cant) * 100) / 100; else items.push({ sku: p.sku, nombre: p.nombre, cantidad: cant });
+      pintar();
+    });
+    el.querySelector("#cl-lista").addEventListener("click", function (e) { var x = e.target.closest("[data-cl-x]"); if (x) { items.splice(+x.getAttribute("data-cl-x"), 1); pintar(); } });
+    el.querySelector("#cl-ok").addEventListener("click", function () {
+      var dias = Array.prototype.map.call(el.querySelectorAll(".cn-dias input:checked"), function (x) { return +x.value; });
+      if (!items.length) { el.querySelector("#cl-err").textContent = "Agrega al menos un producto a la canasta."; return; }
+      if (!dias.length) { el.querySelector("#cl-err").textContent = "Elige qué días se arma la canasta."; return; }
+      var nueva = { id: k ? k.id : "CL-" + Date.now().toString(36).toUpperCase().slice(-6),
+        nombre: el.querySelector("#cl-nombre").value.trim().slice(0, 60), apodo: el.querySelector("#cl-apodo").value.trim().slice(0, 40),
+        items: items, dias: dias, hora: el.querySelector("#cl-hora").value, hasta: el.querySelector("#cl-hasta").value,
+        estado: k ? k.estado : "activa", creadaEn: k ? k.creadaEn : new Date().toISOString(), modificadaEn: new Date().toISOString(),
+        entregas: k ? (k.entregas || []) : [] };
+      var l = canastasLibres().filter(function (x) { return x.id !== nueva.id; }).concat([nueva]);
+      if (!guardarCanastasLibres(l)) return;
+      m.cerrar();
+      dibujar("canastas");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (rol !== "negocio") return;
+    if (e.target.closest("#cl-nueva")) { editarCanastaLibre(null); return; }
+    var ed = e.target.closest("[data-cl-editar]");
+    if (ed) { editarCanastaLibre(ed.getAttribute("data-cl-editar")); return; }
+    var pa = e.target.closest("[data-cl-pausar]");
+    if (pa) {
+      var idp = pa.getAttribute("data-cl-pausar");
+      var l = canastasLibres().map(function (x) { return x.id === idp ? Object.assign({}, x, { estado: x.estado === "pausada" ? "activa" : "pausada" }) : x; });
+      if (guardarCanastasLibres(l)) dibujar("canastas");
+      return;
+    }
+    var qu = e.target.closest("[data-cl-quitar]");
+    if (qu) {
+      var idq = qu.getAttribute("data-cl-quitar"), kq = canastasLibres().filter(function (x) { return x.id === idq; })[0];
+      if (!kq) return;
+      autorizarBorrado({ titulo: "Eliminar canasta anónima", texto: "Deja de armarse. Las entregas ya hechas no cambian.",
+        resumen: '<div class="mdl-resumen"><b>' + esc(kq.nombre || "Cliente anónimo") + '</b> · ' + esc(kq.id) + '</div>', boton: "Eliminar la canasta",
+        alOk: function () { if (guardarCanastasLibres(canastasLibres().filter(function (x) { return x.id !== idq; }))) dibujar("canastas"); } });
+    }
+  });
+  function cargarCanastaLibreEnCaja(id) {
+    var k = canastasLibres().filter(function (x) { return x.id === id; })[0];
+    if (!k) { alert("Esa canasta ya no existe."); return false; }
+    var items = [];
+    k.items.forEach(function (it) {
+      var p = INVENTARIO.filter(function (x) { return x.sku === it.sku; })[0];
+      if (p) items.push({ sku: p.sku, nombre: p.nombre, cantidad: it.cantidad, valor: Number(p.valor) || 0, medida: p.medida });
+    });
+    if (!items.length) { alert("Los productos de esa canasta ya no están en el inventario."); return false; }
+    cx.items = items;
+    dibujar("caja");
+    setTimeout(function () {
+      var b = document.getElementById("cx-busca");
+      if (b) { b.className = "vt-busca ok"; b.textContent = "🧺 Canasta " + k.id + (k.nombre || k.apodo ? " de " + (k.nombre || k.apodo) : " (cliente anónimo)") +
+        ": " + items.length + (items.length === 1 ? " producto" : " productos") + " por " + pesos(totalItems(items)) + ". Cobra con cualquier medio de pago."; }
+    }, 150);
+    return true;
+  }
   // Dibuja un QR dentro de un contenedor ya puesto en pantalla
   function pintarQREn(caja, texto, tam) {
     if (!caja) return;
@@ -17741,6 +17878,8 @@
     if (mc) return cargarCanastaEnCaja(mc[1]);
     var mp = t.match(/^CREDIBARRIO:PK:(PK-[A-Z0-9]+)$/);
     if (mp) return cargarPedidoEnCaja(mp[1]);
+    var ml = t.match(/^CREDIBARRIO:CL:(CL-[A-Z0-9]+)$/);
+    if (ml) return cargarCanastaLibreEnCaja(ml[1]);
     return false;
   }
 
