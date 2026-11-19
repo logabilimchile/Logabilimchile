@@ -2662,6 +2662,18 @@
 
   // Clave del dueño del negocio (la misma con que ingresa). 3 intentos fallidos bloquean 30 segundos.
   var intentosClave = 0, bloqueoHasta = 0;
+  // (19-nov-2026) Nada se elimina sin autorización: antes de borrar cualquier dato del negocio se pide la clave
+  // del administrador (o la del trabajador, si tiene el permiso para hacerlo). Reemplaza al aviso de «¿Eliminar?».
+  function autorizarBorrado(o) {
+    pedirClave({
+      titulo: o.titulo || "Eliminar",
+      texto: (o.texto || "") + " Esta acción necesita la autorización de quien puede eliminar en este negocio.",
+      resumen: o.resumen || "",
+      boton: o.boton || "Eliminar",
+      alOk: o.alOk,
+      alCancelar: o.alCancelar
+    });
+  }
   function pedirClave(o) {
     var m = abrirModal('<h2>' + o.titulo + '</h2><p class="mdl-p">' + o.texto + '</p>' + (o.resumen || "") +
       '<form class="mdl-form" novalidate><div class="campo"><label for="mdl-clave">' + (trabajador() ? "Tu clave de trabajador" : "Clave del administrador del negocio") + '</label>' +
@@ -4764,6 +4776,14 @@
     if (!pr) return "";
     if (pr.inactivo) return pr.nombre + " está desactivado. Actívalo en Inventario para venderlo.";
     if (!NEGOCIO.venderSinStock && (Number(pr.stock) || 0) <= 0) return pr.nombre + " no tiene stock. Regístralo en Recepción de productos o permite vender sin stock en Inventario.";
+    // (19-nov-2026) Con varios puestos vendiendo a la vez, el primero que digita el producto se lo lleva:
+    // los demás ven que lo último que queda ya está tomado por otro puesto.
+    try {
+      var tomado = reservadoPorOtros(pr.sku);
+      if (tomado > 0 && !NEGOCIO.venderSinStock && (Number(pr.stock) || 0) - tomado <= 0) {
+        return pr.nombre + ": lo último que queda ya lo tomó otro puesto de venta. Espera a que termine esa venta o recibe más stock.";
+      }
+    } catch (e) {}
     return "";
   }
   // Alerta de stock mínimo que define cada negocio (por defecto 5 unidades)
@@ -4855,10 +4875,14 @@
         : '<div class="perfil-vacio">Aún no hay productos con fecha de vencimiento. Escríbela al agregar o modificar un producto, o al registrar una Recepción de productos.</div>';
       q("#vc-lista").querySelectorAll("[data-vc-quitar]").forEach(function (b) { b.addEventListener("click", function () {
         var o = l[+b.getAttribute("data-vc-quitar")];
-        if (!confirm("¿Quitar la partida de " + o.pr.nombre + " que vence el " + fechaCorta(desdeIso(o.lote.vence)) + "?\nSolo se quita el aviso de vencimiento: el stock no cambia.")) return;
-        o.pr.lotes.splice(o.pr.lotes.indexOf(o.lote), 1);
-        anotarBitacora(o.pr, "Se quitó el aviso de vencimiento de la partida" + (o.lote.lote ? " " + o.lote.lote : "") + " (vencía el " + fechaCorta(desdeIso(o.lote.vence)) + ").");
-        guardarInv(); pintar();
+        autorizarBorrado({ titulo: "Quitar partida vencida", texto: "Solo se quita el aviso de vencimiento y su lote: el stock del producto no cambia.",
+          resumen: '<div class="mdl-resumen"><b>' + esc(o.pr.nombre) + '</b> · lote ' + esc(o.lote.lote || "sin número") + ' · vence el ' + fechaCorta(desdeIso(o.lote.vence)) + '</div>',
+          boton: "Quitar la partida",
+          alOk: function () {
+            o.pr.lotes.splice(o.pr.lotes.indexOf(o.lote), 1);
+            anotarBitacora(o.pr, "Se quitó el aviso de vencimiento de la partida" + (o.lote.lote ? " " + o.lote.lote : "") + " (vencía el " + fechaCorta(desdeIso(o.lote.vence)) + ").");
+            guardarInv(); pintar();
+          } });
       }); });
       q("#vc-lista").querySelectorAll("[data-vc-oferta]").forEach(function (a) { a.addEventListener("click", function () { tnOfertaSku = a.getAttribute("data-vc-oferta"); m.cerrar(); }); });
     }
@@ -6787,6 +6811,8 @@
         '<p class="db-sub">Mientras el turno esté abierto, cada venta y cada abono quedan a nombre de <b>' + esc(t.cajero) + '</b> (no hay que elegir el asistente).</p>' +
         '<div class="mdl-acc"><button type="button" class="rc-sec" id="tu-terminar">Terminar turno</button></div></section>';
     }
+    // (19-nov-2026) Los puestos de venta del turno: varios vendedores a la vez, cada uno con su número
+    h += puestosHtml();
     h += '<section class="db-card"><h2>' + (t ? "Pasar el turno a otro cajero" : "Iniciar turno") + '</h2>' +
       '<p class="db-sub">Se pide el RUT del cajero, el dinero con que parte la caja (contando monedas y billetes) y la clave del administrador.</p>' +
       (ASISTENTES.length ? '<div class="vt-chips" id="tu-chips">' + ASISTENTES.map(function (a) { return '<button type="button" data-cajero="' + esc(a) + '">' + esc(a) + '</button>'; }).join("") + '</div>' : '') +
@@ -7491,8 +7517,10 @@
     }); });
     contenido.querySelectorAll("[data-cu-borrar]").forEach(function (b) { b.addEventListener("click", function () {
       var cu = NEGOCIO.cupones.filter(function (x) { return x.id === b.getAttribute("data-cu-borrar"); })[0];
-      if (!confirm("¿Eliminar el cupón " + cu.codigo + "? Ya no se podrá usar.")) return;
-      NEGOCIO.cupones = NEGOCIO.cupones.filter(function (x) { return x !== cu; }); guardarCupones(); listo("Cupón eliminado.");
+      if (!cu) return;
+      autorizarBorrado({ titulo: "Eliminar cupón", texto: "El cupón deja de poder usarse en la caja.",
+        resumen: '<div class="mdl-resumen"><b>' + esc(cu.codigo) + '</b></div>', boton: "Eliminar el cupón",
+        alOk: function () { NEGOCIO.cupones = NEGOCIO.cupones.filter(function (x) { return x !== cu; }); guardarCupones(); listo("Cupón eliminado."); } });
     }); });
     contenido.querySelectorAll("[data-cu-enviar]").forEach(function (b) { b.addEventListener("click", function () { enviarCuponModal(b.getAttribute("data-cu-enviar"), listo); }); });
     if (!$("cu-form")) return;
@@ -7793,7 +7821,14 @@
       '<p class="db-sub">Se pide el RUT del cajero, el dinero con que parte la caja (contando monedas y billetes) y la clave del administrador. Cada cambio de turno vuelve a pedir la apertura de caja.</p>' +
       '<div class="mdl-acc" style="justify-content:center"><button type="button" class="rc-btn" id="cx-sin-turno">Iniciar turno y abrir caja</button></div></section>';
     // Sin título ni descripción: la barra de la caja ya dice el negocio y el cajero, y así sobra espacio para vender
-    return '<h1 class="solo-lector">Caja</h1><div class="cx-envoltura"><div class="cx-barra"><span class="cx-marca">' + esc(NEGOCIO.nombre) + ' · Caja · ' + esc(turno) + (NEGOCIO.turno.fondo != null ? ' · Apertura ' + pesos(NEGOCIO.turno.fondo) : '') + '</span>' +
+    // (19-nov-2026) Si el turno tiene puestos asignados, la caja muestra el puesto desde el que se está vendiendo
+    var mp = miPuesto(), lp = puestos();
+    var marcaCaja = esc(NEGOCIO.nombre) + ' · Caja' + (mp ? ' <b class="cx-puesto">Puesto ' + numPuesto(mp.n) + '</b> · ' + esc(mp.cajero) : ' · ' + esc(turno)) +
+      (NEGOCIO.turno.fondo != null ? ' · Apertura ' + pesos(NEGOCIO.turno.fondo) : '');
+    return '<h1 class="solo-lector">Caja</h1><div class="cx-envoltura">' +
+      (lp.length > 1 && !trabajadorActual() ? '<div class="cx-puestos" role="group" aria-label="Puesto de venta"><span>Estás vendiendo desde:</span>' +
+        lp.map(function (p) { return '<button type="button" data-pv-usar="' + p.n + '" aria-pressed="' + (mp && mp.n === p.n) + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + '</button>'; }).join("") + '</div>' : '') +
+      '<div class="cx-barra"><span class="cx-marca">' + marcaCaja + '</span>' +
       '<span class="cx-ayuda-t" title="Teclado: números, ⌫ borrar, Esc limpiar, Enter aplicar · * cantidad · + paga con · F9 cobrar. Con el cursor en el código, el teclado numérico lateral sigue escribiendo en la calculadora.">⌨ Atajos: <kbd>*</kbd> cantidad <kbd>+</kbd> paga con <kbd>F9</kbd> cobrar</span>' +
       '<span class="cx-reloj" id="cx-reloj"></span>' +
       '<button type="button" class="rc-sec permitir cx-activas-btn" id="cx-activas" title="Compras que tus clientes están armando desde su teléfono (autoservicio)">🛒<span class="cx-activas-t"> Ventas activas</span><b class="cx-va-n" id="cx-va-n" hidden>0</b></button>' +
@@ -8088,10 +8123,13 @@
     m.el.querySelector("#pv-mod").addEventListener("click", function () { m.cerrar(); formularioProveedor(p, function () { listo("Proveedor actualizado."); }); });
     m.el.querySelector("#pv-recibir").addEventListener("click", function () { rcProveedorInicial = p.id; m.cerrar(); });
     m.el.querySelector("#pv-borrar").addEventListener("click", function () {
-      if (!confirm("¿Eliminar a " + p.nombre + "? Sus recepciones registradas se conservan con su nombre.")) return;
-      NEGOCIO.proveedores = NEGOCIO.proveedores.filter(function (x) { return x.id !== p.id; });
-      try { guardarProveedores(); } catch (ex) { alert(ex.message); return; }
-      m.cerrar(); listo("Proveedor eliminado.");
+      autorizarBorrado({ titulo: "Eliminar proveedor", texto: "Sus recepciones ya registradas se conservan con su nombre.",
+        resumen: '<div class="mdl-resumen"><b>' + esc(p.nombre) + '</b>' + (p.rut ? ' · ' + esc(p.rut) : '') + '</div>', boton: "Eliminar el proveedor",
+        alOk: function () {
+          NEGOCIO.proveedores = NEGOCIO.proveedores.filter(function (x) { return x.id !== p.id; });
+          try { guardarProveedores(); } catch (ex) { alert(ex.message); return; }
+          m.cerrar(); listo("Proveedor eliminado.");
+        } });
     });
   }
   function iniciarProveedores() {
@@ -8554,6 +8592,8 @@
         (ef > 0 ? '<div><span>Paga con</span><b>' + (cx.paga ? pesos(cx.paga) : "—") + '</b></div>' +
           '<div class="cx-vuelto ' + (cx.paga && vuelto < 0 ? "mal" : "") + '"><span>' + (cx.paga && vuelto < 0 ? "Falta" : "Vuelto") + '</span><b>' + (cx.paga ? pesos(Math.abs(vuelto)) : "—") + '</b></div>' : '');
       syncVA();
+      // (19-nov-2026) El puesto reserva lo que lleva en su venta: el primero que digita se lleva la última unidad
+      try { reservarEnPuesto(cx.items); } catch (e) {}
     }
     function visor() {
       $("cx-visor-et").textContent = cx.modo === "cant" ? "Cantidad del próximo producto" : "Paga con (efectivo)";
@@ -8580,6 +8620,19 @@
       }
       var n = Math.max(1, Math.min(999, parseInt(cx.modo === "cant" && cx.visor ? cx.visor : "1", 10) || 1));
       var ya = cx.items.filter(function (z) { return z.sku === pr.sku; })[0];
+      // (19-nov-2026) No se puede llevar más de lo que queda libre (descontando lo que ya tomaron otros puestos)
+      if (!NEGOCIO.venderSinStock) {
+        var libre = stockLibre(pr), llevo = ya ? ya.cantidad : 0;
+        if (llevo + n > libre) {
+          n = Math.max(0, libre - llevo);
+          if (n <= 0) {
+            $("cx-busca").className = "vt-busca mal";
+            $("cx-busca").textContent = "Ya llevas todo lo que queda de " + pr.nombre + " (" + libre + " " + medidaCorta(pr) + ")" +
+              (reservadoPorOtros(pr.sku) ? ": el resto lo tomó otro puesto de venta." : ".");
+            return;
+          }
+        }
+      }
       if (ya) ya.cantidad += n; else cx.items.push({ sku: pr.sku, nombre: pr.nombre, cantidad: n, valor: Number(pr.valor) || 0 });
       if (cx.modo === "cant") cx.visor = "";
       $("cx-busca").className = "vt-busca ok"; $("cx-busca").textContent = n + " × " + pr.nombre + " · " + pesos(pr.valor) + " c/u";
@@ -8744,7 +8797,7 @@
       if (id === "cx-dos" && this.checked && !$("cx-monto1").value) $("cx-monto1").value = Math.round(total() / 2);
       pintar();
     }); });
-    $("cx-vaciar").addEventListener("click", function () { clearTimeout(vaTimer); descartarVACaja(); cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 }; dibujar("caja"); });
+    $("cx-vaciar").addEventListener("click", function () { clearTimeout(vaTimer); descartarVACaja(); cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 }; try { liberarPuesto(); } catch (ePv) {} dibujar("caja"); });
     $("cx-cierre").addEventListener("click", abrirCierreCaja);
     $("cx-activas").addEventListener("click", abrirVentasActivas);
     $("cx-qr").addEventListener("click", verQRCaja);
@@ -8782,7 +8835,9 @@
       }
       var cv = cx.cupon ? validarCupon(cx.cupon, cx.items, cx.cli) : null;
       var fiada = p.filter(function (x) { return esFiadoAlguno(x.medio); })[0], otra = p.filter(function (x) { return !esFiadoAlguno(x.medio); });
-      var venta = { id: "V-" + (ventaSeq + 1), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: NEGOCIO.turno ? NEGOCIO.turno.cajero : "Caja", caja: true,
+      // (19-nov-2026) La venta queda a nombre del vendedor del puesto desde el que se está cobrando
+      var mpV = miPuesto();
+      var venta = { id: "V-" + (ventaSeq + 1), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), caja: true, puesto: mpV ? mpV.n : 0,
         items: cx.items.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }) };
       var resto = fiada ? otra[0] : p[1];
       if (resto && resto.monto > 0) venta.resto = { medio: resto.medio, monto: resto.monto };
@@ -8850,7 +8905,7 @@
         // Enter cierra igual (foco en «Nueva venta»), pero la ventana queda arriba para que se lea el agradecimiento
         var nbB = mB.el.querySelector("[data-cerrar]"); if (nbB) setTimeout(function () { nbB.focus({ preventScroll: true }); mB.el.scrollTop = 0; }, 50);
         if (window.CREDI_SONIDO && window.CREDI_SONIDO.caja) { try { window.CREDI_SONIDO.caja(); } catch (e) {} }
-        cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 };
+        cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 }; try { liberarPuesto(); } catch (ePv) {}
         dibujar("caja");
         return;
       }
@@ -8860,7 +8915,7 @@
         '<div class="mdl-acc"><button type="button" class="rc-sec" id="cx-ticket">🖨 Imprimir comprobante</button><button type="button" class="rc-btn" data-cerrar>Nueva venta</button></div></div>');
       mOk.el.querySelector("#cx-ticket").addEventListener("click", function () { imprimirComprobante(venta, c || CLIENTE_MOSTRADOR); });
       var nb = mOk.el.querySelector("[data-cerrar]"); if (nb) setTimeout(function () { nb.focus(); }, 50);
-      cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 };
+      cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 }; try { liberarPuesto(); } catch (ePv) {}
       dibujar("caja");
       }
     });
@@ -9255,10 +9310,15 @@
     if ($("dl-quitar-sel")) $("dl-quitar-sel").addEventListener("click", function () { docSel = {}; contenido.querySelectorAll("[data-dl-sel]").forEach(function (c) { c.checked = false; }); pintarSel(); });
     if ($("dl-borrar-sel")) $("dl-borrar-sel").addEventListener("click", function () {
       var ids = Object.keys(docSel); if (!ids.length) return;
-      if (!confirm("¿Eliminar " + ids.length + (ids.length === 1 ? " documento" : " documentos") + "? Los archivos se borran de la base de datos.")) return;
-      var b = this; b.disabled = true; b.textContent = "Eliminando…";
-      ids.reduce(function (p, id) { return p.then(function () { return window.CREDI_DB.borrarArchivo(NEGOCIO.id, id); }); }, Promise.resolve())
-        .then(function () { docSel = {}; listo(ids.length === 1 ? "Documento eliminado." : ids.length + " documentos eliminados."); }, function (ex) { alert(ex.message); listo("Algunos documentos no se pudieron eliminar."); });
+      var b = this;
+      autorizarBorrado({ titulo: "Eliminar documentos",
+        texto: "Se borran de la base de datos " + ids.length + (ids.length === 1 ? " documento" : " documentos") + " y no se pueden recuperar.",
+        boton: ids.length === 1 ? "Eliminar el documento" : "Eliminar los " + ids.length + " documentos",
+        alOk: function () {
+          b.disabled = true; b.textContent = "Eliminando…";
+          ids.reduce(function (p, id) { return p.then(function () { return window.CREDI_DB.borrarArchivo(NEGOCIO.id, id); }); }, Promise.resolve())
+            .then(function () { docSel = {}; listo(ids.length === 1 ? "Documento eliminado." : ids.length + " documentos eliminados."); }, function (ex) { alert(ex.message); listo("Algunos documentos no se pudieron eliminar."); });
+        } });
     });
     // Subir: formulario en una ventana
     $("dl-subir").addEventListener("click", function () {
@@ -9286,8 +9346,10 @@
     });
     contenido.querySelectorAll("[data-dl-borrar]").forEach(function (b) { b.addEventListener("click", function () {
       var d = NEGOCIO.documentos.filter(function (x) { return x.id === b.getAttribute("data-dl-borrar"); })[0];
-      if (!d || !confirm("¿Eliminar «" + d.nombre + "»? El archivo se borra de la base de datos.")) return;
-      window.CREDI_DB.borrarArchivo(NEGOCIO.id, d.id).then(function () { delete docSel[d.id]; listo("Documento eliminado."); }, function (ex) { alert(ex.message); });
+      if (!d) return;
+      autorizarBorrado({ titulo: "Eliminar documento", texto: "El archivo se borra de la base de datos y no se puede recuperar.",
+        resumen: '<div class="mdl-resumen"><b>' + esc(d.nombre) + '</b> · ' + esc(d.categoria) + '</div>', boton: "Eliminar el documento",
+        alOk: function () { window.CREDI_DB.borrarArchivo(NEGOCIO.id, d.id).then(function () { delete docSel[d.id]; listo("Documento eliminado."); }, function (ex) { alert(ex.message); }); } });
     }); });
     contenido.querySelectorAll("[data-dl-ver]").forEach(function (b) { b.addEventListener("click", function () {
       var d = NEGOCIO.documentos.filter(function (x) { return x.id === b.getAttribute("data-dl-ver"); })[0];
@@ -12293,7 +12355,11 @@
       if (a === "activar") { DB.activarPuntos(NEGOCIO.id, true); dibujar("puntos"); return; }
       if (a === "desactivar") { if (!confirm("¿Pausar el programa? Tus clientes conservan sus puntos y cupones, pero no podrán canjear hasta que lo reactives.")) return; DB.activarPuntos(NEGOCIO.id, false); dibujar("puntos"); return; }
       var v = t.getAttribute("data-vitn"), id = t.getAttribute("data-item"), cat = catalogoNeg().slice();
-      if (v === "borrar") { if (!confirm("¿Quitar este premio de la vitrina? Los cupones ya emitidos se respetan.")) return; DB.guardarCatalogoPuntos(NEGOCIO.id, cat.filter(function (x) { return x.id !== id; })); dibujar("vitrina"); return; }
+      if (v === "borrar") {
+        autorizarBorrado({ titulo: "Quitar premio de la vitrina", texto: "Los cupones ya emitidos se respetan.", boton: "Quitar el premio",
+          alOk: function () { try { DB.guardarCatalogoPuntos(NEGOCIO.id, cat.filter(function (x) { return x.id !== id; })); dibujar("vitrina"); } catch (e2) { alert(e2.message); } } });
+        return;
+      }
       if (v === "pausar") { DB.guardarCatalogoPuntos(NEGOCIO.id, cat.map(function (x) { if (x.id === id) x = Object.assign({}, x, { activo: x.activo === false }); return x; })); dibujar("vitrina"); return; }
     } catch (ex) { alert(ex.message); }
   });
@@ -12558,10 +12624,18 @@
       if (acc === "link") { DB.crearLinkFamilia(NEGOCIO.id, id, "negocio"); refrescarNegocio(sel, "✓ Enlace creado: cópialo o envíalo por WhatsApp al familiar."); return; }
       if (acc === "copiar") { copiarTexto(linkLibreta(c.familia.token), b); return; }
       if (acc === "reglas") { abrirReglas({ negocioId: NEGOCIO.id, clienteId: id, nombre: c.nombre, reglas: reglasDe(c), categorias: categoriasParaReglas(), alListo: function () { refrescarNegocio(sel, "✓ Reglas guardadas: la caja las aplicará en cada compra fiada."); } }); return; }
-      if (acc === "quitar-reglas") { if (!confirm("¿Quitar las reglas de la familia? Se podrá fiar cualquier producto.")) return; DB.guardarReglasFamilia({ negocioId: NEGOCIO.id, clienteId: id }, null, "negocio"); refrescarNegocio(sel, "Reglas quitadas."); return; }
+      if (acc === "quitar-reglas") {
+        autorizarBorrado({ titulo: "Quitar las reglas de la familia", texto: "Desde entonces se podrá fiar cualquier producto a este cliente.", boton: "Quitar las reglas",
+          alOk: function () { try { DB.guardarReglasFamilia({ negocioId: NEGOCIO.id, clienteId: id }, null, "negocio"); refrescarNegocio(sel, "Reglas quitadas."); } catch (e2) { alert(e2.message); } } });
+        return;
+      }
       if (acc === "canasta") { abrirCanasta({ negocioId: NEGOCIO.id, clienteId: id, nombre: c.nombre + " " + c.apellido, canasta: c.canasta, inventario: INVENTARIO, quien: "negocio", alListo: function (k) { refrescarNegocio(sel, k.estado === "activa" ? "✓ Canasta activa: se anotará sola los días elegidos." : "✓ Propuesta enviada: el cliente la acepta desde su cuenta."); } }); return; }
       if (acc === "pausar" || acc === "reanudar") { DB.accionCanasta(NEGOCIO.id, id, acc, "negocio"); refrescarNegocio(sel, acc === "pausar" ? "Canasta pausada." : "✓ Canasta reanudada."); return; }
-      if (acc === "quitar-canasta") { if (!confirm("¿Quitar la canasta fija? Las canastas ya anotadas se mantienen.")) return; DB.accionCanasta(NEGOCIO.id, id, "quitar", "negocio"); refrescarNegocio(sel, "Canasta quitada."); return; }
+      if (acc === "quitar-canasta") {
+        autorizarBorrado({ titulo: "Quitar la canasta fija", texto: "Las canastas ya anotadas se mantienen; solo deja de armarse.", boton: "Quitar la canasta",
+          alOk: function () { try { DB.accionCanasta(NEGOCIO.id, id, "quitar", "negocio"); refrescarNegocio(sel, "Canasta quitada."); } catch (e2) { alert(e2.message); } } });
+        return;
+      }
     } catch (ex) { var er = p.querySelector("[data-bf-err]"); if (er) er.textContent = ex.message; else alert(ex.message); }
   });
   function categoriasParaReglas() {
@@ -13760,9 +13834,12 @@
         (n.sin ? '<button type="button" class="rc-sec" id="tj-todas">🪪 ' + (n.sin === 1 ? 'Emitir al cliente sin tarjeta' : 'Emitir a los ' + n.sin + ' clientes sin tarjeta') + '</button>' : '') + '</div>' +
       (vis.length ? '<ul class="tj-lista">' + vis.map(function (x) {
         var chip = x.est === "activa" ? '<span class="estado-chip aldia">Activa</span>' : x.est === "bloqueada" ? '<span class="estado-chip vencido">Bloqueada</span>' : '<span class="estado-chip neutro">Sin tarjeta</span>';
-        return '<li class="' + (x.id === tjSel ? 'sel' : '') + '"><button type="button" class="tj-fila" data-tj-ver="' + esc(x.id) + '"><span class="tj-mini ' + x.est + '" aria-hidden="true"><i></i></span>' +
+        // (19-nov-2026) Tocar un cliente abre su tarjeta y volver a tocarlo la contrae (antes quedaba siempre abierta)
+        var abierto = x.id === tjSel;
+        return '<li class="' + (abierto ? 'sel' : '') + '"><button type="button" class="tj-fila" data-tj-ver="' + esc(x.id) + '" aria-expanded="' + abierto + '"><span class="tj-mini ' + x.est + '" aria-hidden="true"><i></i></span>' +
           '<span class="tj-fila-txt"><b>' + esc(x.c.nombre + " " + x.c.apellido) + '</b><small>ID ' + esc(x.id) + (x.t ? ' · N.º ' + esc(x.t.numero) + ' · emitida el ' + fechaCorta(new Date(x.t.emitidaEn)) : '') + '</small></span>' +
-          (x.pend.length ? '<span class="estado-chip pronto">🖨 Pidió impresión</span>' : '') + chip + '</button></li>';
+          (x.pend.length ? '<span class="estado-chip pronto">🖨 Pidió impresión</span>' : '') + chip +
+          '<span class="tj-plegar" aria-hidden="true" title="' + (abierto ? "Contraer" : "Ver la tarjeta") + '">' + icono("chevron") + '</span></button></li>';
       }).join("") + '</ul>' : '<div class="perfil-vacio">' + (l.length ? 'No hay tarjetas con ese filtro.' : 'Aún no tienes clientes registrados.') + '</div>') + '</section>';
     return h;
   }
@@ -13773,7 +13850,21 @@
       tjBusca = this.value; var q = iaNorm(this.value);
       contenido.querySelectorAll(".tj-lista li").forEach(function (li) { li.hidden = q && iaNorm(li.textContent).indexOf(q) < 0; });
     });
-    contenido.querySelectorAll("[data-tj-ver]").forEach(function (b) { b.addEventListener("click", function () { tjSel = b.getAttribute("data-tj-ver"); dibujar("tarjetas"); var p = contenido.querySelector(".tjp-sel"); if (p) p.scrollIntoView({ block: "start" }); }); });
+    contenido.querySelectorAll("[data-tj-ver]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        // Si ya estaba abierta, se contrae; si no, se abre y se lleva a la vista
+        var id = b.getAttribute("data-tj-ver"), yaAbierta = tjSel === id;
+        tjSel = yaAbierta ? null : id;
+        dibujar("tarjetas");
+        if (yaAbierta) {
+          var f = contenido.querySelector('[data-tj-ver="' + id + '"]');
+          if (f) f.scrollIntoView({ block: "nearest" });
+        } else {
+          var p = contenido.querySelector(".tjp-sel");
+          if (p) p.scrollIntoView({ block: "start" });
+        }
+      });
+    });
     var todas = document.getElementById("tj-todas");
     if (todas) todas.addEventListener("click", function () {
       var sin = filasTarjetas().filter(function (x) { return !x.t; });
@@ -15228,9 +15319,13 @@
       });
       contenido.querySelectorAll("[data-fg-borrar]").forEach(function (b) { b.addEventListener("click", function () {
         var id = b.getAttribute("data-fg-borrar"), g = NEGOCIO.gastos.filter(function (x) { return x.id === id; })[0];
-        if (!g || !confirm("¿Eliminar el gasto «" + g.categoria + "» de " + pesos(g.monto) + " del " + fechaCorta(desdeIso(g.fecha)) + "?")) return;
-        try { guardar("gastos", NEGOCIO.gastos.filter(function (x) { return x.id !== id; })); } catch (ex) { alert(ex.message); return; }
-        listo("Gasto eliminado.");
+        if (!g) return;
+        autorizarBorrado({ titulo: "Eliminar gasto", texto: "El gasto sale de las finanzas y del Libro diario.",
+          resumen: '<div class="mdl-resumen"><b>' + esc(g.categoria) + '</b> · ' + pesos(g.monto) + ' · ' + fechaCorta(desdeIso(g.fecha)) + '</div>', boton: "Eliminar el gasto",
+          alOk: function () {
+            try { guardar("gastos", NEGOCIO.gastos.filter(function (x) { return x.id !== id; })); } catch (ex) { alert(ex.message); return; }
+            listo("Gasto eliminado.");
+          } });
       }); });
     }
     if (finVista === "meta") {
@@ -15277,8 +15372,10 @@
       }); });
       contenido.querySelectorAll("[data-fi-del]").forEach(function (b) { b.addEventListener("click", function () {
         var l = inds(), i = +b.getAttribute("data-fi-del");
-        if (!confirm("¿Eliminar el indicador «" + l[i].nombre + "»?" + (l[i].pre ? " Puedes recuperarlo con «Restaurar predeterminados»." : ""))) return;
-        l.splice(i, 1); aplicar(l, "Indicador eliminado.");
+        if (!l[i]) return;
+        autorizarBorrado({ titulo: "Eliminar indicador", texto: l[i].pre ? "Puedes recuperarlo con «Restaurar predeterminados»." : "El indicador se quita de tus finanzas.",
+          resumen: '<div class="mdl-resumen"><b>' + esc(l[i].nombre) + '</b></div>', boton: "Eliminar el indicador",
+          alOk: function () { l.splice(i, 1); aplicar(l, "Indicador eliminado."); } });
       }); });
     }
   }
@@ -15398,7 +15495,11 @@
       var x = l.filter(function (z) { return z.nombre === catSel; })[0];
       var prods = INVENTARIO.filter(function (p) { return (p.categoria || "Sin categoría") === catSel; }).sort(function (a, b) { return String(a.nombre).localeCompare(b.nombre); });
       return h + '<section class="db-card"><div class="cat2-det-cab"><button type="button" class="rc-sec" data-cat-volver>← Todas las categorías</button>' +
-        '<div class="cat2-det-tit"><span class="cat2-ico" aria-hidden="true">' + icono("categorias") + '</span><div><h2>' + esc(catSel) + '</h2><small>' + x.productos + (x.productos === 1 ? ' producto' : ' productos') + ' · ' + x.unidades + ' unidades · ' + pesos(x.valorCosto) + ' al costo · ' + pesos(x.vendido) + ' vendidos</small></div></div></div>' +
+        '<div class="cat2-det-tit"><span class="cat2-ico" aria-hidden="true">' + icono("categorias") + '</span><div><h2>' + esc(catSel) + '</h2><small>' + x.productos + (x.productos === 1 ? ' producto' : ' productos') + ' · ' + x.unidades + ' unidades · ' + pesos(x.valorCosto) + ' al costo · ' + pesos(x.vendido) + ' vendidos</small></div></div>' +
+        // (19-nov-2026) Documentos de la categoría: se imprimen y se descargan desde aquí
+        '<div class="cat2-det-acc">' + menuDescarga("cat-dl", ["pdf", "csv"]) +
+        '<button type="button" class="rc-sec" data-cat-imprimir="' + esc(catSel) + '">🖨 Imprimir</button>' +
+        '<button type="button" class="rc-sec" data-cat-etiquetas="' + esc(catSel) + '">🏷 Etiquetas de la categoría</button></div></div>' +
         (prods.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Stock</th><th class="num">Costo</th><th class="num">Precio de venta</th><th class="num">Margen</th><th class="db-acc-col">Acción</th></tr></thead><tbody>' +
           prods.map(function (p) {
             var f = finanzasProducto(p), s = Number(p.stock) || 0;
@@ -15420,6 +15521,45 @@
       }).join("") + '</div><p class="perfil-nota">Toca una categoría para ver solo sus productos. Las categorías que creas aquí aparecen de inmediato al agregar o modificar un producto.</p></section>';
   }
   function iniciarCategorias() {
+    // (19-nov-2026) Documentos de la categoría abierta: descargar en PDF o Excel, imprimir y sacar sus etiquetas
+    if (catSel) {
+      var prodsCat = function () {
+        return INVENTARIO.filter(function (p) { return (p.categoria || "Sin categoría") === catSel; })
+          .sort(function (a, b) { return String(a.nombre).localeCompare(b.nombre); });
+      };
+      var filasCat = function () {
+        return prodsCat().map(function (p) {
+          var fz = finanzasProducto(p), lo = loteActual(p);
+          return [p.sku, p.nombre, Number(p.stock) || 0, medidaCorta(p), fz.costo, fz.valor, fz.margen, fz.sobreVenta + "%",
+            lo ? (lo.lote || "sin número") : "—", lo && lo.vence ? fechaCorta(desdeIso(lo.vence)) : "—", p.inactivo ? "Desactivado" : "Activo"];
+        });
+      };
+      var COLS_CAT = ["SKU", "Producto", "Stock", "Unidad", "Costo", "Precio de venta", "Margen", "% sobre la venta", "Lote actual", "Vence", "Estado"];
+      iniciarDescarga(contenido, "cat-dl", function (fmt) {
+        var lx = prodsCat(), unidades = lx.reduce(function (s, p) { return s + (Number(p.stock) || 0); }, 0);
+        exportarDocumento({ formato: fmt, tipo: "inventario", archivo: "categoria-" + catSel.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          titulo: "Categoría " + catSel,
+          info: infoDocumento("Categoría " + catSel, [["Categoría", catSel], ["Productos", String(lx.length)], ["Unidades en stock", String(unidades)],
+            ["Valor al costo", pesos(lx.reduce(function (s, p) { return s + (Number(p.costo) || 0) * (Number(p.stock) || 0); }, 0))]]),
+          columnas: COLS_CAT, filas: filasCat(), esPesos: function (i) { return i === 4 || i === 5 || i === 6; }, totalizar: function (i) { return i === 6; } })
+          .catch(function (ex) { alert("No se pudo generar el archivo: " + (ex && ex.message || ex)); });
+      });
+      contenido.querySelectorAll("[data-cat-imprimir]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var lx = prodsCat();
+          imprimirHtml("Categoría " + catSel + " · " + NEGOCIO.nombre,
+            '<h1>' + esc(NEGOCIO.nombre) + '</h1><h2>Categoría ' + esc(catSel) + '</h2>' +
+            '<p>' + lx.length + (lx.length === 1 ? " producto" : " productos") + ' · ' + fechaLarga(new Date()) + '</p>' +
+            '<table><thead><tr>' + COLS_CAT.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join("") + '</tr></thead><tbody>' +
+            filasCat().map(function (f2) { return '<tr>' + f2.map(function (v) { return '<td>' + esc(typeof v === "number" ? pesos(v) : v) + '</td>'; }).join("") + '</tr>'; }).join("") +
+            '</tbody></table>', "body{font-family:Helvetica,Arial,sans-serif;color:#0B2A3C}h1{margin:0;font-size:18px}h2{margin:2px 0 0;font-size:14px}p{color:#4C6878;font-size:11px}" +
+            "table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}th,td{border-bottom:1px solid #DDE3EA;padding:5px 6px;text-align:left}th{background:#F1F7FB}");
+        });
+      });
+      contenido.querySelectorAll("[data-cat-etiquetas]").forEach(function (b) {
+        b.addEventListener("click", function () { abrirEtiquetas(prodsCat().map(function (p) { return p.sku; })); });
+      });
+    }
     var f = document.getElementById("cat-form");
     if (f) f.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -15439,10 +15579,13 @@
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var c = b.getAttribute("data-cat-borrar");
-        if (!confirm("¿Eliminar la categoría " + c + "? No tiene productos.")) return;
-        var i = CATEGORIAS.indexOf(c); if (i >= 0) CATEGORIAS.splice(i, 1);
-        try { persistirCategorias(); } catch (ex) { alert(ex.message); }
-        catMsg = "Categoría " + c + " eliminada."; dibujar("categorias");
+        autorizarBorrado({ titulo: "Eliminar categoría", texto: "No tiene productos, así que no se pierde nada del inventario.",
+          resumen: '<div class="mdl-resumen"><b>' + esc(c) + '</b></div>', boton: "Eliminar la categoría",
+          alOk: function () {
+            var i = CATEGORIAS.indexOf(c); if (i >= 0) CATEGORIAS.splice(i, 1);
+            try { persistirCategorias(); } catch (ex) { alert(ex.message); }
+            catMsg = "Categoría " + c + " eliminada."; dibujar("categorias");
+          } });
       });
     });
     var v = contenido.querySelector("[data-cat-volver]");
@@ -15705,7 +15848,10 @@
     }); });
     contenido.querySelectorAll("[data-tnd-bborrar]").forEach(function (b) { b.addEventListener("click", function () {
       var l = (datosTienda().banners || []).slice(), i = +b.getAttribute("data-tnd-bborrar");
-      if (!confirm("¿Eliminar el banner «" + l[i].titulo + "»?")) return; l.splice(i, 1); listo({ banners: l }, "Banner eliminado.");
+      if (!l[i]) return;
+      autorizarBorrado({ titulo: "Eliminar banner", texto: "Deja de verse en tu tienda online.",
+        resumen: '<div class="mdl-resumen"><b>' + esc(l[i].titulo) + '</b></div>', boton: "Eliminar el banner",
+        alOk: function () { l.splice(i, 1); listo({ banners: l }, "Banner eliminado."); } });
     }); });
     var bf = $("tnd-bform");
     if (bf) bf.addEventListener("submit", function (e) {
@@ -15858,7 +16004,13 @@
     });
     contenido.querySelectorAll("[data-sv-edit]").forEach(function (b) { b.addEventListener("click", function () { svEditando = b.getAttribute("data-sv-edit"); dibujar("servicios"); window.scrollTo(0, 0); var f = $("sv-nombre"); if (f) f.focus(); }); });
     contenido.querySelectorAll("[data-sv-pausar]").forEach(function (b) { b.addEventListener("click", function () { var l = (NEGOCIO.servicios || []).map(function (y) { return Object.assign({}, y); }), x = l.filter(function (y) { return y.id === b.getAttribute("data-sv-pausar"); })[0]; x.activo = x.activo === false; guardar(l, x.activo ? "Servicio activado." : "Servicio pausado: no se puede reservar."); }); });
-    contenido.querySelectorAll("[data-sv-borrar]").forEach(function (b) { b.addEventListener("click", function () { var id = b.getAttribute("data-sv-borrar"), x = (NEGOCIO.servicios || []).filter(function (y) { return y.id === id; })[0]; if (!x || !confirm("¿Eliminar el servicio «" + x.nombre + "»? Las reservas ya hechas no se borran.")) return; guardar(NEGOCIO.servicios.filter(function (y) { return y.id !== id; }), "Servicio eliminado."); }); });
+    contenido.querySelectorAll("[data-sv-borrar]").forEach(function (b) { b.addEventListener("click", function () {
+      var id = b.getAttribute("data-sv-borrar"), x = (NEGOCIO.servicios || []).filter(function (y) { return y.id === id; })[0];
+      if (!x) return;
+      autorizarBorrado({ titulo: "Eliminar servicio", texto: "Las reservas ya hechas no se borran.",
+        resumen: '<div class="mdl-resumen"><b>' + esc(x.nombre) + '</b></div>', boton: "Eliminar el servicio",
+        alOk: function () { guardar(NEGOCIO.servicios.filter(function (y) { return y.id !== id; }), "Servicio eliminado."); } });
+    }); });
     $("sv-agenda").addEventListener("submit", function (e) {
       e.preventDefault();
       var ag = { capacidad: Math.max(1, Math.min(20, Math.round(Number($("ag-cap").value) || 1))), anticipacion: +$("ag-ant").value, intervalo: +$("ag-int").value };
@@ -16722,12 +16874,16 @@
     }
     if ((b = t.closest("[data-cfg-medio-auto]"))) { var s2 = datosSuscripcion(); s2.automatico = true; s2.medioAuto = b.getAttribute("data-cfg-medio-auto"); try { guardarSuscripcion(s2); cfgAviso("✓ Pago automático activado"); } catch (ex) { cfgAviso(ex.message, true); } pintarConfig(); return; }
     if ((b = t.closest("[data-cfg-medio-borrar]"))) {
-      if (!confirm("¿Quitar este medio de pago?")) return;
-      var s3 = datosSuscripcion(), mid = b.getAttribute("data-cfg-medio-borrar");
-      s3.medios = s3.medios.filter(function (m) { return m.id !== mid; });
-      if (s3.medioAuto === mid) { s3.medioAuto = ""; s3.automatico = false; }
-      try { guardarSuscripcion(s3); cfgAviso("✓ Medio de pago quitado"); } catch (ex) { cfgAviso(ex.message, true); }
-      pintarConfig(); return;
+      var mid = b.getAttribute("data-cfg-medio-borrar");
+      autorizarBorrado({ titulo: "Quitar medio de pago", texto: "Deja de usarse para pagar la suscripción.", boton: "Quitar el medio de pago",
+        alOk: function () {
+          var s3 = datosSuscripcion();
+          s3.medios = s3.medios.filter(function (m) { return m.id !== mid; });
+          if (s3.medioAuto === mid) { s3.medioAuto = ""; s3.automatico = false; }
+          try { guardarSuscripcion(s3); cfgAviso("✓ Medio de pago quitado"); } catch (ex) { cfgAviso(ex.message, true); }
+          pintarConfig();
+        } });
+      return;
     }
   }
   function cambioConfig(e) {
@@ -16980,7 +17136,15 @@
   function cfgTrabajador(t) {
     var todos = t.perfil === "administrador", modo = (function () { try { return localStorage.getItem("credi_modo") || "claro"; } catch (e) { return "claro"; } })();
     var lado = (function () { try { return localStorage.getItem("credi_menu_lado") || "izquierda"; } catch (e) { return "izquierda"; } })();
+    // (19-nov-2026) Si el encargado le asignó un puesto de venta, lo ve aquí con su número de punto de venta
+    var miP = puestos().filter(function (p) { return p.trabajadorId === t.id; })[0];
+    var avisoPuesto = miP
+      ? '<div class="cfg-puesto"><div class="pv-num">' + numPuesto(miP.n) + '</div><div><b>Estás activo en caja</b>' +
+        '<small>Punto de venta ' + numPuesto(miP.n) + ' · desde las ' + horaCorta(new Date(miP.desde)) + ' h. Tus ventas quedan a tu nombre.</small>' +
+        '<a class="rc-btn" href="#perfil-caja" data-perfil="caja">Ir a la caja</a></div></div>'
+      : '<p class="db-sub cfg-sin-puesto">No tienes un puesto de venta asignado en este turno. El encargado te lo asigna en <b>Turno</b>.</p>';
     return '<section class="cfg-bloque"><h4>Mi cuenta de trabajador</h4>' + (t.estado !== "activa" ? '<p class="vt-aviso">Tu cuenta está ' + (t.estado === "suspendida" ? "suspendida" : "eliminada") + ': solo puedes ver la información. Habla con el administrador del negocio.</p>' : '') +
+      avisoPuesto +
       '<table class="neg-datos"><tbody><tr><th>Nombre</th><td>' + esc(t.nombre) + '</td></tr><tr><th>ID de trabajador</th><td><b class="id-cli">' + esc(t.id) + '</b></td></tr>' +
       '<tr><th>Negocio</th><td>' + esc(NEGOCIO.nombre) + ' · ' + esc(NEGOCIO.id) + '</td></tr><tr><th>Departamento</th><td>' + esc(t.departamento || "—") + '</td></tr>' +
       '<tr><th>Perfil</th><td>' + esc((PERFILES_PERMISO[t.perfil] || PERFILES_PERMISO.personalizado).t) + '</td></tr></tbody></table></section>' +
@@ -17341,6 +17505,147 @@
     pintar();
   }
   VISTAS_EXTRA["negocio:historial-neg"] = { html: vistaHistorialNeg, ini: iniciarHistorialNeg };
+
+  // =====================================================================================================
+  // (19-nov-2026) PUESTOS DE VENTA: varios cajeros vendiendo a la vez en el mismo turno.
+  // El encargado asigna los vendedores desde «Turno»; cada puesto recibe su número (01, 02, 03…). El trabajador
+  // entra con su cuenta y ve que está activo en caja con su número de punto de venta, y en la caja aparece su
+  // nombre con ese número. Pueden vender al mismo tiempo desde dispositivos distintos o turnarse en el mismo.
+  // Para que no se venda dos veces lo último que queda, cada puesto reserva lo que va agregando: el primero que
+  // digita un producto tiene la prioridad y los demás ven el stock ya comprometido.
+  // =====================================================================================================
+  function puestos() { return (NEGOCIO.puestos || []).filter(function (p) { return p && p.cajero; }); }
+  function guardarPuestos(l) {
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "puestos", l); NEGOCIO.puestos = l; return true; }
+    catch (e) { alert(e.message); return false; }
+  }
+  function numPuesto(n) { return ("0" + n).slice(-2); }
+  function trabajadorActual() {
+    try { return window.CREDI_DB.trabajadorSesion ? window.CREDI_DB.trabajadorSesion() : null; } catch (e) { return null; }
+  }
+  // El puesto desde el que se está vendiendo ahora: el del trabajador conectado o el que se eligió a mano
+  var puestoElegido = 0;
+  function miPuesto() {
+    var l = puestos();
+    if (!l.length) return null;
+    var t = trabajadorActual();
+    if (t) { var mio = l.filter(function (p) { return p.trabajadorId === t.id; })[0]; if (mio) return mio; }
+    if (puestoElegido) { var e = l.filter(function (p) { return p.n === puestoElegido; })[0]; if (e) return e; }
+    return l[0];
+  }
+  function cajeroDeVenta() {
+    var p = miPuesto();
+    if (p) return p.cajero;
+    return NEGOCIO.turno ? NEGOCIO.turno.cajero : "Caja";
+  }
+  // Unidades que otros puestos ya tienen en su venta en curso (reservadas)
+  function reservadoPorOtros(sku) {
+    var mio = miPuesto(), n = mio ? mio.n : 0;
+    return puestos().reduce(function (s, p) {
+      if (p.n === n) return s;
+      return s + (Number((p.reservas || {})[sku]) || 0);
+    }, 0);
+  }
+  function stockLibre(pr) { return redCant((Number(pr.stock) || 0) - reservadoPorOtros(pr.sku)); }
+  // Guarda lo que este puesto tiene en su venta en curso (lo que ya «tomó» del stock)
+  function reservarEnPuesto(items) {
+    var mio = miPuesto();
+    if (!mio) return;
+    var r = {};
+    (items || []).forEach(function (z) { r[z.sku] = redCant((r[z.sku] || 0) + z.cantidad); });
+    var l = puestos().map(function (p) { return p.n === mio.n ? Object.assign({}, p, { reservas: r, visto: new Date().toISOString() }) : p; });
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "puestos", l); NEGOCIO.puestos = l; } catch (e) {}
+  }
+  function liberarPuesto() { reservarEnPuesto([]); }
+  // Panel de puestos dentro de «Turno»
+  function puestosHtml() {
+    var l = puestos(), t = NEGOCIO.turno;
+    var h = '<section class="db-card pv-card"><div class="dc-cab"><h2>Puestos de venta (puntos de venta)</h2>' +
+      '<button type="button" class="rc-btn" id="pv-asignar"' + (t ? '' : ' disabled title="Primero abre el turno"') + '>+ Asignar vendedor</button></div>' +
+      '<p class="db-sub">Asigna a quién vende en este turno. Cada puesto recibe su número (01, 02, 03…) y puede vender al mismo tiempo que los demás, ' +
+      'cada uno desde su dispositivo. El trabajador entra con su cuenta y ve que está activo en caja con su número de puesto.</p>';
+    if (!l.length) return h + '<div class="perfil-vacio">' + (t ? "Todavía no hay puestos asignados: la caja vende a nombre del cajero del turno." : "Abre el turno para asignar los puestos de venta.") + '</div></section>';
+    h += '<div class="pv-grid">' + l.map(function (p) {
+      var v = ventasDelPuesto(p.n);
+      return '<article class="pv-puesto"><div class="pv-num">' + numPuesto(p.n) + '</div>' +
+        '<div class="pv-txt"><b>' + esc(p.cajero) + '</b>' +
+        '<small>' + (p.trabajadorId ? 'Cuenta ' + esc(p.trabajadorId) : 'Sin cuenta de trabajador') + (p.rut ? ' · ' + esc(p.rut) : '') + '</small>' +
+        '<small>Desde ' + horaCorta(new Date(p.desde)) + ' h · ' + v.n + (v.n === 1 ? ' venta' : ' ventas') + ' · ' + pesos(v.total) + '</small>' +
+        ((p.reservas && Object.keys(p.reservas).length) ? '<small class="pv-ocupado">🛒 Con una venta en curso</small>' : '<small class="pv-libre">Libre</small>') + '</div>' +
+        '<button type="button" class="tu-quitar" data-pv-quitar="' + p.n + '" aria-label="Quitar el puesto ' + numPuesto(p.n) + '">×</button></article>';
+    }).join("") + '</div>' +
+      '<p class="campo-ayuda">Si queda una sola unidad de un producto, se la lleva el puesto que lo digita primero: los demás ven al instante que ya está tomada.</p></section>';
+    return h;
+  }
+  function ventasDelPuesto(n) {
+    var t = NEGOCIO.turno, desde = t ? new Date(t.inicio) : new Date(0);
+    var l = todasLasVentas().filter(function (o) { return o.x.puesto === n && o.x.fecha >= desde; });
+    return { n: l.length, total: l.reduce(function (s, o) { return s + o.x.total; }, 0) };
+  }
+  // Ventana para asignar un vendedor a un puesto nuevo
+  function asignarPuesto() {
+    var cuentas = (NEGOCIO.cuentasEquipo || []).filter(function (x) { return x.estado !== "suspendida"; });
+    var usados = puestos().map(function (p) { return p.n; });
+    var siguiente = 1;
+    while (usados.indexOf(siguiente) >= 0) siguiente++;
+    var m = abrirModal('<div class="fl-cab"><div><h2>🧑‍💼 Asignar vendedor al puesto ' + numPuesto(siguiente) + '</h2>' +
+      '<p class="mdl-p">Elige a quién vende en este puesto. Si tiene cuenta de trabajador, al entrar con ella verá que está activo en caja con este número.</p></div>' +
+      '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
+      '<div class="mdl-grid">' +
+      '<div class="campo"><label for="pv-cuenta">Cuenta de trabajador</label><select id="pv-cuenta"><option value="">Sin cuenta (solo el nombre)</option>' +
+        cuentas.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + ' · ' + esc(c.id) + '</option>'; }).join("") + '</select>' +
+        (cuentas.length ? '' : '<p class="campo-ayuda">Aún no hay cuentas de trabajador. Créalas en Configuración › Cuentas.</p>') + '</div>' +
+      '<div class="campo"><label for="pv-nombre">Nombre del vendedor</label><input id="pv-nombre" maxlength="60" list="pv-lista" autocomplete="off">' +
+        '<datalist id="pv-lista">' + asistentesVenta().map(function (a) { return '<option value="' + esc(a) + '">'; }).join("") + '</datalist></div>' +
+      '<div class="campo"><label for="pv-rut">RUT (opcional)</label><input id="pv-rut" maxlength="12" placeholder="12.345.678-9" autocomplete="off"></div>' +
+      '</div><p class="mdl-error" id="pv-err" role="alert"></p>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="pv-ok">Asignar puesto ' + numPuesto(siguiente) + '</button></div>', "mdl-chica");
+    var q = function (s) { return m.el.querySelector(s); };
+    q("#pv-cuenta").addEventListener("change", function () {
+      var c = cuentas.filter(function (x) { return x.id === this.value; }.bind(this))[0];
+      if (c) { q("#pv-nombre").value = c.nombre; q("#pv-rut").value = c.rut || ""; }
+    });
+    q("#pv-ok").addEventListener("click", function () {
+      var nom = q("#pv-nombre").value.trim();
+      if (nom.length < 3) { q("#pv-err").textContent = "Escribe el nombre del vendedor."; return; }
+      if (puestos().some(function (p) { return p.cajero.toLowerCase() === nom.toLowerCase(); })) { q("#pv-err").textContent = nom + " ya tiene un puesto asignado en este turno."; return; }
+      var nuevo = puestos().concat([{ n: siguiente, cajero: nom, rut: q("#pv-rut").value.trim(), trabajadorId: q("#pv-cuenta").value || "", desde: new Date().toISOString(), reservas: {} }]);
+      nuevo.sort(function (a, b) { return a.n - b.n; });
+      if (!guardarPuestos(nuevo)) return;
+      // El vendedor queda también en la lista de cajeros del negocio
+      if (ASISTENTES.indexOf(nom) < 0) {
+        try { window.CREDI_DB.guardarFichaCajero(NEGOCIO.id, { nombre: nom, rut: q("#pv-rut").value.trim() }); ASISTENTES.push(nom); } catch (e) {}
+      }
+      m.cerrar();
+      dibujar("turno");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (rol !== "negocio") return;
+    if (e.target.closest("#pv-asignar")) { asignarPuesto(); return; }
+    var q = e.target.closest("[data-pv-quitar]");
+    if (q) {
+      var n = +q.getAttribute("data-pv-quitar"), p = puestos().filter(function (x) { return x.n === n; })[0];
+      if (!p) return;
+      autorizarBorrado({ titulo: "Quitar puesto de venta", texto: "Sus ventas ya registradas no cambian; solo deja de vender desde este turno.",
+        resumen: '<div class="mdl-resumen">Puesto <b>' + numPuesto(n) + '</b> · ' + esc(p.cajero) + '</div>', boton: "Quitar el puesto",
+        alOk: function () { if (guardarPuestos(puestos().filter(function (x) { return x.n !== n; }))) dibujar("turno"); } });
+      return;
+    }
+    // Cambiar de puesto en el mismo dispositivo (cuando se turnan en la misma caja):
+    // el puesto que deja de atender libera lo que tenía tomado y la caja arranca una venta nueva.
+    var c = e.target.closest("[data-pv-usar]");
+    if (c) {
+      var nuevo = +c.getAttribute("data-pv-usar");
+      if (miPuesto() && miPuesto().n === nuevo) return;
+      if (cx.items.length && !confirm("La caja tiene una venta en curso. Al cambiar de puesto se vacía. ¿Continuar?")) return;
+      liberarPuesto();                       // libera lo del puesto que estaba atendiendo
+      puestoElegido = nuevo;
+      try { descartarVACaja(); } catch (ex) {}
+      cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 };
+      dibujar("caja");
+    }
+  });
 
   // =====================================================================================================
   // (19-nov-2026) CANASTAS FIJAS Y PEDIDOS: horario de retiro, QR y cobro en la caja.
@@ -17812,10 +18117,13 @@
     contenido.querySelectorAll("[data-ld2-borrar]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-ld2-borrar");
-        if (!confirm("¿Eliminar este asiento manual? Los asientos automáticos no se pueden borrar.")) return;
-        NEGOCIO.asientos = (NEGOCIO.asientos || []).filter(function (a) { return a.id !== id; });
-        guardarAsientos();
-        dibujar("libro");
+        autorizarBorrado({ titulo: "Eliminar asiento manual", texto: "Sale del Libro diario y del Libro mayor. Los asientos automáticos no se pueden borrar.",
+          resumen: '<div class="mdl-resumen"><b>' + esc(id) + '</b></div>', boton: "Eliminar el asiento",
+          alOk: function () {
+            NEGOCIO.asientos = (NEGOCIO.asientos || []).filter(function (a) { return a.id !== id; });
+            guardarAsientos();
+            dibujar("libro");
+          } });
       });
     });
     // Descargar: el libro diario, el informe de ventas o el libro mayor, según la pestaña

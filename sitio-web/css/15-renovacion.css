@@ -3096,3 +3096,51 @@ html body #perfil-contenido .cx-alerta-fiado.grave:not(#_) { background: rgba(22
 @supports not (background: color-mix(in srgb, red 10%, transparent)) {
   .vd-cierre { background: rgba(37, 99, 235, .07); border-color: rgba(37, 99, 235, .25); }
 }
+/* --- Puestos de venta: varios cajeros a la vez --- */
+#perfil-contenido .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+#perfil-contenido .pv-puesto { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px 34px 12px 12px;
+  border: 1px solid var(--linea); border-radius: 14px; }
+#perfil-contenido .pv-num { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+  background: var(--marca, #2563EB); color: #fff; font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em; }
+#perfil-contenido .pv-txt { display: flex; flex-direction: column; min-width: 0; }
+#perfil-contenido .pv-txt small { font-size: .7rem; color: var(--suave); line-height: 1.3; }
+#perfil-contenido .pv-ocupado { color: #D97706 !important; font-weight: 700; }
+#perfil-contenido .pv-libre { color: #0E9F6E !important; font-weight: 700; }
+#perfil-contenido .pv-puesto .tu-quitar { position: absolute; top: 8px; right: 8px; }
+#perfil-contenido .cx-puestos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; padding: 6px 10px;
+  border: 1px dashed var(--linea); border-radius: 10px; font-size: .74rem; }
+#perfil-contenido .cx-puestos > span { color: var(--suave); }
+#perfil-contenido .cx-puestos button { border: 1px solid var(--linea); background: none; color: inherit; border-radius: 999px;
+  padding: 3px 10px; font: inherit; font-size: .72rem; cursor: pointer; }
+#perfil-contenido .cx-puestos button[aria-pressed="true"] { background: var(--marca, #2563EB); border-color: transparent; color: #fff; font-weight: 700; }
+#perfil-contenido .cx-marca .cx-puesto { padding: 1px 8px; border-radius: 999px; background: rgba(255, 255, 255, .22); font-weight: 800; }.cfg-puesto { display: flex; gap: 12px; align-items: center; margin: 10px 0; padding: 12px; border-radius: 14px;
+  background: rgba(14, 159, 110, .08); border: 1px solid rgba(14, 159, 110, .3); }
+.cfg-puesto .pv-num { flex: 0 0 auto; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px;
+  background: #0E9F6E; color: #fff; font-weight: 800; font-size: 1.1rem; }
+.cfg-puesto > div:last-child { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.cfg-puesto small { font-size: .74rem; color: var(--suave); }
+.cfg-puesto .rc-btn { margin-top: 4px; font-size: .76rem; padding: 4px 12px; }
+.cfg-sin-puesto { margin: 8px 0; }
+/* --- Tarjeta del cliente: centrada en telefono y tablet --- */
+@media (max-width: 900px) {
+  #perfil-contenido .tjp-cuerpo { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; gap: 18px; }
+  #perfil-contenido .tjp-vista { width: 100%; max-width: 360px; margin: 0 auto; align-items: center; }
+  #perfil-contenido .tjp-escena { margin: 0 auto; }
+  #perfil-contenido .tjp-datos { width: 100%; max-width: 420px; }
+  #perfil-contenido .tjp-cab { justify-content: center; text-align: center; }
+}
+@media (max-width: 560px) {
+  #perfil-contenido .tjp-escena { max-width: min(100%, 330px); }
+  .tjf-caja { display: flex; align-items: center; justify-content: center; }
+}
+/* La tarjeta a pantalla completa queda al centro */
+.tjf { display: grid; place-items: center; }
+
+/* Ficha de la tarjeta del cliente: se abre y se contrae */
+#perfil-contenido .tj-fila { position: relative; }
+#perfil-contenido .tj-plegar { flex: 0 0 auto; display: inline-flex; width: 20px; height: 20px; color: var(--suave); transition: transform .2s ease; }
+#perfil-contenido .tj-plegar svg { width: 100%; height: 100%; }
+#perfil-contenido .tj-fila[aria-expanded="true"] .tj-plegar { transform: rotate(90deg); color: var(--marca, #2563EB); }
+/* --- Categorias: botones de documentos --- */
+#perfil-contenido .cat2-det-acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
+#perfil-contenido .cat2-det-cab { flex-wrap: wrap; gap: 10px; }
