@@ -1286,7 +1286,7 @@
       abono: ["pagos", "Ver el abono", ""], aumento: ["autorizaciones", "Ver la autorización", ""], acuerdo: ["deudas", "Ver el acuerdo", ""], canje: ["puntos", "Ver Puntos CrediBarrio", ""],
       prestamo: ["red", "Ver el préstamo", ""], conjunta: ["red", "Ver la compra en conjunto", ""], cierre: ["cierres", "Ver el cierre", ""], producto: ["inventario", "Ver el producto", ""],
       reserva: ["agenda", "Ver en la agenda", ""], colectiva: ["colectivas", "Ver la cuenta colectiva", ""], correccion: ["clientes", "Ver clientes", ""] },
-    cliente: { venta: ["historial", "Ver la compra", '[data-hc-id="{id}"]'], "compra-fiada": ["autorizaciones", "Ver en Autorizaciones", '[data-au-compra="{id}"]'],
+    cliente: { "compra-va": ["autorizaciones", "Revisar y firmar el fiado", '[data-au-va="{id}"]'], venta: ["historial", "Ver la compra", '[data-hc-id="{id}"]'], "compra-fiada": ["autorizaciones", "Ver en Autorizaciones", '[data-au-compra="{id}"]'],
       abono: ["pagos", "Ver mis pagos", ""], aumento: ["autorizaciones", "Ver la autorización", ""], acuerdo: ["deuda", "Ver mi acuerdo", ""], canje: ["puntos-cli", "Ver mis puntos", ""],
       "saldo-favor": ["deuda", "Ver mi saldo a favor", ""], contrato: ["documentos", "Ver mi contrato", ""], reserva: ["pedir", "Ver mi hora", ""], colectiva: ["colectivas-cli", "Ver la cuenta colectiva", ""],
       correccion: ["cuenta", "Revisar mis datos", ""], negocio: ["negocios", "Ver mis negocios", ""] }
@@ -8262,12 +8262,54 @@
       btn.hidden = false; btn.textContent = "Ofrecer fiado en su teléfono";
     }
   }
+  // ===================== Fiado ofrecido al teléfono del cliente =====================
+  // Cuando el cajero ofrece el fiado (con el botón, eligiendo «Crédito F» o «Fiado Lite» como medio de pago, o desde el
+  // formulario de firma con «Enviar al teléfono»), la compra en curso lleva lo que eligió: cuánto se fía, en cuántas
+  // cuotas y con qué medio. El cliente lo ve en vivo en su teléfono, le llega un aviso (por si no tiene la app abierta)
+  // y la oferta aparece en sus Autorizaciones. Al firmar en su teléfono, la venta se genera sola en la caja.
+  function propuestaFiado(credito, cuotas, medio, auto) {
+    return { credito: Math.round(credito), cuotas: cuotas || 1, periodo: PERIODO_BASE, medio: medio || "Crédito F", auto: !!auto, fecha: new Date().toISOString() };
+  }
+  function ofrecerFiadoVA(prop, quitar) {
+    if (!cx.va || !window.CREDI_DB) return null;
+    var v = window.CREDI_DB.ventaActiva(cx.va);
+    if (!v || !v.clienteId || v.estado !== "caja") return null;
+    if (quitar) { window.CREDI_DB.actualizarVentaActiva(cx.va, { ofreceFiado: false, fiadoPropuesto: null }); return v; }
+    var cambio = { ofreceFiado: true, ofrecidoEn: v.ofrecidoEn || new Date().toISOString(), fiadoPropuesto: prop };
+    // El aviso al cliente sale una sola vez por compra; los cambios siguientes (cuotas, monto) los ve en vivo
+    if (!v.avisoFiado) {
+      cambio.avisoFiado = new Date().toISOString();
+      try {
+        window.CREDI_DB.avisarCliente(v.clienteId, NEGOCIO.nombre + " te ofrece pagar tu compra " + v.numero + " con fiado" +
+          (prop ? ": " + pesos(prop.credito) + " en " + prop.cuotas + (prop.cuotas === 1 ? " cuota " : " cuotas ") + String(prop.periodo || PERIODO_BASE).toLowerCase() + (prop.cuotas === 1 ? "" : "es") : "") +
+          ". Revísala y fírmala en Autorizaciones (o en Compras).", "firma", { tipo: "compra-va", id: v.id });
+      } catch (e) {}
+    }
+    window.CREDI_DB.actualizarVentaActiva(cx.va, cambio);
+    return v;
+  }
+  // Al elegir fiado como medio de pago (y al cambiar las cuotas o el monto), la oferta se actualiza sola en el teléfono
+  var ultimaPropuesta = "";
+  function propuestaDesdeCaja(p) {
+    var cred = 0, medio = "";
+    (p || []).forEach(function (x) { if (esFiadoAlguno(x.medio)) { cred += x.monto; medio = x.medio; } });
+    var v = cx.va && window.CREDI_DB ? window.CREDI_DB.ventaActiva(cx.va) : null;
+    if (!v || !v.clienteId || v.estado !== "caja" || autorizacionVigente(v, cx.items)) return;
+    var cuo = document.getElementById("cx-cuotas"), cuotas = cuo ? parseInt(cuo.value, 10) || 1 : 1;
+    var clave = cred > 0 ? cred + "/" + cuotas + "/" + medio : "";
+    if (clave === ultimaPropuesta) return;
+    ultimaPropuesta = clave;
+    if (cred > 0) { ofrecerFiadoVA(propuestaFiado(cred, cuotas, medio, true)); avisoVA("📲 " + (v.clienteNombre || "El cliente") + " ve en su teléfono que eligiste fiado: " + pesos(cred) + " en " + cuotas + (cuotas === 1 ? " cuota." : " cuotas.") + " Puede firmarlo allí."); }
+    else if (v.fiadoPropuesto && v.fiadoPropuesto.auto) ofrecerFiadoVA(null, true);
+    pintarOfrecerFiado();
+  }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("#cx-of-btn");
     if (!b || !cx.va || !window.CREDI_DB) return;
     var v = window.CREDI_DB.ventaActiva(cx.va);
     if (!v) return;
-    window.CREDI_DB.actualizarVentaActiva(cx.va, { ofreceFiado: !v.ofreceFiado, ofrecidoEn: new Date().toISOString() });
+    if (v.ofreceFiado) ofrecerFiadoVA(null, true);
+    else ofrecerFiadoVA(v.total ? propuestaFiado(v.total, parseInt((document.getElementById("cx-cuotas") || {}).value, 10) || 1, "Crédito F", false) : null);
     pintarOfrecerFiado();
     avisoVA(!v.ofreceFiado ? "📲 Se le ofreció el fiado a " + (v.clienteNombre || "el cliente") + ": ya puede autorizarlo y firmarlo desde su teléfono."
       : "Se quitó el ofrecimiento de fiado. Puedes firmar la compra aquí en la caja.");
@@ -8326,8 +8368,9 @@
       }
       if (autorizacionVigente(v, cx.items)) {
         var med = document.getElementById("cx-medio"), cuo = document.getElementById("cx-cuotas");
-        if (med && [].some.call(med.options, function (o) { return esFiado(o.value); })) {
-          med.value = [].filter.call(med.options, function (o) { return esFiado(o.value); })[0].value; med.dispatchEvent(new Event("change"));
+        var medA = a.medio && [].some.call(med ? med.options : [], function (o) { return o.value === a.medio; }) ? a.medio : null;
+        if (med && (medA || [].some.call(med.options, function (o) { return esFiadoAlguno(o.value); }))) {
+          med.value = medA || [].filter.call(med.options, function (o) { return esFiadoAlguno(o.value); })[0].value; med.dispatchEvent(new Event("change"));
         }
         if (cuo) { cuo.value = String(a.cuotas); cuo.dispatchEvent(new Event("change")); }
         avisoVA((a.firma && a.firma.modo === "huella" ? "👆 " + v.clienteNombre + " autorizó con su huella" : "✍ " + v.clienteNombre + " autorizó y firmó") + " desde su cuenta el pago con fiado por " + pesos(a.credito) + " en " + a.cuotas + (a.cuotas === 1 ? " cuota" : " cuotas") + ". Al cobrar no se pide otra firma.");
@@ -9308,6 +9351,7 @@
         (ef > 0 ? '<div><span>Paga con</span><b>' + (cx.paga ? pesos(cx.paga) : "—") + '</b></div>' +
           '<div class="cx-vuelto ' + (cx.paga && vuelto < 0 ? "mal" : "") + '"><span>' + (cx.paga && vuelto < 0 ? "Falta" : "Vuelto") + '</span><b>' + (cx.paga ? pesos(Math.abs(vuelto)) : "—") + '</b></div>' : '');
       syncVA();
+      try { propuestaDesdeCaja(p); } catch (e) {}
       // (19-nov-2026) El puesto reserva lo que lleva en su venta: el primero que digita se lleva la última unidad
       try { reservarEnPuesto(cx.items); } catch (e) {}
     }
@@ -9640,7 +9684,16 @@
           delete venta.firma.prueba;   // la prueba de la huella queda guardada en «firmas_ventas»
           concluirCaja(); return;
         }
-        firmarCompraFiada(c, venta, function (firma) { venta.firma = firma; concluirCaja(); }, { lite: lite > 0 }); return;
+        firmarCompraFiada(c, venta, function (firma) { venta.firma = firma; concluirCaja(); }, { lite: lite > 0,
+          // El cliente también puede firmar en su teléfono: se le envía el formulario con lo que eligió el cajero
+          alTelefono: c.cuentaActiva && cx.va ? function () {
+            ultimaPropuesta = "";
+            var vT = ofrecerFiadoVA(propuestaFiado(credito + lite, venta.cuotas, lite > 0 ? "Fiado Lite" : "Crédito F", false));
+            if (!vT) { alert("No se pudo enviar: la compra en curso no está unida al cliente."); return false; }
+            pintarOfrecerFiado();
+            avisoVA("📲 Se envió el formulario de fiado al teléfono de " + (c.nombre + " " + c.apellido) + ". Cuando lo firme, la venta se genera sola aquí.");
+            return true;
+          } : null }); return;
       }
       concluirCaja();
       function concluirCaja() {
@@ -10620,8 +10673,14 @@
     var porFirmarAum = aumentos.filter(function (x) { return x.a.estado === "pendiente" && !x.a[yo]; });
     // Una compra fiada sin firma la firma el cliente; para el negocio es «esperando la firma del cliente»
     var porFirmarCompras = compras.filter(function (o) { return o.x.firmaPendiente && !o.x.firma; });
-    var total = porFirmarAum.length + (rol === "cliente" ? porFirmarCompras.length : 0);
-    return { aumentos: aumentos, compras: compras, porFirmarAum: porFirmarAum, porFirmarCompras: porFirmarCompras, total: total, yo: yo };
+    // Fiado ofrecido en la caja (compra en curso) que espera la firma del cliente en su teléfono
+    var ofrecidos = [];
+    try {
+      ofrecidos = (rol === "cliente" ? DB.ventasActivasDeCliente(CLIENTE.id) : DB.ventasActivasDe(NEGOCIO.id))
+        .filter(function (v) { return v.estado === "caja" && v.ofreceFiado && !autorizacionVigente(v); });
+    } catch (e) {}
+    var total = porFirmarAum.length + (rol === "cliente" ? porFirmarCompras.length + ofrecidos.length : 0);
+    return { aumentos: aumentos, compras: compras, porFirmarAum: porFirmarAum, porFirmarCompras: porFirmarCompras, ofrecidos: ofrecidos, total: total, yo: yo };
   }
   function vistaAutorizaciones(sec) {
     var au = autorizacionesDe(), lista = au.aumentos, yo = au.yo, porFirmar = au.porFirmarAum;
@@ -10642,6 +10701,14 @@
           '<div class="mdl-acc"><button type="button" class="rc-btn" data-firmar-cli="' + esc(JSON.stringify({ id: x.id, negocioId: o.negocioId })) + '">✍ Firmar ahora</button></div></article>';
       }).join("") + '</div>';
     }
+    // Fiado ofrecido en la caja: el cliente lo firma aquí mismo (o en Compras); el negocio ve que espera esa firma
+    if (au.ofrecidos.length) h += '<h2 class="pk-titulo">' + (rol === "cliente" ? 'Fiado ofrecido en la caja, por firmar' : 'Fiado ofrecido en la caja, esperando la firma del cliente') + '</h2><div class="au-lista">' + au.ofrecidos.map(function (v) {
+      var fp = v.fiadoPropuesto;
+      return '<article class="db-card au-item' + (rol === "cliente" ? ' falta' : '') + '" data-au-va="' + esc(v.id) + '"><div class="au-cab"><div><h3>' + esc(rol === "cliente" ? v.negocioNombre : (v.clienteNombre || "Cliente")) + ' · compra ' + esc(v.numero) + '</h3>' +
+        '<p class="db-sub">En curso en la caja · ofrecido el ' + fechaHora(new Date(v.ofrecidoEn || v.actualizadoEn)) + '</p></div><span class="estado-chip pronto">⏳ ' + (rol === "cliente" ? 'Por firmar' : 'Esperando su firma') + '</span></div>' +
+        '<div class="au-cifras"><div><span>Total de la compra</span><b>' + pesos(v.total) + '</b></div>' + (fp ? '<div><span>Con fiado</span><b>' + pesos(fp.credito) + '</b></div><div><span>Cuotas</span><b>' + fp.cuotas + '</b></div><div><span>Medio</span><b>' + esc(fp.medio || "Fiado") + '</b></div>' : '') + '</div>' +
+        (rol === "cliente" ? '<div class="mdl-acc"><button type="button" class="rc-sec permitir" data-au-va-ver="' + esc(v.id) + '">Ver la compra</button><button type="button" class="rc-btn permitir" data-au-va-firmar="' + esc(v.id) + '">✍ Revisar y firmar</button></div>' : '') + '</article>';
+    }).join("") + '</div>';
     if (rol === "negocio" && au.porFirmarCompras.length) h += '<h2 class="pk-titulo">Compras fiadas esperando la firma del cliente</h2><div class="au-lista">' + au.porFirmarCompras.map(function (o) {
       return '<article class="db-card au-item"><div class="au-cab"><div><h3>' + esc(o.cliente) + ' · ' + esc(o.x.id) + '</h3><p class="db-sub">Compra del ' + fechaHora(new Date(o.x.fecha)) + ' · ' + esc(folioCF(o.clienteId, o.x.id)) + '</p></div><span class="estado-chip pronto">⏳ Falta la firma del cliente</span></div>' +
         '<div class="au-cifras"><div><span>Total</span><b>' + pesos(o.x.total) + '</b></div><div><span>Con fiado</span><b>' + pesos(o.x.credito || o.x.total) + '</b></div><div><span>Cuotas</span><b>' + (o.x.cuotas || 1) + '</b></div></div></article>';
@@ -10855,7 +10922,8 @@
       : op.lite ? "Fiado Lite: el cliente no tiene un acuerdo previo de compras con pago diferido. Verifica el monto, digita el RUT y firma: esa firma es el respaldo para las dos partes y queda en los registros del cliente y del negocio."
       : "El cliente revisa y firma en esta pantalla. Sin su firma, la compra fiada no se registra.";
     var m = abrirModal('<div class="fl-cab"><div><p class="ff-eyebrow">' + (op.lite ? "Fiado Lite · cliente sin acuerdo" : "Compra con pago diferido") + ' · ' + esc(venta.id) + '</p><h2>Consentimiento de la compra</h2>' +
-        '<p class="mdl-p">' + esc(bajada) + '</p></div><button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
+        '<p class="mdl-p">' + esc(bajada) + '</p></div><div class="bf-acc ff-cab-acc">' + (op.alTelefono ? '<button type="button" class="rc-sec" id="ff-al-telefono" title="El cliente revisa y firma este mismo formulario en su teléfono">📲 Enviar al teléfono del cliente</button>' : '') +
+        '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div></div>' +
       '<div class="ff-resumen">' +
         '<div class="ff-quien"><b>' + esc(c.nombre + " " + c.apellido) + '</b><small>ID ' + esc(idCliente(c)) + ' · ' + (sinContrato ? 'Cliente sin contrato' : 'Cliente con contrato') + (op.negocioNombre ? ' · ' + esc(negNom) : '') + '</small></div>' +
         '<table class="ff-items"><tbody>' + venta.items.map(function (z) {
@@ -10912,6 +10980,8 @@
     canvas.addEventListener("pointerup", function () { dib = false; });
     canvas.addEventListener("pointercancel", function () { dib = false; });
     q("#ff-borrar").addEventListener("click", ajustar);
+    // El formulario se envía al teléfono del cliente: lo firma allí y la venta se genera sola en la caja
+    if (q("#ff-al-telefono")) q("#ff-al-telefono").addEventListener("click", function () { if (op.alTelefono() !== false) m.cerrar(); });
     // Venta antigua sin el cliente presente: se registra y queda «pendiente de firma»
     if (q("#ff-pendiente")) q("#ff-pendiente").addEventListener("click", function () {
       if (!confirm("La compra " + venta.id + " quedará registrada como «pendiente de firma». El cliente podrá firmarla después en el local o desde su cuenta. ¿Continuar?")) return;
@@ -12794,10 +12864,12 @@
         '<button type="button" class="rc-sec permitir" data-ver-firma="' + esc(JSON.stringify({ id: v.numero, firma: a.firma })) + '">Ver mi firma</button></div>';
       // (19-nov-2026) La opción de pagar con fiado solo aparece cuando el cajero la ofrece desde la caja.
       else if (v.ofreceFiado) {
-        var alcanza = neg && neg.disponible >= v.total;
+        var fp = v.fiadoPropuesto, montoF = fp ? fp.credito : v.total, alcanza = neg && (neg.disponible >= montoF || neg.monto === 0);
         h += (a ? '<p class="cc-aut-cambio">La compra cambió después de tu autorización: vuelve a autorizarla si quieres pagarla con fiado.</p>' : '') +
-          '<div class="cc-aut"><div><b>El cajero te ofrece pagar esta compra con fiado</b><span>' + (neg ? 'Cupo disponible en ' + esc(neg.nombre) + ': ' + pesos(neg.disponible) : 'No estás registrado en este negocio.') + '</span></div>' +
-          '<button type="button" class="rc-btn" id="cc-autorizar"' + (alcanza ? '' : ' disabled') + '>Autorizar con fiado</button></div>' +
+          '<div class="cc-aut"><div><b>' + (fp ? 'El cajero eligió pagar con fiado' : 'El cajero te ofrece pagar esta compra con fiado') + '</b>' +
+          (fp ? '<span>' + esc(fp.medio || "Fiado") + ': <b>' + pesos(fp.credito) + '</b> en ' + fp.cuotas + (fp.cuotas === 1 ? ' cuota ' : ' cuotas ') + String(fp.periodo || PERIODO_BASE).toLowerCase() + (fp.cuotas === 1 ? '' : 'es') + ' de ' + pesos(Math.round(fp.credito / (fp.cuotas || 1))) + (fp.credito < v.total ? ' · el resto (' + pesos(v.total - fp.credito) + ') se paga en la caja' : '') + '</span>' : '') +
+          '<span>' + (neg ? 'Cupo disponible en ' + esc(neg.nombre) + ': ' + pesos(neg.disponible) : 'No estás registrado en este negocio.') + '</span></div>' +
+          '<button type="button" class="rc-btn" id="cc-autorizar"' + (alcanza ? '' : ' disabled') + '>Revisar y firmar</button></div>' +
           (neg && !alcanza ? '<p class="campo-ayuda">Tu cupo no alcanza para toda la compra: págala en la caja con otro medio, o una parte con fiado firmando allí.</p>' : '');
       } else if (v.estado === "caja") {
         h += '<p class="cc-nota">Si quieres pagarla con fiado, pídeselo al cajero: cuando te lo ofrezca, aquí aparecerá el botón para autorizarla y firmarla.</p>';
@@ -12852,25 +12924,45 @@
   function autorizarFiadoCli(v) {
     var neg = (CLIENTE.detalleNegocios || []).filter(function (n) { return n.id === v.negocioId; })[0];
     if (!neg || !v.items.length) return;
-    if (v.total > neg.disponible) { alert("Tu cupo disponible en " + neg.nombre + " es " + pesos(neg.disponible) + ": no alcanza para esta compra de " + pesos(v.total) + "."); return; }
-    var m = abrirModal('<h2>Pagar con fiado</h2><p class="mdl-p">Compra <b>' + esc(v.numero) + '</b> en ' + esc(neg.nombre) + ' por <b>' + pesos(v.total) + '</b>. Tu cupo disponible: ' + pesos(neg.disponible) + '.</p>' +
-      '<div class="campo"><label for="cc-cuotas">¿En cuántas cuotas?</label><select id="cc-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '">' + n + (n === 1 ? ' cuota' : ' cuotas') + ' de ' + pesos(Math.round(v.total / n)) + '</option>'; }).join("") + '</select></div>' +
+    var fp = v.fiadoPropuesto, monto = fp ? fp.credito : v.total, medioF = fp ? fp.medio : "Crédito F";
+    // El cupo manda si el cliente tiene cupo (el Fiado Lite también lo ocupa)
+    if (neg.monto > 0 && monto > neg.disponible) { alert("Tu cupo disponible en " + neg.nombre + " es " + pesos(neg.disponible) + ": no alcanza para fiar " + pesos(monto) + "."); return; }
+    var m = abrirModal('<h2>Pagar con fiado</h2><p class="mdl-p">Compra <b>' + esc(v.numero) + '</b> en ' + esc(neg.nombre) + ' por <b>' + pesos(v.total) + '</b>' + (monto < v.total ? ': con fiado <b>' + pesos(monto) + '</b> y el resto en la caja' : '') + '. ' + (neg.monto > 0 ? 'Tu cupo disponible: ' + pesos(neg.disponible) + '.' : '') + '</p>' +
+      (fp ? '<p class="campo-ayuda">El cajero eligió ' + fp.cuotas + (fp.cuotas === 1 ? ' cuota' : ' cuotas') + '. Puedes cambiarlo si prefieres otro plazo.</p>' : '') +
+      '<div class="campo"><label for="cc-cuotas">¿En cuántas cuotas?</label><select id="cc-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (fp && fp.cuotas === n ? " selected" : "") + '>' + n + (n === 1 ? ' cuota' : ' cuotas') + ' de ' + pesos(Math.round(monto / n)) + '</option>'; }).join("") + '</select></div>' +
       '<p class="campo-ayuda">Pagos ' + PERIODO_BASE.toLowerCase() + 'es, sin intereses ni recargos. En el siguiente paso firmas el consentimiento con tu RUT y tu firma.</p>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cc-seguir">Continuar a la firma</button></div>', "mdl-chica");
     m.el.querySelector("#cc-seguir").addEventListener("click", function () {
       var cuotas = parseInt(m.el.querySelector("#cc-cuotas").value, 10) || 1;
       m.cerrar();
-      var sim = { id: v.numero, fecha: new Date(), items: v.items, total: v.total, credito: v.total, cuotas: cuotas, periodo: PERIODO_BASE };
+      var sim = { id: v.numero, fecha: new Date(), items: v.items, total: v.total, credito: monto, cuotas: cuotas, periodo: PERIODO_BASE };
       firmarCompraFiada(CLIENTE, sim, function (firma) {
         if (!firma) return;
         var v2 = window.CREDI_DB.ventaActiva(v.id);
         if (!v2 || !vaAbierta(v2)) { alert("La compra ya terminó: la firma no se aplicó."); return; }
         if (claveItems(v2.items) !== claveItems(v.items)) { alert("La compra cambió mientras firmabas. Vuelve a autorizarla."); pintarDetalleCC(); return; }
-        window.CREDI_DB.actualizarVentaActiva(v.id, { autorizacion: { firma: firma, credito: v.total, cuotas: cuotas, periodo: PERIODO_BASE, total: v.total, clave: claveItems(v.items), fecha: firma.fecha } });
-        pintarDetalleCC();
-      }, { autorizar: true, negocioId: neg.id, negocioNombre: neg.nombre, sinContrato: neg.sinContrato, diaPago: neg.diaPago });
+        window.CREDI_DB.actualizarVentaActiva(v.id, { autorizacion: { firma: firma, credito: monto, cuotas: cuotas, periodo: PERIODO_BASE, medio: medioF, total: v.total, clave: claveItems(v.items), fecha: firma.fecha } });
+        try { window.CREDI_DB.avisarNegocio(v.negocioId, { tipo: "firma-compra", clienteId: CLIENTE.id, texto: CLIENTE.nombre + " " + CLIENTE.apellido + " firmó en su teléfono el fiado de la compra " + v.numero + " por " + pesos(monto) + " en " + cuotas + (cuotas === 1 ? " cuota." : " cuotas.") }); } catch (e) {}
+        if (secActual === "autorizaciones") dibujar("autorizaciones"); else pintarDetalleCC();
+      }, { autorizar: true, lite: medioF === "Fiado Lite", negocioId: neg.id, negocioNombre: neg.nombre, sinContrato: neg.sinContrato, diaPago: neg.diaPago });
     });
   }
+  // Autorizaciones del cliente: firmar el fiado que ofreció la caja (o abrir la compra en vivo)
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest && e.target.closest("[data-au-va-firmar], [data-au-va-ver]");
+    if (!f || rol !== "cliente" || !CLIENTE) return;
+    var id = f.getAttribute("data-au-va-firmar") || f.getAttribute("data-au-va-ver"), v = window.CREDI_DB.ventaActiva(id);
+    if (!v || !vaAbierta(v)) { alert("Esa compra ya terminó en la caja."); dibujar("autorizaciones"); return; }
+    if (f.hasAttribute("data-au-va-firmar")) autorizarFiadoCli(v);
+    else { ccVer = id; window.CREDI_IR("perfil-compras-cli"); }
+  });
+  // En vivo: si la caja ofrece, cambia o quita el fiado, las Autorizaciones del cliente se actualizan solas
+  var firmaOfrecidos = "";
+  window.addEventListener("storage", function () {
+    if (!window.CREDI_DB || secActual !== "autorizaciones" || document.querySelector(".mdl-velo")) return;
+    var f = window.CREDI_DB.estable((autorizacionesDe().ofrecidos || []).map(function (v) { return [v.id, v.fiadoPropuesto, v.estado]; }));
+    if (f !== firmaOfrecidos) { firmaOfrecidos = f; dibujar("autorizaciones"); }
+  });
   function iniciarComprasCli() {
     var $ = function (id) { return document.getElementById(id); }, DB = window.CREDI_DB;
     if (ccEscaner) { ccEscaner.parar(); ccEscaner = null; }
