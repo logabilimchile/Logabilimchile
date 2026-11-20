@@ -4,7 +4,7 @@
 // - Siempre intenta primero la versiÃ³n mÃ¡s nueva desde internet (red primero) y usa la copia solo si no hay conexiÃ³n,
 //   asÃ­ cada vez que se publica el sitio en Netlify la app se actualiza sola.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquÃ­.
-var VERSION = "credibarrio-v66-2026-11-20";
+var VERSION = "credibarrio-v67-2026-11-20";
 
 var ARCHIVOS = [
   "./", "index.html", "manifest.webmanifest", "favicon.png",

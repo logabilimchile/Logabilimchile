@@ -12073,8 +12073,8 @@
         return '<tr class="' + (z.recogido ? 'pk-recogido' : '') + '">' +
           (paraNegocio ? '<td class="pk-chk"><input type="checkbox" data-pk-rec="' + esc(z.sku) + '"' + (z.recogido ? ' checked' : '') + (marcar ? '' : ' disabled') + ' aria-label="Recolectado: ' + esc(z.nombre) + '"' + (z.recogido && z.recogidoEn ? ' title="Recolectado ' + horaDe(new Date(z.recogidoEn)) + ' h' + (z.recogidoPor ? ' por ' + esc(z.recogidoPor) : '') + '"' : '') + '></td>' +
             '<td class="pk-ubic">' + (u ? '📍 ' + esc(u) : '<span class="db-sub">Sin ubicación</span>') + '</td>' : '') +
-          '<td class="inv-sku">' + esc(z.sku) + '</td><td><span aria-hidden="true">' + (z.emoji || "📦") + '</span> ' + esc(z.nombre) + '</td><td class="num">' + z.cantidad + ' ' + medidaCorta(z) + '</td><td class="num">' + pesos(z.valor) + '</td><td class="num db-monto">' + pesos(z.cantidad * z.valor) + '</td>' +
-          (!paraNegocio && abierto ? '<td>' + (z.recogido ? '<span class="pk-rec si">✔ Recolectado</span>' : '<span class="pk-rec">⏳ Pendiente</span>') + '</td>' : '') + '</tr>';
+          '<td class="inv-sku">' + esc(z.sku) + '</td><td class="pk-prod"><span aria-hidden="true">' + (z.emoji || "📦") + '</span> ' + esc(z.nombre) + '</td><td class="num pk-cant">' + z.cantidad + ' ' + medidaCorta(z) + '</td><td class="num pk-val">' + pesos(z.valor) + '</td><td class="num db-monto pk-sub">' + pesos(z.cantidad * z.valor) + '</td>' +
+          (!paraNegocio && abierto ? '<td class="pk-rc">' + (z.recogido ? '<span class="pk-rec si">✔ Recolectado</span>' : '<span class="pk-rec">⏳ Pendiente</span>') + '</td>' : '') + '</tr>';
       }).join("") +
       '</tbody><tfoot><tr><th colspan="' + cols + '">Total a pagar en el negocio al retirar</th><th class="num">' + pesos(p.total) + '</th>' + (!paraNegocio && abierto ? '<th></th>' : '') + '</tr></tfoot></table></div>' +
       (paraNegocio && abierto && p.items.some(function (z) { return !ubicacionDe(z); }) ? '<p class="perfil-nota">Agrega la ubicación de cada producto en Inventario (al modificarlo) para recorrer el local en orden.</p>' : '');
@@ -18299,6 +18299,78 @@
     return true;
   }
   // Dibuja un QR dentro de un contenedor ya puesto en pantalla
+  // ===================== Vida en la interfaz (20-nov-2026) =====================
+  // 1) Cualquier QR del sitio (retiro, canasta, tarjeta, cupón, venta…) se amplía al tocarlo: grande, sobre blanco y con su
+  //    código escrito, para que el lector de la caja o la cámara del cliente lo lea a la primera. Se reconoce solo: la
+  //    librería del QR deja el texto en el «title» de su caja. Los que ya tienen su propio botón (el de la caja) siguen igual.
+  // 2) Las cifras de los indicadores cuentan desde cero al abrir una sección (solo la primera vez que se ve ese valor).
+  // Con «reducir movimiento» activado en el teléfono o el computador, nada se anima.
+  var MOV_REDUCIDO = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Devuelve la caja del QR y lo que se amplía: su texto (QR dibujado aquí) o su imagen (QR ya hecho, como el de la tarjeta)
+  function cajaQR(el) {
+    if (!el || !el.closest) return null;
+    var c = el.closest("[title]");
+    if (c && c.querySelector("canvas, img") && /^CREDIBARRIO:|^https?:\/\//i.test(c.getAttribute("title") || "")) return { el: c, texto: c.getAttribute("title") };
+    var img = el.tagName === "IMG" ? el : (el.children && el.children.length === 1 && el.firstElementChild.tagName === "IMG" ? el.firstElementChild : null);
+    if (img && /\bQR\b/i.test(img.getAttribute("alt") || "")) return { el: img.parentNode, src: img.getAttribute("src"), alt: img.getAttribute("alt") };
+    return null;
+  }
+  function abrirLupaQR(qr) {
+    var texto = qr.texto || "";
+    var velo = document.createElement("div");
+    velo.className = "qr-lupa"; velo.setAttribute("role", "dialog"); velo.setAttribute("aria-label", "Código QR ampliado");
+    velo.innerHTML = '<div class="qr-lupa-carta"><div class="qr-lupa-img"></div><p class="qr-lupa-txt">' + esc(texto.replace(/^CREDIBARRIO:[A-Z]+:/, "")) + '</p>' +
+      '<p class="qr-lupa-ayuda">Acerca el código al lector o a la cámara · toca fuera para cerrar</p></div>';
+    capaSobreTodo().appendChild(velo);
+    var tam = Math.min(420, Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.72));
+    if (!qr.texto) {
+      velo.querySelector(".qr-lupa-img").innerHTML = '<img src="' + esc(qr.src) + '" alt="' + esc(qr.alt || "Código QR") + '" width="' + tam + '" height="' + tam + '">';
+      velo.querySelector(".qr-lupa-txt").textContent = qr.alt || "";
+    } else cargarQR().then(function (ok) { if (ok && velo.isConnected) new window.QRCode(velo.querySelector(".qr-lupa-img"), { text: texto, width: tam, height: tam, correctLevel: window.QRCode.CorrectLevel.M }); });
+    requestAnimationFrame(function () { velo.classList.add("abierta"); });
+    function cerrar() { velo.classList.remove("abierta"); document.removeEventListener("keydown", tecla, true); setTimeout(function () { velo.remove(); }, 220); }
+    function tecla(e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }
+    velo.addEventListener("click", function (e) { if (!e.target.closest(".qr-lupa-img")) cerrar(); });
+    document.addEventListener("keydown", tecla, true);
+  }
+  document.addEventListener("click", function (e) {
+    var c = cajaQR(e.target);
+    // La tarjeta del cliente (.tj) ya se abre completa al tocarla: ahí no se superpone la lupa
+    if (!c || c.el.closest(".qr-lupa, .tj, .tjf") || c.el.closest("button, a, [role=button]")) return;
+    e.preventDefault(); abrirLupaQR(c);
+  });
+  // Marca los QR ampliables apenas aparecen (cursor de lupa y un 🔍 en la esquina)
+  var cifrasVistas = {};
+  function contarCifras(raiz) {
+    if (MOV_REDUCIDO || !raiz) return;
+    raiz.querySelectorAll(".perfil-tarjeta .val, .hoy-t > b, .db-kpi .val, .mdl-kpis .val, .bd-caja > b, .pk-kpi .val").forEach(function (el, k) {
+      var txt = el.textContent, m = txt.match(/^(\D*?)(\d{1,3}(?:\.\d{3})+|\d+)(\D*)$/);
+      if (!m || el.children.length) return;
+      var fin = parseInt(m[2].replace(/\./g, ""), 10), clave = (secActual || "") + "|" + k + "|" + txt;
+      if (fin < 10 || cifrasVistas[clave]) return;
+      cifrasVistas[clave] = 1;
+      var t0 = performance.now(), dur = 650;
+      (function paso(t) {
+        if (!el.isConnected) return;
+        var p = Math.min(1, (t - t0) / dur), v = Math.round(fin * (1 - Math.pow(1 - p, 3)));
+        el.textContent = m[1] + v.toLocaleString("es-CL") + m[3];
+        if (p < 1) requestAnimationFrame(paso); else el.textContent = txt;
+      })(t0);
+    });
+  }
+  if (window.MutationObserver) new MutationObserver(function (lista) {
+    var contenidoCambio = false;
+    lista.forEach(function (r) {
+      r.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1) return;
+        var qs = n.tagName === "CANVAS" || n.tagName === "IMG" ? [n] : n.querySelectorAll("canvas, img");
+        Array.prototype.forEach.call(qs, function (q) { var c = cajaQR(q); if (c && !c.el.closest("button, a, [role=button], .qr-lupa, .tj, .tjf")) c.el.classList.add("qr-ampliable"); });
+        if (r.target.id === "perfil-contenido") contenidoCambio = true;
+      });
+    });
+    if (contenidoCambio) requestAnimationFrame(function () { contarCifras(document.getElementById("perfil-contenido")); });
+  }).observe(document.body, { childList: true, subtree: true });
+
   function pintarQREn(caja, texto, tam) {
     if (!caja) return;
     cargarQR().then(function (ok) {

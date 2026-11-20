@@ -3270,3 +3270,29 @@ html body .cx-b-acc .cx-menu-btn:not(#_) { letter-spacing: .04em; }
 @media (max-width: 380px) { html body .cx-barra .cx-reloj:not(#_) { display: none; } }
 /* Pantalla completa: la misma barra, un poco más baja para dejar sitio a la venta */
 html body .cx-envoltura.completa .cx-barra:not(#_) { margin-bottom: 8px; min-height: 52px; padding-top: 6px; padding-bottom: 6px; }
+
+/* (20-nov-2026) Productos de un pedido en el celular: una fila compacta por producto, no una tarjeta de siete líneas.
+   [✓] 🥛 Leche entera 1L ............ $2.580
+       📍 Pasillo 2 · SKU-1002 · 2 un × $1.290 */
+@media (max-width: 640px) {
+  html body .pk-tabla:not(#_) thead { display: none; }
+  html body .pk-tabla:not(#_) tbody tr { display: flex !important; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 9px 12px; margin: 0 0 6px;
+    border: 1px solid var(--linea); border-radius: 12px; }
+  html body .pk-tabla:not(#_) tbody tr::before { content: ""; order: 2; flex-basis: 100%; height: 0; }
+  html body .pk-tabla:not(#_) tbody td { display: block !important; grid-template-columns: none !important; width: auto !important; min-width: 0 !important; max-width: none !important; padding: 0 !important; border: 0 !important; text-align: left !important; min-height: 0; white-space: nowrap; }
+  html body .pk-tabla:not(#_) tbody td::before { content: none !important; display: none !important; }
+  html body .pk-tabla:not(#_) .pk-chk { order: 0; flex: none; }
+  html body .pk-tabla:not(#_) .pk-chk input { width: 22px; height: 22px; margin: 0; }
+  html body .pk-tabla:not(#_) .pk-prod { order: 1; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+  html body .pk-tabla:not(#_) .pk-sub { order: 1; font-weight: 800; }
+  html body .pk-tabla:not(#_) .pk-ubic, html body .pk-tabla:not(#_) .inv-sku, html body .pk-tabla:not(#_) .pk-cant,
+  html body .pk-tabla:not(#_) .pk-val, html body .pk-tabla:not(#_) .pk-rc { order: 3; font-size: .72rem; color: var(--suave); }
+  html body .pk-tabla:not(#_) .pk-ubic .db-sub { font-size: inherit; }
+  html body .pk-tabla:not(#_) .pk-val::before { content: "× " !important; display: inline !important; }
+  html body .pk-tabla:not(#_) .pk-rc { margin-left: auto; }
+  html body .pk-tabla:not(#_) tr.pk-recogido { background: rgba(14, 159, 110, .07); border-color: rgba(14, 159, 110, .3); }
+  html body .pk-tabla:not(#_) tr.pk-recogido .pk-prod { text-decoration: line-through; text-decoration-color: rgba(14, 159, 110, .6); }
+  html body .pk-tabla:not(#_) tfoot tr { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; font-weight: 800; }
+  html body .pk-tabla:not(#_) tfoot th { padding: 0 !important; border: 0 !important; }
+  html body .pk-tabla:not(#_) tfoot th:empty { display: none; }
+}
