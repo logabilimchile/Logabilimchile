@@ -202,6 +202,10 @@ body.ver-pagina > #vista { height: 100vh; height: 100dvh; min-height: 0; padding
 .pg-nos-menu { top: 16px; }
 /* --- Menús desplegables flotantes: siempre por encima de todo --- */
 .flotante { position: fixed !important; right: auto !important; z-index: 9000 !important; }
+/* (20-nov-2026) Con la caja a pantalla completa (z-index 9400) los menús flotantes quedaban por debajo de
+   ella: el botón «Opciones» de la caja abría su menú detrás y parecía que no hacía nada. Ahí van por encima
+   de la caja, pero siempre por debajo de las ventanas emergentes (9500). */
+html.con-caja-completa .flotante, html.con-caja-completa .rc-pop { z-index: 9450 !important; }
 /* --- Barra del tablero más baja --- */
 .tb-barra { padding: 8px 12px; gap: 8px 12px; align-items: center; }
 .tb-barra .tb-celda { padding: 0; min-height: 0; gap: 4px; display: flex; flex-direction: row; align-items: center; }
@@ -406,8 +410,6 @@ body.ver-pagina > #vista { height: 100vh; height: 100dvh; min-height: 0; padding
 .hz-tabla tr.hoy { font-weight: 700; color: var(--acento, var(--tinta)); }
 
 /* --- Caja 2.0: barra, pantalla completa, productos frecuentes y teclado físico --- */
-.cx-barra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.cx-marca { font-weight: 700; } .cx-reloj { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--suave); }
 .cx-envoltura.completa { position: fixed; inset: 0; z-index: 9000; overflow: auto; padding: 14px 18px; background: var(--fondo, #0b1220); }
 html.con-caja-completa, html.con-caja-completa body { overflow: hidden !important; }
 .cx-envoltura.completa .cx { grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); }
@@ -461,6 +463,37 @@ kbd { font: inherit; font-size: .72em; padding: 1px 6px; border: 1px solid curre
 .hoy-t span { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
 .hoy-t b { font-size: 1.3rem; } .hoy-t small { color: var(--suave); font-size: .72rem; }
 
+/* (20-nov-2026) Bloque principal del Resumen: lo vendido, la meta del día y la diferencia con ayer.
+   Al tocarlo se abre el balance del día. */
+.hoy-principal { width: 100%; font: inherit; text-align: left; cursor: pointer; background: none; }
+.hoy-t > span.hoy-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: inherit; text-transform: none; letter-spacing: 0; color: inherit; }
+.hoy-chip { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 7px 11px; border: 1px solid var(--linea); border-radius: 12px; }
+.hoy-chip i { font-style: normal; font-size: .6rem; text-transform: uppercase; letter-spacing: .07em; color: var(--suave); }
+.hoy-chip b { font-size: .95rem; font-weight: 800; }
+.hoy-chip em { font-style: normal; font-size: .66rem; color: var(--suave); }
+.hoy-chip.sube b { color: #0E9F6E; } .hoy-chip.baja b { color: var(--error); }
+
+/* Balance del día: hoy contra ayer a la misma hora y contra el cierre de ayer */
+.bd-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 14px 0; }
+.bd-caja { padding: 12px 14px; border: 1px solid var(--linea); border-radius: 14px; }
+.bd-caja > span { display: block; font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.bd-caja > b { display: block; margin: 5px 0 2px; font-size: 1.2rem; font-weight: 800; }
+.bd-caja > small { color: var(--suave); font-size: .72rem; }
+.bd-caja.sube > b { color: #0E9F6E; } .bd-caja.baja > b { color: var(--error); }
+.bd-meta { margin: 14px 0; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 14px; }
+.bd-meta-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-bottom: 8px; font-size: .86rem; }
+.bd-meta-cab span { color: var(--suave); }
+.bd-meta small { display: block; margin-top: 7px; font-size: .72rem; color: var(--suave); }
+.bd-tabla-caja { overflow-x: auto; margin-top: 4px; }
+.bd-tabla { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.bd-tabla th, .bd-tabla td { padding: 8px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--linea); }
+.bd-tabla thead th { font-size: .62rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+.bd-tabla th[scope="row"], .bd-tabla thead th:first-child { text-align: left; font-weight: 600; white-space: normal; }
+.bd-tabla tbody tr:last-child th, .bd-tabla tbody tr:last-child td { border-bottom: 0; }
+.bd-dif.sube { color: #0E9F6E; } .bd-dif.baja { color: var(--error); } .bd-dif.igual, .bd-ayer { color: var(--suave); }
+html[data-credi-modo="oscuro"] .hoy-chip.sube b, html[data-credi-modo="oscuro"] .bd-caja.sube > b, html[data-credi-modo="oscuro"] .bd-dif.sube { color: #2BD4A4; }
+@media (max-width: 620px) { .bd-tabla { font-size: .76rem; } .bd-tabla th, .bd-tabla td { padding: 7px 8px; } }
+
 /* Lo marcado como oculto se oculta siempre (algunos estilos de campos lo anulaban) */
 [hidden] { display: none !important; }
 .cx-envoltura.completa { z-index: 9400; }
@@ -471,7 +504,6 @@ kbd { font: inherit; font-size: .72em; padding: 1px 6px; border: 1px solid curre
 /* --- Caja en dos mitades a todo el alto de la ventana (sin desplazamiento) --- */
 .cx-envoltura { display: flex; flex-direction: column; height: var(--cx-alto, calc(100vh - 120px)); min-height: 460px; }
 .cx-envoltura.completa { height: 100vh; padding: 10px 14px; background: var(--fondo, #0b1220); z-index: 9400; }
-.cx-barra { flex: none; margin-bottom: 8px; font-size: .85rem; }
 .cx-ayuda-t { color: var(--suave); font-size: .72rem; cursor: help; }
 .cx, .cx-envoltura.completa .cx { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .cx > section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; margin: 0; padding: 12px 14px; }
@@ -512,11 +544,8 @@ kbd { font: inherit; font-size: .72em; padding: 1px 6px; border: 1px solid curre
   .cx-pago { grid-template-columns: 1fr 1fr; }
 }
 .cx, .cx-envoltura.completa .cx { grid-template-rows: minmax(0, 1fr); }
-.cx-barra { flex-wrap: nowrap; white-space: nowrap; min-width: 0; }
-.cx-marca { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.cx-barra #cx-full { padding: 6px 12px; font-size: .75rem; }
 @media (max-width: 1250px) { .cx-ayuda-t { display: none; } }
-@media (max-width: 1100px), (max-height: 560px) { .cx, .cx-envoltura.completa .cx { grid-template-rows: none; } .cx-barra { flex-wrap: wrap; } }
+@media (max-width: 1100px), (max-height: 560px) { .cx, .cx-envoltura.completa .cx { grid-template-rows: none; } }
 .cx, .cx-envoltura.completa .cx { align-items: stretch; }
 @media (max-width: 1100px), (max-height: 560px) { .cx { align-items: start; } }
 .cx > section, .cx > section + section { margin: 0 !important; }
@@ -932,3 +961,11 @@ body > .cabecera .saludo { text-align: center; }
 .barra-inicio .registrar:hover { background: var(--marca-oscura, #0077A3); color: #fff; }
 /* Inter: números alineados en tablas y montos */
 .rc-tabla, .num, .db-monto, .perfil-tarjeta .val { font-variant-numeric: tabular-nums; }
+
+/* --- (20-nov-2026) Anular una venta: lo que pasa al anularla, y la constancia en el Historial de ventas --- */
+.an-efectos { margin: 0 0 14px; padding: 12px 14px 12px 32px; border: 1px solid var(--linea); border-radius: 14px; font-size: .86rem; line-height: 1.5; }
+.an-efectos li + li { margin-top: 6px; }
+.an-efectos .an-ojo { color: var(--error); }
+.db-reimp.db-anular { color: var(--error); }
+.hv-anuladas { margin-top: 12px; }
+.hv-anuladas s { color: var(--suave); }

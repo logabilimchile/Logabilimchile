@@ -144,8 +144,20 @@
   function mostrar(cls, html) { var e = caja(); clearTimeout(ocultar); e.innerHTML = html; e.className = "sync-aviso solo-lector " + cls; }
   // Sin número: una sola venta guarda varias cosas (venta, stock, avisos) y «6 cambios» confundía
   function texto(n, anteriores) { return n || anteriores ? "tus ventas y cambios quedan guardados" : ""; }
+  // (20-nov-2026) Un guardado que la nube rechazó sí se muestra (una vez por error): el cambio quedó solo en este equipo
+  var errorVisto = 0;
+  function avisarError(s) {
+    if (!s.error || s.error.fecha === errorVisto) return false;
+    errorVisto = s.error.fecha;
+    var e = caja(); clearTimeout(ocultar);
+    e.innerHTML = '<span class="sync-ico" aria-hidden="true">⚠</span><span><b>No se pudo guardar en la nube</b> · el último cambio quedó solo en este equipo. Revisa tu conexión y vuelve a intentarlo.</span>';
+    e.className = "sync-aviso off visible"; e.setAttribute("role", "alert");
+    ocultar = setTimeout(function () { e.className = "sync-aviso"; e.setAttribute("role", "status"); }, 9000);
+    return true;
+  }
   function pintar(s) {
     if (!s) return;
+    if (avisarError(s)) return;
     var pend = s.pendientes > 0 || s.anteriores;
     clearTimeout(demora);
     if (!s.enLinea) {

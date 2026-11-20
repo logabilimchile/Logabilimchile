@@ -827,6 +827,7 @@
     NEGOCIO.puestos = n && Array.isArray(n.puestos) ? n.puestos : [];
     NEGOCIO.canastasReglas = n && n.canastasReglas ? n.canastasReglas : { antes: 60, despues: 60, aviso: true };
     NEGOCIO.fiadoLite = n && Array.isArray(n.fiadoLite) ? n.fiadoLite : [];
+    NEGOCIO.ventasAnuladas = n && Array.isArray(n.ventasAnuladas) ? n.ventasAnuladas : [];
     NEGOCIO.cuentasEquipo = n && Array.isArray(n.cuentasEquipo) ? n.cuentasEquipo : [];
     NEGOCIO.canastasLibres = n && Array.isArray(n.canastasLibres) ? n.canastasLibres : [];
     NEGOCIO.estado = n ? (n.estado || "activo") : "";
@@ -927,6 +928,11 @@
     // La numeración de ventas sigue desde la última venta guardada (V-10001, V-10002…)
     todasLasVentas().forEach(function (v) {
       var n = parseInt(String(v.x.id).replace(/\D/g, ""), 10);
+      if (n > ventaSeq) ventaSeq = n;
+    });
+    // (20-nov-2026) Las anuladas también cuentan: su número no se vuelve a usar para otra venta
+    (NEGOCIO.ventasAnuladas || []).forEach(function (a) {
+      var n = parseInt(String(a.venta && a.venta.id).replace(/\D/g, ""), 10);
       if (n > ventaSeq) ventaSeq = n;
     });
   }
@@ -2338,7 +2344,9 @@
     function d2(et, v) { return '<div><dt>' + et + '</dt><dd>' + v + '</dd></div>'; }
     return '<div class="db-des"><div class="db-des-cab"><strong>Desglose de la venta ' + esc(x.id) + '</strong>' + (x.antigua ? ' <span class="rc-ejemplo">Venta antigua</span>' : '') +
       (rol === "negocio" ? ' <button type="button" class="rc-sec permitir db-reimp" data-reimprimir="' + esc(x.id) + '">🖨 Comprobante</button>' : '') +
-      (rol === "negocio" && devolvibles(x).length ? ' <button type="button" class="rc-sec db-reimp" data-devolver="' + esc(x.id) + '" title="Devolver productos de esta venta">↩ Devolver</button>' : '') + '</div>' +
+      (rol === "negocio" && devolvibles(x).length ? ' <button type="button" class="rc-sec db-reimp" data-devolver="' + esc(x.id) + '" title="Devolver productos de esta venta">↩ Devolver</button>' : '') +
+      // (20-nov-2026) Anular: la venta deja de existir en todo el sistema (deuda, stock, caja, reportes)
+      (rol === "negocio" ? ' <button type="button" class="rc-sec db-reimp db-anular" data-anular-venta="' + esc(x.id) + '" title="Anular esta venta: deja de contar como venta y, si fue fiada, se borra su deuda">⊘ Anular</button>' : '') + '</div>' +
       (x.devoluciones && x.devoluciones.length ? '<div class="dv-lista">' + x.devoluciones.map(function (dv) {
         return '<p>↩ <b>Devolución ' + esc(dv.id) + '</b> · ' + fechaCorta(new Date(dv.fecha)) + ' · ' + esc(dv.items.map(function (z) { return z.cantidad + " × " + z.nombre; }).join(", ")) + ' · <b>' + pesos(dv.monto) + '</b> ' +
           (dv.reembolso === "deuda" ? "descontado de la deuda" : "devuelto en " + esc(dv.reembolso)) + (dv.motivo ? ' · ' + esc(dv.motivo) : '') + '</p>'; }).join("") + '</div>' : '') +
@@ -2456,6 +2464,148 @@
             (repone ? " Los productos volvieron al stock." : " Los productos no volvieron al stock.") + '</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Listo</button></div>', "mdl-chica");
         } });
     });
+  }
+
+  // ===================== Anular una venta =====================
+  // (20-nov-2026) Anular es borrar con goma: la venta deja de existir como venta en todo el sistema. Sale del
+  // historial, de los totales del día, de la caja del turno, de los reportes y del Libro diario; si fue fiada, su
+  // deuda y sus cuotas desaparecen (no queda nada que cobrar); los productos vuelven al stock; el cupón usado se
+  // libera; el registro de Fiado Lite se borra, y el cliente ve su compra como anulada. Como constancia queda en
+  // «Ventas anuladas» (Historial de ventas), con quién la anuló, cuándo y por qué, y en el registro de cambios.
+  var MOTIVOS_ANULA = ["Error al registrar la venta", "El cliente no se llevó la compra", "Venta duplicada", "Se cobró al cliente equivocado", "Otro"];
+  function puedeAnular() {
+    var t = trabajador();
+    if (t && !trabPuede(t, ["ventas.anular"])) { alert("Tu cuenta de trabajador no tiene permiso para anular ventas. Pídeselo al administrador."); return false; }
+    return true;
+  }
+  function ventaConCliente(id) { return todasLasVentas().filter(function (z) { return z.x.id === id; })[0]; }
+  // Cuánto hay que devolverle al cliente: lo que pagó en dinero (no lo fiado) menos lo ya devuelto en dinero
+  function devolverAlAnular(x) {
+    var pagado = Math.max(0, (Number(x.total) || 0) - creditoDe(x));
+    var yaDevuelto = (x.devoluciones || []).filter(function (dv) { return dv.reembolso !== "deuda"; }).reduce(function (s, dv) { return s + (Number(dv.monto) || 0); }, 0);
+    return Math.max(0, pagado - yaDevuelto);
+  }
+  function mediosPagados(x) {
+    if (x.pagos && x.pagos.length) return x.pagos.filter(function (p) { return !esFiadoAlguno(p.medio); }).map(function (p) { return p.medio; }).join(" + ");
+    return esFiadoAlguno(x.medio) ? (x.resto ? x.resto.medio : "") : x.medio;
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-anular-venta]");
+    if (!b || rol !== "negocio") return;
+    var v = ventaConCliente(b.getAttribute("data-anular-venta"));
+    if (v) abrirAnulacion(v.x, v.c);
+  });
+  function abrirAnulacion(x, c, alTerminar) {
+    if (!puedeAnular()) return;
+    var real = c && !c.mostrador, d = real ? generarDatos(c) : null;
+    var credito = creditoDe(x), devolver = devolverAlAnular(x), medios = mediosPagados(x);
+    // Si el cliente ya abonó más de lo que deberá sin esta venta, ese excedente es plata suya
+    var aFavor = 0;
+    if (real && credito > 0) {
+      var fiadoSin = d.compras.filter(function (z) { return z !== x; }).reduce(function (s, z) { return s + creditoDe(z); }, 0);
+      var abonadoSin = d.pagos.filter(function (p) { return !esPagoDeDevolucion(p, x); }).reduce(function (s, p) { return s + (Number(p.monto) || 0); }, 0);
+      aFavor = Math.max(0, abonadoSin - fiadoSin);
+    }
+    var quedan = x.items.map(function (it, i) { return { it: it, i: i, n: redCant((Number(it.cantidad) || 0) - devueltoDe(x, i)) }; }).filter(function (o) { return o.n > 0; });
+    var conStock = quedan.some(function (o) { return INVENTARIO.some(function (p) { return p.sku && p.sku === o.it.sku; }); });
+    var m = abrirModal('<h2>⊘ Anular la venta ' + esc(x.id) + '</h2>' +
+      '<p class="mdl-p">Del ' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h · ' + esc(real ? c.nombre + " " + c.apellido : "Cliente de mostrador") + ' · <b>' + pesos(x.total) + '</b> · ' + esc(x.pagos ? x.pagos.map(function (p) { return p.medio; }).join(" + ") : x.medio) + '</p>' +
+      '<ul class="an-efectos">' +
+        '<li>La venta <b>deja de contar como venta</b>: sale del historial, de los totales del día, de la caja del turno, de los reportes y del Libro diario.</li>' +
+        (credito > 0 ? '<li>Era fiada: <b>se borran ' + pesos(credito) + ' de la deuda</b> del cliente y sus cuotas. No queda nada que cobrar por esta compra.</li>' : '') +
+        (devolver > 0 ? '<li><b>Devuélvele ' + pesos(devolver) + '</b> al cliente' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + ': es lo que pagó. Así cuadra la caja.</li>' : '') +
+        (aFavor > 0 ? '<li class="an-ojo">⚠ El cliente ya había abonado más de lo que debe sin esta compra: le quedan <b>' + pesos(aFavor) + ' a su favor</b>. Devuélveselos o úsalos en su próxima compra.</li>' : '') +
+        (x.descuento ? '<li>El cupón <b>' + esc(x.descuento.codigo) + '</b> se libera para volver a usarse.</li>' : '') +
+        (real ? '<li>El cliente recibe un aviso de que su compra quedó anulada.</li>' : '') +
+      '</ul>' +
+      '<form class="mdl-form" novalidate><div class="mdl-grid"><div class="campo"><label for="an-motivo">Motivo</label><select id="an-motivo">' + MOTIVOS_ANULA.map(function (t) { return '<option>' + t + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="an-nota">Detalle (opcional)</label><input id="an-nota" maxlength="140" placeholder="Ej.: se marcó dos veces"></div></div>' +
+      (conStock ? '<label class="cd-chk"><input type="checkbox" id="an-repone"' + (x.antigua ? '' : ' checked') + '> Volver a poner los productos en el stock (' + quedan.map(function (o) { return esc(redCant(o.n) + " × " + o.it.nombre); }).join(", ") + ')</label>' : '') +
+      '<p class="mdl-error" id="an-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>No anular</button><button type="submit" class="rc-btn">Anular venta</button></div></form>', "mdl-ancha");
+    m.el.querySelector("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var motivo = m.el.querySelector("#an-motivo").value, nota = m.el.querySelector("#an-nota").value.trim(), rp = m.el.querySelector("#an-repone"), repone = !!(rp && rp.checked);
+      m.cerrar();
+      pedirClave({ titulo: "Confirmar anulación", texto: "La venta " + esc(x.id) + " por " + pesos(x.total) + " quedará anulada. No se puede deshacer.", boton: "Anular venta",
+        alOk: function () {
+          anularVenta(x, c, { motivo: motivo + (nota ? " · " + nota : ""), repone: repone, devolver: devolver, aFavor: aFavor });
+          if (alTerminar) alTerminar(); else dibujar(secActual || "historial-neg");
+          abrirModal('<h2>✓ Venta ' + esc(x.id) + ' anulada</h2><p class="mdl-p">Ya no cuenta como venta' + (credito > 0 ? ' y se borraron ' + pesos(credito) + ' de la deuda del cliente' : '') + '.' +
+            (devolver > 0 ? ' Devuélvele <b>' + pesos(devolver) + '</b> al cliente.' : '') + (repone ? ' Los productos volvieron al stock.' : '') +
+            ' Queda como constancia en <b>Historial de ventas › Ventas anuladas</b>.</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Listo</button></div>', "mdl-chica");
+        } });
+    });
+  }
+  // Los abonos «Devolución D-…» que salieron de las devoluciones de esta misma venta se van con ella
+  function esPagoDeDevolucion(p, x) {
+    return p.medio === "Devolución" && (x.devoluciones || []).some(function (dv) { return dv.reembolso === "deuda" && p.tipo === "Devolución " + dv.id; });
+  }
+  function anularVenta(x, c, o) {
+    o = o || {};
+    var real = c && !c.mostrador, ahora = new Date(), t = trabajador();
+    var quien = t ? (t.nombre || t.usuario || "Trabajador") : NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || "Administrador");
+    // 1. Sale de las ventas (y de la deuda, si fue fiada)
+    if (real) {
+      var d = generarDatos(c), i = d.compras.indexOf(x);
+      if (i >= 0) d.compras.splice(i, 1);
+      d.pagos = d.pagos.filter(function (p) { return !esPagoDeDevolucion(p, x); });
+      d.bitacora.unshift({ fecha: ahora, id: x.id, accion: "Anulada", detalle: "Se anuló la venta de " + pesos(x.total) + " (" + x.medio + ")" + (creditoDe(x) ? ": se borraron " + pesos(creditoDe(x)) + " de la deuda" : "") + ". Motivo: " + o.motivo + "." });
+      recalcular(d);
+      guardarMovs(c);
+    } else {
+      var j = MOSTRADOR.indexOf(x);
+      if (j < 0) MOSTRADOR.forEach(function (z, k) { if (z.id === x.id) j = k; });
+      if (j >= 0) MOSTRADOR.splice(j, 1);
+      guardarMostrador();
+    }
+    // 2. Los productos vuelven al stock (lo que no se había devuelto antes)
+    if (o.repone) {
+      x.items.forEach(function (it, k) {
+        var n = redCant((Number(it.cantidad) || 0) - devueltoDe(x, k)), pr = it.sku ? INVENTARIO.filter(function (p) { return p.sku === it.sku; })[0] : null;
+        if (!pr || n <= 0) return;
+        var antes = Number(pr.stock) || 0; pr.stock = redCant(antes + n);
+        anotarBitacora(pr, "Venta " + x.id + " anulada: +" + n + " (stock " + antes + " → " + pr.stock + ").");
+      });
+      guardarInv();
+    }
+    // 3. El registro del Fiado Lite y el cupón usado
+    if ((NEGOCIO.fiadoLite || []).some(function (f) { return f.ventaId === x.id; })) {
+      NEGOCIO.fiadoLite = NEGOCIO.fiadoLite.filter(function (f) { return f.ventaId !== x.id; });
+      try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "fiadoLite", NEGOCIO.fiadoLite); } catch (e) {}
+    }
+    if (x.descuento && NEGOCIO.cupones) {
+      var cu = NEGOCIO.cupones.filter(function (z) { return z.codigo === x.descuento.codigo; })[0];
+      if (cu && cu.usos > 0) { cu.usos--; try { guardarCupones(); } catch (e) {} }
+    }
+    // 4. La compra que el cliente ve en su teléfono (QR de la caja o autoservicio) queda anulada
+    try {
+      var vas = window.CREDI_DB.ventasActivasDeCliente && real ? window.CREDI_DB.ventasActivasDeCliente(c.id) : [];
+      vas.forEach(function (va) { if (va.ventaId === x.id && va.negocioId === NEGOCIO.id) window.CREDI_DB.actualizarVentaActiva(va.id, { estado: "cancelada", anuladaEn: ahora.toISOString(), boleta: undefined }); });
+    } catch (e) {}
+    // 5. Constancia: la venta tal como era, con quién, cuándo y por qué se anuló
+    var copiaV = JSON.parse(JSON.stringify(x));
+    NEGOCIO.ventasAnuladas = (NEGOCIO.ventasAnuladas || []).concat([{ venta: copiaV, clienteId: real ? c.id : "", cliente: real ? c.nombre + " " + c.apellido : "Cliente de mostrador",
+      anulada: { fecha: ahora.toISOString(), por: quien, motivo: o.motivo || "", repuesto: !!o.repone, devolver: o.devolver || 0, aFavor: o.aFavor || 0 } }]).slice(-1000);
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "ventasAnuladas", NEGOCIO.ventasAnuladas); } catch (e) {}
+    // 6. Aviso al cliente
+    if (real && window.CREDI_DB.avisarCliente) {
+      var dd = generarDatos(c);
+      window.CREDI_DB.avisarCliente(c.id, NEGOCIO.nombre + " anuló tu compra " + x.id + " de " + pesos(x.total) + "." +
+        (creditoDe(x) ? " Ya no se te cobra: se borraron " + pesos(creditoDe(x)) + " de tu deuda." : "") +
+        (o.devolver ? " Te devuelven " + pesos(o.devolver) + "." : "") + (dd.cupo ? " Tu cupo disponible es " + pesos(dd.disponible) + "." : ""), "compra");
+    }
+  }
+  // Ventas anuladas, como constancia, al final del Historial de ventas
+  function ventasAnuladasHtml() {
+    var l = (NEGOCIO.ventasAnuladas || []).slice().reverse();
+    if (!l.length) return "";
+    return '<details class="hv-resumen hv-anuladas"><summary>Ventas anuladas <small>(' + l.length + ' · ya no cuentan como ventas)</small></summary>' +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>ID</th><th>Cliente</th><th>Venta del</th><th>Anulada</th><th>Motivo</th><th class="num">Total</th></tr></thead><tbody>' +
+      l.map(function (a) {
+        var v = a.venta || {}, f = new Date(v.fecha), fa = new Date(a.anulada.fecha);
+        return '<tr><td><s>' + esc(v.id) + '</s></td><td>' + esc(a.cliente) + '</td><td>' + fechaCorta(f) + ', ' + horaDe(f) + ' h</td>' +
+          '<td>' + fechaCorta(fa) + ', ' + horaDe(fa) + ' h · ' + esc(a.anulada.por) + '</td><td>' + esc(a.anulada.motivo) + '</td><td class="num"><s>' + pesos(v.total) + '</s></td></tr>';
+      }).join("") + '</tbody></table></div></details>';
   }
 
   // Código de recuperación de clave para un cliente: el negocio donde está registrado lo genera y se lo envía por WhatsApp
@@ -2766,28 +2916,14 @@
     var bh = contenido.querySelector("[data-hist-completo]");
     if (bh) bh.addEventListener("click", function () { abrirModal(historialHtml(c, d), "mdl-ancha"); });
 
-    // Eliminar
-    function pedirEliminar(x) {
-      pedirClave({
-        titulo: "Eliminar venta " + esc(x.id),
-        texto: "Esta acción quita la venta del registro" + (esCredito(x.medio) ? " y libera su monto del cupo utilizado" : "") + ". Queda anotada en el registro de cambios.",
-        resumen: '<div class="mdl-resumen">Venta <b>' + esc(x.id) + '</b> · ' + fechaCorta(x.fecha) + ' · <b>' + pesos(x.total) + '</b> · ' + x.medio + '</div>',
-        boton: "Eliminar venta",
-        alOk: function () {
-          d.compras.splice(d.compras.indexOf(x), 1);
-          d.deuda = Math.max(0, d.deuda - creditoDe(x));
-          d.bitacora.unshift({ fecha: new Date(), id: x.id, accion: "Eliminada", detalle: "Se eliminó la venta de " + pesos(x.total) + " pagada con " + x.medio + "." });
-          recalcular(d);
-          guardarMovs(c);
-          avisarCompra(c, d, x, "eliminada");
-          refrescar();
-        }
-      });
-    }
+    // (20-nov-2026) «Eliminar» ahora es «Anular»: además de quitar la venta y su deuda, devuelve el stock, libera el
+    // cupón, borra el Fiado Lite y deja la constancia (ver abrirAnulacion)
+    function pedirEliminar(x) { abrirAnulacion(x, c, refrescar); }
 
     // Modificar
     function abrirEditor(x) {
-      var it = x.items.map(function (z) { return { nombre: z.nombre, cantidad: z.cantidad, valor: z.valor }; });
+      // (20-nov-2026) Cada producto conserva su código (sku): así el cambio de cantidades se refleja en el stock
+      var it = x.items.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; });
       var asistentes = asistentesVenta().indexOf(x.asistente) < 0 && x.asistente ? asistentesVenta().concat([x.asistente]) : asistentesVenta();
       var m = abrirModal('<h2>Modificar venta ' + esc(x.id) + '</h2><p class="mdl-p">El IVA (19%) va dentro del valor de cada producto. Los cambios quedan anotados en el registro de cambios.</p>' +
         '<form class="mdl-form" novalidate>' +
@@ -2840,7 +2976,7 @@
       q("#ed-prod").addEventListener("change", function (e) {
         if (e.target.value === "") return;
         var p = INVENTARIO[+e.target.value], ya = it.filter(function (z) { return z.nombre === p.nombre; })[0];
-        if (ya) ya.cantidad++; else it.push({ nombre: p.nombre, cantidad: 1, valor: p.valor });
+        if (ya) ya.cantidad++; else it.push({ nombre: p.nombre, sku: p.sku, cantidad: 1, valor: p.valor });
         e.target.value = "";
         pintarItems();
       });
@@ -2853,7 +2989,7 @@
         var fecha = new Date(q("#ed-fecha").value);
         if (isNaN(fecha.getTime())) return falla("Indica una fecha y hora válidas.");
         if (fecha.getTime() > Date.now() + 60000) return falla("La fecha de la venta no puede ser futura.");
-        if (!it.length) return falla("La venta debe tener al menos un producto. Si quieres quitarla del registro, usa Eliminar.");
+        if (!it.length) return falla("La venta debe tener al menos un producto. Si quieres quitarla del registro, anúlala.");
         for (var k = 0; k < it.length; k++) {
           if (!(it[k].cantidad >= 1)) return falla("Revisa las cantidades: deben ser números enteros desde 1.");
           if (!(it[k].valor > 0)) return falla("El valor unitario de cada producto debe ser mayor a $0.");
@@ -2874,9 +3010,31 @@
         if (firma(it) !== firma(x.items)) cambios.push("productos");
         if (!cambios.length) { m.cerrar(); return; }
 
+        // (20-nov-2026) Lo modificado se refleja en el stock: si se vendió una unidad más, se descuenta; si una menos, vuelve
+        var porSkuAntes = {}, porSkuAhora = {};
+        x.items.forEach(function (z) { if (z.sku) porSkuAntes[z.sku] = (porSkuAntes[z.sku] || 0) + (Number(z.cantidad) || 0); });
+        it.forEach(function (z) { if (z.sku) porSkuAhora[z.sku] = (porSkuAhora[z.sku] || 0) + (Number(z.cantidad) || 0); });
+        var tocoStock = false;
+        Object.keys(porSkuAntes).concat(Object.keys(porSkuAhora)).forEach(function (sku, k, l) {
+          if (l.indexOf(sku) !== k) return;
+          var dif = redCant((porSkuAhora[sku] || 0) - (porSkuAntes[sku] || 0)), pr = INVENTARIO.filter(function (p) { return p.sku === sku; })[0];
+          if (!dif || !pr) return;
+          var antes = Number(pr.stock) || 0; pr.stock = redCant(antes - dif); tocoStock = true;
+          if (dif > 0) salirFIFO(pr, dif);
+          anotarBitacora(pr, "Venta " + x.id + " modificada: " + (dif > 0 ? "−" + dif : "+" + (-dif)) + " (stock " + antes + " → " + pr.stock + ").");
+        });
+        if (tocoStock) guardarInv();
         x.items = it; x.total = total; x.medio = medio; x.asistente = asis; x.fecha = fecha; x.modificada = true;
         if (esFiadoAlguno(medio)) x.credito = total; else delete x.credito;
-        delete x.resto; delete x.efectivo;
+        // Con un solo medio de pago ya no hay partes, resto ni vuelto de la venta original
+        delete x.resto; delete x.efectivo; delete x.pagos; delete x.transferencia;
+        if (medio !== "Fiado Lite") delete x.fiadoLite;
+        // El registro del Fiado Lite sigue a la venta: cambia su monto o se borra si ya no es Fiado Lite
+        if ((NEGOCIO.fiadoLite || []).some(function (f) { return f.ventaId === x.id; }) || medio === "Fiado Lite") {
+          NEGOCIO.fiadoLite = (NEGOCIO.fiadoLite || []).filter(function (f) { return f.ventaId !== x.id || medio === "Fiado Lite"; })
+            .map(function (f) { if (f.ventaId === x.id) f.monto = total; return f; });
+          try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "fiadoLite", NEGOCIO.fiadoLite); } catch (eFL) {}
+        }
         if (medio === "Crédito F") { x.cuotas = cuotas; x.periodo = periodo; } else { delete x.cuotas; delete x.periodo; }
         d.deuda = Math.max(0, d.deuda + delta);
         d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); });
@@ -2890,6 +3048,8 @@
     }
 
     function pedirModificar(x) {
+      // (20-nov-2026) Una venta con devoluciones ya tiene dinero y productos devueltos encima: cambiarla descuadraría todo
+      if (x.devoluciones && x.devoluciones.length) return alert("La venta " + x.id + " tiene devoluciones registradas y no se puede modificar. Si estaba mal, anúlala y regístrala de nuevo.");
       pedirClave({
         titulo: "Modificar venta " + esc(x.id),
         texto: "Para modificar esta venta, ingresa la clave de administrador.",
@@ -2914,7 +3074,7 @@
           icono("chevron") + '<span class="db-id">' + esc(x.id) + '</span></button>' + (x.modificada ? '<span class="rc-ejemplo">Modificada</span>' : '') + '</td><td>' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h</td>' +
           '<td class="num db-monto">' + pesos(x.total) + '</td><td><span class="db-medio ' + claseMedio(x.medio) + '">' + x.medio + '</span>' + (cuo ? '<span class="db-cuotas">' + cuo + '</span>' : '') + '</td>' +
           '<td class="db-acc-col"><button type="button" class="db-acc" data-acc="mod" aria-label="Modificar la venta ' + esc(x.id) + '" title="Modificar">' + icono("editar") + '</button>' +
-          '<button type="button" class="db-acc borrar" data-acc="del" aria-label="Eliminar la venta ' + esc(x.id) + '" title="Eliminar">' + icono("borrar") + '</button></td></tr>';
+          '<button type="button" class="db-acc borrar" data-acc="del" aria-label="Anular la venta ' + esc(x.id) + '" title="Anular venta">' + icono("borrar") + '</button></td></tr>';
       }).join("") || '<tr><td colspan="5" class="db-sin">No hay ventas con este medio de pago.</td></tr>';
       mas.hidden = lista.length <= 8;
       mas.textContent = todas ? "Ver menos ventas" : "Ver todas las ventas (" + lista.length + ")";
@@ -4474,6 +4634,87 @@
           '<i style="height:' + Math.max(3, Math.round(x.v / max * 100)) + '%"></i><span>' + esc(x.et) + '</span></div>';
       }).join("") + '</div></a>';
   }
+  // ===================== Balance del día: hoy contra ayer =====================
+  // (20-nov-2026) El bloque azul del Resumen muestra los tres números que el almacenero mira a cada rato:
+  // lo vendido hasta ahora, cómo va la meta del día y cuánto va arriba o abajo de ayer. Al tocarlo se abre
+  // este balance comparado. Comparar medio día con un día entero engaña, así que de ayer se muestran las dos
+  // cosas: cómo iba a esta misma hora y cómo terminó.
+  function datosDelDia(d0, d1, corte) {
+    var dentro = function (f) { return f >= d0 && f < d1 && (!corte || f < corte); };
+    var ventas = todasLasVentas().filter(function (o) { return dentro(o.x.fecha); });
+    var pagos = todosLosPagos().filter(function (o) { return dentro(new Date(o.p.fecha)); });
+    var dev = devolucionesEntre(d0, d1).filter(function (o) { return !corte || new Date(o.dv.fecha) < corte; });
+    var bruto = ventas.reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
+    var devuelto = dev.reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
+    var efectivo = ventas.reduce(function (s, o) { return s + (o.x.efectivo ? o.x.efectivo.monto : (o.x.medio === "Efectivo" ? o.x.total : 0)); }, 0);
+    var fiado = ventas.reduce(function (s, o) { return s + creditoDe(o.x); }, 0);
+    var unidades = ventas.reduce(function (s, o) { return s + (o.x.items || []).reduce(function (t, z) { return t + (Number(z.cantidad) || 0); }, 0); }, 0);
+    var quienes = {};
+    ventas.forEach(function (o) { if (o.c && !o.c.mostrador) quienes[o.c.id] = 1; });
+    return { total: bruto - devuelto, ventas: ventas.length, ticket: ventas.length ? Math.round(bruto / ventas.length) : 0,
+      efectivo: efectivo, fiado: fiado, otros: Math.max(0, bruto - efectivo - fiado), abonos: pagos.reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0),
+      devuelto: devuelto, unidades: unidades, clientes: Object.keys(quienes).length };
+  }
+  function balanceDelDia() {
+    var ahora = new Date(), h0 = new Date(); h0.setHours(0, 0, 0, 0);
+    var h1 = new Date(h0.getTime() + DIA), a0 = new Date(h0.getTime() - DIA);
+    var meta = {};
+    try { meta = metaAvance(); } catch (e) { meta = {}; }
+    return { ahora: ahora, hoy: datosDelDia(h0, h1), ayer: datosDelDia(a0, h0),
+      ayerAEstaHora: datosDelDia(a0, h0, new Date(a0.getTime() + (ahora - h0))), meta: meta };
+  }
+  // Cuánto subió o bajó un número respecto de ayer. Sin nada ayer no hay porcentaje que calcular.
+  function variacion(hoyV, ayerV) {
+    var d = (Number(hoyV) || 0) - (Number(ayerV) || 0);
+    return { d: d, pct: ayerV ? Math.round(d / Math.abs(ayerV) * 100) : null,
+      cls: d > 0 ? "sube" : d < 0 ? "baja" : "igual", flecha: d > 0 ? "▲" : d < 0 ? "▼" : "=" };
+  }
+  function txtVariacion(v, enPesos) {
+    var n = enPesos ? pesos(Math.abs(v.d)) : String(Math.abs(v.d));
+    return v.flecha + " " + (v.d === 0 ? n : (v.d > 0 ? "+" : "−") + n) + (v.pct === null ? "" : " (" + (v.pct > 0 ? "+" : v.pct < 0 ? "−" : "") + Math.abs(v.pct) + "%)");
+  }
+  function abrirBalanceDelDia() {
+    var b = balanceDelDia(), h = b.hoy, aH = b.ayerAEstaHora, a = b.ayer, ma = b.meta || {};
+    var filas = [
+      ["Vendido", h.total, aH.total, a.total, true],
+      ["Ventas hechas", h.ventas, aH.ventas, a.ventas, false],
+      ["Ticket promedio", h.ticket, aH.ticket, a.ticket, true],
+      ["Efectivo", h.efectivo, aH.efectivo, a.efectivo, true],
+      ["Fiado (Crédito F)", h.fiado, aH.fiado, a.fiado, true],
+      ["Otros medios de pago", h.otros, aH.otros, a.otros, true],
+      ["Abonos recibidos", h.abonos, aH.abonos, a.abonos, true],
+      ["Devoluciones", h.devuelto, aH.devuelto, a.devuelto, true],
+      ["Productos vendidos", h.unidades, aH.unidades, a.unidades, false],
+      ["Clientes atendidos", h.clientes, aH.clientes, a.clientes, false]
+    ];
+    var vTotal = variacion(h.total, aH.total), vCierre = variacion(h.total, a.total);
+    var hora = horaCorta(b.ahora);
+    var cuerpo = filas.map(function (f) {
+      var v = variacion(f[1], f[2]), val = function (n) { return f[4] ? pesos(n) : String(n); };
+      return '<tr><th scope="row">' + f[0] + '</th><td>' + val(f[1]) + '</td><td>' + val(f[2]) +
+        '</td><td class="bd-dif ' + v.cls + '">' + txtVariacion(v, f[4]) + '</td><td class="bd-ayer">' + val(f[3]) + '</td></tr>';
+    }).join("");
+    var meta = ma.diaria
+      ? '<div class="bd-meta"><div class="bd-meta-cab"><b>Meta del día</b><span>' + pesos(ma.hoy || h.total) + ' de ' + pesos(ma.diaria) + '</span></div>' +
+        barraMeta(ma.pctHoy) + '<small>' + (ma.pctHoy >= 100 ? "¡Cumplida! Vas " + pesos((ma.hoy || h.total) - ma.diaria) + " por sobre la meta." : "Te faltan " + pesos(ma.diaria - (ma.hoy || h.total)) + " para cumplirla.") + '</small></div>'
+      : '<p class="db-sub">Todavía no fijas una meta diaria. La defines en <b>Finanzas › Meta de ventas</b> y aparece aquí y en el Resumen.</p>';
+    abrirModal('<h3>Balance del día</h3>' +
+      '<p class="db-sub">' + esc(b.ahora.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) + ' · ' + esc(hora) + ' h. ' +
+      'La columna del medio es cómo iba <b>ayer a esta misma hora</b>, que es la comparación justa; la última es cómo terminó ayer.</p>' +
+      '<div class="bd-resumen">' +
+        '<div class="bd-caja"><span>Vendido hoy</span><b>' + pesos(h.total) + '</b><small>' + h.ventas + (h.ventas === 1 ? " venta" : " ventas") + '</small></div>' +
+        '<div class="bd-caja ' + vTotal.cls + '"><span>Contra ayer a esta hora</span><b>' + txtVariacion(vTotal, true) + '</b><small>ayer a las ' + esc(hora) + ' h iba ' + pesos(aH.total) + '</small></div>' +
+        '<div class="bd-caja ' + vCierre.cls + '"><span>Contra el cierre de ayer</span><b>' + txtVariacion(vCierre, true) + '</b><small>ayer terminó con ' + pesos(a.total) + '</small></div>' +
+      '</div>' + meta +
+      '<div class="bd-tabla-caja"><table class="bd-tabla"><thead><tr><th>Dato</th><th>Hoy</th><th>Ayer a esta hora</th><th>Diferencia</th><th>Ayer completo</th></tr></thead><tbody>' + cuerpo + '</tbody></table></div>' +
+      '<div class="mdl-acc"><a class="rc-sec" href="#perfil-historial-neg" data-perfil="historial-neg" data-cerrar>Ver historial de ventas</a>' +
+      '<a class="rc-sec" href="#perfil-finanzas" data-perfil="finanzas" data-cerrar>Finanzas y metas</a>' +
+      '<button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>', "mdl-ancha");
+  }
+  document.addEventListener("click", function (e) {
+    if (e.target.closest && e.target.closest("[data-hoy-balance]")) abrirBalanceDelDia();
+  });
+
   // Franja «Hoy»: lo más importante del día y accesos rápidos
   function hoyHtml() {
     var h0 = new Date(); h0.setHours(0, 0, 0, 0);
@@ -4484,15 +4725,14 @@
     var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= h0; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
     var bajos = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).length;
     var cumple = clientes.filter(function (c) { return !c.eliminadoEn && cumpleEsteMes(c); }).length;
-    // (19-nov-2026) «Vendido hoy» lleva al Historial de ventas, que se abre con las ventas del día arriba
-    var tarjetas = [["Vendido hoy", pesos(total), hoy.length + (hoy.length === 1 ? " venta · ver historial" : " ventas · ver historial"), "historial-neg"], ["Efectivo hoy", pesos(ef), "para el arqueo de caja", "herramientas"],
+    // (20-nov-2026) Lo vendido ya no es una casilla más: es el bloque azul, con la meta del día y la
+    // diferencia con ayer adentro, y al tocarlo abre el balance del día comparado con ayer.
+    var tarjetas = [["Efectivo hoy", pesos(ef), "para el arqueo de caja", "herramientas"],
       ["Fiado hoy", pesos(fiado), "con Crédito F", "deudas"], ["Abonos hoy", pesos(abonos), "pagos recibidos", "pagos"],
       ["Stock bajo", String(bajos), bajos ? "productos por reponer" : "todo en orden", "inventario"]];
     if (cumple) tarjetas.push(["Cumpleaños del mes", "🎂 " + cumple, "envíales un cupón", "cupones"]);
-    // (13-nov-2026) Meta de hoy y productos por vencer
+    // (13-nov-2026) Productos por vencer. La meta del día ahora va dentro del bloque azul, no en una casilla.
     try {
-      var ma = metaAvance();
-      if (ma.diaria) tarjetas.unshift(["Meta de hoy", (ma.pctHoy >= 100 ? "🎉 " : "") + ma.pctHoy + "%", ma.pctHoy >= 100 ? "¡cumplida! " + pesos(ma.hoy) : "faltan " + pesos(ma.diaria - ma.hoy), "finanzas"]);
       var pv = vendeProductos() ? productosPorVencer() : 0;
       if (pv) tarjetas.push(["Por vencer", "⏰ " + pv, pv === 1 ? "producto vencido o por vencer" : "productos vencidos o por vencer", "inventario"]);
       // (14-nov-2026) Reservas de hoy y promesas de pago que vencen hoy
@@ -4507,10 +4747,23 @@
     var porPagar = porPagarProveedores(), vencidas = porPagar.filter(function (r) { return r.pago.vence && r.pago.vence <= hoyIso(); });
     if (porPagar.length) tarjetas.push(["Por pagar a proveedores", pesos(porPagar.reduce(function (s, r) { return s + r.total; }, 0)), vencidas.length ? vencidas.length + " vencen hoy o antes" : porPagar.length + " recepciones", "recepcion"]);
     var d = new Date(), hh = d.getHours(), saludo = hh >= 5 && hh < 12 ? "Buenos días" : hh >= 12 && hh < 20 ? "Buenas tardes" : "Buenas noches";
+    // El bloque azul: lo vendido, la meta del día y la diferencia con ayer a esta misma hora
+    var bal = balanceDelDia(), mt = bal.meta || {}, vs = variacion(bal.hoy.total, bal.ayerAEstaHora.total);
+    var bloque = '<button type="button" class="hoy-t hoy-principal" data-hoy-balance ' +
+      'aria-label="Ver el balance del día comparado con ayer">' +
+      '<span>Vendido hoy</span><b>' + pesos(total) + '</b>' +
+      '<small>' + hoy.length + (hoy.length === 1 ? " venta" : " ventas") + ' · toca para ver el balance del día →</small>' +
+      '<span class="hoy-chips">' +
+        '<span class="hoy-chip">' + (mt.diaria
+          ? '<i>Meta del día</i><b>' + mt.pctHoy + '%</b><em>' + (mt.pctHoy >= 100 ? "¡cumplida! " + pesos(mt.diaria) : "faltan " + pesos(mt.diaria - mt.hoy)) + '</em>'
+          : '<i>Meta del día</i><b>—</b><em>fíjala en Finanzas</em>') + '</span>' +
+        '<span class="hoy-chip ' + vs.cls + '"><i>Contra ayer</i><b>' + vs.flecha + " " + (vs.d === 0 ? pesos(0) : (vs.d > 0 ? "+" : "−") + pesos(Math.abs(vs.d))) + '</b>' +
+          '<em>' + (vs.pct === null ? "ayer a esta hora no había ventas" : "a esta misma hora de ayer: " + pesos(bal.ayerAEstaHora.total)) + '</em></span>' +
+      '</span></button>';
     return '<section class="hoy"><div class="hoy-cab"><div><b>' + saludo + '</b><span>' + esc(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) +
       (NEGOCIO.turno ? " · Cajero de turno: " + esc(NEGOCIO.turno.cajero) : "") + '</span></div>' +
       '<div class="hoy-acc"><a class="rc-btn" href="#perfil-caja" data-perfil="caja">🧾 Abrir caja</a><button type="button" class="rc-sec permitir" id="hoy-buscar">🔎 Buscar <kbd>Ctrl K</kbd></button></div></div>' +
-      '<div class="hoy-cuerpo"><div class="hoy-grid">' + tarjetas.map(function (t) {
+      '<div class="hoy-cuerpo"><div class="hoy-grid">' + bloque + tarjetas.map(function (t) {
         return '<a class="hoy-t" href="#perfil-' + t[3] + '" data-perfil="' + t[3] + '"><span>' + t[0] + '</span><b>' + t[1] + '</b><small>' + t[2] + '</small></a>';
       }).join("") + '</div>' + grafico7Dias() + '</div></section>';
   }
@@ -7870,9 +8123,12 @@
       : '<div class="cx-puestos sin-puestos"><span>Cajero de turno:</span><b class="cx-puesto-fijo activo">' + esc(turno) + '</b>' +
         '<a class="cx-puestos-mas" href="#perfil-turno" data-perfil="turno" title="Asignar más vendedores a este turno">+ puestos</a></div>';
     return '<h1 class="solo-lector">Caja</h1><div class="cx-envoltura">' +
-      '<div class="cx-barra"><span class="cx-marca">' + marcaCaja + '</span>' +
-      puestosHdr +
-      '<span class="cx-reloj" id="cx-reloj"></span>' +
+      // (20-nov-2026) La barra se ordena en tres zonas fijas: quién vende (negocio y apertura) · desde qué puesto ·
+      // las acciones. En el computador van en una sola línea; en tablet y celular, las acciones quedan arriba a la
+      // derecha y los puestos ocupan su propia fila completa. Nada queda suelto en una segunda línea a medias.
+      '<div class="cx-barra"><div class="cx-b-id"><span class="cx-marca">' + marcaCaja + '</span><span class="cx-reloj" id="cx-reloj"></span></div>' +
+      '<div class="cx-b-puesto">' + puestosHdr + '</div>' +
+      '<div class="cx-b-acc">' +
       '<button type="button" class="rc-sec permitir cx-activas-btn" id="cx-activas" title="Compras que tus clientes están armando desde su teléfono (autoservicio)">🛒<span class="cx-activas-t"> Ventas activas</span><b class="cx-va-n" id="cx-va-n" hidden>0</b></button>' +
       '<button type="button" class="rc-sec permitir cx-full-btn" id="cx-full" title="Pantalla completa" aria-label="Pantalla completa">' + ICO_PANTALLA.abrir + '<span class="cx-full-t">Pantalla completa</span></button>' +
       // Menú «Opciones» de la caja: el botón muestra cómo va el turno y cada opción, su estado al día
@@ -7886,7 +8142,7 @@
           '<button type="button" role="menuitem" class="permitir" id="cx-puestos-ir"><span aria-hidden="true">🧑‍💼</span><span><b>Puestos de venta</b><small id="cx-op-puestos"></small></span></button>' +
           '<button type="button" role="menuitem" class="permitir" id="cx-atajos"><span aria-hidden="true">⌨</span><span><b>Atajos del teclado</b><small>* cantidad · + paga con · F9 cobrar</small></span></button>' +
         '</div></div>' +
-      '</div><div class="cx">' +
+      '</div></div><div class="cx">' +
       // Mitad izquierda: código, más vendidos, calculadora y billetes
       '<section class="db-card cx-izq">' +
         '<div class="cx-cod-fila"><input id="cx-cod" autocomplete="off" placeholder="🔎 Escanea o digita código, SKU o nombre y presiona Enter" aria-label="Código de barra, SKU o nombre">' +
@@ -11936,14 +12192,17 @@
         '<p class="perfil-nota">Aquí solo está lo que falta por preparar o entregar. Los pedidos ya entregados o cancelados y los totales están en <a href="#perfil-pedidos" data-perfil="pedidos">Compra a pedido</a>.</p></section>';
     }
     var cuenta = function (e) { return l.filter(function (p) { return p.estado === e; }).length; };
-    var retHoy = l.filter(function (p) { var t = momentoDe(p, "retirado"); return p.estado === "retirado" && t && t >= hoy; });
+    // (20-nov-2026) Un pedido cuya venta se anuló ya no cuenta como «entregado y cobrado»
+    var anuladas = {}; (NEGOCIO.ventasAnuladas || []).forEach(function (a) { if (a.venta) anuladas[a.venta.id] = 1; });
+    var cobrado = function (p) { return p.estado === "retirado" && !(p.ventaId && anuladas[p.ventaId]); };
+    var retHoy = l.filter(function (p) { var t = momentoDe(p, "retirado"); return cobrado(p) && t && t >= hoy; });
     var vista = pkFiltro === "todos" ? l : pkFiltro === "activos" ? l.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; })
       : l.filter(function (p) { return p.estado === pkFiltro; });
     if (pkBusca) {
       var qb = pkBusca.toLowerCase();
       vista = vista.filter(function (p) { return (p.id + " " + p.cliente + " " + (p.telefono || "") + " " + p.items.map(function (z) { return z.nombre; }).join(" ")).toLowerCase().indexOf(qb) >= 0; });
     }
-    var totalEnt = l.filter(function (p) { return p.estado === "retirado"; }).reduce(function (s, p) { return s + p.total; }, 0);
+    var totalEnt = l.filter(cobrado).reduce(function (s, p) { return s + p.total; }, 0);
     // (19-nov-2026) Cada indicador abre su listado y, en vez de botones sueltos, hay un filtro.
     // Al final del listado va el resumen de las ventas pickup (lo entregado y cobrado).
     var KPIS = [["🛍 Nuevos (solicitados)", String(cuenta("solicitado")), "solicitado", "por atender"],
@@ -17514,6 +17773,7 @@
       '<details class="hv-resumen"><summary>Resumen por ID, fecha y valor <small id="hv-res-n"></small></summary>' +
         '<div class="rc-tabla-wrap"><table class="rc-tabla hv-tabla-res"><thead><tr><th>ID</th><th>Fecha</th><th class="num">Valor</th></tr></thead>' +
         '<tbody id="hv-res-cuerpo"></tbody></table></div></details>' +
+      ventasAnuladasHtml() +
     '</section>';
     h += '<p class="perfil-nota">¿Falta una venta de otro día? Regístrala en ' +
       '<a href="#perfil-compras" data-perfil="compras">Registrar ventas antiguas</a>.</p>';

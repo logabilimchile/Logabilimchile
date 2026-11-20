@@ -2370,6 +2370,19 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:f
   display: block; margin: 6px 0 2px; color: #FFFFFF !important; font-size: 2.3rem !important; font-weight: 800; letter-spacing: -.045em; line-height: 1;
 }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > small:not(#_) { color: rgba(255, 255, 255, .66) !important; }
+/* (20-nov-2026) Las dos fichas de adentro —meta del día y diferencia con ayer— sobre el azul */
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > span.hoy-chips:not(#_) {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+  font-size: inherit !important; font-weight: 400 !important; text-transform: none !important; letter-spacing: 0 !important; color: #FFFFFF !important;
+}
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip:not(#_) {
+  background: rgba(255, 255, 255, .13) !important; border-color: rgba(255, 255, 255, .22) !important;
+}
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip i:not(#_) { color: rgba(255, 255, 255, .72) !important; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip b:not(#_) { color: #FFFFFF !important; font-size: 1rem !important; letter-spacing: -.02em; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip em:not(#_) { color: rgba(255, 255, 255, .7) !important; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip.sube b:not(#_) { color: #7BF0C4 !important; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip.baja b:not(#_) { color: #FFC2B4 !important; }
 @media (max-width: 560px) { html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > b:not(#_) { font-size: 2rem !important; } }
 
 /* En el computador: el bloque azul y el gráfico de la semana quedan del mismo ancho, mitad y mitad, y los
@@ -3149,14 +3162,7 @@ html body .cx-alerta-fiado.grave:not(#_) { background: rgba(220, 38, 38, .09); b
 .cx-menu-op small { font-size: .7rem; color: var(--suave); line-height: 1.3; }
 #perfil-contenido .cx-atajos-tabla td { padding: 5px 8px; font-size: .82rem; }
 #perfil-contenido .cx-atajo-k { white-space: nowrap; font-weight: 700; }
-/* En pantalla completa la barra no se rompe en varias lineas: los puestos se desplazan de lado si no caben */
-.cx-envoltura.completa .cx-puestos { flex-wrap: nowrap; overflow-x: auto; max-width: min(46vw, 560px); scrollbar-width: none; }
-.cx-envoltura.completa .cx-puestos::-webkit-scrollbar { display: none; }
-@media (max-width: 860px) {
-  .cx-menu-t, .cx-full-t, .cx-activas-t { display: none; }
-  .cx-puestos { width: 100%; }
-  .cx-menu-op { right: auto; left: 0; min-width: min(272px, calc(100vw - 32px)); }
-}/* Informacion en vivo del boton Opciones y cabecera del menu */
+/* Informacion en vivo del boton Opciones y cabecera del menu */
 .cx-menu-btn { display: inline-flex; align-items: center; gap: 6px; position: relative; }
 .cx-menu-info { font-weight: 800; letter-spacing: -.01em; opacity: .95; white-space: nowrap; }
 .cx-menu-info.urgente { color: #FFD166; }
@@ -3171,11 +3177,6 @@ html body .cx-alerta-fiado.grave:not(#_) { background: rgba(220, 38, 38, .09); b
   .cx-puestos button, .cx-puesto-fijo { border-color: rgba(128, 128, 128, .55); }
 }
 
-/* Nombre del negocio y su apertura, uno bajo el otro (la caja tambien sale de #perfil-contenido) */
-html body .cx-barra:not(#_) { flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-html body .cx-marca:not(#_) { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; overflow: visible; }
-.cx-marca-neg { font-size: .9rem; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cx-marca-sub { font-size: .66rem; opacity: .8; white-space: nowrap; font-weight: 500; }
 
 /* --- El cliente ve el estado de retiro de su canasta de hoy --- */
 #perfil-contenido .cn-lista-retiro { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; padding: 9px 12px;
@@ -3185,3 +3186,80 @@ html body .cx-marca:not(#_) { display: flex; flex-direction: column; line-height
 #perfil-contenido .cn-prog-retiro { margin: 6px 0; font-size: .76rem; color: var(--suave); }
 #perfil-contenido .cn-vencio-retiro { margin: 8px 0; padding: 9px 12px; border-radius: 12px; font-size: .78rem; line-height: 1.35;
   background: rgba(217, 119, 6, .10); border: 1px solid rgba(217, 119, 6, .32); color: #92400E; }
+
+/* =====================================================================================================
+   (20-nov-2026) BARRA DE LA CAJA: tres zonas fijas y ordenadas
+   [ negocio · apertura · hora ]   [ desde qué puesto se vende ]   [ Ventas activas · Opciones · Pantalla completa ]
+   - Computador: todo en una línea, cada zona en su lugar (las acciones siempre a la derecha).
+   - Tablet y app: arriba el negocio y las acciones; abajo, en su propia fila completa, los puestos.
+   - Celular: igual que la tablet, con las acciones solo como íconos del mismo tamaño.
+   Reemplaza las reglas sueltas que había en 09-diseno, 14-responsive y aquí, que se pisaban entre sí.
+   ===================================================================================================== */
+html body .cx-barra:not(#_) {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "id puesto acc";
+  align-items: center; gap: 10px 18px; flex: none; margin: 0 0 10px; padding: 8px 10px 8px 16px; min-height: 58px;
+  border: 1px solid var(--linea); border-radius: 18px; background: var(--papel, transparent); font-size: .85rem; white-space: nowrap;
+}
+.cx-b-id { grid-area: id; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.cx-b-puesto { grid-area: puesto; display: flex; justify-content: center; min-width: 0; }
+.cx-b-acc { grid-area: acc; display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+html body .cx-barra .cx-marca:not(#_) { display: flex; flex-direction: column; gap: 2px; min-width: 0; line-height: 1.15; font-weight: 700; }
+.cx-marca-neg { font-size: .95rem; font-weight: 800; letter-spacing: -.01em; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.cx-marca-sub { font-size: .68rem; font-weight: 500; color: var(--suave); overflow: hidden; text-overflow: ellipsis; }
+html body .cx-barra .cx-reloj:not(#_) { margin: 0; padding-left: 14px; border-left: 1px solid var(--linea); font-size: .82rem; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--suave); }
+html body .cx-barra .cx-puestos:not(#_) { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.cx-barra .cx-puestos::-webkit-scrollbar { display: none; }
+/* Las acciones: mismo alto, mismo radio, en este orden */
+.cx-b-acc #cx-activas { order: 1; } .cx-b-acc .cx-menu { order: 2; } .cx-b-acc #cx-full { order: 3; }
+html body .cx-b-acc .cx-activas-btn:not(#_), html body .cx-b-acc .cx-menu-btn:not(#_), html body .cx-b-acc .cx-full-btn:not(#_) {
+  display: inline-flex !important; align-items: center; justify-content: center; gap: 6px; height: 40px; min-height: 40px; margin: 0;
+  padding: 0 14px !important; border-radius: 12px; font-size: .78rem; line-height: 1; white-space: nowrap;
+}
+html body .cx-b-acc .cx-menu-btn:not(#_) { letter-spacing: .04em; }
+/* El botón «Opciones» se reconoce como menú también cuando solo muestra el monto (celular) */
+.cx-b-acc .cx-menu-btn::after { content: ""; width: 7px; height: 7px; margin: -3px 0 0 2px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: .7; }
+.cx-b-acc .cx-menu-btn[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
+.cx-b-acc .cx-menu-op { right: 0; left: auto; }
+/* Computador de pantalla mediana (con el menú lateral abierto): primero ceden los textos largos —«Pantalla completa»
+   queda en su ícono y la etiqueta «Estás vendiendo desde» se oculta— para que los puestos se lean completos.
+   En pantalla completa (sin menú lateral) sí caben y se muestran. */
+@media (max-width: 1599px) {
+  .cx-envoltura:not(.completa) .cx-b-acc .cx-full-t { display: none; }
+  html body .cx-envoltura:not(.completa) .cx-b-acc .cx-full-btn:not(#_) { width: 40px; padding: 0 !important; }
+  .cx-envoltura:not(.completa) .cx-b-puesto .cx-puestos > span { display: none; }
+}
+@media (max-width: 1250px) {
+  .cx-b-acc .cx-full-t, .cx-b-puesto .cx-puestos > span { display: none; }
+  html body .cx-b-acc .cx-full-btn:not(#_) { width: 40px; padding: 0 !important; }
+}
+/* Tablet y app: puestos en su propia fila completa */
+@media (max-width: 1100px) {
+  html body .cx-barra:not(#_) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "id acc" "puesto puesto"; padding: 8px 10px 10px 14px; }
+  .cx-b-puesto { justify-content: flex-start; padding-top: 8px; border-top: 1px solid var(--linea); }
+  html body .cx-barra .cx-puestos:not(#_) { width: 100%; }
+  /* «Ventas activas» queda en su ícono (con el número de compras encima) para que el negocio se lea completo */
+  .cx-b-acc .cx-activas-t { display: none; }
+  html body .cx-b-acc .cx-activas-btn:not(#_) { width: 40px; padding: 0 !important; }
+  .cx-b-acc .cx-va-n { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; line-height: 18px; font-size: .64rem; }
+  .cx-marca-neg { max-width: none; }
+  /* Aquí los puestos tienen su fila entera: vuelve la etiqueta */
+  html body .cx-b-puesto .cx-puestos > span:not(#_) { display: inline; }
+}
+/* Celular: las acciones solo con su ícono, todas cuadradas del mismo tamaño */
+@media (max-width: 640px) {
+  html body .cx-barra:not(#_) { gap: 8px 10px; padding: 8px 8px 10px 12px; border-radius: 16px; }
+  .cx-b-id { gap: 10px; }
+  .cx-marca-neg { max-width: 42vw; font-size: .88rem; }
+  html body .cx-barra .cx-reloj:not(#_) { padding-left: 10px; font-size: .74rem; }
+  .cx-b-acc { gap: 6px; }
+  .cx-b-acc .cx-activas-t, .cx-b-acc .cx-menu-t, .cx-b-acc .cx-full-t { display: none; }
+  html body .cx-b-acc .cx-activas-btn:not(#_), html body .cx-b-acc .cx-full-btn:not(#_) { width: 40px; padding: 0 !important; }
+  html body .cx-b-acc .cx-menu-btn:not(#_) { padding: 0 10px !important; }
+  .cx-b-acc .cx-va-n { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; line-height: 18px; font-size: .64rem; }
+  .cx-b-acc .cx-menu-op { min-width: min(272px, calc(100vw - 32px)); }
+  html body .cx-b-puesto .cx-puestos > span:not(#_) { display: none; }
+}
+@media (max-width: 380px) { html body .cx-barra .cx-reloj:not(#_) { display: none; } }
+/* Pantalla completa: la misma barra, un poco más baja para dejar sitio a la venta */
+html body .cx-envoltura.completa .cx-barra:not(#_) { margin-bottom: 8px; min-height: 52px; padding-top: 6px; padding-bottom: 6px; }

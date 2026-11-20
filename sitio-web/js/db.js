@@ -161,6 +161,8 @@
         // Si el documento ya no estaba en la nube, se vuelve a crear completo
         if (c.campos && e && e.code === "not-found") return ref.set(sinListasAnidadas(c.completo));
         console.error("CREDIBARRIO: no se pudo guardar en la nube", e);
+        // (20-nov-2026) Si la nube rechaza el guardado, el cambio no llega a los demás equipos: se avisa en pantalla
+        sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now() }; avisarSync();
       });
     });
   }
@@ -181,7 +183,7 @@
     }, 60);
   }
   function estadoSync() {
-    return { enLinea: sync.enLinea, pendientes: sync.pendientes, anteriores: sync.anteriores, persistente: sync.persistente, ultimo: sync.ultimo, modo: modo };
+    return { enLinea: sync.enLinea, pendientes: sync.pendientes, anteriores: sync.anteriores, persistente: sync.persistente, ultimo: sync.ultimo, modo: modo, error: sync.error || null };
   }
   // Cuando vuelve la señal, se espera a que todo lo guardado en el equipo llegue a la nube
   function esperarEnvios() {
@@ -237,15 +239,23 @@
     persistir.then(function () {
     COLECCIONES.forEach(function (col) {
       var primera = true;
-      nube.collection(col).onSnapshot(function (snap) {
+      // (20-nov-2026) Se escuchan también los cambios de «metadatos». Antes, si este equipo tenía un guardado propio
+      // en camino (por ejemplo una venta en la caja) justo cuando llegaba un cambio de otra persona sobre el mismo
+      // documento (un pedido para retiro que hizo el cliente), ese cambio se descartaba y Firebase no lo volvía a
+      // mandar: el negocio no veía el pedido y su siguiente guardado podía borrarlo. Ahora, cuando el guardado
+      // propio llega a la nube, se recibe el documento completo con lo de los demás y se toma.
+      nube.collection(col).onSnapshot({ includeMetadataChanges: true }, function (snap) {
         var hubo = false;
-        snap.docChanges().forEach(function (ch) {
+        snap.docChanges({ includeMetadataChanges: true }).forEach(function (ch) {
           // Un cambio nuestro que aún se está subiendo ya está en la memoria: no se vuelve a copiar.
           // En la primera lectura sí se toma (son cambios hechos sin internet en una sesión anterior).
           if (!primera && ch.doc.metadata.hasPendingWrites) return;
           if (primera && ch.doc.metadata.hasPendingWrites) sync.anteriores = true;
-          if (ch.type === "removed") delete cache[col][ch.doc.id];
-          else cache[col][ch.doc.id] = ch.doc.data();
+          if (ch.type === "removed") { if (cache[col][ch.doc.id]) { delete cache[col][ch.doc.id]; hubo = true; } return; }
+          var datos = ch.doc.data();
+          // Un aviso de solo metadatos, con los mismos datos que ya hay, no redibuja nada
+          if (cache[col][ch.doc.id] && estable(cache[col][ch.doc.id]) === estable(datos)) return;
+          cache[col][ch.doc.id] = datos;
           hubo = true;
         });
         if (primera) {
@@ -3078,7 +3088,8 @@
     // fiadoLite = [{ id, rut, nombre, ventaId, monto, cuotas, periodo, fecha, firma }] fiados sin acuerdo previo
     // canastasLibres = canastas de clientes sin RUT (anónimos, con nombre o apodo): se pagan en la caja con
     // cualquier medio, porque sin RUT no se puede fiar
-    "avisoCierre", "asientos", "puestos", "canastasReglas", "fiadoLite", "canastasLibres"];
+    "avisoCierre", "asientos", "puestos", "canastasReglas", "fiadoLite", "canastasLibres",
+    "ventasAnuladas"];   // (20-nov-2026) ventas anuladas: salen de las ventas, la deuda y el stock, y quedan aquí como constancia
   function guardarDatoNegocio(negocioId, clave, valor) {
     if (CLAVES_NEGOCIO.indexOf(clave) < 0) throw new Error("Dato no permitido.");
     if ((clave === "cuentasEquipo" || clave === "suscripcion") && trabajadorSesion()) throw new Error("Solo el administrador del negocio puede cambiar esto.");

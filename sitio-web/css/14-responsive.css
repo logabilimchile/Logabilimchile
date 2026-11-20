@@ -111,14 +111,10 @@ td, th, dd, dt, label, button, .tb-num, .tb-col .et, .gm-et, .gm-sub { word-brea
 /* ---------- CAJA en celular (vertical) ---------- */
 @media (max-width: 760px) {
   .cx-ayuda-t { display: none !important; }
-  /* Barra: negocio arriba; abajo hora · cierre de caja · pantalla completa (solo ícono), en una sola línea */
-  .cx-barra { display: grid !important; grid-template-columns: 1fr auto auto; align-items: center; gap: 8px !important; height: auto !important; }
-  .cx-barra .cx-marca { grid-column: 1 / -1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; }
-  .cx-barra .cx-reloj { justify-self: start; font-variant-numeric: tabular-nums; }
-  .cx-barra #cx-cierre { min-height: 40px; padding: 0 12px !important; white-space: nowrap; }
-  .cx-barra .cx-full-btn { width: 40px; height: 40px; min-height: 40px; padding: 0 !important; justify-content: center; }
-  .cx-barra .cx-full-t { display: none; }
   .cx-escanear span { display: none; }
+  /* (20-nov-2026) «Dictar» lleva el ícono dentro de su texto: se oculta solo la palabra, no el micrófono (quedaba un botón vacío) */
+  #cx-voz > span { display: inline-flex !important; align-items: center; font-size: 0; }
+  html body #cx-voz .ico-e:not(#_) { display: inline-flex !important; width: 18px; height: 18px; margin: 0; }
   .cx-escanear { width: 46px; padding: 0 !important; }
   /* Pago: un campo debajo del otro, sin salirse a la derecha */
   .cx-pago { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; gap: 10px !important; }
@@ -138,16 +134,14 @@ td, th, dd, dt, label, button, .tb-num, .tb-col .et, .gm-et, .gm-sub { word-brea
 @media (orientation: landscape) and (max-height: 540px) {
   .cx-ayuda-t { display: none !important; }
   .cx-envoltura.completa { padding: 6px 10px !important; height: 100dvh !important; display: flex !important; flex-direction: column; overflow: hidden !important; }
-  .cx-envoltura.completa .cx-barra { display: flex !important; flex-wrap: nowrap; align-items: center; gap: 8px !important; padding: 0 0 6px !important; min-height: 0; }
-  .cx-envoltura.completa .cx-marca { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .78rem; }
-  .cx-envoltura.completa #cx-cierre, .cx-envoltura.completa .cx-full-btn { min-height: 34px; height: 34px; }
-  .cx-envoltura.completa .cx-full-btn { width: 34px; padding: 0 !important; justify-content: center; }
-  .cx-envoltura.completa .cx-full-t { display: none; }
   .cx-envoltura.completa .cx { flex: 1 1 auto; min-height: 0; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; gap: 10px !important; height: auto !important; }
   .cx-envoltura.completa .cx-izq, .cx-envoltura.completa .cx-der { height: auto !important; min-height: 0; max-height: none !important; overflow-y: auto !important; padding: 10px !important; }
   .cx-envoltura.completa .cx-teclado button { min-height: 36px !important; padding: 4px !important; }
   .cx-envoltura.completa .cx-visor b { font-size: 1.4rem !important; }
   .cx-escanear span { display: none; }
+  /* (20-nov-2026) «Dictar» lleva el ícono dentro de su texto: se oculta solo la palabra, no el micrófono (quedaba un botón vacío) */
+  #cx-voz > span { display: inline-flex !important; align-items: center; font-size: 0; }
+  html body #cx-voz .ico-e:not(#_) { display: inline-flex !important; width: 18px; height: 18px; margin: 0; }
   .cx-escanear { width: 42px; padding: 0 !important; }
 }@media (max-width: 760px) {
   .cx-pago[hidden], [hidden].cx-pago { display: none !important; }
@@ -368,11 +362,6 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
 .cx-va-n[hidden] { display: none; }
 .cx-va-n.nuevo { animation: va-pulso 1s ease 2; }
 @keyframes va-pulso { 50% { transform: scale(1.35); } }
-@media (max-width: 760px) {
-  .cx-barra { grid-template-columns: 1fr auto auto auto !important; }
-  .cx-activas-t { display: none; }
-  .cx-barra #cx-activas { min-height: 40px; padding: 0 10px !important; }
-}
 .va-qr-grande { display: flex; justify-content: center; padding: 14px; background: #fff; border-radius: 16px; }
 .va-qr-grande img, .va-qr-grande canvas { width: 240px; height: 240px; max-width: 100%; }
 .va-qr-num { text-align: center; font-size: 1.4rem; font-weight: 800; letter-spacing: .04em; margin: 6px 0 0; }
