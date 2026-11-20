@@ -14608,6 +14608,11 @@
     contenido.querySelectorAll("[data-pk-desde]").forEach(function (el) { el.textContent = haceTiempoDesde(el.getAttribute("data-pk-desde")); });
   }
   setInterval(revisarPedidos, 4000);
+  // (20-nov-2026) Instantáneo: apenas llega desde la nube un cambio (un pedido nuevo, un mensaje, un cambio de estado),
+  // se revisa en el acto, esté el negocio en la Caja, en Productos o en cualquier otra sección. Los 4 segundos de arriba
+  // quedan solo como respaldo.
+  var pkAhora = null;
+  window.addEventListener("storage", function () { clearTimeout(pkAhora); pkAhora = setTimeout(function () { try { revisarPedidos(); } catch (e) {} }, 120); });
 
   // ===================== Asistente IA de CREDIBARRIO =====================
   // No usa servicios externos: en cada pregunta vuelve a «leer» el sitio (secciones del perfil, herramientas, ayuda,

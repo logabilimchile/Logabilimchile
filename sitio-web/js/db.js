@@ -104,14 +104,18 @@
   // Firestore rechaza «listas dentro de listas» (y con eso fallaba todo el guardado, por ejemplo al firmar un contrato).
   // Antes de enviar, cada lista que esté dentro de otra lista se convierte en objeto { "0": …, "1": … }:
   // se sigue leyendo igual con x[0], x[1].
+  // (20-nov-2026) Firestore también rechaza los valores «undefined» (por ejemplo «oferta: undefined» en los productos de un
+  // pedido para retiro): el guardado se caía entero antes de salir y el pedido quedaba solo en el teléfono del cliente,
+  // hasta que otro guardado (la cancelación) lo subía junto con todo. Ahora un campo undefined simplemente no se envía
+  // y, dentro de una lista, se envía como null.
   function sinListasAnidadas(v, dentroDeLista) {
     if (Array.isArray(v)) {
-      var l = v.map(function (x) { return sinListasAnidadas(x, true); });
+      var l = v.map(function (x) { return x === undefined ? null : sinListasAnidadas(x, true); });
       if (!dentroDeLista) return l;
       var o = {}; l.forEach(function (x, i) { o[i] = x; }); return o;
     }
     if (v && typeof v === "object" && !(v instanceof Date) && Object.getPrototypeOf(v) === Object.prototype) {
-      var r = {}; Object.keys(v).forEach(function (k) { r[k] = sinListasAnidadas(v[k], false); }); return r;
+      var r = {}; Object.keys(v).forEach(function (k) { if (v[k] !== undefined) r[k] = sinListasAnidadas(v[k], false); }); return r;
     }
     return v;
   }
@@ -153,7 +157,11 @@
       var ref = nube.collection(c.col).doc(c.id), op;
       // Un error al preparar el envío nunca debe cortar lo que la persona estaba haciendo (firmar, vender…)
       try { op = c.borrar ? ref.delete() : (c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo))); }
-      catch (e) { console.error("CREDIBARRIO: no se pudo preparar el guardado de " + c.col + "/" + c.id, e); return; }
+      catch (e) {
+        console.error("CREDIBARRIO: no se pudo preparar el guardado de " + c.col + "/" + c.id, e);
+        // (20-nov-2026) Antes este error quedaba escondido y el cambio no llegaba a nadie: ahora se avisa en pantalla
+        sync.error = { codigo: "preparar", fecha: Date.now() }; avisarSync(); return;
+      }
       // Sin internet, Firebase guarda el cambio en este equipo y la promesa se cumple recién cuando llega a la nube
       sync.pendientes++; avisarSync();
       op.then(function () { sync.pendientes = Math.max(0, sync.pendientes - 1); sync.ultimo = Date.now(); avisarSync(); }, function (e) {
@@ -2204,7 +2212,7 @@
     if (tipo === "compra") {
       if (m.rol === "paga") throw new Error(m.nombre + " solo puede pagar en esta cuenta, no comprar.");
       if (monto > r.disponible) throw new Error("La compra supera el cupo disponible de la cuenta (" + pesosTxt0(r.disponible) + ").");
-      k.compras = (k.compras || []).concat([{ id: "CC" + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), monto: monto, detalle: String(d.detalle || "").trim().slice(0, 120), por: m.clienteId, nombrePor: m.nombre, items: d.items || undefined }]).slice(-300);
+      k.compras = (k.compras || []).concat([{ id: "CC" + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), monto: monto, detalle: String(d.detalle || "").trim().slice(0, 120), por: m.clienteId, nombrePor: m.nombre, items: d.items || [] }]).slice(-300);
       if (!d.items) delete k.compras[k.compras.length - 1].items;
     } else {
       if (m.rol === "compra") throw new Error(m.nombre + " solo puede comprar en esta cuenta, no pagar.");
@@ -2887,7 +2895,7 @@
       if (!p || p.inactivo) throw new Error("Un producto ya no está disponible. Actualiza tu pedido.");
       if (!n.venderSinStock && cant > (Number(p.stock) || 0)) throw new Error("No hay stock suficiente de " + p.nombre + " (quedan " + (Number(p.stock) || 0) + ").");
       var of = ofertaVigente(n.tienda, p.sku), precio = of && Number(of.precio) < (Number(p.valor) || 0) ? Number(of.precio) : (Number(p.valor) || 0);
-      return { sku: p.sku, nombre: p.nombre, cantidad: cant, valor: precio, emoji: p.emoji || "📦", medida: p.medida || "un", ubicacion: p.ubicacion || "", oferta: precio < (Number(p.valor) || 0) || undefined };
+      return { sku: p.sku, nombre: p.nombre, cantidad: cant, valor: precio, emoji: p.emoji || "📦", medida: p.medida || "un", ubicacion: p.ubicacion || "", oferta: precio < (Number(p.valor) || 0) };
     });
     if (!lineas.length) throw new Error("Agrega al menos un producto a tu pedido.");
     var totalP = lineas.reduce(function (s, z) { return s + z.cantidad * z.valor; }, 0), minimo = Number((n.tienda || {}).minimo) || 0;
