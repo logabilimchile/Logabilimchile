@@ -400,14 +400,25 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   border-radius: 6px; box-shadow: 0 1px 2px rgba(31, 38, 51, .08), 0 16px 34px -22px rgba(31, 38, 51, .55); border: 1px solid #E6EAF0; }
 .tk-pantalla .tk-c { text-align: center; }
 .tk-pantalla .tk-n { font-weight: 800; font-size: 16px; letter-spacing: -.01em; }
-.tk-pantalla .tk-l { border-top: 1px dashed #8FB2C2; margin: 8px 0; }
+.tk-pantalla .tk-l { border-top: 1px dashed #0B1220; margin: 8px 0; }
+/* (20-nov-2026) El comprobante en pantalla, igual al ticket impreso: banda negra, n.º grande, TOTAL en negro */
+.tk-pantalla .tk-sub { font-size: 10.5px; color: #3A4555; }
+.tk-pantalla .tk-l2 { border-top: 2px solid #0B1220; margin: 8px 0; }
+.tk-pantalla .tk-banda { margin: 10px -16px 4px; padding: 5px 0; background: #0B1220; color: #fff; text-align: center; font-weight: 800; font-size: 10.5px; letter-spacing: .18em; }
+.tk-pantalla .tk-id { text-align: center; font-weight: 800; font-size: 17px; letter-spacing: .04em; margin: 2px 0 6px; }
+.tk-pantalla .tk-meta td { font-size: 11px; } .tk-pantalla .tk-meta td:first-child { font-weight: 700; width: 34% !important; }
+.tk-pantalla .tk-it td { padding-top: 5px !important; } .tk-pantalla .tk-it2 td { font-size: 11px; padding-bottom: 4px !important; border-bottom: 1px dotted #9AA3AF !important; }
+.tk-pantalla .tk-cuenta { font-size: 10.5px; color: #3A4555; margin-top: 4px; }
+.tk-pantalla .tk-sec { margin: 10px 0 2px; font-weight: 800; font-size: 10px; letter-spacing: .14em; }
+.tk-pantalla .tk-nota { margin: 8px 0; padding: 6px 8px; border: 1px solid #0B1220; border-radius: 6px; font-size: 10.5px; text-align: center; }
+.tk-pantalla .tk-gracias { font-weight: 800; font-size: 13px; }
 .tk-pantalla table { width: 100%; border-collapse: collapse; background: transparent !important; box-shadow: none !important; border: 0 !important; display: table !important; }
 .tk-pantalla tbody, .tk-pantalla tr { display: table-row-group !important; background: transparent !important; border: 0 !important; padding: 0 !important; margin: 0 !important; }
 .tk-pantalla tr { display: table-row !important; }
 .tk-pantalla td { display: table-cell !important; padding: 1.5px 0 !important; border: 0 !important; vertical-align: top; text-align: left; width: auto !important; }
 .tk-pantalla td::before { content: none !important; display: none !important; }
 .tk-pantalla .r { text-align: right !important; white-space: nowrap; }
-.tk-pantalla .tk-t td { font-weight: 800; font-size: 14px; color: #0077A3; }
+.tk-pantalla .tk-t td { font-weight: 800; font-size: 16px; color: #fff; background: #0B1220 !important; padding: 6px 8px !important; }
 .tk-pantalla .tk-b svg { width: 100%; height: 38px; }
 .tk-pantalla .tk-p { font-size: 9.5px; color: #4C6878; }
 .tk-pantalla p { margin: 6px 0 0; }

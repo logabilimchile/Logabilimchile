@@ -3961,7 +3961,7 @@
   // =====================================================================================================
   var FORMATO_DOC = {
     ventas:      { rotulo: "INFORME DE VENTAS", acento: "0.055 0.624 0.431", orientacion: "auto", indicadores: true, graficos: true,
-                   totales: "Resumen de la venta", cierre: "Informe de ventas emitido por el negocio. Los montos incluyen IVA salvo que la columna diga lo contrario. Las ventas con pago diferido quedan registradas como deuda del cliente hasta su pago." },
+                   totales: "Resumen del informe", cierre: "Informe de ventas emitido por el negocio. Los montos incluyen IVA salvo que la columna diga lo contrario. Las ventas con pago diferido quedan registradas como deuda del cliente hasta su pago." },
     libro:       { rotulo: "LIBRO DIARIO · REGISTRO CONTABLE", acento: "0.145 0.388 0.922", orientacion: "horizontal", indicadores: false, graficos: false,
                    totales: "Sumas del periodo", cierre: "Registro llevado en orden cronológico, día por día, mediante asientos de partida doble, expresando el carácter y las circunstancias de cada operación, conforme a los artículos 25 a 28 del Código de Comercio." },
     abonos:      { rotulo: "INFORME DE PAGOS Y ABONOS", acento: "0.055 0.624 0.431", orientacion: "auto", indicadores: true, graficos: true,
@@ -4437,6 +4437,15 @@
   }
   // Punto único de descarga: o = { formato: "pdf" | "csv" (Excel), archivo, titulo, info, columnas, filas, esPesos }
   function exportarDocumento(o) {
+    // (20-nov-2026) Las columnas vacías en todas las filas (por ejemplo «Cuotas» en un informe sin ventas fiadas) no se
+    // imprimen: ocupaban espacio y achicaban las demás. Se conservan al menos dos columnas.
+    var vacias = o.columnas.map(function (c, k) { return o.filas.length > 0 && o.filas.every(function (f) { var v = f[k]; return v == null || v === "" || v === "—"; }); });
+    if (vacias.some(Boolean) && vacias.filter(function (v) { return !v; }).length >= 2) {
+      var deja = []; vacias.forEach(function (v, k) { if (!v) deja.push(k); });
+      var esP = o.esPesos, tot = o.totalizar;
+      o = Object.assign({}, o, { columnas: deja.map(function (k) { return o.columnas[k]; }), filas: o.filas.map(function (f) { return deja.map(function (k) { return f[k]; }); }),
+        esPesos: esP && function (i) { return esP(deja[i]); }, totalizar: tot && function (i) { return tot(deja[i]); } });
+    }
     var filasTxt = o.filas.map(function (f) { return f.map(function (x, i) { return typeof x === "number" && o.esPesos && o.esPesos(i) ? pesos(x) : (x == null ? "" : x); }); });
     // Totales automáticos de las columnas en pesos
     var totales = [];
@@ -4444,9 +4453,10 @@
     o.columnas.forEach(function (c, k) {
       if (!totalizar || !totalizar(k)) return;
       var s = o.filas.reduce(function (a, f) { return a + (typeof f[k] === "number" ? f[k] : 0); }, 0);
-      totales.push(["Total " + String(c).toLowerCase(), pesos(s), s]);
+      // «Total» + el nombre de la columna, sin repetir la palabra cuando la columna ya se llama «Total…»
+      totales.push([/^total\b/i.test(String(c)) ? String(c).charAt(0).toUpperCase() + String(c).slice(1).toLowerCase() : "Total " + String(c).toLowerCase(), pesos(s), s]);
     });
-    totales.unshift(["Cantidad de filas", String(o.filas.length), o.filas.length]);
+    totales.unshift(["Registros", String(o.filas.length), o.filas.length]);
     var pie = pieDocumento(o.info, o.tipo);
     var an = { kpis: [], graficos: [] };
     try { an = analisisDocumento(o.tipo, o.columnas, o.filas); } catch (e) { console.warn("Indicadores del documento:", e); }
@@ -8273,25 +8283,49 @@
     return [{ medio: x.medio, monto: x.total }];
   }
   // ----- Comprobante de venta (ticket de 80 mm). No reemplaza la boleta electrónica del SII -----
-  var CSS_TICKET = '@page{size:80mm auto;margin:4mm}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#0B2A3C;font-size:11px;width:72mm}' +
-    '.tk-c{text-align:center}.tk-n{font-weight:800;font-size:15px;letter-spacing:-.01em}.tk-l{border-top:1px dashed #8FB2C2;margin:7px 0}' +
-    'table{width:100%;border-collapse:collapse}td{padding:1.5px 0;vertical-align:top}.r{text-align:right;white-space:nowrap}.tk-t td{font-weight:800;font-size:13px;color:#0077A3}.tk-b svg{width:100%;height:34px}.tk-p{font-size:9px;color:#4C6878}';
+  // (20-nov-2026) Comprobante modernizado para su tipo: un ticket de impresora térmica de 80 mm. Solo negro puro (los
+  // celestes y grises claros salían desteñidos o punteados en papel térmico), jerarquía clara —negocio, n.º de comprobante,
+  // productos, TOTAL en banda negra, pago— y líneas finas. En pantalla (caja y teléfono del cliente) se ve igual.
+  var CSS_TICKET = '@page{size:80mm auto;margin:3mm 4mm}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#000;font-size:11px;line-height:1.35;width:72mm}' +
+    '.tk-c{text-align:center}.tk-n{font-weight:800;font-size:17px;letter-spacing:-.01em;line-height:1.15;margin-bottom:2px}.tk-sub{font-size:9.5px}' +
+    '.tk-l{border-top:1px dashed #000;margin:7px 0}.tk-l2{border-top:2px solid #000;margin:7px 0}' +
+    '.tk-banda{margin:8px 0 4px;padding:4px 0;background:#000;color:#fff;text-align:center;font-weight:800;font-size:10px;letter-spacing:.18em}' +
+    '.tk-id{text-align:center;font-weight:800;font-size:15px;letter-spacing:.04em;margin:2px 0 6px}' +
+    'table{width:100%;border-collapse:collapse}td{padding:1.5px 0;vertical-align:top}.r{text-align:right;white-space:nowrap}' +
+    '.tk-meta td{font-size:10px}.tk-meta td:first-child{font-weight:700;width:34%}' +
+    '.tk-it td{padding-top:4px}.tk-it b{font-size:11px}.tk-it2 td{font-size:10px;padding-bottom:3px;border-bottom:1px dotted #000}' +
+    '.tk-cuenta{font-size:9.5px;margin-top:4px}' +
+    '.tk-t td{background:#000;color:#fff;font-weight:800;font-size:15px;padding:5px 6px}' +
+    '.tk-sec{margin:8px 0 2px;font-weight:800;font-size:9.5px;letter-spacing:.14em}' +
+    '.tk-nota{margin:6px 0;padding:5px 6px;border:1px solid #000;font-size:9.5px;text-align:center}' +
+    '.tk-b svg{width:100%;height:36px}.tk-gracias{margin:8px 0 2px;font-weight:800;font-size:12px}.tk-p{font-size:8.5px}';
   // neg (opcional): datos del negocio para el encabezado (en la cuenta del cliente no está NEGOCIO)
   function comprobanteHtml(v, c, neg) {
-    var NG = neg || NEGOCIO, sub = totalItems(v.items);
-    return '<div class="tk-c"><div class="tk-n">' + esc(NG.nombre) + '</div>' + (NG.rut ? 'RUT ' + esc(NG.rut) + '<br>' : '') +
-      esc([NG.direccion, NG.comuna].filter(Boolean).join(", ")) + (NG.telefono ? '<br>Tel. ' + esc(NG.telefono) : '') + '</div><div class="tk-l"></div>' +
-      '<div>Comprobante de venta <b>' + esc(v.id) + '</b><br>' + fechaCorta(v.fecha) + ', ' + horaDe(v.fecha) + ' h · Cajero: ' + esc(v.asistente || "—") +
-      (c && !c.mostrador ? '<br>Cliente: ' + esc(c.nombre + " " + c.apellido) + ' (' + esc(c.id) + ')' : '') + '</div><div class="tk-l"></div>' +
-      '<table>' + v.items.map(function (z) { return '<tr><td colspan="2">' + esc(z.nombre) + '</td></tr><tr><td>' + textoCant(z) + ' × ' + (porPeso(z) ? precioUnidad(z) : pesos(z.valor)) + '</td><td class="r">' + pesos(subtotalLinea(z)) + '</td></tr>'; }).join("") + '</table><div class="tk-l"></div>' +
-      '<table><tr><td>Subtotal</td><td class="r">' + pesos(sub) + '</td></tr>' + (v.descuento ? '<tr><td>Cupón ' + esc(v.descuento.codigo) + '</td><td class="r">−' + pesos(v.descuento.monto) + '</td></tr>' : '') +
-      (v.canjes || []).map(function (x) { return '<tr><td>Canje Puntos CrediBarrio ' + esc(x.codigo) + '</td><td class="r">' + (x.tipo === "descuento" ? '−' + pesos(x.monto) : 'producto a $0') + '</td></tr>'; }).join("") +
-      '<tr class="tk-t"><td>TOTAL</td><td class="r">' + pesos(v.total) + '</td></tr><tr><td>IVA incluido (19%)</td><td class="r">' + pesos(ivaDe(v.total)) + '</td></tr>' +
-      partesVenta(v).map(function (p) { return '<tr><td>' + esc(p.medio) + (esFiadoAlguno(p.medio) && v.cuotas ? ' (' + v.cuotas + ' cuota' + (v.cuotas === 1 ? '' : 's') + ')' : '') + '</td><td class="r">' + pesos(p.monto) + '</td></tr>'; }).join("") +
-      (v.efectivo ? '<tr><td>Paga con</td><td class="r">' + pesos(v.efectivo.paga) + '</td></tr><tr><td>Vuelto</td><td class="r">' + pesos(v.efectivo.vuelto) + '</td></tr>' : '') + '</table>' +
-      (v.firma ? '<div class="tk-l"></div><p class="tk-c">' + (v.firma.modo === "huella" ? '👆 Compra con pago diferido autorizada con la huella del cliente<br>' : '✍ Compra con pago diferido firmada por el cliente<br>RUT ' + esc(v.firma.rut || "") + ' · ') + fechaCorta(new Date(v.firma.fecha)) + ', ' + horaDe(new Date(v.firma.fecha)) + ' h<br><small>Resumen ' + esc(String(v.firma.huella || "").slice(0, 16)) + '…</small></p>' : '') +
-      '<div class="tk-l"></div><div class="tk-c tk-b">' + svgBarras(v.id, 220, 34) + '<br>' + esc(v.id) + '</div>' +
-      '<p class="tk-c">¡Gracias por su compra!</p><p class="tk-c tk-p">Comprobante interno emitido con CREDIBARRIO. No reemplaza la boleta o factura electrónica del SII.</p>';
+    var NG = neg || NEGOCIO, sub = totalItems(v.items), fecha = v.fecha instanceof Date ? v.fecha : new Date(v.fecha);
+    var unidades = v.items.reduce(function (s, z) { return s + (porPeso(z) ? 1 : Number(z.cantidad) || 0); }, 0);
+    var fila = function (a, b, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + a + '</td><td class="r">' + b + '</td></tr>'; };
+    return '<div class="tk-c"><div class="tk-n">' + esc(NG.nombre) + '</div><div class="tk-sub">' + (NG.rut ? 'RUT ' + esc(NG.rut) + '<br>' : '') +
+      esc([NG.direccion, NG.comuna].filter(Boolean).join(", ")) + (NG.telefono ? '<br>Tel. ' + esc(NG.telefono) : '') + '</div></div>' +
+      '<div class="tk-banda">COMPROBANTE DE VENTA</div><div class="tk-id">' + esc(v.id) + '</div>' +
+      '<table class="tk-meta">' + fila("Fecha", fechaCorta(fecha) + ", " + horaDe(fecha) + " h") + fila("Cajero", esc(v.asistente || "—")) +
+        (c && !c.mostrador ? fila("Cliente", esc(c.nombre + " " + c.apellido) + " · " + esc(c.id)) : '') +
+        (v.pickup ? fila("Retiro", "pedido " + esc(v.pickup)) : '') + '</table><div class="tk-l2"></div>' +
+      '<table>' + v.items.map(function (z) {
+        return '<tr class="tk-it"><td colspan="2"><b>' + esc(z.nombre) + '</b></td></tr>' +
+          '<tr class="tk-it2"><td>' + textoCant(z) + ' × ' + (porPeso(z) ? precioUnidad(z) : pesos(z.valor)) + '</td><td class="r">' + pesos(subtotalLinea(z)) + '</td></tr>';
+      }).join("") + '</table>' +
+      '<div class="tk-cuenta">' + v.items.length + (v.items.length === 1 ? ' producto' : ' productos') + ' · ' + unidades + (unidades === 1 ? ' unidad' : ' unidades') + '</div>' +
+      '<div class="tk-l"></div><table>' + fila("Subtotal", pesos(sub)) + (v.descuento ? fila("Cupón " + esc(v.descuento.codigo), "−" + pesos(v.descuento.monto)) : '') +
+      (v.canjes || []).map(function (x) { return fila("Canje Puntos " + esc(x.codigo), x.tipo === "descuento" ? "−" + pesos(x.monto) : "producto a $0"); }).join("") +
+      fila("TOTAL", pesos(v.total), "tk-t") + fila("IVA incluido (19%)", pesos(ivaDe(v.total))) + '</table>' +
+      '<div class="tk-sec">PAGO</div><table>' +
+      partesVenta(v).map(function (p) { return fila(esc(p.medio) + (esFiadoAlguno(p.medio) && v.cuotas ? ' (' + v.cuotas + ' cuota' + (v.cuotas === 1 ? '' : 's') + ')' : ''), pesos(p.monto)); }).join("") +
+      (v.efectivo ? fila("Paga con", pesos(v.efectivo.paga)) + fila("<b>Vuelto</b>", "<b>" + pesos(v.efectivo.vuelto) + "</b>") : '') + '</table>' +
+      ((v.devoluciones || []).length ? '<div class="tk-sec">DEVOLUCIONES</div><table>' + v.devoluciones.map(function (dv) { return fila(esc(dv.id) + " · " + fechaCorta(new Date(dv.fecha)), "−" + pesos(dv.monto)); }).join("") +
+        fila("<b>Total después de devoluciones</b>", "<b>" + pesos(v.total - v.devoluciones.reduce(function (s, dv) { return s + (Number(dv.monto) || 0); }, 0)) + "</b>") + '</table>' : '') +
+      (v.firma ? '<p class="tk-nota">' + (v.firma.modo === "huella" ? 'Compra con pago diferido autorizada con la huella del cliente<br>' : 'Compra con pago diferido firmada por el cliente<br>RUT ' + esc(v.firma.rut || "") + ' · ') + fechaCorta(new Date(v.firma.fecha)) + ', ' + horaDe(new Date(v.firma.fecha)) + ' h<br>Resumen ' + esc(String(v.firma.huella || "").slice(0, 16)) + '…</p>' : '') +
+      '<div class="tk-l"></div><div class="tk-c tk-b">' + svgBarras(v.id, 220, 36) + '<br>' + esc(v.id) + '</div>' +
+      '<p class="tk-c tk-gracias">¡Gracias por su compra!</p><p class="tk-c tk-p">Comprobante interno emitido con CREDIBARRIO. No reemplaza la boleta o factura electrónica del SII.</p>';
   }
   function imprimirComprobante(v, c) { imprimirHtml("Comprobante " + v.id, comprobanteHtml(v, c), CSS_TICKET); }
   // ----- Cierre de caja: ventas, medios de pago y efectivo esperado del turno o del día -----
