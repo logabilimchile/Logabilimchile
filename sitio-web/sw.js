@@ -9,7 +9,7 @@
 //     una sola vez.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquí.
 // - Al publicar, se cambia VERSION: es lo que le dice a la app que hay una versión nueva.
-var VERSION = "credibarrio-v71-2026-11-20";
+var VERSION = "credibarrio-v72-2026-11-20";
 
 var ARCHIVOS = [
   "./", "index.html", "base-de-datos.html", "manifest.webmanifest", "favicon.png",
