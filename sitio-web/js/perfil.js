@@ -2067,8 +2067,12 @@
   function esFiado(m) { return m === "Crédito F"; }
   function esFiadoLite(m) { return m === "Fiado Lite"; }
   function esFiadoAlguno(m) { return esFiado(m) || esFiadoLite(m); }
-  function creditoDe(x) { return x.credito != null ? x.credito : (esFiadoAlguno(x.medio) ? x.total : 0); }
-  function fiadoVigente(x) { return Math.max(0, creditoDe(x) - (x.devoluciones || []).filter(function (dv) { return dv.reembolso === "deuda"; }).reduce(function (s, dv) { return s + (Number(dv.aDeuda != null ? dv.aDeuda : dv.monto) || 0); }, 0)); }
+  // (etapa 2) Cada cifra sale del núcleo de cálculos de db.js (CREDI_DB.nucleo): la pantalla solo la muestra
+  var NU = window.CREDI_DB && window.CREDI_DB.nucleo;
+  function creditoDe(x) { return NU.credito(x); }
+  function fiadoVigente(x) { return NU.fiadoVigente(x); }
+  // Suma una venta a un total por medio de pago, repartida en sus partes (núcleo)
+  function sumarMedios(acc, x) { var pm = NU.porMedio([x]); Object.keys(pm).forEach(function (k) { var m = acc[k] || (acc[k] = { n: 0, monto: 0 }); m.n += pm[k].n; m.monto += pm[k].monto; }); }
   function claseMedio(m) {
     return { "Crédito": "credito-a", "Crédito F": "credito-f", "Fiado Lite": "fiado-lite", "Débito": "debito", "Efectivo": "efectivo", "Transferencia": "transf" }[m] || "efectivo";
   }
@@ -2090,11 +2094,10 @@
   // Recalcula todo lo que se deriva de las compras (se usa al crear los datos y después de modificar o eliminar)
   function recalcular(d) {
     var hoy = new Date();
-    // Deuda = lo fiado (Crédito F) menos lo abonado
-    var fiado = d.compras.reduce(function (s, x) { return s + creditoDe(x); }, 0);
-    var abonado = d.pagos.reduce(function (s, x) { return s + (Number(x.monto) || 0); }, 0);
-    d.deuda = Math.max(0, fiado - abonado);
-    d.disponible = Math.max(0, d.cupo - d.deuda);
+    // Deuda = lo fiado menos lo pagado (núcleo): la misma cuenta que usa la base de datos
+    var dn = NU.deuda({ compras: d.compras, pagos: d.pagos });
+    d.deuda = dn.deuda; d.abonadoReal = dn.abonadoReal;
+    d.disponible = NU.cupoDisponible(d.cupo, d.deuda);
     // Cuotas: próxima a pagar, atrasos y puntualidad (los abonos pagan primero la cuota más antigua)
     var rc = window.CREDI_DB ? window.CREDI_DB.resumenCuotas(d.compras, d.pagos, d.acuerdo || null) : null;
     d.cuotas = rc ? rc.cuotas : [];
@@ -2104,10 +2107,10 @@
     d.ciclos = rc ? rc.ciclos : 0;
     d.ciclosAlDia = rc ? rc.ciclosAlDia : 0;
     d.usoPct = d.cupo > 0 ? Math.min(100, Math.round(d.deuda / d.cupo * 100)) : 0;
-    d.porMedio = {};
-    MEDIOS_COMPRA.forEach(function (m) { d.porMedio[m] = { n: 0, monto: 0 }; });
-    var sumaTotal = 0;
-    d.compras.forEach(function (x) { if (!d.porMedio[x.medio]) d.porMedio[x.medio] = { n: 0, monto: 0 }; d.porMedio[x.medio].n++; d.porMedio[x.medio].monto += x.total; sumaTotal += x.total; });
+    // Por medio de pago: cada compra repartida según cómo se pagó de verdad (núcleo)
+    var base = {}; MEDIOS_COMPRA.forEach(function (m) { base[m] = 1; });
+    d.porMedio = NU.porMedio(d.compras, base);
+    var sumaTotal = d.compras.reduce(function (s, x) { return s + (Number(x.total) || 0); }, 0);
     d.porPago = { "Efectivo": { n: 0, monto: 0 }, "Transferencia": { n: 0, monto: 0 }, "Débito": { n: 0, monto: 0 } };
     // (20-nov-2026) Un abono que viene de una devolución («Devolución») o de un medio que ya no existe no tiene casilla
     // propia: antes eso hacía caer todo el cálculo del cliente. Se cuenta aparte, sin romper nada.
@@ -2491,7 +2494,7 @@
       '<dt>Deuda vencida</dt><dd>' + pesos(d.vencido) + '</dd>' +
       '<dt>Último pago</dt><dd>' + (d.pagos.length ? fechaCorta(d.pagos[0].fecha) + ' · ' + pesos(d.pagos[0].monto) : "—") + '</dd>' +
       '<dt>Ventas totales</dt><dd>' + d.compras.length + ' · ' + pesos(d.totalCompras) + '</dd>' +
-      '<dt>Ventas con pago diferido</dt><dd>' + (d.porMedio["Crédito"].n + d.porMedio["Crédito F"].n) + ' · ' + pesos(d.porMedio["Crédito"].monto + d.porMedio["Crédito F"].monto) + '</dd>' +
+      '<dt>Ventas con pago diferido (fiado)</dt><dd>' + (d.porMedio["Crédito F"].n + d.porMedio["Fiado Lite"].n) + ' · ' + pesos(d.porMedio["Crédito F"].monto + d.porMedio["Fiado Lite"].monto) + '</dd>' +
       '<dt>Pagos realizados</dt><dd>' + d.pagos.length + '</dd></dl></section>';
     h += '</div>';
     // Cobro (día de pago, semáforo y acuerdo de pago), tarjeta del cliente y luego contrato, firmas y documentos
@@ -3434,8 +3437,7 @@
       d.compras.forEach(function (x) {
         t.nVentas++; t.totalVentas += x.total;
         // Medios nuevos («Saldo a favor», «Cuenta colectiva») tienen su propia casilla y no rompen el resumen
-        if (!t.medios[x.medio]) t.medios[x.medio] = { n: 0, monto: 0 };
-        t.medios[x.medio].n++; t.medios[x.medio].monto += x.total;
+        sumarMedios(t.medios, x);
         if (creditoDe(x) > 0) { fiadoCli += fiadoVigente(x); if (!ultimaFiada || x.fecha > ultimaFiada) ultimaFiada = x.fecha; }
         t.meses.forEach(function (m) {
           if (m.mes === x.fecha.getMonth() && m.y === x.fecha.getFullYear()) {
@@ -3473,7 +3475,7 @@
     // Ventas de mostrador (sin cliente) desde el Libro diario
     MOSTRADOR.forEach(function (x) {
       t.nVentas++; t.totalVentas += x.total;
-      if (t.medios[x.medio]) { t.medios[x.medio].n++; t.medios[x.medio].monto += x.total; }
+      sumarMedios(t.medios, x);
       t.meses.forEach(function (m) { if (m.mes === x.fecha.getMonth() && m.y === x.fecha.getFullYear()) { m.total += x.total; m.n++; } });
       x.items.forEach(function (i2) { prod[i2.nombre] = (prod[i2.nombre] || 0) + i2.cantidad; });
     });
@@ -4887,10 +4889,10 @@
   // Ventas de los últimos 7 días en barras (para el resumen «Hoy»)
   function grafico7Dias() {
     var dias = [], h = new Date(); h.setHours(0, 0, 0, 0);
-    var l = todasLasVentas();
+    var mov = movimientosNegocio();   // (etapa 2) núcleo: neto de cada día (devoluciones y anulaciones se restan el día en que ocurren)
     for (var i = 6; i >= 0; i--) {
-      var d0 = new Date(h.getTime() - i * DIA), d1 = new Date(d0.getTime() + DIA);
-      dias.push({ et: i === 0 ? "Hoy" : d0.toLocaleDateString("es-CL", { weekday: "short" }), v: l.filter(function (o) { return o.x.fecha >= d0 && o.x.fecha < d1; }).reduce(function (s, o) { return s + o.x.total; }, 0) });
+      var d0 = new Date(h.getTime() - i * DIA), d1 = new Date(d0.getTime() + DIA - 1);
+      dias.push({ et: i === 0 ? "Hoy" : d0.toLocaleDateString("es-CL", { weekday: "short" }), v: NU.periodo(mov, d0, d1).neto });
     }
     var max = Math.max.apply(null, dias.map(function (x) { return x.v; }).concat([1])), sem = dias.reduce(function (s, x) { return s + x.v; }, 0);
     // (19-nov-2026) Cada barra muestra su monto (también el de hoy) y el gráfico completo lleva al Historial de ventas.
@@ -4914,15 +4916,16 @@
     var ventas = todasLasVentas().filter(function (o) { return dentro(o.x.fecha); });
     var pagos = todosLosPagos().filter(function (o) { return dentro(new Date(o.p.fecha)); });
     var dev = devolucionesEntre(d0, d1).filter(function (o) { return !corte || new Date(o.dv.fecha) < corte; });
-    var bruto = ventas.reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
-    var devuelto = dev.reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
-    var efectivo = ventas.reduce(function (s, o) { return s + (o.x.efectivo ? o.x.efectivo.monto : (o.x.medio === "Efectivo" ? o.x.total : 0)); }, 0);
-    var fiado = ventas.reduce(function (s, o) { return s + creditoDe(o.x); }, 0);
+    // (etapa 2) Cifras del núcleo: las mismas del Informe de ventas y del cierre de caja
+    var fin = corte && corte < d1 ? corte : d1, per = periodoEntre(d0, fin), efn = efectivoEntre(d0, fin, 0);
+    var bruto = per.bruto, devuelto = per.devuelto + per.anulado;
+    var efectivo = efn.neto;
+    var fiado = per.fiado;
     var unidades = ventas.reduce(function (s, o) { return s + (o.x.items || []).reduce(function (t, z) { return t + (Number(z.cantidad) || 0); }, 0); }, 0);
     var quienes = {};
     ventas.forEach(function (o) { if (o.c && !o.c.mostrador) quienes[o.c.id] = 1; });
-    return { total: bruto - devuelto, ventas: ventas.length, ticket: ventas.length ? Math.round(bruto / ventas.length) : 0,
-      efectivo: efectivo, fiado: fiado, otros: Math.max(0, bruto - efectivo - fiado), abonos: pagos.reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0),
+    return { total: per.neto, ventas: per.n, ticket: per.n ? Math.round(bruto / per.n) : 0,
+      efectivo: efectivo, fiado: fiado, otros: Math.max(0, bruto - efn.ventas - fiado), abonos: pagos.reduce(function (s, o) { return s + (o.p.medio === "Devolución" ? 0 : Number(o.p.monto) || 0); }, 0),
       devuelto: devuelto, unidades: unidades, clientes: Object.keys(quienes).length };
   }
   function balanceDelDia() {
@@ -4994,11 +4997,13 @@
     // El efectivo de hoy también descuenta lo devuelto en efectivo (es lo que se cuenta en el arqueo).
     var mañana = new Date(h0.getTime() + DIA), devHoy = devolucionesEntre(h0, mañana);
     var devuelto = devHoy.reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
-    var total = hoy.reduce(function (s, o) { return s + o.x.total; }, 0) - devuelto;
-    var ef = hoy.reduce(function (s, o) { return s + partesVenta(o.x).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (a, p) { return a + (Number(p.monto) || 0); }, 0); }, 0) -
-      devHoy.filter(function (o) { return o.dv.reembolso === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
-    var fiado = hoy.reduce(function (s, o) { return s + creditoDe(o.x); }, 0);
-    var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= h0; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
+    // (etapa 2) Del núcleo: lo vendido hoy (neto de devoluciones y anulaciones), el efectivo que de verdad está en la caja
+    // (lo mismo que espera el cierre, sin el fondo) y los abonos reales del cliente
+    var perHoy = periodoEntre(h0, mañana), efHoy = efectivoEntre(h0, mañana, 0);
+    var total = perHoy.neto;
+    var ef = efHoy.neto;
+    var fiado = perHoy.fiado;
+    var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= h0 && o.p.medio !== "Devolución"; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
     var bajos = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).length;
     var cumple = clientes.filter(function (c) { return !c.eliminadoEn && cumpleEsteMes(c); }).length;
     // (20-nov-2026) Lo vendido ya no es una casilla más: es el bloque azul, con la meta del día y la
@@ -5028,7 +5033,7 @@
     var bloque = '<button type="button" class="hoy-t hoy-principal" data-hoy-balance ' +
       'aria-label="Ver el balance del día comparado con ayer">' +
       '<span>Vendido hoy</span><b>' + pesos(total) + '</b>' +
-      '<small>' + hoy.length + (hoy.length === 1 ? " venta" : " ventas") + (devuelto ? ' · ' + pesos(devuelto) + ' devuelto' : '') + ' · toca para ver el balance del día →</small>' +
+      '<small>' + perHoy.n + (perHoy.n === 1 ? " venta" : " ventas") + (perHoy.devuelto ? ' · ' + pesos(perHoy.devuelto) + ' devuelto' : '') + (perHoy.anulado ? ' · ' + pesos(perHoy.anulado) + ' anulado' : '') + ' · toca para ver el balance del día →</small>' +
       '<span class="hoy-chips">' +
         '<span class="hoy-chip">' + (mt.diaria
           ? '<i>Meta del día</i><b>' + mt.pctHoy + '%</b><em>' + (mt.pctHoy >= 100 ? "¡cumplida! " + pesos(mt.diaria) : "faltan " + pesos(mt.diaria - mt.hoy)) + '</em>'
@@ -7325,7 +7330,7 @@
   function tablaVentasDia(lista) {
     if (!lista.length) return '<div class="perfil-vacio">No hay ventas registradas este día.</div>';
     var porMedio = {}, total = 0;
-    lista.forEach(function (o) { total += o.x.total; porMedio[o.x.medio] = (porMedio[o.x.medio] || 0) + o.x.total; });
+    lista.forEach(function (o) { total += o.x.total; NU.partes(o.x).forEach(function (p) { porMedio[p.medio] = (porMedio[p.medio] || 0) + p.monto; }); });   // (etapa 2) repartido según cómo se pagó
     return '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th>N.º de venta</th><th>Hora</th><th>Productos</th><th>Cliente</th><th>Medio de pago</th><th>Cajero</th><th class="num">Total</th></tr></thead><tbody>' +
       lista.map(function (o) {
         var x = o.x;
@@ -7342,9 +7347,13 @@
   // Las ventas se registran en la Caja; las antiguas, en «Registrar ventas antiguas».
 
   // ===================== Turno: cajero asignado =====================
+  // (etapa 2) Lo que vendió un cajero en su turno (núcleo): sus ventas, también las anuladas después, menos lo anulado y devuelto en el turno
   function ventasEntre(nombre, ini, fin) {
-    var l = todasLasVentas().filter(function (o) { return o.x.asistente === nombre && o.x.fecha >= ini && (!fin || o.x.fecha <= fin); });
-    return { n: l.length, total: l.reduce(function (s, o) { return s + o.x.total; }, 0) };
+    var m = movimientosNegocio();
+    m.ventas = m.ventas.filter(function (v) { return v.asistente === nombre; });
+    m.anuladas = m.anuladas.filter(function (a) { return a.venta && a.venta.asistente === nombre; });
+    var p = NU.periodo(m, ini, fin || new Date(Date.now() + 60000));
+    return { n: p.n, total: p.neto };
   }
   function vistaTurno(sec) {
     var t = NEGOCIO.turno, h = cabSec(sec) + '<p class="vt-msg ok" id="tu-ok" role="status" hidden></p>';
@@ -8498,21 +8507,22 @@
   // Partes del pago de una venta (uno o dos medios), para los cierres de caja
   // (20-nov-2026) Una sola cuenta del efectivo del turno, para que el menú «Opciones» y el cierre de caja digan lo mismo:
   // apertura + ventas en efectivo + abonos en efectivo − devoluciones pagadas en efectivo
+  // (etapa 2) Los movimientos del negocio tal como los recibe el núcleo de cálculos: ventas vigentes, ventas anuladas,
+  // abonos (vigentes y anulados) y pagos de las cuentas colectivas. Todas las cifras de dinero salen de aquí.
+  function movimientosNegocio() {
+    var pagos = [], anulados = [];
+    clientes.forEach(function (c) { var d = generarDatos(c); pagos = pagos.concat(d.pagos); anulados = anulados.concat(d.pagosAnulados || []); });
+    var col = [];
+    try { (window.CREDI_DB.colectivasDe(NEGOCIO.id) || []).forEach(function (o) { col = col.concat(o.pagos || []); }); } catch (e) {}
+    return { ventas: todasLasVentas().map(function (o) { return o.x; }), anuladas: NEGOCIO.ventasAnuladas || [], pagos: pagos, pagosAnulados: anulados, pagosColectivas: col };
+  }
+  // Efectivo de la caja entre dos momentos (núcleo): lo que de verdad entró y salió
+  function efectivoEntre(d0, d1, fondo) { var m = movimientosNegocio(); m.fondo = fondo || 0; return NU.efectivo(m, d0, d1); }
+  // Ventas de un periodo (núcleo): las que ocurrieron (también las anuladas después) y el neto del periodo
+  function periodoEntre(d0, d1) { return NU.periodo(movimientosNegocio(), d0, d1); }
   function efectivoTurno(t) {
-    var ini = new Date(t.inicio), hasta = new Date(Date.now() + 60000);
-    var ef = todasLasVentas().filter(function (o) { return o.x.fecha >= ini; }).reduce(function (s, o) {
-      return s + partesVenta(o.x).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (a, p) { return a + (Number(p.monto) || 0); }, 0); }, 0);
-    var abonosEf = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= ini && o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0);
-    var devEf = devolucionesEntre(ini, hasta).reduce(function (s, o) { return s + (o.dv.reembolso === "Efectivo" ? Number(o.dv.monto) || 0 : 0) + (o.dv.resto && o.dv.resto.medio === "Efectivo" ? Number(o.dv.resto.monto) || 0 : 0); }, 0);
-    // (auditoría, punto 33) Lo que ocurrió sigue habiendo ocurrido: la venta anulada sigue contando en el turno en que se
-    // cobró, y el dinero devuelto por la anulación sale de la caja del turno en que se entrega («Devoluciones por anulación»)
-    ef += anuladasVendidasEntre(ini, hasta).reduce(function (s, a) { return s + partesVenta(a.venta).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (x, p) { return x + (Number(p.monto) || 0); }, 0); }, 0);
-    var anulEf = anulacionesEntre(ini, hasta).reduce(function (s, a) { return s + (Number(a.anulada.devueltoEf) || 0); }, 0);
-    abonosEf += abonosAnuladosEntre(ini, hasta, "venta").filter(function (o) { return o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0);
-    abonosEf += (window.CREDI_DB.colectivasDe ? window.CREDI_DB.colectivasDe(NEGOCIO.id) : []).reduce(function (s, o) { return s + (o.pagos || []).filter(function (p) { var f = new Date(p.fecha); return f >= ini && f <= hasta && p.medio === "Efectivo"; }).reduce(function (a, p) { return a + (Number(p.monto) || 0); }, 0); }, 0);
-    var abonoAnulEf = abonosAnuladosEntre(ini, hasta, "anulacion").filter(function (o) { return o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0);
-    var fondo = Number(t.fondo) || 0;
-    return { fondo: fondo, ef: ef, abonosEf: abonosEf, devEf: devEf, anulEf: anulEf, abonoAnulEf: abonoAnulEf, esperado: fondo + ef + abonosEf - devEf - anulEf - abonoAnulEf };
+    var r = efectivoEntre(new Date(t.inicio), new Date(Date.now() + 60000), Number(t.fondo) || 0);
+    return { fondo: r.fondo, ef: r.ventas, abonosEf: r.abonos, devEf: r.devoluciones, anulEf: r.anulaciones, abonoAnulEf: r.abonosAnulados, esperado: r.esperado };
   }
   // Ventas anuladas: «vendidas» en un rango (su fecha original) o «anuladas» en un rango (la fecha de la anulación)
   function anuladasVendidasEntre(d0, d1) { return (NEGOCIO.ventasAnuladas || []).filter(function (a) { var f = a.venta && new Date(a.venta.fecha); return f && f >= d0 && f <= d1; }).map(function (a) { var v = Object.assign({}, a.venta); v.fecha = new Date(v.fecha); return Object.assign({}, a, { venta: v }); }); }
@@ -8523,11 +8533,7 @@
     clientes.forEach(function (c) { (generarDatos(c).pagosAnulados || []).forEach(function (p) { var f = new Date(por === "venta" ? p.fecha : p.anulado.fecha); if (f >= d0 && f <= d1) l.push({ p: p, c: c }); }); });
     return l;
   }
-  function partesVenta(x) {
-    if (x.pagos && x.pagos.length) return x.pagos;
-    if (x.resto) return [{ medio: x.medio, monto: esFiadoAlguno(x.medio) ? creditoDe(x) : x.total - x.resto.monto }, x.resto];
-    return [{ medio: x.medio, monto: x.total }];
-  }
+  function partesVenta(x) { return NU.partes(x); }
   // ----- Comprobante de venta (ticket de 80 mm). No reemplaza la boleta electrónica del SII -----
   // (20-nov-2026) Comprobante modernizado para su tipo: un ticket de impresora térmica de 80 mm. Solo negro puro (los
   // celestes y grises claros salían desteñidos o punteados en papel térmico), jerarquía clara —negocio, n.º de comprobante,
@@ -10287,9 +10293,9 @@
       var aq = function () {
         var total = leerDenom(contenido.querySelector(".aq-grid"), "aq").total;
         var h0 = new Date(); h0.setHours(0, 0, 0, 0);
-        var ef = todasLasVentas().filter(function (o) { return o.x.fecha >= h0; }).reduce(function (s, o) { return s + (o.x.efectivo ? o.x.efectivo.monto : (o.x.medio === "Efectivo" ? o.x.total : 0)); }, 0);
+        var ef = efectivoEntre(h0, new Date(Date.now() + 60000), 0).neto;   // (etapa 2) el mismo efectivo que espera el cierre de caja
         var esperado = ef + n("aq-inicial"), dif = total - esperado;
-        $("aq-res").innerHTML = tarjetas([["Contado en caja", pesos(total)], ["Ventas en efectivo hoy", pesos(ef)], ["Debería haber", pesos(esperado)], [dif === 0 ? "Cuadra exacto" : dif > 0 ? "Sobra" : "Falta", pesos(Math.abs(dif))]]);
+        $("aq-res").innerHTML = tarjetas([["Contado en caja", pesos(total)], ["Efectivo de hoy (ventas y abonos, menos devoluciones)", pesos(ef)], ["Debería haber", pesos(esperado)], [dif === 0 ? "Cuadra exacto" : dif > 0 ? "Sobra" : "Falta", pesos(Math.abs(dif))]]);
       };
       contenido.querySelector(".aq-grid").addEventListener("input", aq);
       $("aq-inicial").addEventListener("input", aq);
@@ -11173,18 +11179,27 @@
   }
   function datosReporte() {
     var dentro = rangoReporte();
-    var ventas = todasLasVentas().filter(function (o) { return dentro(o.x.fecha); });
+    // (etapa 2) Del núcleo: las ventas que ocurrieron en el periodo (también las anuladas después), y el total neto de lo
+    // anulado y devuelto en el periodo. Los medios de pago, repartidos según cómo se pagó cada venta.
+    var mov = movimientosNegocio(), d0 = null, d1 = null;
+    var per = NU.periodo({ ventas: mov.ventas.filter(function (v) { return dentro(v.fecha); }), anuladas: mov.anuladas.filter(function (a) { return a.venta && dentro(a.venta.fecha) || (a.anulada && dentro(a.anulada.fecha)); }) }, d0, d1);
+    var cliDe = {}; todasLasVentas().forEach(function (o) { cliDe[o.x.id] = o.c; });
+    (NEGOCIO.ventasAnuladas || []).forEach(function (a) { if (a.venta) cliDe[a.venta.id] = clientePorId(a.clienteId) || CLIENTE_MOSTRADOR; });
+    var ventas = per.ventas.filter(function (v) { return dentro(v.fecha); }).map(function (v) { return { x: v, c: cliDe[v.id] || CLIENTE_MOSTRADOR }; });
+    var anulPer = per.anulaciones.filter(function (a) { return dentro(a.anulada.fecha); }).reduce(function (s, a) { return s + NU.vigenteAlAnular(a.venta || {}); }, 0);
+    var devPer = devolucionesEntre(new Date(0), new Date(8.64e15)).filter(function (o) { return dentro(o.dv.fecha); }).reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
     var pagos = todosLosPagos().filter(function (o) { return dentro(o.p.fecha); });
-    var r = { ventas: ventas, pagos: pagos, total: 0, fiado: 0, abonos: 0, porMedio: {}, porCliente: {}, porProducto: {}, deuda: 0, atrasado: 0 };
+    var r = { ventas: ventas, pagos: pagos, total: -anulPer - devPer, fiado: 0, abonos: 0, porMedio: {}, porCliente: {}, porProducto: {}, deuda: 0, atrasado: 0, anulado: anulPer, devuelto: devPer };
     ventas.forEach(function (o) {
       var x = o.x;
       r.total += x.total; r.fiado += creditoDe(x);
-      var m = r.porMedio[x.medio] || (r.porMedio[x.medio] = { n: 0, monto: 0 }); m.n++; m.monto += x.total;
+      sumarMedios(r.porMedio, x);
       var pc = r.porCliente[o.c.id] || (r.porCliente[o.c.id] = { c: o.c, n: 0, monto: 0 }); pc.n++; pc.monto += x.total;
       x.items.forEach(function (it) { var p = r.porProducto[it.nombre] || (r.porProducto[it.nombre] = { u: 0, monto: 0 }); p.u += it.cantidad; p.monto += it.cantidad * it.valor; });
     });
-    pagos.forEach(function (o) { r.abonos += o.p.monto; });
-    clientes.forEach(function (c) { if (c.eliminadoEn) return; var d = generarDatos(c); r.deuda += d.deuda; r.atrasado += d.vencido; });
+    pagos.forEach(function (o) { if (o.p.medio !== "Devolución") r.abonos += o.p.monto; });   // abonos reales del cliente
+    // La deuda por cobrar incluye a los clientes archivados: si deben, la deuda existe
+    clientes.forEach(function (c) { var d = generarDatos(c); r.deuda += d.deuda; r.atrasado += d.vencido; });
     return r;
   }
   function vistaReportes(sec) {
@@ -15152,9 +15167,10 @@
     if (leerRol() !== "negocio") return null;
     var ir = function (sec, t) { return { t: t, ir: function () { window.CREDI_IR("perfil-" + sec); } }; };
     if (/(cuanto|cuanta|total).*(vend|venta)|(vend|venta).*(hoy|ayer|semana|mes|ano|año)|como (me )?va|como van las ventas/.test(n)) {
-      var p = iaPeriodo(n), l = todasLasVentas().filter(function (o) { return o.x.fecha >= p.ini && (!p.fin || o.x.fecha < p.fin); });
-      var tot = l.reduce(function (s, o) { return s + o.x.total; }, 0), medios = {};
-      l.forEach(function (o) { partesVenta(o.x).forEach(function (pp) { medios[pp.medio] = (medios[pp.medio] || 0) + pp.monto; }); });
+      // (etapa 2) núcleo: las mismas cifras del Informe de ventas
+      var p = iaPeriodo(n), per = periodoEntre(p.ini, p.fin ? new Date(p.fin.getTime() - 1) : new Date(Date.now() + 60000)), l = per.ventas;
+      var tot = per.neto, medios = {};
+      Object.keys(per.porMedio).forEach(function (k) { medios[k] = per.porMedio[k].monto; });
       var enP = /^(hoy|ayer)$/.test(p.et) ? p.et : "en " + p.et;
       return { txt: l.length ? enP.charAt(0).toUpperCase() + enP.slice(1) + " llevas <b>" + l.length + (l.length === 1 ? " venta" : " ventas") + "</b> por <b>" + pesos(tot) + "</b> (ticket promedio " + pesos(Math.round(tot / l.length)) + ").<br>" +
           Object.keys(medios).map(function (k) { return "· " + esc(NOMBRE_MEDIO[k] || k) + ": " + pesos(medios[k]); }).join("<br>") : "Todavía no hay ventas registradas " + enP + ".",
@@ -15961,14 +15977,17 @@
   function finValores() {
     var D = NEGOCIO.datosFinancieros || {}, m0 = inicioMes(), m1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 1), V = {}, costoSku = {};
     INVENTARIO.forEach(function (p) { costoSku[p.sku] = Number(p.costo) || 0; });
-    var ventas = todasLasVentas().filter(function (o) { return o.x.fecha >= m0 && o.x.fecha < m1; });
-    V.ventas_mes = ventas.reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
-    V.ventas_netas_mes = ventas.reduce(function (s, o) { return s + netoDe(Number(o.x.total) || 0); }, 0);
+    // (etapa 2) Las ventas del mes salen del núcleo: las que ocurrieron en el mes, menos lo anulado y devuelto en el mes
+    var perMes = periodoEntre(m0, new Date(m1.getTime() - 1)), ventas = perMes.ventas.map(function (v) { return { x: v }; });
+    V.ventas_mes = perMes.neto;
+    V.ventas_netas_mes = netoDe(perMes.neto);
     V.costo_ventas_mes = ventas.reduce(function (s, o) { return s + (o.x.items || []).reduce(function (a, it) { return a + (Number(it.cantidad) || 0) * (costoSku[it.sku] || 0); }, 0); }, 0);
-    // Las devoluciones del mes restan de lo vendido; si el producto volvió al stock, también su costo (si se botó, es pérdida)
+    // Si el producto volvió al stock (devolución o anulación), su costo deja de ser costo de venta; si se botó, es pérdida
     devolucionesEntre(m0, m1).forEach(function (o) {
-      V.ventas_mes -= o.dv.monto; V.ventas_netas_mes -= netoDe(o.dv.monto);
       if (o.dv.repone) V.costo_ventas_mes -= o.dv.items.reduce(function (a, z) { return a + z.cantidad * (costoSku[z.sku] || 0); }, 0);
+    });
+    perMes.anulaciones.forEach(function (a) {
+      if (a.anulada && a.anulada.repuesto) V.costo_ventas_mes -= ((a.venta || {}).items || []).reduce(function (s, it) { return s + (Number(it.cantidad) || 0) * (costoSku[it.sku] || 0); }, 0);
     });
     V.gastos_mes = gastosEntre(m0, m1).reduce(function (s, g) { return s + (Number(g.monto) || 0); }, 0);
     V.utilidad_bruta_mes = V.ventas_netas_mes - V.costo_ventas_mes;
@@ -19283,19 +19302,19 @@
   // =====================================================================================================
   function informeVentasDatos() {
     var r = ldRango(), d0 = r ? r[0] : new Date(1970, 0, 1), d1 = r ? r[1] : new Date(2999, 0, 1);
-    var ventas = todasLasVentas().filter(function (o) { return o.x.fecha >= d0 && o.x.fecha <= d1; });
+    // (etapa 2) Todo el informe sale del núcleo: las ventas que ocurrieron en el periodo (también las anuladas después), los
+    // medios de pago repartidos y el total neto (menos lo anulado y devuelto en el periodo). Es la misma cifra del Resumen.
+    var per = periodoEntre(d0, d1), mov = movimientosNegocio();
+    var cliDe = {}; todasLasVentas().forEach(function (o) { cliDe[o.x.id] = o.c; });
+    (NEGOCIO.ventasAnuladas || []).forEach(function (a) { if (a.venta) cliDe[a.venta.id] = clientePorId(a.clienteId) || CLIENTE_MOSTRADOR; });
+    var ventas = per.ventas.map(function (v) { var x = v; if (!(x.fecha instanceof Date)) { x = Object.assign({}, v); x.fecha = new Date(v.fecha); } return { x: x, c: cliDe[v.id] || CLIENTE_MOSTRADOR }; });
     var dur = Math.max(1, Math.round((d1 - d0) / DIA));
     var antes0 = new Date(d0.getTime() - dur * DIA), antes1 = new Date(d0.getTime() - 1);
-    var antes = todasLasVentas().filter(function (o) { return o.x.fecha >= antes0 && o.x.fecha <= antes1; });
-    var medios = {}, cajeros = {}, productos = {}, clientesAt = {}, unidades = 0, fiado = 0, total = 0;
+    var perAntes = NU.periodo(mov, antes0, antes1), antes = perAntes.ventas;
+    var medios = per.porMedio, cajeros = {}, productos = {}, clientesAt = {}, unidades = 0, fiado = per.fiado, total = per.neto;
     ventas.forEach(function (o) {
       var x = o.x;
-      total += x.total;
-      fiado += creditoDe(x);
       if (!o.c.mostrador) clientesAt[o.c.id] = o.c;
-      partesVenta(x).forEach(function (p) { var m = medios[p.medio] || (medios[p.medio] = { n: 0, monto: 0 }); m.monto += p.monto; });
-      medios[x.medio] = medios[x.medio] || { n: 0, monto: 0 };
-      medios[x.medio].n++;
       var k = x.asistente || "Sin cajero", c = cajeros[k] || (cajeros[k] = { n: 0, total: 0 });
       c.n++; c.total += x.total;
       (x.items || []).forEach(function (z) {
@@ -19304,14 +19323,12 @@
         p2.n += Number(z.cantidad) || 0; p2.monto += subtotalLinea(z);
       });
     });
-    var totalAntes = antes.reduce(function (s, o) { return s + o.x.total; }, 0);
+    var totalAntes = perAntes.neto;
     // (auditoría, principio 1 y punto 33) Lo que ocurrió sigue habiendo ocurrido: una venta anulada después sigue contando en el
     // periodo en que se vendió, y la anulación se resta en el periodo en que se registró. Así un informe ya cerrado no cambia.
-    var anuladasDel = anuladasVendidasEntre(d0, d1), anulacionesDel = anulacionesEntre(d0, d1);
+    var anuladasDel = per.anuladas, anulacionesDel = per.anulaciones;
     var montoAnuladas = anuladasDel.reduce(function (s, a) { return s + (Number(a.venta.total) || 0); }, 0);
-    var montoAnulaciones = anulacionesDel.reduce(function (s, a) { var v = a.venta || {}; return s + Math.max(0, (Number(v.total) || 0) - (v.devoluciones || []).reduce(function (x, dv) { return x + (Number(dv.monto) || 0); }, 0)); }, 0);
-    total += montoAnuladas - montoAnulaciones;
-    anuladasDel.forEach(function (a) { partesVenta(a.venta).forEach(function (p) { var m = medios[p.medio] || (medios[p.medio] = { n: 0, monto: 0 }); m.monto += p.monto; }); fiado += creditoDe(a.venta); });
+    var montoAnulaciones = per.anulado;
     var cierres = (NEGOCIO.cierres || []).filter(function (c) { var f = new Date(c.fecha); return f >= d0 && f <= d1; });
     var meta = metaAvance();
     // Venta proyectada del día: lo vendido hasta ahora, llevado al cierre del local (o a las 24 h)
@@ -19323,14 +19340,14 @@
       proyectada = Math.round(total * (jornada / transcurrido));
       pctProy = proyectada ? Math.round(total / proyectada * 100) : 0;
     }
-    return { d0: d0, d1: d1, ventas: ventas, total: total, fiado: fiado, anuladasDel: anuladasDel, anulacionesDel: anulacionesDel, montoAnuladas: montoAnuladas, montoAnulaciones: montoAnulaciones, medios: medios, cajeros: cajeros, productos: productos,
+    return { d0: d0, d1: d1, ventas: ventas, total: total, bruto: per.bruto, fiado: fiado, anuladasDel: anuladasDel, anulacionesDel: anulacionesDel, montoAnuladas: montoAnuladas, montoAnulaciones: montoAnulaciones, medios: medios, cajeros: cajeros, productos: productos,
       clientes: Object.keys(clientesAt).map(function (k) { return clientesAt[k]; }), unidades: unidades,
       antes: antes, totalAntes: totalAntes, cierres: cierres, meta: meta, proyectada: proyectada, pctProy: pctProy };
   }
   function informeVentasHtml() {
     var d = informeVentasDatos();
     var variacion = d.totalAntes ? Math.round((d.total - d.totalAntes) / d.totalAntes * 100) : (d.total ? 100 : 0);
-    var ticket = d.ventas.length ? Math.round(d.total / d.ventas.length) : 0;
+    var ticket = d.ventas.length ? Math.round(d.bruto / d.ventas.length) : 0;
     var topProd = Object.keys(d.productos).map(function (k) { return { nombre: k, n: d.productos[k].n, monto: d.productos[k].monto }; })
       .sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
     var cajeros = Object.keys(d.cajeros).map(function (k) { return { nombre: k, n: d.cajeros[k].n, total: d.cajeros[k].total }; })
@@ -19354,13 +19371,16 @@
     h += '<h3 class="cj-sub">Ventas por medio de pago</h3><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Medio de pago</th><th class="num">Ventas</th><th class="num">Monto</th><th class="num">% del total</th></tr></thead><tbody>' +
       Object.keys(d.medios).filter(function (m) { return d.medios[m].monto > 0 || d.medios[m].n > 0; }).sort(function (a, b) { return d.medios[b].monto - d.medios[a].monto; }).map(function (m) {
         return '<tr><td><span class="db-medio ' + claseMedio(m) + '">' + esc(NOMBRE_MEDIO[m] || m) + '</span></td><td class="num">' + d.medios[m].n + '</td>' +
-          '<td class="num db-monto">' + pesos(d.medios[m].monto) + '</td><td class="num">' + (d.total ? Math.round(d.medios[m].monto / d.total * 100) : 0) + '%</td></tr>';
-      }).join("") + '</tbody><tfoot><tr><th>Total</th><th class="num">' + d.ventas.length + '</th><th class="num">' + pesos(d.total) + '</th><th class="num">100%</th></tr></tfoot></table></div>';
+          '<td class="num db-monto">' + pesos(d.medios[m].monto) + '</td><td class="num">' + (d.bruto ? Math.round(d.medios[m].monto / d.bruto * 100) : 0) + '%</td></tr>';
+      }).join("") + '</tbody><tfoot><tr><th>Total vendido</th><th class="num">' + d.ventas.length + '</th><th class="num">' + pesos(d.bruto) + '</th><th class="num">100%</th></tr>' +
+      // (etapa 2) La tabla cuadra con el total del informe: lo vendido, menos lo anulado y devuelto en el periodo
+      (d.bruto !== d.total ? '<tr><td>− Anulado y devuelto en el periodo</td><td></td><td class="num">−' + pesos(d.bruto - d.total) + '</td><td></td></tr><tr><th>Total neto</th><th></th><th class="num">' + pesos(d.total) + '</th><th></th></tr>' : '') +
+      '</tfoot></table></div>';
     // 3 · Cajeros
     h += '<h3 class="cj-sub">Cajeros del periodo</h3><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Cajero</th><th class="num">Ventas</th><th class="num">Vendido</th><th class="num">Ticket promedio</th><th class="num">% del total</th></tr></thead><tbody>' +
       (cajeros.length ? cajeros.map(function (c) {
         return '<tr><td>' + esc(c.nombre) + '</td><td class="num">' + c.n + '</td><td class="num db-monto">' + pesos(c.total) + '</td>' +
-          '<td class="num">' + pesos(Math.round(c.total / c.n)) + '</td><td class="num">' + (d.total ? Math.round(c.total / d.total * 100) : 0) + '%</td></tr>';
+          '<td class="num">' + pesos(Math.round(c.total / c.n)) + '</td><td class="num">' + (d.bruto ? Math.round(c.total / d.bruto * 100) : 0) + '%</td></tr>';
       }).join("") : '<tr><td colspan="5" class="db-sin">Sin ventas en el periodo.</td></tr>') + '</tbody></table></div>';
     // 4 · Productos más vendidos
     h += '<h3 class="cj-sub">Productos más vendidos</h3>' + (topProd.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>#</th><th>Producto</th><th class="num">Unidades</th><th class="num">Vendido</th></tr></thead><tbody>' +
@@ -19524,8 +19544,7 @@
     var btnInfo = document.getElementById("cx-menu-info");
     if (!btnInfo || rol !== "negocio" || !NEGOCIO.turno) return;
     var t = NEGOCIO.turno, desde = new Date(t.inicio);
-    var v = todasLasVentas().filter(function (o) { return o.x.fecha >= desde; });
-    var total = v.reduce(function (s, o) { return s + o.x.total; }, 0);
+    var perT = periodoEntre(desde, new Date(Date.now() + 60000)), v = perT.ventas, total = perT.neto;   // (etapa 2) núcleo
     var cierra = cierreDeHoy(), faltan = cierra ? Math.round((cierra.getTime() - Date.now()) / 60000) : null;
     var r = recCierre(), cerca = faltan != null && faltan > 0 && faltan <= r.minutos;
     // El botón: cuánto se lleva vendido en el turno y, si ya está por cerrar, cuánto falta
@@ -19580,8 +19599,8 @@
     recCierreAbierto = true;
     var hhmm = ("0" + cierra.getHours()).slice(-2) + ":" + ("0" + cierra.getMinutes()).slice(-2);
     var h0 = new Date(); h0.setHours(0, 0, 0, 0);
-    var hoyV = todasLasVentas().filter(function (o) { return o.x.fecha >= h0; });
-    var total = hoyV.reduce(function (s, o) { return s + o.x.total; }, 0);
+    var perC = periodoEntre(h0, new Date(Date.now() + 60000)), hoyV = perC.ventas;   // (etapa 2) núcleo
+    var total = perC.neto;
     var m = abrirModal('<div class="rc-cierre-aviso">' +
       '<div class="rc-cierre-ico" aria-hidden="true">⏰</div>' +
       '<h2>Queda ' + (minutos === 1 ? "1 minuto" : minutos + " minutos") + ' para cerrar</h2>' +

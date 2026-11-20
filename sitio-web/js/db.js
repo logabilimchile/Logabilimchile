@@ -1964,13 +1964,113 @@
       : a.frecuencia === "mensual" ? "el día " + a.dia + " de cada mes" : "en su día de pago" + (dpCliente ? " (" + textoDiaPago(dpCliente).toLowerCase() + ")" : "");
     return pesosTxt0(a.monto) + " " + cuando;
   }
-  function deudaDeFicha(f) {
-    var m = f.movs || {}, fiado = 0, abonado = 0;
-    // Igual que en el perfil: lo fiado de cada venta es «credito» o, en ventas antiguas, el total si fue Crédito F
-    (m.compras || []).forEach(function (v) { if (v) fiado += v.credito != null ? Number(v.credito) || 0 : (esFiadoMedio(v.medio) ? Number(v.total) || 0 : 0); });
-    (m.pagos || []).forEach(function (p) { abonado += Number(p.monto) || 0; });
-    return { fiado: fiado, abonado: abonado, deuda: Math.max(0, fiado - abonado) };
-  }
+  function deudaDeFicha(f) { return NUCLEO.deuda((f && f.movs) || {}); }
+
+  // =====================================================================================================================
+  // ===================== NÚCLEO DE CÁLCULOS (etapa 2: un solo lugar para cada cifra) =====================
+  // Cada cifra del sitio se calcula aquí y en ningún otro lado: las pantallas (perfil.js) solo la muestran. Así dos pantallas
+  // nunca pueden decir números distintos para lo mismo. Son funciones puras: reciben los datos y devuelven el resultado, sin
+  // leer ni guardar nada (por eso se pueden probar solas, ver pruebas/nucleo.prueba.js).
+  // Reglas fieles a la realidad:
+  //   · Una venta pagada con dos medios se reparte en sus dos partes (no se anota completa en el primer medio).
+  //   · Lo que ocurrió sigue habiendo ocurrido: una venta anulada cuenta en su día y la anulación se resta el día en que se registró.
+  //   · Una devolución baja la deuda, pero no es un abono del cliente.
+  //   · El efectivo de un rango es lo que de verdad entró y salió de la caja.
+  // =====================================================================================================================
+  var NUCLEO = (function () {
+    function num(x) { return Number(x) || 0; }
+    function fecha(x) { return x instanceof Date ? x : new Date(x); }
+    function dentro(f, d0, d1) { var t = fecha(f).getTime(); return (!d0 || t >= fecha(d0).getTime()) && (!d1 || t <= fecha(d1).getTime()); }
+    function esFiado(m) { return m === "Crédito F" || m === "Fiado Lite"; }
+    // Lo fiado de una venta: «credito» o, en ventas antiguas, el total si fue con fiado
+    function credito(v) { return !v ? 0 : v.credito != null ? num(v.credito) : (esFiado(v.medio) ? num(v.total) : 0); }
+    // Lo devuelto de una venta, separado por cómo se devolvió
+    function devuelto(v) {
+      var r = { total: 0, aDeuda: 0, porMedio: {} };
+      ((v && v.devoluciones) || []).forEach(function (dv) {
+        var m = num(dv.monto); r.total += m;
+        if (dv.reembolso === "deuda") { var ad = dv.aDeuda != null ? num(dv.aDeuda) : m; r.aDeuda += ad; if (dv.resto) r.porMedio[dv.resto.medio] = (r.porMedio[dv.resto.medio] || 0) + num(dv.resto.monto); }
+        else r.porMedio[dv.reembolso] = (r.porMedio[dv.reembolso] || 0) + m;
+      });
+      return r;
+    }
+    // Lo fiado que sigue vigente: lo fiado menos lo devuelto descontándolo de la deuda
+    function fiadoVigente(v) { return Math.max(0, credito(v) - devuelto(v).aDeuda); }
+    // Las partes con que se pagó la venta: [{ medio, monto }]
+    function partes(v) {
+      if (!v) return [];
+      if (v.pagos && v.pagos.length) return v.pagos.map(function (p) { return { medio: p.medio, monto: num(p.monto) }; });
+      if (v.resto) return [{ medio: v.medio, monto: esFiado(v.medio) ? credito(v) : num(v.total) - num(v.resto.monto) }, { medio: v.resto.medio, monto: num(v.resto.monto) }];
+      return [{ medio: v.medio, monto: num(v.total) }];
+    }
+    function enMedio(v, medio) { return partes(v).filter(function (p) { return p.medio === medio; }).reduce(function (s, p) { return s + p.monto; }, 0); }
+    // Deuda de un cliente en un negocio: lo fiado menos lo pagado (los abonos y lo descontado por devoluciones)
+    function deuda(movs) {
+      var fiado = (movs.compras || []).reduce(function (s, v) { return s + credito(v); }, 0);
+      var pagado = (movs.pagos || []).reduce(function (s, p) { return s + num(p.monto); }, 0);
+      return { fiado: fiado, abonado: pagado, abonadoReal: abonadoReal(movs.pagos), deuda: Math.max(0, fiado - pagado) };
+    }
+    // Lo que el cliente pagó de verdad (sin lo descontado por devoluciones)
+    function abonadoReal(pagos) { return (pagos || []).filter(function (p) { return p.medio !== "Devolución"; }).reduce(function (s, p) { return s + num(p.monto); }, 0); }
+    function cupoDisponible(cupo, deudaActual) { return Math.max(0, num(cupo) - num(deudaActual)); }
+    // Totales por medio de pago, repartiendo cada venta según cómo se pagó: { medio: { n, monto } }
+    function porMedio(ventas, base) {
+      var r = {}; Object.keys(base || {}).forEach(function (k) { r[k] = { n: 0, monto: 0 }; });
+      (ventas || []).forEach(function (v) { partes(v).forEach(function (p) { var m = r[p.medio] || (r[p.medio] = { n: 0, monto: 0 }); m.n++; m.monto += p.monto; }); });
+      return r;
+    }
+    // Lo vigente de una venta anulada al momento de anularla (lo que quedaba sin devolver)
+    function vigenteAlAnular(v) { return Math.max(0, num(v.total) - devuelto(v).total); }
+    // Ventas de un periodo. d = { ventas: [venta vigente], anuladas: [{ venta, anulada: { fecha } }] }.
+    // Devuelve las ventas del periodo (las vigentes y las que se anularon después, porque ocurrieron), las anulaciones
+    // registradas en el periodo y el total neto: lo vendido en el periodo menos lo anulado en el periodo, menos lo devuelto.
+    function periodo(d, d0, d1) {
+      var vig = (d.ventas || []).filter(function (v) { return dentro(v.fecha, d0, d1); });
+      var orig = (d.anuladas || []).filter(function (a) { return a.venta && dentro(a.venta.fecha, d0, d1); });
+      var anul = (d.anuladas || []).filter(function (a) { return a.anulada && dentro(a.anulada.fecha, d0, d1); });
+      var todas = vig.concat(orig.map(function (a) { return a.venta; }));
+      var bruto = todas.reduce(function (s, v) { return s + num(v.total); }, 0);
+      var anulado = anul.reduce(function (s, a) { return s + vigenteAlAnular(a.venta || {}); }, 0);
+      // Las devoluciones se restan el día en que se hicieron (de cualquier venta, también de una anulada después)
+      var devueltoP = 0;
+      (d.ventas || []).concat((d.anuladas || []).map(function (a) { return a.venta || {}; })).forEach(function (v) {
+        ((v && v.devoluciones) || []).forEach(function (dv) { if (dentro(dv.fecha, d0, d1)) devueltoP += num(dv.monto); });
+      });
+      // Fiado del periodo: lo fiado en las ventas del periodo, menos lo que se dejó de deber en el periodo (anulaciones y devoluciones a la deuda)
+      var fiadoBruto = todas.reduce(function (s, v) { return s + credito(v); }, 0);
+      var fiadoAnulado = anul.reduce(function (s, a) { return s + fiadoVigente(a.venta || {}); }, 0);
+      var fiadoDevuelto = 0;
+      (d.ventas || []).concat((d.anuladas || []).map(function (a) { return a.venta || {}; })).forEach(function (v) {
+        ((v && v.devoluciones) || []).forEach(function (dv) { if (dv.reembolso === "deuda" && dentro(dv.fecha, d0, d1)) fiadoDevuelto += dv.aDeuda != null ? num(dv.aDeuda) : num(dv.monto); });
+      });
+      return { ventas: todas, n: todas.length, bruto: bruto, anuladas: orig, anulaciones: anul, anulado: anulado, devuelto: devueltoP,
+        neto: bruto - anulado - devueltoP, fiadoBruto: fiadoBruto, fiado: Math.max(0, fiadoBruto - fiadoAnulado - fiadoDevuelto), porMedio: porMedio(todas) };
+    }
+    // Efectivo de la caja en un rango: lo que de verdad entró y salió.
+    // d = { ventas, anuladas, pagos (abonos vigentes), pagosAnulados (con anulado.fecha), pagosColectivas, fondo }
+    function efectivo(d, d0, d1) {
+      var r = { fondo: num(d.fondo), ventas: 0, abonos: 0, devoluciones: 0, anulaciones: 0, abonosAnulados: 0 };
+      var todas = (d.ventas || []).concat((d.anuladas || []).map(function (a) { return a.venta || {}; }));
+      todas.forEach(function (v) {
+        if (dentro(v.fecha, d0, d1)) r.ventas += enMedio(v, "Efectivo");   // la venta ocurrió: el efectivo entró ese día
+        ((v.devoluciones) || []).forEach(function (dv) {
+          if (!dentro(dv.fecha, d0, d1)) return;
+          if (dv.reembolso === "Efectivo") r.devoluciones += num(dv.monto);
+          if (dv.resto && dv.resto.medio === "Efectivo") r.devoluciones += num(dv.resto.monto);
+        });
+      });
+      (d.anuladas || []).forEach(function (a) { if (a.anulada && dentro(a.anulada.fecha, d0, d1)) r.anulaciones += num(a.anulada.devueltoEf); });
+      (d.pagos || []).concat(d.pagosAnulados || []).concat(d.pagosColectivas || []).forEach(function (p) { if (p.medio === "Efectivo" && dentro(p.fecha, d0, d1)) r.abonos += num(p.monto); });
+      (d.pagosAnulados || []).forEach(function (p) { if (p.medio === "Efectivo" && p.anulado && dentro(p.anulado.fecha, d0, d1)) r.abonosAnulados += num(p.monto); });
+      r.entradas = r.ventas + r.abonos; r.salidas = r.devoluciones + r.anulaciones + r.abonosAnulados;
+      r.neto = r.entradas - r.salidas; r.esperado = r.fondo + r.neto;
+      return r;
+    }
+    // Stock que se puede vender: el stock menos lo apartado por pedidos y lo que otros puestos tienen en su venta en curso
+    function stockDisponible(stock, apartado, reservadoOtros) { return Math.max(0, Math.round((num(stock) - num(apartado) - num(reservadoOtros)) * 1000) / 1000); }
+    return { credito: credito, devuelto: devuelto, fiadoVigente: fiadoVigente, partes: partes, enMedio: enMedio, deuda: deuda, abonadoReal: abonadoReal,
+      cupoDisponible: cupoDisponible, porMedio: porMedio, vigenteAlAnular: vigenteAlAnular, periodo: periodo, efectivo: efectivo, stockDisponible: stockDisponible };
+  })();
   function planAcuerdo(a, deuda, dpCliente) {
     var monto = Math.max(1, Math.round(Number(a.monto) || 0)), n = Math.min(60, Math.ceil(deuda / monto));
     var ini = a.inicio ? new Date(a.inicio + "T12:00:00") : new Date(Date.now() + 86400000);
@@ -3512,10 +3612,12 @@
     var s = sesionActual(); if (!s) return [];
     var bd = leerBD(), h0 = new Date(); h0.setHours(0, 0, 0, 0); var m0 = new Date(h0.getFullYear(), h0.getMonth(), 1);
     return negociosDelDueno(bd, s.dueno.rut).filter(function (n) { return n.estado !== "eliminado"; }).map(function (n) {
-      var hoy = 0, mes = 0, nv = 0, deuda = 0, fiado = 0;
-      function sumar(x) { var f = new Date(x.fecha), t = Number(x.total) || 0; if (f >= m0) { mes += t; } if (f >= h0) { hoy += t; nv++; } }
-      (n.mostrador || []).forEach(sumar);
-      Object.keys(bd.clientes).forEach(function (k) { var f = bd.clientes[k].fichas && bd.clientes[k].fichas[n.id]; if (!f || f.eliminadoEn || !f.movs) return; (f.movs.compras || []).forEach(sumar); deuda += deudaDeFicha(f).deuda; });
+      // (etapa 2) Del núcleo: las mismas cifras que el Resumen de cada negocio (las ventas que ocurrieron, menos lo anulado
+      // y devuelto). La deuda incluye a los clientes archivados: si deben, la deuda existe.
+      var ventas = (n.mostrador || []).slice(), deuda = 0, fin = new Date(Date.now() + 60000);
+      Object.keys(bd.clientes).forEach(function (k) { var f = bd.clientes[k].fichas && bd.clientes[k].fichas[n.id]; if (!f || !f.movs) return; ventas = ventas.concat(f.movs.compras || []); deuda += deudaDeFicha(f).deuda; });
+      var mov = { ventas: ventas, anuladas: n.ventasAnuladas || [] }, pHoy = NUCLEO.periodo(mov, h0, fin), pMes = NUCLEO.periodo(mov, m0, fin);
+      var hoy = pHoy.neto, mes = pMes.neto, nv = pHoy.n;
       return { id: n.id, nombre: n.nombre || "Negocio", hoy: hoy, mes: mes, ventasHoy: nv, deuda: deuda, pedidos: (n.pedidos || []).filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length,
         reservasHoy: (n.reservas || []).filter(function (r) { var f = new Date(r.inicio); return reservaActiva(r) && f >= h0 && f < new Date(h0.getTime() + 86400000); }).length, tipo: n.tipoNegocio || "productos" };
     });
@@ -4971,6 +5073,7 @@
     prestamosEnviados: function (id) { return copia(((cache.negocios[id] || {}).redPrestamos) || []).reverse(); }, prestamosRecibidos: prestamosRecibidos, responderPrestamo: responderPrestamo,
     crearConjunta: crearConjunta, conjuntasRed: conjuntasRed, sumarseConjunta: sumarseConjunta, cerrarConjunta: cerrarConjunta, publicarOferta: publicarOferta, quitarOferta: quitarOferta,
     ofertasDe: function (id) { return copia(ofertasVigentes(cache.negocios[id] || {})); }, donarPuntos: donarPuntos, movFondo: movFondo, fondoDe: fondoDe, calificar: calificar, estrellasDe: estrellasDe, mapaRed: mapaRed, RED_GARANTIA: RED_GARANTIA,
+    nucleo: NUCLEO, fusionar: function (base, mio, suyo) { return fusionar3(base, mio, suyo); },
     canjePorCodigo: canjePorCodigo, devolverPrestamo: devolverPrestamo, vencerConjuntas: vencerConjuntas, revertirCanje: revertirCanje, saldoFavorDe: saldoFavorDe, moverSaldoFavor: moverSaldoFavor, ajustarAcuerdo: ajustarAcuerdo,
     marcarVistaNegocio: marcarVistaNegocio, solicitarCorreccion: solicitarCorreccion, responderCorreccion: responderCorreccion, datosEditablesPorNegocio: datosEditablesPorNegocio,
     clienteExistentePorRut: function (rut) { var c = buscarPorRut(cache, rut); return c ? { id: c.id, nombre: c.nombre, apellido: c.apellido, correo: c.correo ? ocultarCorreo(c.correo) : "", telefono: c.telefono ? ocultarTel(c.telefono) : "", nacimiento: c.nacimiento ? "registrado" : "" } : null; }, cerrarNegocio: cerrarNegocio, nombreNegocioHist: nombreNegocioHist, pendientesCliente: function (clienteId, negocioId) { var bd = leerBD(), c = bd.clientes[clienteId]; return c ? pendientesCliente(bd, c, negocioId) : []; }, reservarFolio: reservarFolio, stockApartado: stockApartado, cupoDeFicha: function (negocioId, clienteId) { var c = cache.clientes[clienteId], f = c && c.fichas[negocioId]; return f ? cupoDeFicha(f, cache.negocios[negocioId]) : 0; },
