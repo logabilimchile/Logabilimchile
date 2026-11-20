@@ -3296,3 +3296,32 @@ html body .cx-envoltura.completa .cx-barra:not(#_) { margin-bottom: 8px; min-hei
   html body .pk-tabla:not(#_) tfoot th { padding: 0 !important; border: 0 !important; }
   html body .pk-tabla:not(#_) tfoot th:empty { display: none; }
 }
+
+/* (20-nov-2026) Los ID del resumen del Historial de ventas se tocan con el dedo: área táctil cómoda en el celular */
+@media (max-width: 760px) { html body .hv-res-btn:not(#_) { min-height: 36px; padding: 6px 10px; } }
+/* Controles del mapa (acercar, alejar, brújula) cómodos para el dedo */
+@media (max-width: 760px) { .maplibregl-ctrl-group button { width: 38px !important; height: 38px !important; } }
+
+/* (20-nov-2026) Fichas de «Mis negocios»: se acomodan según el ancho de la propia ficha, no de la pantalla. Antes, en un
+   computador, la ficha quedaba en un tercio del ancho con tres columnas de 112 px y el horario se partía palabra por palabra.
+   Una sola ficha ocupa toda la fila; dos van lado a lado solo si caben holgadas. */
+html body #perfil-contenido .hz-fichas:not(#_) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); }
+#perfil-contenido .hz-ficha { container-type: inline-size; }
+@container (max-width: 680px) {
+  html body #perfil-contenido .hz-cols:not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html body #perfil-contenido .hz-col-horario:not(#_) { grid-column: 1 / -1; }
+}
+@container (max-width: 420px) { html body #perfil-contenido .hz-cols:not(#_) { grid-template-columns: 1fr; } }
+#perfil-contenido .hz-col-horario .hz-tabla td { white-space: nowrap; }
+
+/* (20-nov-2026) Columna de acciones fija a la derecha: una sombra suave indica que la tabla sigue debajo y se desliza de lado
+   (antes tapaba la columna «Margen» sin ninguna señal de que hubiera más) */
+html body .rc-tabla-wrap .db-acc-col:not(#_) { box-shadow: -10px 0 12px -10px rgba(11, 42, 60, .35); }
+html[data-credi-modo="oscuro"] body .rc-tabla-wrap .db-acc-col:not(#_) { box-shadow: -10px 0 12px -10px rgba(0, 0, 0, .7); }
+/* Inventario en pantallas medianas: columnas más justas para que la tabla quepa entera */
+@media (max-width: 1400px) and (min-width: 761px) {
+  html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) :is(th, td):not(#_) { padding-left: 5px !important; padding-right: 5px !important; }
+  html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) td .db-cuotas:not(#_) { white-space: normal; max-width: 92px; font-size: .66rem; line-height: 1.25; }
+  html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) thead th:not(#_) { font-size: .62rem; letter-spacing: .03em; }
+  html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) td:not(#_) { font-size: .8rem; }
+}

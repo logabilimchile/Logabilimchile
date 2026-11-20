@@ -1430,10 +1430,46 @@
       var deuda = 0, disp = 0;
       c.detalleNegocios.forEach(function (n) { deuda += n.deuda; disp += n.disponible; });
       var p = proximaDeCliente(c);
-      return '<div class="perfil-tarjetas">' + [["Deuda total", pesos(deuda)], ["Negocios vinculados", String(c.detalleNegocios.length)],
-        ["Próximo vencimiento", p ? fechaCorta(new Date(p.fecha)) + " · " + pesos(p.monto) : "—"], ["Cupo disponible", pesos(disp)]].map(function (t) {
-        return '<div class="perfil-tarjeta"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span></div>';
+      // (20-nov-2026) El inicio del cliente quedaba con cuatro cifras y media pantalla vacía. Ahora cada cifra lleva a su
+      // sección, y debajo está lo que está pasando ahora (pedidos en curso, canasta de hoy, compras abiertas en la caja),
+      // los accesos que más usa y sus últimas compras: todo conectado con el resto de su cuenta.
+      var h = '<div class="perfil-tarjetas">' + [["Deuda total", pesos(deuda), "deuda"], ["Negocios vinculados", String(c.detalleNegocios.length), "negocios"],
+        ["Próximo vencimiento", p ? fechaCorta(new Date(p.fecha)) + " · " + pesos(p.monto) : "—", "deuda"], ["Cupo disponible", pesos(disp), "cupo"]].map(function (t) {
+        return '<a class="perfil-tarjeta cr-kpi" href="#perfil-' + t[2] + '" data-perfil="' + t[2] + '"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span><small class="cr-ver">ver →</small></a>';
       }).join("") + '</div>';
+      var ahora = [], DB = window.CREDI_DB;
+      try {
+        DB.pedidosDeCliente(c.id).filter(function (x) { return x.estado !== "retirado" && x.estado !== "cancelado"; }).slice(0, 3).forEach(function (x) {
+          var r = x.retiro ? new Date(x.retiro) : null;
+          ahora.push(['🛍', 'Pedido ' + x.id + ' · ' + (PK_NOMBRE[x.estado] || x.estado), esc(x.negocio || "") + (r ? ' · retiro ' + esc(diaRetiroTxt(r)) + ' ' + horaCorta(r) + ' h' : '') + ' · ' + pesos(x.total), "pedir", x.estado === "listo"]);
+        });
+      } catch (e) {}
+      try { (typeof comprasAbiertasCli === "function" ? comprasAbiertasCli() : []).forEach(function (v) { ahora.push(['🧾', 'Compra ' + v.numero + ' abierta', esc(estadoVATxt(v)[0]) + ' · ' + pesos(v.total || 0), "compras-cli", false]); }); } catch (e) {}
+      try {
+        (c.detalleNegocios || []).forEach(function (n) {
+          var k = n.canasta; if (!k || k.estado !== "activa") return;
+          var er = estadoRetiroCanasta(k);
+          if (er) ahora.push(['🧺', 'Canasta fija · ' + esc(n.nombre), esc(er.txt), "canasta-cli", er.estado === "lista"]);
+        });
+      } catch (e) {}
+      if (ahora.length) h += '<section class="db-card cr-ahora"><h2>Ahora</h2><div class="cr-lista">' + ahora.map(function (x) {
+        return '<a class="cr-fila' + (x[4] ? ' listo' : '') + '" href="#perfil-' + x[3] + '" data-perfil="' + x[3] + '"><span class="cr-ico" aria-hidden="true">' + x[0] + '</span>' +
+          '<span class="cr-txt"><b>' + esc(x[1]) + '</b><small>' + x[2] + '</small></span><span class="cr-ir" aria-hidden="true">›</span></a>';
+      }).join("") + '</div></section>';
+      var accesos = [["pedir", "🛍", "Pedir para retirar"], ["tarjeta-cli", "🪪", "Mi tarjeta"], ["historial", "🧾", "Mis compras"], ["pagos", "💳", "Mis pagos"]]
+        .filter(function (a) { return haySeccion(a[0]); });
+      if (accesos.length) h += '<nav class="cr-accesos" aria-label="Accesos rápidos">' + accesos.map(function (a) {
+        return '<a href="#perfil-' + a[0] + '" data-perfil="' + a[0] + '"><span aria-hidden="true">' + a[1] + '</span>' + a[2] + '</a>'; }).join("") + '</nav>';
+      var ult = [];
+      (c.detalleNegocios || []).forEach(function (n) { (n.compras || []).forEach(function (x) { ult.push({ x: x, n: n }); }); });
+      ult.sort(function (a, b) { return new Date(b.x.fecha) - new Date(a.x.fecha); });
+      h += '<section class="db-card cr-ultimas"><div class="dc-cab"><h2>Tus últimas compras</h2><a class="rc-sec" href="#perfil-historial" data-perfil="historial">Ver todas</a></div>' +
+        (ult.length ? '<div class="cr-lista">' + ult.slice(0, 4).map(function (o) {
+          var f = new Date(o.x.fecha);
+          return '<a class="cr-fila" href="#perfil-historial" data-perfil="historial"><span class="cr-ico" aria-hidden="true">' + (esFiadoAlguno(o.x.medio) ? '🗓' : '✓') + '</span>' +
+            '<span class="cr-txt"><b>' + esc(o.n.nombre) + ' · ' + pesos(o.x.total) + '</b><small>' + fechaCorta(f) + ', ' + horaDe(f) + ' h · ' + esc(o.x.medio) + (o.x.items ? ' · ' + o.x.items.length + (o.x.items.length === 1 ? ' producto' : ' productos') : '') + '</small></span><span class="cr-ir" aria-hidden="true">›</span></a>';
+        }).join("") + '</div>' : '<div class="perfil-vacio">Aún no tienes compras. Cuando compres en uno de tus negocios, aparecerán aquí.</div>') + '</section>';
+      return h;
     },
     negocios: function (c) { return tablaNegociosCliente(c) + fichasNegociosCliente(c); },
     cupo: tablaNegociosCliente,
@@ -4802,8 +4838,14 @@
   function hoyHtml() {
     var h0 = new Date(); h0.setHours(0, 0, 0, 0);
     var hoy = todasLasVentas().filter(function (o) { return o.x.fecha >= h0; });
-    var total = hoy.reduce(function (s, o) { return s + o.x.total; }, 0);
-    var ef = hoy.reduce(function (s, o) { return s + (o.x.efectivo ? o.x.efectivo.monto : (o.x.medio === "Efectivo" ? o.x.total : 0)); }, 0);
+    // (20-nov-2026) Lo vendido hoy es neto de devoluciones, igual que la comparación con ayer y el balance del día: antes el
+    // bloque azul decía «$4.270» y, justo debajo, «+$2.580 contra ayer» porque solo una de las dos cifras restaba lo devuelto.
+    // El efectivo de hoy también descuenta lo devuelto en efectivo (es lo que se cuenta en el arqueo).
+    var mañana = new Date(h0.getTime() + DIA), devHoy = devolucionesEntre(h0, mañana);
+    var devuelto = devHoy.reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
+    var total = hoy.reduce(function (s, o) { return s + o.x.total; }, 0) - devuelto;
+    var ef = hoy.reduce(function (s, o) { return s + partesVenta(o.x).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (a, p) { return a + (Number(p.monto) || 0); }, 0); }, 0) -
+      devHoy.filter(function (o) { return o.dv.reembolso === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
     var fiado = hoy.reduce(function (s, o) { return s + creditoDe(o.x); }, 0);
     var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= h0; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
     var bajos = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).length;
@@ -4835,7 +4877,7 @@
     var bloque = '<button type="button" class="hoy-t hoy-principal" data-hoy-balance ' +
       'aria-label="Ver el balance del día comparado con ayer">' +
       '<span>Vendido hoy</span><b>' + pesos(total) + '</b>' +
-      '<small>' + hoy.length + (hoy.length === 1 ? " venta" : " ventas") + ' · toca para ver el balance del día →</small>' +
+      '<small>' + hoy.length + (hoy.length === 1 ? " venta" : " ventas") + (devuelto ? ' · ' + pesos(devuelto) + ' devuelto' : '') + ' · toca para ver el balance del día →</small>' +
       '<span class="hoy-chips">' +
         '<span class="hoy-chip">' + (mt.diaria
           ? '<i>Meta del día</i><b>' + mt.pctHoy + '%</b><em>' + (mt.pctHoy >= 100 ? "¡cumplida! " + pesos(mt.diaria) : "faltan " + pesos(mt.diaria - mt.hoy)) + '</em>'

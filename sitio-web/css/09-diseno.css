@@ -1011,3 +1011,28 @@ a.hoy-t:hover, button.hoy-t:hover, .pk-kpi:hover { transform: translateY(-2px); 
   .qr-ampliable, .qr-lupa, .qr-lupa-carta, .rc-btn, .rc-sec, .hoy-t, .perfil-tarjeta, .pk-kpi, .rt-fila, .av-cat { transition: none !important; transform: none !important; }
 }
 .qr-lupa-img img { image-rendering: pixelated; }
+
+/* --- (20-nov-2026) Inicio del cliente: cifras que llevan a su sección, «Ahora», accesos y últimas compras --- */
+a.cr-kpi { text-decoration: none; color: inherit; position: relative; }
+.cr-ver { display: block; margin-top: 6px; font-size: .7rem; font-weight: 700; color: var(--marca, #2563EB); opacity: .85; }
+.cr-ahora, .cr-ultimas { margin-top: 14px; }
+.cr-ahora h2, .cr-ultimas h2 { margin: 0 0 10px; font-size: 1rem; }
+.cr-lista { display: flex; flex-direction: column; gap: 8px; }
+.cr-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 14px; border: 1px solid var(--linea); border-radius: 14px;
+  text-decoration: none; color: var(--tinta); background: var(--papel, transparent); transition: transform .12s ease, border-color .15s ease; }
+.cr-fila:hover { border-color: var(--marca, #2563EB); transform: translateY(-1px); }
+.cr-fila.listo { border-color: rgba(14, 159, 110, .45); background: rgba(14, 159, 110, .07); }
+.cr-ico { font-size: 1.25rem; }
+.cr-txt { display: flex; flex-direction: column; min-width: 0; } .cr-txt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-txt small { color: var(--suave); font-size: .74rem; line-height: 1.35; }
+.cr-ir { font-size: 1.3rem; color: var(--suave); }
+.cr-accesos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.cr-accesos a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 84px; padding: 10px 6px; text-align: center;
+  font-size: .76rem; font-weight: 700; line-height: 1.2; color: var(--tinta); text-decoration: none; border: 1px solid var(--linea); border-radius: 16px; background: var(--papel, transparent);
+  transition: transform .12s ease, border-color .15s ease; }
+.cr-accesos a span { font-size: 1.5rem; }
+.cr-accesos a:hover { border-color: var(--marca, #2563EB); transform: translateY(-2px); }
+.cr-accesos a:active { transform: scale(.96); }
+@media (max-width: 420px) { .cr-accesos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cr-accesos a { min-height: 70px; flex-direction: row; justify-content: flex-start; padding: 10px 12px; } }
+/* Los títulos de las filas pasan a dos líneas en vez de cortarse: así nunca se pierde el monto */
+.cr-txt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
