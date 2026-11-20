@@ -120,6 +120,136 @@
     return v;
   }
 
+  // ===================== Datos grandes del negocio en partes (20-nov-2026) =====================
+  // Firestore acepta como máximo 1 MB por documento. Un negocio con mucho movimiento llegaba a ese límite (las ventas de
+  // mostrador, los pedidos con su chat, los avisos, las reservas, el inventario con su historial…) y desde ese momento
+  // ningún cambio del negocio se podía guardar. Ahora esas listas viven en la colección «negocios_partes»:
+  //   «RNEG…~campo»            = índice { tipo: "indice", negocioId, campo, partes: [ids en orden], n }
+  //   «RNEG…~campo~xxxx»       = parte  { tipo: "parte", negocioId, campo, items: [...] }   (≤ ~350 KB cada una)
+  // El resto del sitio no se entera: en la memoria el negocio sigue completo. Los cortes entre partes dependen del
+  // contenido (no de la posición), así que agregar una venta reescribe solo la parte que cambió.
+  // Cada guardado va en un lote atómico (todo o nada): si las reglas de Firebase no permitieran esta colección, no se
+  // pierde nada y se vuelve a guardar como antes, dentro del documento del negocio.
+  // Si un equipo con una versión anterior escribe la lista dentro del documento, lo nuevo que traiga se suma.
+  var PESADOS = ["mostrador", "pedidos", "avisos", "reservas", "inventario", "fiadoLite", "ventasAnuladas", "turnos", "cierres",
+    "asientos", "recepciones", "gastos", "canastasLibres", "redPrestamos", "redGarantias", "monedaHistorial"];
+  var NUEVOS_PRIMERO = { mostrador: 1 };   // listas donde lo nuevo va al principio
+  var COL_PARTES = "negocios_partes", MAX_PARTE = 350000;
+  var partes = {};          // partes[negocioId][campo] = { indice: [ids] | null, docs: { id: items } }
+  var inlineRemoto = {};    // inlineRemoto[negocioId][campo] = true si la nube aún tiene esa lista dentro del documento
+  var partesModo = null;    // null = aún no se sabe · true = se guarda en partes · false = las reglas no lo permiten
+  function esPesado(campo) { return PESADOS.indexOf(campo) >= 0; }
+  function hash32(t) { var h = 2166136261; for (var i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function claveItem(x) { return x && typeof x === "object" && (x.id || x.sku || x.folio) ? String(x.id || x.sku || x.folio) : estable(x); }
+  // Corta la lista en partes: el corte va después de un elemento cuya clave cae en 1 de cada 24, o al pasar ~350 KB
+  function cortarPartes(negocioId, campo, lista) {
+    var out = [], actual = null, bytes = 0, usados = {};
+    lista.forEach(function (x) {
+      if (!actual) {
+        var base = negocioId + "~" + campo + "~" + hash32(claveItem(x)).toString(36), id = base, k = 2;
+        while (usados[id]) id = base + "-" + (k++);
+        usados[id] = 1; actual = { id: id, items: [] }; bytes = 0; out.push(actual);
+      }
+      actual.items.push(x === undefined ? null : x);
+      bytes += JSON.stringify(x === undefined ? null : x).length;
+      if (bytes >= MAX_PARTE || hash32(claveItem(x)) % 24 === 0) actual = null;
+    });
+    return out;
+  }
+  // Lista completa armada desde sus partes (null si todavía falta alguna por llegar)
+  function armarLista(negocioId, campo) {
+    var p = partes[negocioId] && partes[negocioId][campo];
+    if (!p || !p.indice) return null;
+    var l = [];
+    for (var i = 0; i < p.indice.length; i++) { var it = p.docs[p.indice[i]]; if (!it) return null; l = l.concat(it); }
+    return l;
+  }
+  // Lo que un equipo con la versión anterior dejó dentro del documento y no está en las partes, se suma
+  function unirListas(campo, dePartes, enDoc) {
+    if (!Array.isArray(enDoc) || !enDoc.length) return dePartes;
+    var ya = {}; dePartes.forEach(function (x) { ya[claveItem(x)] = 1; });
+    var extra = enDoc.filter(function (x) { return !ya[claveItem(x)]; });
+    if (!extra.length) return dePartes;
+    return NUEVOS_PRIMERO[campo] ? extra.concat(dePartes) : dePartes.concat(extra);
+  }
+  // Un documento de negocio recién llegado de la nube, con sus listas grandes armadas desde las partes
+  function negocioCompleto(negocioId, datos) {
+    inlineRemoto[negocioId] = {};
+    PESADOS.forEach(function (campo) {
+      if (Array.isArray(datos[campo])) inlineRemoto[negocioId][campo] = true;
+      var p = partes[negocioId] && partes[negocioId][campo];
+      if (!p || !p.indice) return;
+      var l = armarLista(negocioId, campo);
+      if (l) datos[campo] = unirListas(campo, l, datos[campo]);
+      else if (cache.negocios && cache.negocios[negocioId] && Array.isArray(cache.negocios[negocioId][campo]))
+        datos[campo] = cache.negocios[negocioId][campo];   // las partes aún vienen en camino: se mantiene lo que ya había
+    });
+    return datos;
+  }
+  // Llega un cambio de «negocios_partes»: se guarda y se rearma la lista de ese negocio en la memoria
+  function recibirParte(id, datos, borrado) {
+    var trozos = id.split("~"), nid = trozos[0], campo = trozos[1];
+    if (!nid || !campo || !esPesado(campo)) return false;
+    if (!partes[nid]) partes[nid] = {};
+    if (!partes[nid][campo]) partes[nid][campo] = { indice: null, docs: {} };
+    var p = partes[nid][campo];
+    if (trozos.length === 2) p.indice = borrado ? null : (datos.partes || []);
+    else if (borrado) delete p.docs[id]; else p.docs[id] = datos.items || [];
+    var l = armarLista(nid, campo);
+    if (!l || !cache.negocios || !cache.negocios[nid]) return false;
+    var nuevo = unirListas(campo, l, inlineRemoto[nid] && inlineRemoto[nid][campo] ? cache.negocios[nid][campo] : null);
+    if (estable(cache.negocios[nid][campo]) === estable(nuevo)) return false;
+    cache.negocios[nid][campo] = nuevo;
+    return true;
+  }
+  // Prepara en un lote las partes de una lista que cambió: solo las partes nuevas o distintas, el índice y las que sobran
+  function partesAlLote(lote, negocioId, campo, lista) {
+    if (!partes[negocioId]) partes[negocioId] = {};
+    var p = partes[negocioId][campo] || (partes[negocioId][campo] = { indice: null, docs: {} });
+    var tr = cortarPartes(negocioId, campo, lista), ids = tr.map(function (t) { return t.id; });
+    tr.forEach(function (t) {
+      if (p.docs[t.id] && estable(p.docs[t.id]) === estable(t.items)) return;
+      lote.set(nube.collection(COL_PARTES).doc(t.id), { tipo: "parte", negocioId: negocioId, campo: campo, items: sinListasAnidadas(t.items) });
+      p.docs[t.id] = copia(t.items);
+    });
+    (p.indice || []).forEach(function (id) { if (ids.indexOf(id) < 0) { lote.delete(nube.collection(COL_PARTES).doc(id)); delete p.docs[id]; } });
+    if (!p.indice || p.indice.join("|") !== ids.join("|"))
+      lote.set(nube.collection(COL_PARTES).doc(negocioId + "~" + campo), { tipo: "indice", negocioId: negocioId, campo: campo, partes: ids, n: lista.length });
+    p.indice = ids;
+  }
+  // Envía el guardado de un negocio con sus listas grandes en partes. Devuelve la promesa, o null si no corresponde.
+  function enviarNegocioEnPartes(c) {
+    if (partesModo === false || !nube || !nube.batch) return null;
+    var nid = c.id, fuente = c.campos || c.completo || {};
+    var pesados = Object.keys(fuente).filter(function (k) { return esPesado(k) && Array.isArray(fuente[k]); });
+    // Si la nube aún tiene listas dentro del documento, se traspasan en este mismo guardado
+    // (solo si este equipo tiene la lista completa: si sus partes aún no terminan de llegar, se espera a otro guardado)
+    var completa = function (k) { var p = partes[nid] && partes[nid][k]; return !p || !p.indice || !!armarLista(nid, k); };
+    pesados = pesados.filter(completa);
+    var dentro = Object.keys(inlineRemoto[nid] || {}).filter(function (k) { return inlineRemoto[nid][k] && pesados.indexOf(k) < 0 && completa(k); });
+    if (!pesados.length && !dentro.length) return null;
+    var todos = pesados.concat(dentro), respaldoPartes = copia(partes[nid] || {}), respaldoInline = copia(inlineRemoto[nid] || {});
+    var lote = nube.batch(), ref = nube.collection("negocios").doc(nid);
+    todos.forEach(function (k) { partesAlLote(lote, nid, k, (fuente[k] !== undefined ? fuente[k] : (cache.negocios[nid] || {})[k]) || []); });
+    if (c.campos) {
+      var resto = {};
+      Object.keys(c.campos).forEach(function (k) { if (todos.indexOf(k) < 0) resto[k] = c.campos[k]; });   // lo que no va en partes, va como siempre
+      todos.forEach(function (k) { resto[k] = BORRAR; });
+      lote.update(ref, paraNube(resto));
+    } else {
+      var sinPesados = {};
+      Object.keys(c.completo).forEach(function (k) { if (todos.indexOf(k) < 0) sinPesados[k] = c.completo[k]; });
+      lote.set(ref, sinListasAnidadas(sinPesados));
+    }
+    if (!inlineRemoto[nid]) inlineRemoto[nid] = {};
+    todos.forEach(function (k) { delete inlineRemoto[nid][k]; });
+    return lote.commit().then(function () { partesModo = true; }, function (e) {
+      // No se guardó nada (el lote es atómico): se deja todo como estaba para volver a intentarlo
+      partes[nid] = respaldoPartes; inlineRemoto[nid] = respaldoInline;
+      throw e;
+    });
+  }
+
   // Lectura: siempre una copia, para que el código pueda modificarla y luego guardarla.
   // Se recuerda cómo estaba al leerla, para guardar después solo lo que se cambió.
   var bases = typeof WeakMap === "function" ? new WeakMap() : null;
@@ -156,7 +286,13 @@
     if (nube) envios.forEach(function (c) {
       var ref = nube.collection(c.col).doc(c.id), op;
       // Un error al preparar el envío nunca debe cortar lo que la persona estaba haciendo (firmar, vender…)
-      try { op = c.borrar ? ref.delete() : (c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo))); }
+      var enPartes = false;
+      try {
+        // (20-nov-2026) Los negocios guardan sus listas grandes en partes (ver «Datos grandes del negocio en partes»)
+        op = c.col === "negocios" && !c.borrar ? enviarNegocioEnPartes(c) : null;
+        enPartes = !!op;
+        if (!op) op = c.borrar ? ref.delete() : (c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo)));
+      }
       catch (e) {
         console.error("CREDIBARRIO: no se pudo preparar el guardado de " + c.col + "/" + c.id, e);
         // (20-nov-2026) Antes este error quedaba escondido y el cambio no llegaba a nadie: ahora se avisa en pantalla
@@ -166,6 +302,13 @@
       sync.pendientes++; avisarSync();
       op.then(function () { sync.pendientes = Math.max(0, sync.pendientes - 1); sync.ultimo = Date.now(); avisarSync(); }, function (e) {
         sync.pendientes = Math.max(0, sync.pendientes - 1); avisarSync();
+        if (enPartes && e && e.code === "permission-denied") {
+          // Las reglas de Firebase no dejan usar «negocios_partes»: no se perdió nada (el lote es atómico) y se guarda como antes
+          console.warn("CREDIBARRIO: la nube no permite guardar en partes; se guarda dentro del documento del negocio.");
+          partesModo = false;
+          return c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo));
+        }
+        if (enPartes && c.campos && e && e.code === "not-found") return enviarNegocioEnPartes({ id: c.id, completo: c.completo });
         // Si el documento ya no estaba en la nube, se vuelve a crear completo
         if (c.campos && e && e.code === "not-found") return ref.set(sinListasAnidadas(c.completo));
         console.error("CREDIBARRIO: no se pudo guardar en la nube", e);
@@ -219,7 +362,7 @@
       return resolver();
     }
     modo = "nube";
-    var pendientes = COLECCIONES.length, resuelto = false;
+    var pendientes = COLECCIONES.length + 1, resuelto = false;   // + «negocios_partes»
     // Copia de la base en este equipo (debe activarse antes de leer): permite trabajar sin internet y no perder
     // los cambios hechos sin señal aunque se recargue la página. Con varias pestañas abiertas, se comparten.
     var persistir = nube.enablePersistence ? nube.enablePersistence({ synchronizeTabs: true }).then(function () { sync.persistente = true; })
@@ -261,6 +404,7 @@
           if (primera && ch.doc.metadata.hasPendingWrites) sync.anteriores = true;
           if (ch.type === "removed") { if (cache[col][ch.doc.id]) { delete cache[col][ch.doc.id]; hubo = true; } return; }
           var datos = ch.doc.data();
+          if (col === "negocios") datos = negocioCompleto(ch.doc.id, datos);
           // Un aviso de solo metadatos, con los mismos datos que ya hay, no redibuja nada
           if (cache[col][ch.doc.id] && estable(cache[col][ch.doc.id]) === estable(datos)) return;
           cache[col][ch.doc.id] = datos;
@@ -278,6 +422,26 @@
         console.error("CREDIBARRIO: error leyendo " + col + " desde la nube", e);
         if (!resuelto) { cache = local; nube = null; modo = "local"; resuelto = true; resolver(); }
       });
+    });
+    // (20-nov-2026) Las listas grandes de los negocios, guardadas en partes
+    var primeraP = true;
+    nube.collection(COL_PARTES).onSnapshot({ includeMetadataChanges: true }, function (snap) {
+      var hubo = false;
+      snap.docChanges({ includeMetadataChanges: true }).forEach(function (ch) {
+        if (!primeraP && ch.doc.metadata.hasPendingWrites) return;
+        if (recibirParte(ch.doc.id, ch.type === "removed" ? null : ch.doc.data(), ch.type === "removed")) hubo = true;
+      });
+      if (primeraP) {
+        primeraP = false;
+        var yaEmpezo = resuelto;
+        if (--pendientes === 0) terminar();
+        if (yaEmpezo && hubo) { guardarLocal(); avisarCambios(); }
+      } else if (hubo) { guardarLocal(); avisarCambios(); }
+    }, function (e) {
+      // Sin permiso para leer las partes: se sigue guardando todo dentro del documento del negocio, como antes
+      console.warn("CREDIBARRIO: no se pudieron leer las partes de los negocios (" + ((e && e.code) || e) + ").");
+      partesModo = false;
+      if (primeraP) { primeraP = false; if (--pendientes === 0) terminar(); }
     });
     });
     // Si la nube tarda demasiado, se sigue con la copia local
@@ -1229,6 +1393,8 @@
     aviso.fecha = new Date().toISOString();
     aviso.leido = false;
     negocio.avisos.push(aviso);
+    // (20-nov-2026) Los avisos crecían sin fin: se guardan los 400 más recientes
+    if (negocio.avisos.length > 400) negocio.avisos = negocio.avisos.slice(-400);
   }
   // Avisos de un negocio, del más reciente al más antiguo
   function avisosDeNegocio(negocioId) {

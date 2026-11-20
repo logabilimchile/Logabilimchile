@@ -3231,6 +3231,10 @@ html body .cx-b-acc .cx-menu-btn:not(#_) { letter-spacing: .04em; }
   .cx-envoltura:not(.completa) .cx-b-acc .cx-full-t { display: none; }
   html body .cx-envoltura:not(.completa) .cx-b-acc .cx-full-btn:not(#_) { width: 40px; padding: 0 !important; }
   .cx-envoltura:not(.completa) .cx-b-puesto .cx-puestos > span { display: none; }
+  /* «Retiros» y «Ventas activas» quedan en su ícono con su número encima */
+  .cx-envoltura:not(.completa) .cx-b-acc .cx-activas-t { display: none; }
+  html body .cx-envoltura:not(.completa) .cx-b-acc .cx-activas-btn:not(#_) { width: 40px; padding: 0 !important; }
+  .cx-envoltura:not(.completa) .cx-b-acc .cx-va-n { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; line-height: 18px; font-size: .64rem; }
 }
 @media (max-width: 1250px) {
   .cx-b-acc .cx-full-t, .cx-b-puesto .cx-puestos > span { display: none; }

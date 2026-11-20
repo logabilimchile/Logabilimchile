@@ -969,3 +969,22 @@ body > .cabecera .saludo { text-align: center; }
 .db-reimp.db-anular { color: var(--error); }
 .hv-anuladas { margin-top: 12px; }
 .hv-anuladas s { color: var(--suave); }
+
+/* --- (20-nov-2026) Retiro de pedidos en la caja: ficha del pedido leído por QR y lista de retiros por entregar --- */
+.rt-aviso { margin: 0 0 12px; padding: 9px 12px; border-radius: 12px; font-size: .84rem; line-height: 1.45; background: rgba(217, 119, 6, .10); border: 1px solid rgba(217, 119, 6, .30); }
+.rt-aviso.ok { background: rgba(14, 159, 110, .10); border-color: rgba(14, 159, 110, .30); }
+.rt-aviso.mal { background: rgba(220, 38, 38, .08); border-color: rgba(220, 38, 38, .28); }
+.rt-tabla tfoot th { font-size: .95rem; }
+.rt-lista { display: flex; flex-direction: column; gap: 8px; }
+.rt-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; text-align: left;
+  font: inherit; color: var(--tinta); background: var(--papel, transparent); border: 1px solid var(--linea); border-radius: 14px; cursor: pointer; }
+.rt-fila:hover { border-color: var(--marca, #2563EB); }
+.rt-est { padding: 3px 10px; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; background: rgba(128, 128, 128, .14); }
+.rt-listo .rt-est { background: rgba(14, 159, 110, .16); color: #0B7A55; }
+.rt-txt { display: flex; flex-direction: column; min-width: 0; } .rt-txt small { color: var(--suave); font-size: .74rem; }
+.rt-total { white-space: nowrap; }
+.cx-b-acc #cx-retiros { order: 0; }
+
+/* --- (20-nov-2026) Notificaciones que llevan a su fuente --- */
+.av-ir { display: inline-block; margin-left: 6px; font-weight: 700; white-space: nowrap; }
+.av-resaltado { outline: 3px solid var(--marca, #2563EB); outline-offset: 3px; border-radius: 14px; transition: outline-color .4s; }

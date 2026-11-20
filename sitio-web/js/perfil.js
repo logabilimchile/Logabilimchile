@@ -1226,7 +1226,9 @@
     return cabSec(sec) + '<section class="cont-caja">' + cab + filtros + '<ul class="avisos">' + (avisoFiltro ? "" : aviso) + visibles.map(function (a) {
       var i = -1;
       clientes.forEach(function (c, k) { if (c.id === a.clienteId) i = k; });
-      var ver = i >= 0 ? ' <a href="#perfil-cliente-' + i + '" data-perfil="cliente-' + i + '">Ver ficha</a>' : "";
+      // (20-nov-2026) Cada notificación lleva a su fuente: el pedido, la venta, el abono, la canasta, la tarjeta… y no solo a la ficha
+      var dst = destinoAviso(a, i);
+      var ver = dst ? ' <a class="av-ir" href="#perfil-' + dst.sec + '" data-av-ir="' + esc(dst.sec) + '"' + (dst.foco ? ' data-av-foco="' + esc(dst.foco) + '"' : '') + (nuevoAviso(a) ? ' data-av-leer="' + esc(a.id) + '"' : '') + '>' + esc(dst.t) + ' →</a>' : "";
       var nuevo = !a.leido, cat = catAviso(a.tipo);
       return '<li class="aviso av-cat-' + cat.id + (nuevo ? " nuevo por-leer permitir" : " leido") + '"' + (nuevo ? ' data-leer="' + esc(a.id) + '" role="button" tabindex="0" title="Marcar como leída"' : '') + '>' +
         '<i class="av-dot av-' + cat.id + '" title="' + esc(cat.t) + '" aria-label="' + esc(cat.t) + '"></i>' +
@@ -1236,6 +1238,48 @@
     }).join("") + '</ul>' +
     (visibles.length ? "" : '<div class="perfil-vacio">No hay notificaciones en esta categoría.</div>') + '</section>';
   }
+  // (20-nov-2026) A dónde lleva cada notificación según de qué habla. Solo se ofrece si esa sección existe en esta cuenta.
+  function nuevoAviso(a) { return !a.leido; }
+  function haySeccion(id) { return /^cliente-\d+$/.test(id) || !!document.querySelector('#perfil-menu [data-perfil="' + id + '"]'); }
+  function destinoAviso(a, iCli) {
+    var t = a.tipo || "", ficha = iCli >= 0 ? { sec: "cliente-" + iCli, t: "Ver ficha del cliente" } : null, d = null;
+    if (rol === "cliente") {
+      d = { pedido: ["pedir", "Ver mi pedido"], reserva: ["pedir", "Ver mi hora"], compra: ["historial", "Ver mis compras"], "firma-compra": ["historial", "Firmar en mis compras"],
+        "firma-pendiente": ["historial", "Firmar en mis compras"], pago: ["pagos", "Ver mis pagos"], cobro: ["deuda", "Ver mi deuda"], promesa: ["deuda", "Ver mi deuda"],
+        fiado: ["deuda", "Ver mi deuda"], canasta: ["canasta-cli", "Ver mi canasta"], tarjeta: ["tarjeta-cli", "Ver mi tarjeta"], cupo: ["cupo", "Ver mi cupo"],
+        aumento: ["cupo", "Ver mi cupo"], acuerdo: ["cupo", "Ver mi acuerdo"], contrato: ["documentos", "Ver mis documentos"], puntos: ["puntos-cli", "Ver mis puntos"],
+        canje: ["puntos-cli", "Ver mis puntos"], cupon: ["cupones-cli", "Ver mis cupones"], cumple: ["cupones-cli", "Ver mis cupones"], colectiva: ["colectivas-cli", "Ver la cuenta colectiva"],
+        "pago-familiar": ["familia-cli", "Ver la libreta familiar"], autorizacion: ["autorizaciones", "Ver autorizaciones"], huella: ["autorizaciones", "Ver autorizaciones"],
+        donacion: ["solidario-cli", "Ver"], negocio: ["negocios", "Ver mis negocios"] }[t];
+    } else {
+      var abierto = a.pedidoId && (window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []).some(function (p) { return p.id === a.pedidoId && p.estado !== "retirado" && p.estado !== "cancelado"; });
+      d = { pedido: [abierto ? "pendientes" : "pedidos", "Ver el pedido"], reserva: ["agenda", "Ver en la agenda"], canasta: ["canastas", "Ver canastas fijas"],
+        tarjeta: ["tarjetas", "Ver tarjetas"], puntos: ["puntos", "Ver Puntos CrediBarrio"], canje: ["puntos", "Ver Puntos CrediBarrio"], autorizacion: ["autorizaciones", "Ver autorizaciones"],
+        huella: ["autorizaciones", "Ver autorizaciones"], colectiva: ["colectivas", "Ver cuentas colectivas"], "pago-familiar": ["familia", "Ver la libreta familiar"],
+        pago: ["pagos", "Ver abonos"], producto: ["inventario", "Ver inventario"], aumento: ["cupos", "Ver cupos de compra"], cupo: ["cupos", "Ver cupos de compra"],
+        acuerdo: ["deudas", "Ver deudas y cobros"], promesa: ["deudas", "Ver deudas y cobros"], cobro: ["deudas", "Ver deudas y cobros"] }[t];
+      // Lo que es de un cliente en particular (registro, contrato, firma, fiado) lleva a su ficha
+      if ((!d || /^(cliente|cliente-registrado|cliente-agregado|contrato|firma-compra|fiado|compra|acuerdo)$/.test(t)) && ficha) return ficha;
+    }
+    if (d && haySeccion(d[0])) return { sec: d[0], t: d[1], foco: a.pedidoId ? '[data-pk-card="' + a.pedidoId + '"]' : "" };
+    return ficha;
+  }
+  // Al tocar «Ver…» la notificación queda leída, se abre su sección y, si es un pedido, se muestra resaltado
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-av-ir]");
+    if (!b) return;
+    e.preventDefault();
+    var leer = b.getAttribute("data-av-leer"), foco = b.getAttribute("data-av-foco");
+    if (foco && /data-pk-card/.test(foco)) { pkFiltro = "todos"; pkBusca = ""; }   // que el pedido esté a la vista, sea cual sea su estado
+    if (leer) { try { window.CREDI_DB.marcarAvisoLeido(rol, rol === "cliente" ? CLIENTE.id : NEGOCIO.id, leer); pintarContadorAvisos(); } catch (ex) {} }
+    window.CREDI_IR("perfil-" + b.getAttribute("data-av-ir"));
+    if (foco) setTimeout(function () {
+      var el = document.querySelector(foco);
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      el.classList.add("av-resaltado"); setTimeout(function () { el.classList.remove("av-resaltado"); }, 2600);
+    }, 450);
+  });
   // Cada notificación se marca como leída al tocarla: el contador baja de a una hasta quedar en cero
   function iniciarAvisos() {
     var cuentaId = rol === "cliente" ? CLIENTE.id : NEGOCIO.id;
@@ -8158,6 +8202,7 @@
       '<div class="cx-barra"><div class="cx-b-id"><span class="cx-marca">' + marcaCaja + '</span><span class="cx-reloj" id="cx-reloj"></span></div>' +
       '<div class="cx-b-puesto">' + puestosHdr + '</div>' +
       '<div class="cx-b-acc">' +
+      '<button type="button" class="rc-sec permitir cx-activas-btn cx-retiros-btn" id="cx-retiros" title="Pedidos para retirar: ver qué lleva cada uno, cobrar y entregar">🛍<span class="cx-activas-t"> Retiros</span><b class="cx-va-n" id="cx-rt-n" hidden>0</b></button>' +
       '<button type="button" class="rc-sec permitir cx-activas-btn" id="cx-activas" title="Compras que tus clientes están armando desde su teléfono (autoservicio)">🛒<span class="cx-activas-t"> Ventas activas</span><b class="cx-va-n" id="cx-va-n" hidden>0</b></button>' +
       '<button type="button" class="rc-sec permitir cx-full-btn" id="cx-full" title="Pantalla completa" aria-label="Pantalla completa">' + ICO_PANTALLA.abrir + '<span class="cx-full-t">Pantalla completa</span></button>' +
       // Menú «Opciones» de la caja: el botón muestra cómo va el turno y cada opción, su estado al día
@@ -8211,6 +8256,17 @@
           '<button type="button" class="rc-btn cx-cobrar" id="cx-cobrar">Cobrar <small>F9</small></button></div></section></div></div>';
   }
   // Partes del pago de una venta (uno o dos medios), para los cierres de caja
+  // (20-nov-2026) Una sola cuenta del efectivo del turno, para que el menú «Opciones» y el cierre de caja digan lo mismo:
+  // apertura + ventas en efectivo + abonos en efectivo − devoluciones pagadas en efectivo
+  function efectivoTurno(t) {
+    var ini = new Date(t.inicio), hasta = new Date(Date.now() + 60000);
+    var ef = todasLasVentas().filter(function (o) { return o.x.fecha >= ini; }).reduce(function (s, o) {
+      return s + partesVenta(o.x).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (a, p) { return a + (Number(p.monto) || 0); }, 0); }, 0);
+    var abonosEf = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= ini && o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0);
+    var devEf = devolucionesEntre(ini, hasta).filter(function (o) { return o.dv.reembolso === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
+    var fondo = Number(t.fondo) || 0;
+    return { fondo: fondo, ef: ef, abonosEf: abonosEf, devEf: devEf, esperado: fondo + ef + abonosEf - devEf };
+  }
   function partesVenta(x) {
     if (x.pagos && x.pagos.length) return x.pagos;
     if (x.resto) return [{ medio: x.medio, monto: esFiadoAlguno(x.medio) ? creditoDe(x) : x.total - x.resto.monto }, x.resto];
@@ -8257,6 +8313,7 @@
           '<tr><td>Saldo inicial (apertura del turno)</td><td class="num" id="cc-ini"></td></tr>' +
           '<tr><td>+ Ventas en efectivo</td><td class="num" id="cc-vef"></td></tr>' +
           '<tr id="cc-abo-f"><td>+ Abonos de clientes en efectivo</td><td class="num" id="cc-abo"></td></tr>' +
+          '<tr id="cc-dev-f"><td>− Devoluciones pagadas en efectivo</td><td class="num" id="cc-dev"></td></tr>' +
           '<tr class="cc-fuerte"><td>= Efectivo que debería haber</td><td class="num" id="cc-esp"></td></tr>' +
           '<tr><td>Total contado en caja</td><td class="num" id="cc-cont"></td></tr>' +
           '<tr class="cc-fuerte" id="cc-dif-f"><td id="cc-dif-t">Saldo faltante</td><td class="num" id="cc-dif"></td></tr></tbody></table>' +
@@ -8285,14 +8342,17 @@
       ventas.forEach(function (o) { partesVenta(o.x).forEach(function (p) { medios[p.medio] = (medios[p.medio] || 0) + p.monto; }); if (o.x.descuento) desc += o.x.descuento.monto; });
       var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= ini; });
       var abonosEf = abonos.filter(function (o) { return o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
-      var conteo = leerDenom(q("#cc-cuerpo"), "cc"), fondo = Number(t.fondo) || 0, ef = medios.Efectivo || 0, esperado = fondo + ef + abonosEf;
-      return { ini: ini, ventas: ventas, medios: medios, desc: desc, abonosEf: abonosEf, fondo: fondo, ef: ef, esperado: esperado, conteo: conteo, contado: conteo.total,
+      // (20-nov-2026) Las devoluciones pagadas en efectivo durante el turno salieron de la caja: se restan. Antes no se
+      // restaban y cada devolución en efectivo aparecía como un «saldo faltante» que no existía.
+      var et = efectivoTurno(t), devEf = et.devEf; abonosEf = et.abonosEf;
+      var conteo = leerDenom(q("#cc-cuerpo"), "cc"), fondo = et.fondo, ef = et.ef, esperado = et.esperado;
+      return { ini: ini, ventas: ventas, medios: medios, desc: desc, abonosEf: abonosEf, devEf: devEf, fondo: fondo, ef: ef, esperado: esperado, conteo: conteo, contado: conteo.total,
         diferencia: conteo.total - esperado, total: ventas.reduce(function (s, o) { return s + o.x.total; }, 0) };
     }
     function pintarC() {
       var d = datos();
       q("#cc-ini").textContent = pesos(d.fondo); q("#cc-vef").textContent = pesos(d.ef); q("#cc-abo").textContent = pesos(d.abonosEf);
-      q("#cc-abo-f").hidden = !d.abonosEf; q("#cc-esp").textContent = pesos(d.esperado); q("#cc-cont").textContent = pesos(d.contado);
+      q("#cc-abo-f").hidden = !d.abonosEf; q("#cc-dev").textContent = "−" + pesos(d.devEf); q("#cc-dev-f").hidden = !d.devEf; q("#cc-esp").textContent = pesos(d.esperado); q("#cc-cont").textContent = pesos(d.contado);
       q("#cc-dif-t").textContent = d.diferencia < 0 ? "Saldo faltante" : d.diferencia > 0 ? "Saldo sobrante" : "Diferencia";
       q("#cc-dif").textContent = pesos(Math.abs(d.diferencia));
       q("#cc-dif-f").className = "cc-fuerte " + (d.diferencia ? "cc-mal" : "cc-bien");
@@ -8314,6 +8374,7 @@
       DENOM.forEach(function (x) { var n = d.conteo.detalle[x[0]] || 0; f.push(["Conteo", x[1] + " de " + pesos(x[0]), n, n * x[0]]); });
       f.push(["Cuadratura", "Total contado en caja", "", d.contado], ["Cuadratura", "Saldo inicial", "", d.fondo], ["Cuadratura", "Ventas en efectivo", "", d.ef]);
       if (d.abonosEf) f.push(["Cuadratura", "Abonos en efectivo", "", d.abonosEf]);
+      if (d.devEf) f.push(["Cuadratura", "Devoluciones pagadas en efectivo", "", -d.devEf]);
       f.push(["Cuadratura", "Efectivo que debería haber", "", d.esperado], ["Cuadratura", d.diferencia < 0 ? "Saldo faltante" : d.diferencia > 0 ? "Saldo sobrante" : "Diferencia", "", Math.abs(d.diferencia)]);
       Object.keys(d.medios).forEach(function (k) { f.push(["Ventas", NOMBRE_MEDIO[k] || k, "", d.medios[k]]); });
       f.push(["Ventas", "Total ventas (" + d.ventas.length + ")", "", d.total]);
@@ -8325,7 +8386,7 @@
         '<div>Cajero: ' + esc(t.cajero) + '<br>Turno desde: ' + fechaCorta(ini) + ', ' + horaDe(ini) + ' h</div><div class="tk-l"></div><table>' +
         DENOM.map(function (x) { var n = d.conteo.detalle[x[0]] || 0; return '<tr><td>' + pesos(x[0]) + ' × ' + n + '</td><td class="r">' + pesos(n * x[0]) + '</td></tr>'; }).join("") +
         '<tr class="tk-t"><td>TOTAL EN CAJA</td><td class="r">' + pesos(d.contado) + '</td></tr></table><div class="tk-l"></div><table>' +
-        '<tr><td>Saldo inicial</td><td class="r">' + pesos(d.fondo) + '</td></tr><tr><td>Ventas en efectivo</td><td class="r">' + pesos(d.ef) + '</td></tr>' + (d.abonosEf ? '<tr><td>Abonos en efectivo</td><td class="r">' + pesos(d.abonosEf) + '</td></tr>' : '') +
+        '<tr><td>Saldo inicial</td><td class="r">' + pesos(d.fondo) + '</td></tr><tr><td>Ventas en efectivo</td><td class="r">' + pesos(d.ef) + '</td></tr>' + (d.abonosEf ? '<tr><td>Abonos en efectivo</td><td class="r">' + pesos(d.abonosEf) + '</td></tr>' : '') + (d.devEf ? '<tr><td>Devoluciones en efectivo</td><td class="r">−' + pesos(d.devEf) + '</td></tr>' : '') +
         '<tr class="tk-t"><td>Debería haber</td><td class="r">' + pesos(d.esperado) + '</td></tr><tr><td>' + (d.diferencia < 0 ? "Faltante" : d.diferencia > 0 ? "Sobrante" : "Diferencia") + '</td><td class="r">' + pesos(Math.abs(d.diferencia)) + '</td></tr></table><div class="tk-l"></div><table>' +
         Object.keys(d.medios).map(function (k) { return '<tr><td>' + esc(NOMBRE_MEDIO[k] || k) + '</td><td class="r">' + pesos(d.medios[k]) + '</td></tr>'; }).join("") +
         '<tr class="tk-t"><td>TOTAL VENTAS</td><td class="r">' + pesos(d.total) + '</td></tr></table>' + (r && r.nota ? '<div class="tk-l"></div><p>Comentario: ' + esc(r.nota) + '</p>' : '') +
@@ -8337,7 +8398,7 @@
       if (d.diferencia && nota.length < 5) { q("#cc-err").textContent = "La caja no cuadra: escribe un comentario que explique la diferencia antes de cerrar."; q("#cc-nota").focus(); return; }
       if (!d.contado && !confirm("El conteo de la caja está en $0. ¿Cerrar igual?")) return;
       reg = { id: "CC" + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), desde: ini.toISOString(), cajero: t.cajero, rut: t.rut || "",
-        ventas: d.ventas.length, total: d.total, medios: d.medios, descuentos: d.desc, fondo: d.fondo, abonosEfectivo: d.abonosEf, esperado: d.esperado,
+        ventas: d.ventas.length, total: d.total, medios: d.medios, descuentos: d.desc, fondo: d.fondo, abonosEfectivo: d.abonosEf, devolucionesEfectivo: d.devEf || 0, esperado: d.esperado,
         contado: d.contado, conteo: d.conteo.detalle, diferencia: d.diferencia, nota: nota.slice(0, 300) };
       NEGOCIO.cierres = (NEGOCIO.cierres || []).concat([reg]).slice(-500);
       try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "cierres", NEGOCIO.cierres); window.CREDI_DB.terminarTurno(NEGOCIO.id, reg.id); }
@@ -8807,6 +8868,7 @@
         '<table class="rc-tabla"><tbody>' + Object.keys(c.medios || {}).map(function (k) { return '<tr><td>' + esc(k) + '</td><td class="num">' + pesos(c.medios[k]) + '</td></tr>'; }).join("") +
         '<tr><td><b>Total vendido (' + c.ventas + ' ventas)</b></td><td class="num"><b>' + pesos(c.total) + '</b></td></tr><tr><td>Descuentos con cupón</td><td class="num">' + pesos(c.descuentos || 0) + '</td></tr>' +
         '<tr><td>Fondo inicial</td><td class="num">' + pesos(c.fondo || 0) + '</td></tr><tr><td>Abonos en efectivo</td><td class="num">' + pesos(c.abonosEfectivo || 0) + '</td></tr>' +
+        (c.devolucionesEfectivo ? '<tr><td>Devoluciones en efectivo</td><td class="num">−' + pesos(c.devolucionesEfectivo) + '</td></tr>' : '') +
         '<tr><td><b>Efectivo esperado</b></td><td class="num"><b>' + pesos(c.esperado) + '</b></td></tr><tr><td>Efectivo contado</td><td class="num">' + (c.contado == null ? "—" : pesos(c.contado)) + '</td></tr>' +
         '<tr><td>Resultado</td><td class="num"><span class="estado-chip ' + e[1] + '">' + e[0] + '</span></td></tr></tbody></table>', "mdl-ancha");
     }); });
@@ -9034,7 +9096,8 @@
     // Escanear con la cámara del celular o tablet: agrega el producto como si se hubiera digitado el código
     $("cx-escanear").addEventListener("click", function () {
       escanearCodigo(function (cod) {
-        if (tarjetaEnCaja(cod) || canjeEnCaja(cod)) return;
+        // (20-nov-2026) La cámara también reconoce los QR de pedidos para retiro y de canastas (antes decía «no está en el inventario»)
+        if (tarjetaEnCaja(cod) || canjeEnCaja(cod) || codigoEspecialCaja(cod)) return;
         var bal = leerEtiquetaBalanza(cod);
         if (bal) { agregar(bal.pr, bal.gramos); return; }
         var pr = buscarEnInventario(cod);
@@ -9170,6 +9233,13 @@
     })();
     $("cx-cierre").addEventListener("click", abrirCierreCaja);
     $("cx-pasar").addEventListener("click", function () {
+      // (20-nov-2026) Antes de entregar la caja a otro cajero se cuadra la del que sale: si su turno tuvo ventas o movimientos
+      // de efectivo, primero va el cierre de caja (así un faltante queda a nombre de quien lo tuvo, no del que llega)
+      var tA = NEGOCIO.turno, mov = tA ? efectivoTurno(tA) : null, ventasT = tA ? todasLasVentas().filter(function (o) { return o.x.fecha >= new Date(tA.inicio); }).length : 0;
+      if (tA && (ventasT || mov.abonosEf || mov.devEf)) {
+        if (confirm("Antes de pasar el turno hay que cuadrar la caja de " + tA.cajero + " (" + ventasT + (ventasT === 1 ? " venta" : " ventas") + ", debería haber " + pesos(mov.esperado) + " en efectivo).\n\n¿Hacer ahora el cierre de caja? Después el nuevo cajero abre su caja con su propio fondo.")) abrirCierreCaja();
+        return;
+      }
       modalAperturaTurno({}, function (txt) { dibujar("caja"); var b = document.getElementById("cx-busca"); if (b) { b.className = "vt-busca ok"; b.textContent = txt; } });
     });
     $("cx-puestos-ir").addEventListener("click", function () { window.CREDI_IR("perfil-turno"); });
@@ -9189,6 +9259,8 @@
         '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>', "mdl-chica");
     });
     $("cx-activas").addEventListener("click", abrirVentasActivas);
+    $("cx-retiros").addEventListener("click", abrirRetirosCaja);
+    pintarContadorRetiros();
     $("cx-qr").addEventListener("click", verQRCaja);
     // Tarjeta del cliente: botón visible junto al campo del cliente (con pistola basta escanear con el cursor en el campo)
     botonEscanear($("cx-cli"), "Escanear la tarjeta del cliente", true);
@@ -9228,6 +9300,7 @@
       var mpV = miPuesto();
       var venta = { id: "V-" + (ventaSeq + 1), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), caja: true, puesto: mpV ? mpV.n : 0,
         items: cx.items.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }) };
+      if (cx.pedido) venta.pickup = cx.pedido;   // (20-nov-2026) la venta nace de un pedido para retiro
       var resto = fiada ? otra[0] : p[1];
       if (resto && resto.monto > 0) venta.resto = { medio: resto.medio, monto: resto.monto };
       if (p.length > 1) venta.pagos = p.map(function (x) { return { medio: x.medio, monto: x.monto }; });
@@ -9279,6 +9352,9 @@
       guardarInv();
       // (14-nov-2026) Si la venta venía de una hora de la Agenda, la reserva queda atendida con esta venta
       if (cx.reserva) { try { window.CREDI_DB.cambiarEstadoReserva(NEGOCIO.id, cx.reserva, "atendida", { ventaId: venta.id }); } catch (exR) {} }
+      // (20-nov-2026) Si la venta es el retiro de un pedido, el pedido queda entregado y unido a esta venta
+      var notaPedido = cx.pedido ? entregarPedidoDeCaja(cx.pedido, venta) : "";
+      var txtPedido = cx.pedido ? (notaPedido ? '<p class="rt-aviso">' + esc(notaPedido) + '</p>' : '<p class="rt-aviso ok">🛍 Pedido ' + esc(cx.pedido) + ' entregado: el cliente ya recibió el aviso.</p>') : "";
       if (c) { guardarMovs(c); avisarCompra(c, d, venta, "nueva"); }
       if (cv && cv.ok) { cv.cupon.usos = (cv.cupon.usos || 0) + 1; try { guardarCupones(); } catch (ex) {} }
       // Cupones de canje usados en esta venta
@@ -9299,7 +9375,7 @@
         return;
       }
       var mOk = abrirModal('<div class="cx-listo"><div class="rc-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></div><h2>Venta ' + esc(venta.id) + ' cobrada</h2>' +
-        '<p class="mdl-p">Total ' + pesos(t) + (venta.descuento ? " (cupón −" + pesos(venta.descuento.monto) + ")" : "") + ' · ' + (venta.pagos ? venta.pagos.map(function (x) { return x.medio + " " + pesos(x.monto); }).join(" + ") : venta.medio) + '</p>' +
+        '<p class="mdl-p">Total ' + pesos(t) + (venta.descuento ? " (cupón −" + pesos(venta.descuento.monto) + ")" : "") + ' · ' + (venta.pagos ? venta.pagos.map(function (x) { return x.medio + " " + pesos(x.monto); }).join(" + ") : venta.medio) + '</p>' + txtPedido +
         (venta.efectivo ? '<p class="cx-vuelto-grande">Vuelto: <b>' + pesos(vuelto) + '</b></p>' : '') +
         '<div class="mdl-acc"><button type="button" class="rc-sec" id="cx-ticket">🖨 Imprimir comprobante</button><button type="button" class="rc-btn" data-cerrar>Nueva venta</button></div></div>');
       mOk.el.querySelector("#cx-ticket").addEventListener("click", function () { imprimirComprobante(venta, c || CLIENTE_MOSTRADOR); });
@@ -11402,6 +11478,8 @@
   function bmProcesar(cod, aMano) {
     cod = String(cod || "").trim();
     if (!cod) return;
+    // (20-nov-2026) El QR de un pedido para retiro (o de una canasta) abre su ficha para cobrarlo y entregarlo
+    if (rol === "negocio" && /^CREDIBARRIO:(PK|CN|CL):/i.test(cod)) { document.querySelectorAll(".mdl-velo [data-cerrar]").forEach(function (b) { b.click(); }); codigoEspecialCaja(cod); return; }
     var esTarjeta = /^(CREDIBARRIO:TK:)?TK\d{8}$/i.test(cod);
     if (esTarjeta || aMano) {
       var idx = buscarClientePorDato(cod);
@@ -11920,7 +11998,7 @@
   // Pasos: Solicitado (el cliente pide) → En preparación (el cajero lo recibe) → Listo para retiro → Retirado (se cobra en efectivo y queda como venta)
   var PK_PASOS = [["solicitado", "Solicitado", "🛍"], ["preparacion", "En preparación", "👩‍🍳"], ["listo", "Listo para retiro", "✅"], ["retirado", "Retirado", "🤝"]];
   var PK_NOMBRE = { solicitado: "Solicitado", preparacion: "En preparación", listo: "Listo para retiro", retirado: "Retirado", cancelado: "Cancelado" };
-  var pkFiltro = "activos", pedirNeg = null, carrito = {}, pkNota = "", pkBusca = "";
+  var pkFiltro = "todos", pedirNeg = null, carrito = {}, pkNota = "", pkBusca = "";
   function haceTiempoDesde(iso) {
     var m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
     return m < 1 ? "recién" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.floor(m / 60) + " h " + (m % 60 ? (m % 60) + " min" : "") : "hace " + Math.floor(m / 1440) + " d";
@@ -12207,9 +12285,10 @@
     // (12-nov-2026) Son dos pantallas distintas: «Pendientes» es el tablero de trabajo (por estado, lo más antiguo primero)
     // y «Compra a pedido» es el registro completo: todos los pedidos, los entregados y los cancelados, con sus totales.
     var soloPend = sec.id === "pendientes";
-    if (soloPend) pkFiltro = "activos";
+    // (20-nov-2026) «Pendientes» ya no cambia el filtro de «Compra a pedido»: antes, después de pasar por Pendientes, el
+    // registro completo quedaba mostrando solo los activos y los entregados o cancelados parecían no existir.
     // (19-nov-2026) En «Compra a pedido» el filtro acepta todos los estados (se elige en el filtro o tocando un indicador)
-    else if (["todos", "activos", "solicitado", "preparacion", "listo", "retirado", "cancelado"].indexOf(pkFiltro) < 0) pkFiltro = "todos";
+    if (["todos", "activos", "solicitado", "preparacion", "listo", "retirado", "cancelado"].indexOf(pkFiltro) < 0) pkFiltro = "todos";
     var l = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id).reverse(), hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     if (soloPend) {
       var act = l.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; });
@@ -14588,6 +14667,7 @@
     // Anula los pedidos que no se retiraron dentro de las 2 horas siguientes al horario elegido (revisa cada 30 s)
     try { if (window.CREDI_DB.vencerPedidosAtrasados) window.CREDI_DB.vencerPedidosAtrasados(); } catch (e) {}
     var r = leerRol(), l = r === "negocio" ? (NEGOCIO.id ? window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) : []) : (CLIENTE ? window.CREDI_DB.pedidosDeCliente(CLIENTE.id) : []);
+    if (r === "negocio") { try { pintarContadorRetiros(); } catch (e) {} }
     var actual = {}; l.forEach(function (p) { actual[p.id] = firmaPedido(p); });
     // Contador en el menú lateral
     var nuevos = r === "negocio" ? l.filter(function (p) { return p.estado === "solicitado"; }).length : l.filter(function (p) { return p.estado === "listo"; }).length;
@@ -18258,21 +18338,94 @@
     }, 150);
     return true;
   }
+  // =====================================================================================================
+  // (20-nov-2026) RETIRO DE PEDIDOS EN LA CAJA
+  // Al leer el QR del pedido (con la pistola en el campo de código, con la cámara de la caja o con el «Escanear» de abajo)
+  // se abre la ficha del retiro: quién es, a qué hora lo pidió, qué lleva (con lo ya recolectado), el total y su estado.
+  // «Cobrar y entregar» pasa los productos a la caja a nombre del cliente; al cobrar —con cualquier medio de pago—
+  // la venta queda unida al pedido, el pedido pasa a «Retirado» y el cliente recibe el aviso. Si el pedido ya se
+  // entregó o se anuló, no se deja cobrar dos veces. La caja tiene además el botón «Retiros» con los pedidos por entregar.
+  // =====================================================================================================
+  function pedidoDelNegocio(id) { return (window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []).filter(function (x) { return x.id === id; })[0]; }
+  function pedidosPorEntregar() {
+    var orden = { listo: 0, preparacion: 1, solicitado: 2 };
+    return (window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []).filter(function (p) { return orden[p.estado] !== undefined; })
+      .sort(function (a, b) { return (orden[a.estado] - orden[b.estado]) || (String(a.retiro || a.creadoEn) < String(b.retiro || b.creadoEn) ? -1 : 1); });
+  }
+  function abrirRetiroPedido(pedidoId) {
+    var p = pedidoDelNegocio(pedidoId);
+    if (!p) { alert("El pedido " + pedidoId + " no es de este negocio o ya no existe."); return true; }
+    var cerrado = p.estado === "retirado" || p.estado === "cancelado", faltan = p.items.filter(function (z) { return !z.recogido; }).length;
+    var aviso = p.estado === "retirado" ? '<p class="rt-aviso mal">✓ Este pedido ya se entregó' + (p.ventaId ? ' (venta <b>' + esc(p.ventaId) + '</b>)' : '') + '. No se puede cobrar de nuevo.</p>'
+      : p.estado === "cancelado" ? '<p class="rt-aviso mal">✖ Este pedido está anulado' + (p.motivo ? ': ' + esc(p.motivo) : '') + '. No se puede entregar.</p>'
+      : p.estado !== "listo" ? '<p class="rt-aviso">⚠ Aún no está marcado «Listo para retiro»' + (faltan ? ': faltan ' + faltan + (faltan === 1 ? ' producto' : ' productos') + ' por recolectar' : '') + '. Puedes entregarlo igual si ya tienes todo.</p>'
+      : '<p class="rt-aviso ok">✅ Listo para retiro: revisa la bolsa con el cliente y cobra.</p>';
+    var m = abrirModal('<div class="fl-cab"><div><h2>🛍 Retiro del pedido ' + esc(p.id) + '</h2>' +
+        '<p class="mdl-p"><b>' + esc(p.cliente) + '</b>' + (p.telefono ? ' · ' + esc(p.telefono) : '') + ' · ' + esc(PK_NOMBRE[p.estado] || p.estado) + '</p></div>' +
+        '<button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
+      aviso + retiroPedidoHtml(p, !cerrado) +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla rt-tabla"><thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Subtotal</th><th>Bolsa</th></tr></thead><tbody>' +
+        p.items.map(function (z) {
+          return '<tr><td>' + esc((z.emoji ? z.emoji + " " : "") + z.nombre) + '</td><td class="num">' + textoCant(z) + '</td><td class="num">' + pesos(z.valor) + '</td>' +
+            '<td class="num">' + pesos(redMonto(z.cantidad * z.valor)) + '</td><td>' + (z.recogido ? '<span class="estado-chip aldia">✓ lista</span>' : '<span class="estado-chip neutro">por juntar</span>') + '</td></tr>';
+        }).join("") + '</tbody><tfoot><tr><th colspan="3">Total a cobrar</th><th class="num">' + pesos(p.total) + '</th><th></th></tr></tfoot></table></div>' +
+      (p.nota ? '<p class="mdl-p">📝 Nota del cliente: ' + esc(p.nota) + '</p>' : '') +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button>' +
+        (cerrado ? '' : '<button type="button" class="rc-btn" id="rt-cobrar">🧾 Cobrar y entregar · ' + pesos(p.total) + '</button>') + '</div>', "mdl-ancha mdl-retiro");
+    var bc = m.el.querySelector("#rt-cobrar");
+    if (bc) bc.addEventListener("click", function () { m.cerrar(); cargarPedidoEnCaja(p.id); });
+    return true;
+  }
   function cargarPedidoEnCaja(pedidoId) {
-    var p = (window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []).filter(function (x) { return x.id === pedidoId; })[0];
+    var p = pedidoDelNegocio(pedidoId);
     if (!p) { alert("Ese pedido no es de este negocio o ya no existe."); return false; }
-    if (p.estado === "retirado" || p.estado === "cancelado") { alert("El pedido " + p.id + " ya está cerrado (" + p.estado + ")."); return false; }
-    cx.items = p.items.map(function (z) { return { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, valor: z.valor, medida: z.medida }; });
-    cx.pedido = p.id;
-    cx.cliTxt = p.clienteId || "";
-    dibujar("caja");
-    setTimeout(function () {
+    if (p.estado === "retirado" || p.estado === "cancelado") { alert("El pedido " + p.id + " ya está cerrado (" + (PK_NOMBRE[p.estado] || p.estado) + ")."); return false; }
+    if (!NEGOCIO.turno) { alert("Para cobrar el pedido, primero abre la caja (inicia un turno)."); window.CREDI_IR("perfil-caja"); return false; }
+    if (cx.items && cx.items.length && cx.pedido !== p.id && !confirm("La caja tiene otra venta en curso. ¿La reemplazas por el pedido " + p.id + "?")) return false;
+    cx = { items: p.items.map(function (z) { var o = { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }),
+      cupon: null, cli: -1, visor: "", modo: "cant", paga: 0, pedido: p.id };
+    var listo = function () {
       var inp = document.getElementById("cx-cli");
       if (inp && p.clienteId) { inp.value = p.clienteId; inp.dispatchEvent(new Event("input")); }
       var b = document.getElementById("cx-busca");
-      if (b) { b.className = "vt-busca ok"; b.textContent = "🛍 Pedido " + p.id + " de " + p.cliente + ": " + p.items.length + (p.items.length === 1 ? " producto" : " productos") + " por " + pesos(p.total) + ". Elige el medio de pago y cobra."; }
-    }, 150);
+      if (b) { b.className = "vt-busca ok"; b.textContent = "🛍 Retiro del pedido " + p.id + " de " + p.cliente + ": " + p.items.length + (p.items.length === 1 ? " producto" : " productos") + " por " + pesos(p.total) + ". Elige el medio de pago y cobra: el pedido queda entregado."; }
+    };
+    if (secActual !== "caja") { window.CREDI_IR("perfil-caja"); setTimeout(listo, 300); }
+    else { dibujar("caja"); setTimeout(listo, 150); }
     return true;
+  }
+  // Al cobrar en la caja una venta que viene de un pedido: el pedido queda entregado y unido a la venta
+  function entregarPedidoDeCaja(pedidoId, venta) {
+    try {
+      var p = pedidoDelNegocio(pedidoId);
+      if (!p || p.estado === "retirado" || p.estado === "cancelado") return "El pedido " + pedidoId + " ya estaba " + (p ? (PK_NOMBRE[p.estado] || p.estado).toLowerCase() : "cerrado") + ": la venta quedó registrada igual.";
+      window.CREDI_DB.cambiarEstadoPedido(NEGOCIO.id, pedidoId, "retirado", quienNegocio(), { ventaId: venta.id });
+      if (pkEstados && pkEstados[pedidoId]) pkEstados[pedidoId].e = "retirado";
+      return "";
+    } catch (e) { return e.message; }
+  }
+  // Botón «Retiros» de la caja: los pedidos por entregar, lo listo primero
+  function pintarContadorRetiros() {
+    var b = document.getElementById("cx-rt-n");
+    if (!b || !window.CREDI_DB || !NEGOCIO.id) return;
+    var n = pedidosPorEntregar().length;   // todos los que esperan: nuevos, en preparación y listos
+    if (String(n) !== b.textContent && n > Number(b.textContent || 0)) { b.classList.remove("nuevo"); void b.offsetWidth; b.classList.add("nuevo"); }
+    b.textContent = n; b.hidden = !n;
+  }
+  function abrirRetirosCaja() {
+    var l = pedidosPorEntregar();
+    var m = abrirModal('<div class="fl-cab"><div><h2>🛍 Retiros por entregar</h2><p class="mdl-p">Pedidos que tus clientes hicieron para retirar en el local. ' +
+      'También puedes leer el QR que el cliente muestra en su teléfono.</p></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
+      (l.length ? '<div class="rt-lista">' + l.map(function (p) {
+        var r = p.retiro ? new Date(p.retiro) : null;
+        return '<button type="button" class="rt-fila rt-' + p.estado + '" data-rt-ver="' + esc(p.id) + '"><span class="rt-est">' + esc(PK_NOMBRE[p.estado]) + '</span>' +
+          '<span class="rt-txt"><b>' + esc(p.cliente) + '</b><small>' + esc(p.id) + ' · ' + p.items.length + (p.items.length === 1 ? ' producto' : ' productos') +
+          (r ? ' · retiro ' + esc(diaRetiroTxt(r)) + ' ' + horaCorta(r) + ' h' : '') + '</small></span><b class="rt-total">' + pesos(p.total) + '</b></button>';
+      }).join("") + '</div>' : '<div class="perfil-vacio">No hay pedidos por entregar.</div>'), "mdl-ancha");
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rt-ver]");
+      if (b) { m.cerrar(); abrirRetiroPedido(b.getAttribute("data-rt-ver")); }
+    });
   }
   // Se engancha a lo que se digita o escanea en el campo de código de la caja
   function codigoEspecialCaja(txt) {
@@ -18280,7 +18433,7 @@
     var mc = t.match(/^CREDIBARRIO:CN:(C\d{6})$/);
     if (mc) return cargarCanastaEnCaja(mc[1]);
     var mp = t.match(/^CREDIBARRIO:PK:(PK-[A-Z0-9]+)$/);
-    if (mp) return cargarPedidoEnCaja(mp[1]);
+    if (mp) return abrirRetiroPedido(mp[1]);
     var ml = t.match(/^CREDIBARRIO:CL:(CL-[A-Z0-9]+)$/);
     if (ml) return cargarCanastaLibreEnCaja(ml[1]);
     return false;
@@ -18792,7 +18945,6 @@
     var t = NEGOCIO.turno, desde = new Date(t.inicio);
     var v = todasLasVentas().filter(function (o) { return o.x.fecha >= desde; });
     var total = v.reduce(function (s, o) { return s + o.x.total; }, 0);
-    var ef = v.reduce(function (s, o) { return s + (o.x.efectivo ? o.x.efectivo.monto : (o.x.medio === "Efectivo" ? o.x.total : 0)); }, 0);
     var cierra = cierreDeHoy(), faltan = cierra ? Math.round((cierra.getTime() - Date.now()) / 60000) : null;
     var r = recCierre(), cerca = faltan != null && faltan > 0 && faltan <= r.minutos;
     // El botón: cuánto se lleva vendido en el turno y, si ya está por cerrar, cuánto falta
@@ -18808,7 +18960,7 @@
     var cab = document.getElementById("cx-menu-cab");
     if (cab) cab.innerHTML = '<b>' + esc(t.cajero) + '</b> desde las ' + horaCorta(desde) + ' h · <b>' + v.length + '</b> ' +
       (v.length === 1 ? "venta" : "ventas") + ' por <b>' + pesos(total) + '</b>';
-    pon("cx-op-cierre", v.length ? "Esperado en efectivo: " + pesos((Number(t.fondo) || 0) + ef) : "Todavía sin ventas en este turno");
+    pon("cx-op-cierre", v.length ? "Esperado en efectivo: " + pesos(efectivoTurno(t).esperado) : "Todavía sin ventas en este turno");
     pon("cx-op-pasar", "Ahora atiende " + t.cajero + (t.fondo != null ? " · apertura " + pesos(t.fondo) : ""));
     pon("cx-rec-txt", (r.activo ? r.minutos + " minutos antes de cerrar" : "Apagado") +
       (cierra ? " · hoy cierra a las " + horaCorta(cierra) + " h" : " · hoy sin horario de cierre"));
