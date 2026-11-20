@@ -91,6 +91,9 @@ igual("fiado vigente de V-5 descuenta lo devuelto a la deuda", NU.fiadoVigente(m
 igual("cupo disponible", NU.cupoDisponible(50000, dd.deuda), 45000);
 igual("la deuda del sitio usa la misma función (deudaDe)", DB.deudaDe(N, C), 0);
 
+igual("una devolución que supera la deuda saca efectivo por lo que sobra", NU.efectivo({ ventas: [{ fecha: hace(0, 9), total: 5000, medio: "Crédito F", credito: 5000, devoluciones: [{ fecha: hace(0, 10), monto: 5000, reembolso: "deuda", aDeuda: 3000, resto: { medio: "Efectivo", monto: 2000 } }] }] }, d0, d1).devoluciones, 2000);
+igual("lo devuelto a la deuda deja de ser fiado vigente, lo devuelto en dinero no", NU.fiadoVigente({ credito: 5000, devoluciones: [{ monto: 5000, reembolso: "deuda", aDeuda: 3000, resto: { medio: "Efectivo", monto: 2000 } }] }), 2000);
+
 seccion("5. Stock apartado por pedidos");
 igual("solo el pedido abierto aparta (el cancelado no)", DB.stockApartado(N), { A: 3 });
 igual("stock disponible = 10 − 3 apartados − 2 en otro puesto", NU.stockDisponible(10, 3, 2), 5);

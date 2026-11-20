@@ -35,6 +35,7 @@
     var t = texto();
     var vendido = dinero((t.match(/VENDIDO HOY\s*(\$[\d.]+)/i) || [])[1]), barra = dinero((t.match(/(\$[\d.]+)\s*Hoy\b/) || [])[1]);
     var efectivo = dinero((t.match(/EFECTIVO HOY\s*(\$[\d.]+)/i) || [])[1]);
+    var abonosHoy = dinero((t.match(/ABONOS HOY\s*(\$[\d.]+)/i) || [])[1]), stockBajo = Number((t.match(/STOCK BAJO\s*(\d+)/i) || [])[1]);
     // Lo mismo, calculado directo con el núcleo desde la base de datos
     var ventas = (n.mostrador || []).slice(), pagos = [], anulados = [];
     DB.clientesDeNegocio(n.id).forEach(function (c) { var m = c.movs || {}; ventas = ventas.concat(m.compras || []); pagos = pagos.concat(m.pagos || []); anulados = anulados.concat(m.pagosAnulados || []); });
@@ -44,6 +45,10 @@
     igual("Vendido hoy: Resumen = núcleo", vendido, NU.periodo(mov, h0, h1).neto);
     igual("Vendido hoy: gráfico de 7 días = Resumen", barra, vendido);
     igual("Efectivo hoy: Resumen = núcleo", efectivo, NU.efectivo(mov, h0, h1).neto);
+    igual("Abonos hoy: Resumen = núcleo (sin devoluciones)", abonosHoy, NU.abonadoReal(pagos.filter(function (p) { var f = new Date(p.fecha); return f >= h0 && f < h1; })));
+    // Stock bajo: lo que queda para vender (stock − apartado por pedidos) en el mínimo o menos
+    var ap = DB.stockApartado(n.id), min = n.stockMinimo != null ? Number(n.stockMinimo) : 5;
+    igual("Stock bajo: Resumen = núcleo (stock disponible)", stockBajo, DB.inventarioDe(n.id).items.filter(function (p) { return NU.stockDisponible(p.stock, ap[p.sku], 0) <= min; }).length);
     // La deuda de cada cliente: la ficha (pantalla) y la base de datos usan la misma cuenta
     DB.clientesDeNegocio(n.id).forEach(function (c, k) {
       var enBase = DB.deudaDe(n.id, c.id), calc = NU.deuda(c.movs || {}).deuda;

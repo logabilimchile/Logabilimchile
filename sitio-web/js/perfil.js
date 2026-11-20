@@ -1105,7 +1105,7 @@
           // (20-nov-2026) Un abono mal registrado se puede anular (los que vienen de una devolución se corrigen anulando la venta)
           '<td>' + (o.p.medio === "Devolución" ? '' : '<button type="button" class="rc-sec db-reimp db-anular" data-anular-abono="' + esc(o.p.id) + '" data-anular-cli="' + esc(o.c.id) + '">⊘ Anular</button>') + '</td></tr>';
       }).join("") || '<tr><td colspan="7" class="db-sin">No hay abonos con estos filtros.</td></tr>';
-      $("pg-f-cuenta").textContent = l.length + (l.length === 1 ? " abono" : " abonos") + " · " + pesos(l.reduce(function (s, o) { return s + o.p.monto; }, 0));
+      $("pg-f-cuenta").textContent = l.length + (l.length === 1 ? " abono" : " abonos") + " · " + pesos(NU.abonadoReal(l.map(function (o) { return o.p; }))) + (l.some(function (o) { return o.p.medio === "Devolución"; }) ? " abonados (sin contar lo descontado por devoluciones)" : "");   // (etapa 2) núcleo
     }
     ["pg-f-per", "pg-f-d1", "pg-f-d2", "pg-f-cli", "pg-f-med"].forEach(function (id) { $(id).addEventListener("change", pintar); });
     pintar();
@@ -2072,6 +2072,8 @@
   function creditoDe(x) { return NU.credito(x); }
   function fiadoVigente(x) { return NU.fiadoVigente(x); }
   // Suma una venta a un total por medio de pago, repartida en sus partes (núcleo)
+  function netoDeVentas(l) { return (l || []).reduce(function (s, o) { var x = o.x || o; return s + (Number(x.total) || 0) - NU.devuelto(x).total; }, 0); }
+  function fiadoDeVentas(l) { return (l || []).reduce(function (s, o) { return s + NU.fiadoVigente(o.x || o); }, 0); }
   function sumarMedios(acc, x) { var pm = NU.porMedio([x]); Object.keys(pm).forEach(function (k) { var m = acc[k] || (acc[k] = { n: 0, monto: 0 }); m.n += pm[k].n; m.monto += pm[k].monto; }); }
   function claseMedio(m) {
     return { "Crédito": "credito-a", "Crédito F": "credito-f", "Fiado Lite": "fiado-lite", "Débito": "debito", "Efectivo": "efectivo", "Transferencia": "transf" }[m] || "efectivo";
@@ -2722,9 +2724,9 @@
     // Si el cliente ya abonó más de lo que deberá sin esta venta, ese excedente es plata suya
     var aFavor = 0;
     if (real && credito > 0) {
-      var fiadoSin = d.compras.filter(function (z) { return z !== x; }).reduce(function (s, z) { return s + creditoDe(z); }, 0);
-      var abonadoSin = d.pagos.filter(function (p) { return !esPagoDeDevolucion(p, x); }).reduce(function (s, p) { return s + (Number(p.monto) || 0); }, 0);
-      aFavor = Math.max(0, abonadoSin - fiadoSin);
+      // (etapa 2) La cuenta de la deuda del núcleo, como si esta compra no existiera: lo pagado de más es del cliente
+      var sin = NU.deuda({ compras: d.compras.filter(function (z) { return z !== x; }), pagos: d.pagos.filter(function (p) { return !esPagoDeDevolucion(p, x); }) });
+      aFavor = Math.max(0, sin.abonado - sin.fiado);
     }
     var quedan = x.items.map(function (it, i) { return { it: it, i: i, n: redCant((Number(it.cantidad) || 0) - devueltoDe(x, i)) }; }).filter(function (o) { return o.n > 0; });
     var conStock = quedan.some(function (o) { return INVENTARIO.some(function (p) { return p.sku && p.sku === o.it.sku; }); });
@@ -3131,7 +3133,7 @@
   }
 
   function historialHtml(c, d) {
-    var tot = d.pagos.reduce(function (s, x) { return s + x.monto; }, 0);
+    var tot = NU.abonadoReal(d.pagos);   // (etapa 2) lo que el cliente pagó de verdad (las devoluciones bajan la deuda, pero no son pagos)
     var totales = d.pagos.filter(function (x) { return x.tipo === "Pago total"; }).length;
     var filas = d.pagos.map(function (x) {
       return '<tr><td>' + esc(x.id) + '</td><td>' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h</td><td>' + x.medio + '</td>' +
@@ -3464,8 +3466,8 @@
       t.clientes.push({
         c: c, nombre: c.nombre + " " + c.apellido, id: idCliente(c), rut: c.rut,
         cupo: d.cupo, deuda: d.deuda, disponible: d.disponible, vencido: d.vencido,
-        compras: d.compras.length, gastado: d.compras.reduce(function (a, x) { return a + x.total; }, 0),
-        fiado: fiadoCli, pagos: d.pagos.length, pagado: d.pagos.reduce(function (a, x) { return a + x.monto; }, 0),
+        compras: d.compras.length, gastado: netoDeVentas(d.compras),
+        fiado: fiadoCli, pagos: d.pagos.filter(function (x) { return x.medio !== "Devolución"; }).length, pagado: NU.abonadoReal(d.pagos),
         puntual: d.ciclos ? pct(d.ciclosAlDia, d.ciclos) : null, ciclos: d.ciclos,
         ritmo: huecosCli.length ? Math.round(huecosCli.reduce(function (a, b) { return a + b; }, 0) / huecosCli.length) : 0,
         estado: e.txt, estadoCls: e.cls, ultimaFiada: ultimaFiada
@@ -3794,9 +3796,9 @@
         nota: "Cuánto entra a caja al momento y cuánto queda por cobrar." }; } },
 
     { id: "stock-bajo", t: "Productos con stock bajo", g: "inventario", tipos: ["num", "barras"], calc: function () {
-      var l = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).sort(function (a, b) { return a.stock - b.stock; });
+      var l = INVENTARIO.filter(function (p) { return stockDisponible(p) <= stockMin(); }).sort(function (a, b) { return a.stock - b.stock; });
       return { valor: String(l.length), sub: l.length ? "Reponer: " + l.slice(0, 3).map(function (p) { return p.nombre; }).join(", ") : "Todo tu inventario tiene stock",
-        serie: l.map(function (p) { return { et: p.nombre, val: Number(p.stock) || 0, txt: (Number(p.stock) || 0) + " un." }; }),
+        serie: l.map(function (p) { return { et: p.nombre, val: stockDisponible(p), txt: stockDisponible(p) + " un." }; }),
         columnas: ["Producto", "SKU", "Stock", "Valor"],
         filas: l.map(function (p) { return [p.nombre, p.sku, Number(p.stock) || 0, Number(p.valor) || 0]; }),
         nota: "Productos con " + stockMin() + " unidades o menos (tu alerta de stock mínimo)." }; } },
@@ -3829,7 +3831,7 @@
     var limite = t.clientes.filter(function (x) { return x.cupo > 0 && x.deuda / x.cupo >= 0.8; });
     var morosos = t.clientes.filter(function (x) { return x.estadoCls === "moroso"; });
     var semana = cuotasProximas(t, 7);
-    var bajo = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); });
+    var bajo = INVENTARIO.filter(function (p) { return stockDisponible(p) <= stockMin(); });
     var lim30 = Date.now() - 30 * 86400000;
     var dormidos = t.clientes.filter(function (x) { return !generarDatos(x.c).compras.some(function (y) { return y.fecha.getTime() >= lim30; }); });
     if (morosos.length) r.push({ area: "Cobranza", peso: 3, txt: morosos.length + (morosos.length === 1 ? " cliente tiene" : " clientes tienen") + " más de 30 días de atraso (" + morosos.map(function (x) { return x.nombre; }).slice(0, 3).join(", ") + "). Envíales un recordatorio y evita fiarles más hasta que se pongan al día." });
@@ -4883,7 +4885,7 @@
   }
   // Número de productos con stock bajo junto a «Inventario» en el menú
   function marcaStock() {
-    var n = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).length;
+    var n = INVENTARIO.filter(function (p) { return stockDisponible(p) <= stockMin(); }).length;
     return n ? '<b class="menu-marca stock" aria-label="' + n + ' con stock bajo" title="' + n + ' productos con stock bajo">' + n + '</b>' : "";
   }
   // Ventas de los últimos 7 días en barras (para el resumen «Hoy»)
@@ -5004,7 +5006,7 @@
     var ef = efHoy.neto;
     var fiado = perHoy.fiado;
     var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= h0 && o.p.medio !== "Devolución"; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
-    var bajos = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).length;
+    var bajos = INVENTARIO.filter(function (p) { return stockDisponible(p) <= stockMin(); }).length;
     var cumple = clientes.filter(function (c) { return !c.eliminadoEn && cumpleEsteMes(c); }).length;
     // (20-nov-2026) Lo vendido ya no es una casilla más: es el bloque azul, con la meta del día y la
     // diferencia con ayer adentro, y al tocarlo abre el balance del día comparado con ayer.
@@ -5313,15 +5315,15 @@
 
   // ---------- Inventario del negocio ----------
   // ¿Se puede vender este producto? Devuelve el motivo si no (desactivado o sin stock cuando el negocio no lo permite)
-  function bloqueoVenta(pr) {
+  function bloqueoVenta(pr, exceptoPedido) {
     if (!pr) return "";
     if (pr.inactivo) return pr.nombre + " está desactivado. Actívalo en Inventario para venderlo.";
-    if (!NEGOCIO.venderSinStock && (Number(pr.stock) || 0) <= 0) return pr.nombre + " no tiene stock. Regístralo en Recepción de productos o permite vender sin stock en Inventario.";
+    if (!NEGOCIO.venderSinStock && stockDisponible(pr, exceptoPedido) <= 0) return pr.nombre + " no tiene stock disponible" + (apartadoDe(pr.sku, exceptoPedido) ? " (lo que queda está apartado por pedidos para retiro)" : "") + ". Regístralo en Recepción de productos o permite vender sin stock en Inventario.";
     // (19-nov-2026) Con varios puestos vendiendo a la vez, el primero que digita el producto se lo lleva:
     // los demás ven que lo último que queda ya está tomado por otro puesto.
     try {
       var tomado = reservadoPorOtros(pr.sku);
-      if (tomado > 0 && !NEGOCIO.venderSinStock && (Number(pr.stock) || 0) - tomado <= 0) {
+      if (tomado > 0 && !NEGOCIO.venderSinStock && stockDisponible(pr, exceptoPedido) - tomado <= 0) {
         return pr.nombre + ": lo último que queda ya lo tomó otro puesto de venta. Espera a que termine esa venta o recibe más stock.";
       }
     } catch (e) {}
@@ -7507,7 +7509,7 @@
       var l = ventas.filter(function (o) { return o.x.asistente === n; });
       var mes = l.filter(function (o) { return o.x.fecha >= iniMes; });
       return { nombre: n, ficha: fichaCajero(n), guardado: ASISTENTES.indexOf(n) >= 0, enTurno: !!(NEGOCIO.turno && NEGOCIO.turno.cajero === n),
-        n: l.length, total: l.reduce(function (s, o) { return s + o.x.total; }, 0), nMes: mes.length, totalMes: mes.reduce(function (s, o) { return s + o.x.total; }, 0),
+        n: l.length, total: netoDeVentas(l), nMes: mes.length, totalMes: netoDeVentas(mes),   // (etapa 2) neto de devoluciones, como en el resto del sitio
         ultima: l.reduce(function (m, o) { return !m || o.x.fecha > m ? o.x.fecha : m; }, null) };
     }).sort(function (a, b) { return (b.enTurno - a.enTurno) || (b.guardado - a.guardado) || (b.total - a.total); });
   }
@@ -7551,11 +7553,11 @@
   function vistaFichaCajero(sec, nombre) {
     var f = fichaCajero(nombre) || { nombre: nombre, horarios: [] }, ventas = ventasDeCajero(nombre), hoy = new Date();
     var ini = function (y, m, d) { return new Date(y, m, d || 1); };
-    var suma = function (l) { return l.reduce(function (s, o) { return s + o.x.total; }, 0); };
+    var suma = netoDeVentas;   // (etapa 2) núcleo: lo vendido neto de lo devuelto
     var dHoy = ventas.filter(function (o) { return o.x.fecha >= ini(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()); });
     var dMes = ventas.filter(function (o) { return o.x.fecha >= ini(hoy.getFullYear(), hoy.getMonth()); });
     var dAnt = ventas.filter(function (o) { return o.x.fecha >= ini(hoy.getFullYear(), hoy.getMonth() - 1) && o.x.fecha < ini(hoy.getFullYear(), hoy.getMonth()); });
-    var fiado = ventas.filter(function (o) { return o.x.medio === "Crédito F"; });
+    var fiado = ventas.filter(function (o) { return creditoDe(o.x) > 0; });   // todo fiado (con acuerdo y Lite), también en ventas mixtas
     var turnos = NEGOCIO.turnos.filter(function (t) { return t.cajero === nombre; }).slice().reverse();
     var enTurno = NEGOCIO.turno && NEGOCIO.turno.cajero === nombre;
     var h = '<h1 class="sec-titulo"><span class="sec-ico" aria-hidden="true">' + icono("cuenta") + '</span><span>Ficha del cajero</span></h1><p class="vt-msg ok" id="cj-ok" role="status" hidden></p>';
@@ -7585,14 +7587,14 @@
     for (var k = 0; k < 12; k++) {
       var m0 = ini(hoy.getFullYear(), hoy.getMonth() - k), m1 = ini(hoy.getFullYear(), hoy.getMonth() - k + 1);
       var lm = ventas.filter(function (o) { return o.x.fecha >= m0 && o.x.fecha < m1; });
-      if (lm.length || k < 3) meses.push({ et: m0.toLocaleDateString("es-CL", { month: "long", year: "numeric" }), n: lm.length, total: suma(lm), fiado: suma(lm.filter(function (o) { return o.x.medio === "Crédito F"; })) });
+      if (lm.length || k < 3) meses.push({ et: m0.toLocaleDateString("es-CL", { month: "long", year: "numeric" }), n: lm.length, total: suma(lm), fiado: fiadoDeVentas(lm) });
     }
     var max14 = Math.max.apply(null, dias14.map(function (x) { return x.v; }).concat([1]));
     var varMes = suma(dAnt) ? Math.round((suma(dMes) - suma(dAnt)) / suma(dAnt) * 100) : null;
     h += '<section class="db-card"><h2>Indicadores</h2><div class="perfil-tarjetas">' +
       [["Vendido hoy", pesos(suma(dHoy)), dHoy.length + " ventas"], ["Vendido este mes", pesos(suma(dMes)), dMes.length + " ventas" + (varMes != null ? " · " + (varMes > 0 ? "+" : "") + varMes + "% vs mes anterior" : "")],
         ["Mes anterior", pesos(suma(dAnt)), dAnt.length + " ventas"], ["Total histórico", pesos(suma(ventas)), ventas.length + " ventas"],
-        ["Ticket promedio", pesos(ventas.length ? Math.round(suma(ventas) / ventas.length) : 0), "por venta"], ["Ventas en Crédito F", pesos(suma(fiado)), fiado.length + " ventas fiadas"],
+        ["Ticket promedio", pesos(ventas.length ? Math.round(suma(ventas) / ventas.length) : 0), "por venta"], ["Ventas fiadas", pesos(fiadoDeVentas(fiado)), fiado.length + " ventas fiadas"],
         ["Turnos realizados", String(turnos.length + (enTurno ? 1 : 0)), enTurno ? "Con turno abierto ahora" : (turnos[0] ? "Último: " + fechaCorta(new Date(turnos[0].fin)) : "Sin turnos")]]
         .map(function (t) { return '<div class="perfil-tarjeta"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span><span class="db-sub">' + esc(t[2]) + '</span></div>'; }).join("") + '</div>' +
       '<h3 class="cj-sub">Ventas diarias · últimos 14 días</h3><div class="cj-barras">' + dias14.map(function (x) {
@@ -8629,10 +8631,9 @@
       var ventas = todasLasVentas().filter(function (o) { return o.x.fecha >= ini; }), medios = {}, desc = 0;
       ventas.forEach(function (o) { partesVenta(o.x).forEach(function (p) { medios[p.medio] = (medios[p.medio] || 0) + p.monto; }); if (o.x.descuento) desc += o.x.descuento.monto; });
       var abonos = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= ini; });
-      var abonosEf = abonos.filter(function (o) { return o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + o.p.monto; }, 0);
       // (20-nov-2026) Las devoluciones pagadas en efectivo durante el turno salieron de la caja: se restan. Antes no se
       // restaban y cada devolución en efectivo aparecía como un «saldo faltante» que no existía.
-      var et = efectivoTurno(t), devEf = et.devEf; abonosEf = et.abonosEf;
+      var et = efectivoTurno(t), devEf = et.devEf, abonosEf = et.abonosEf;   // (etapa 2) todo el efectivo sale del núcleo
       // (auditoría, punto 33) Las ventas anuladas siguen en el turno en que se vendieron (marcadas) y la anulación se resta aparte
       var anuladas = anuladasVendidasEntre(ini, new Date(Date.now() + 60000)), anulHoy = anulacionesEntre(ini, new Date(Date.now() + 60000));
       anuladas.forEach(function (a) { partesVenta(a.venta).forEach(function (p) { medios[p.medio] = (medios[p.medio] || 0) + p.monto; }); });
@@ -9191,7 +9192,7 @@
   function frecuentesCaja() {
     var cuenta = {}, hayVentas = false;
     todasLasVentas().slice(0, 400).forEach(function (o) { o.x.items.forEach(function (z) { cuenta[z.sku] = (cuenta[z.sku] || 0) + z.cantidad; hayVentas = true; }); });
-    var l = INVENTARIO.filter(function (p) { return !bloqueoVenta(p); }).slice().reverse().sort(function (a, b) { return (cuenta[b.sku] || 0) - (cuenta[a.sku] || 0); }).slice(0, 8);
+    var l = INVENTARIO.filter(function (p) { return !bloqueoVenta(p, cx.pedido); }).slice().reverse().sort(function (a, b) { return (cuenta[b.sku] || 0) - (cuenta[a.sku] || 0); }).slice(0, 8);
     if (!l.length) return '<div class="cx-rapidos-vacio"><b>Accesos rápidos</b><span>Aquí aparecerán tus productos más vendidos. Agrégalos en <a href="#perfil-inventario" data-perfil="inventario">Inventario</a>.</span></div>';
     return '<div class="cx-rapidos-cab"><b>' + (hayVentas ? "Más vendidos" : "Accesos rápidos") + '</b><small>Toca para agregar</small></div>' +
       '<div class="cx-frec cx-rapidos" aria-label="Accesos rápidos">' + l.map(function (p) {
@@ -9316,7 +9317,7 @@
     }
     // gramos: cuando viene de una etiqueta de balanza (ya trae el peso)
     function agregar(pr, gramos) {
-      var aviso = bloqueoVenta(pr);
+      var aviso = bloqueoVenta(pr, cx.pedido);
       if (aviso) { $("cx-busca").className = "vt-busca mal"; $("cx-busca").textContent = aviso; return; }
       if (porPeso(pr)) {
         var poner = function (cant, g) {
@@ -10205,7 +10206,7 @@
   function cuerpoHerramienta() {
     var h = "";
     if (herrTab === "etq") {
-      var bajos = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).length;
+      var bajos = INVENTARIO.filter(function (p) { return stockDisponible(p) <= stockMin(); }).length;
       return h + '<section class="db-card"><h2>Etiquetas con código de barra</h2><p class="db-sub">Imprime etiquetas para pegar en el local: cada una lleva el código de barra (o el SKU), el nombre, la categoría y el precio del producto. Eliges cuántas copias de cada producto.</p>' +
         (INVENTARIO.length ? '<div class="barra-herr"><button type="button" class="rc-btn" data-etq="todos">Elegir productos e imprimir</button>' +
           (bajos ? '<button type="button" class="rc-sec" data-etq="bajos">Solo los ' + bajos + ' con stock bajo</button>' : '') + '</div>'
@@ -10272,7 +10273,7 @@
     var n = function (id) { return Number($(id).value) || 0; };
     if (herrTab === "etq") {
       contenido.querySelectorAll("[data-etq]").forEach(function (b) { b.addEventListener("click", function () {
-        abrirEtiquetas(b.getAttribute("data-etq") === "bajos" ? INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).map(function (p) { return p.sku; }) : null);
+        abrirEtiquetas(b.getAttribute("data-etq") === "bajos" ? INVENTARIO.filter(function (p) { return stockDisponible(p) <= stockMin(); }).map(function (p) { return p.sku; }) : null);
       }); });
       return;
     }
@@ -11332,7 +11333,7 @@
         cols = ["Cliente", "ID", "Compras", "Total comprado", "Fiado", "Abonado", "Deuda hoy", "Cupo"];
         filas = clientes.filter(function (c) { return !c.eliminadoEn && (!f.cli || c.id === f.cli); }).map(function (c) {
           var d = generarDatos(c), comp = d.compras.filter(function (x) { return f.dentro(x.fecha, c); }), pag = d.pagos.filter(function (x) { return f.dentro(x.fecha, c); });
-          return [c.nombre + " " + c.apellido, c.id, comp.length, comp.reduce(function (s, x) { return s + x.total; }, 0), comp.reduce(function (s, x) { return s + creditoDe(x); }, 0), pag.reduce(function (s, x) { return s + x.monto; }, 0), d.deuda, d.cupo];
+          return [c.nombre + " " + c.apellido, c.id, comp.length, netoDeVentas(comp), fiadoDeVentas(comp), NU.abonadoReal(pag), d.deuda, d.cupo];   // (etapa 2) núcleo
         });
       } else {
         cols = ["Cliente", "ID", "Deuda", "Atrasado", "Días de atraso", "Estado"];
@@ -11561,7 +11562,7 @@
         });
         INVENTARIO.forEach(function (p) {
           if ((p.nombre + " " + p.sku + " " + (p.barra || "")).toLowerCase().indexOf(t) >= 0)
-            l.push({ t: p.nombre, d: "Producto · " + pesos(p.valor) + " · stock " + (Number(p.stock) || 0), ico: "inventario", ir: function () { invBuscaInicial = p.nombre; ir("perfil-inventario"); } });
+            l.push({ t: p.nombre, d: "Producto · " + pesos(p.valor) + " · disponibles " + stockDisponible(p), ico: "inventario", ir: function () { invBuscaInicial = p.nombre; ir("perfil-inventario"); } });
         });
       }
       return l.slice(0, 40);
@@ -11819,7 +11820,7 @@
   function bmHojaProducto(pr, cod) {
     var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div>' + (pr
       ? '<div class="bm-quien"><span class="bm-avatar bm-prod" aria-hidden="true">' + icono("inventario") + '</span><div><h2>' + esc(pr.nombre) + '</h2><p>' + esc(pr.sku || "") + (pr.barra ? ' · ' + esc(pr.barra) : '') + '</p></div></div>' +
-        '<div class="bm-datos"><div><small>Precio</small><b>' + pesos(pr.valor) + '</b></div><div><small>Stock</small><b' + ((Number(pr.stock) || 0) <= 0 ? ' class="bm-rojo"' : '') + '>' + esc(String(pr.stock == null ? "—" : pr.stock)) + '</b></div></div>' +
+        '<div class="bm-datos"><div><small>Precio</small><b>' + pesos(pr.valor) + '</b></div><div><small>Stock</small><b' + (stockDisponible(pr) <= 0 ? ' class="bm-rojo"' : '') + '>' + esc(String(pr.stock == null ? "—" : stockDisponible(pr))) + '</b>' + (apartadoDe(pr.sku) ? '<small>' + apartadoDe(pr.sku) + ' apartados</small>' : '') + '</div></div>' +
         '<div class="bm-filas">' + bmFila(icono("caja"), "Ir a la caja", "Para venderlo", 'data-bm="caja"') + bmFila(icono("inventario"), "Ver en Productos", "Modificar precio, stock o datos", 'data-bm="inv"') + '</div>'
       : '<h2>Código no reconocido</h2><p class="mdl-p">Leímos <b>' + esc(cod) + '</b>, pero no es una tarjeta de cliente ni un producto de tu inventario.</p>' +
         '<div class="bm-filas">' + bmFila(icono("inventario"), "Agregar como producto", "Abre Productos para crearlo", 'data-bm="inv"') + '</div>') +
@@ -14174,7 +14175,7 @@
       return '<div class="perfil-tarjeta"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span><small>' + t[2] + '</small></div>'; }).join("") + '</div>';
     h += '<section class="db-card"><h2>💛 Aportar o entregar</h2><p class="perfil-nota">El fondo se entrega en productos (no en dinero): una canasta para una olla común, para un adulto mayor o para una familia que lo necesite.</p>' +
       '<form class="cg-form" id="rd-fondo"><label>Movimiento<select name="tipo"><option value="entrega">Entrega de productos</option><option value="aporte">Aporte de mi almacén</option></select></label>' +
-      '<label data-fd-ent>Producto que sale del inventario<select name="sku"><option value="">Elige…</option>' + INVENTARIO.filter(function (p) { return !p.inactivo && (Number(p.stock) || 0) > 0; }).map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc(p.nombre) + ' · quedan ' + (Number(p.stock) || 0) + ' · ' + pesos(Number(p.costo) || Number(p.valor) || 0) + '</option>'; }).join("") + '</select></label>' +
+      '<label data-fd-ent>Producto que sale del inventario<select name="sku"><option value="">Elige…</option>' + INVENTARIO.filter(function (p) { return !p.inactivo && stockDisponible(p) > 0; }).map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc(p.nombre) + ' · quedan ' + (Number(p.stock) || 0) + ' · ' + pesos(Number(p.costo) || Number(p.valor) || 0) + '</option>'; }).join("") + '</select></label>' +
       '<label data-fd-ent>Cantidad<input name="cant" type="number" min="0.001" step="any" value="1"></label>' +
       '<label data-fd-apo hidden>Monto<input name="monto" type="number" min="1" inputmode="numeric"></label>' +
       '<label>Para quién / detalle<input name="destino" maxlength="80" placeholder="Ej.: Olla común Villa Esperanza"></label><button type="submit" class="rc-btn">Registrar</button></form><p class="mdl-error" id="rd-fondo-err" role="alert"></p></section>';
@@ -15184,8 +15185,8 @@
         links: [ir("deudas", "Deudas y cobros"), ir("pagos", "Registrar un abono")] };
     }
     if (/stock bajo|poco stock|sin stock|se (me )?acab|reponer|falta(n)? productos/.test(n)) {
-      var bajos = INVENTARIO.filter(function (p) { return (Number(p.stock) || 0) <= stockMin(); }).sort(function (a, b) { return (Number(a.stock) || 0) - (Number(b.stock) || 0); });
-      return { txt: bajos.length ? "Tienes <b>" + bajos.length + " productos</b> con stock bajo (" + stockMin() + " o menos):<br>" + bajos.slice(0, 6).map(function (p) { return "· " + esc(p.nombre) + ": " + (Number(p.stock) || 0) + " " + medidaCorta(p); }).join("<br>") : "Todo el inventario está sobre el mínimo de " + stockMin() + " unidades. 👍",
+      var bajos = INVENTARIO.filter(function (p) { return stockDisponible(p) <= stockMin(); }).sort(function (a, b) { return stockDisponible(a) - stockDisponible(b); });
+      return { txt: bajos.length ? "Tienes <b>" + bajos.length + " productos</b> con stock bajo (" + stockMin() + " o menos):<br>" + bajos.slice(0, 6).map(function (p) { return "· " + esc(p.nombre) + ": " + stockDisponible(p) + " " + medidaCorta(p) + (apartadoDe(p.sku) ? " (" + apartadoDe(p.sku) + " apartados)" : ""); }).join("<br>") : "Todo el inventario está sobre el mínimo de " + stockMin() + " unidades. 👍",
         links: [ir("inventario", "Inventario"), ir("recepcion", "Registrar recepción")] };
     }
     if (/mas vendid|mejor vendid|lo que mas (se )?vend|top productos/.test(n)) {
@@ -15220,7 +15221,7 @@
     if (pr && mejorP < 10 && !/precio|vale|cuesta|valor|stock|queda|hay|tengo|margen|producto/.test(n)) pr = null;
     if (pr) {
       var f = finanzasProducto(pr);
-      return { txt: "<b>" + esc(pr.nombre) + "</b> (" + esc(pr.sku) + ")<br>Precio: <b>" + pesos(pr.valor) + "</b> · stock " + (Number(pr.stock) || 0) + " " + medidaCorta(pr) + "<br>Margen: " + pesos(f.margen) + " (" + f.sobreVenta + "% sobre la venta)",
+      return { txt: "<b>" + esc(pr.nombre) + "</b> (" + esc(pr.sku) + ")<br>Precio: <b>" + pesos(pr.valor) + "</b> · stock " + (Number(pr.stock) || 0) + " " + medidaCorta(pr) + (apartadoDe(pr.sku) ? " (" + stockDisponible(pr) + " disponibles, " + apartadoDe(pr.sku) + " apartados)" : "") + "<br>Margen: " + pesos(f.margen) + " (" + f.sobreVenta + "% sobre la venta)",
         links: [{ t: "Ver en Inventario", ir: function () { invBuscaInicial = pr.sku; window.CREDI_IR("perfil-inventario"); } }] };
     }
     return null;
@@ -16060,12 +16061,9 @@
   // Meta de ventas: avance de hoy y del mes
   function metaAvance() {
     var M = NEGOCIO.metaVentas || {}, h0 = new Date(); h0.setHours(0, 0, 0, 0);
-    var l = todasLasVentas(), m0 = inicioMes();
-    var hoy = l.filter(function (o) { return o.x.fecha >= h0; }).reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
-    var mes = l.filter(function (o) { return o.x.fecha >= m0; }).reduce(function (s, o) { return s + (Number(o.x.total) || 0); }, 0);
-    var fin = new Date(8e15);
-    hoy -= devolucionesEntre(h0, fin).reduce(function (s, o) { return s + o.dv.monto; }, 0);
-    mes -= devolucionesEntre(m0, fin).reduce(function (s, o) { return s + o.dv.monto; }, 0);
+    // (etapa 2) Núcleo: lo vendido hoy y en el mes, neto de devoluciones y anulaciones (lo mismo que el Resumen y el Informe)
+    var m0 = inicioMes(), ahora = new Date(Date.now() + 60000);
+    var hoy = periodoEntre(h0, ahora).neto, mes = periodoEntre(m0, ahora).neto;
     var diasMes = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(), quedan = diasMes - new Date().getDate() + 1;
     return { diaria: Number(M.diaria) || 0, mensual: Number(M.mensual) || 0, hoy: hoy, mes: mes, quedan: quedan,
       pctHoy: M.diaria ? Math.round(hoy / M.diaria * 100) : 0, pctMes: M.mensual ? Math.round(mes / M.mensual * 100) : 0 };
@@ -16598,14 +16596,14 @@
   function vistaStock() {
     if (!INVENTARIO.length) return invSinProductos();
     var act = INVENTARIO.filter(function (p) { return !p.inactivo; }), min = stockMin();
-    var agot = act.filter(function (p) { return (Number(p.stock) || 0) <= 0; }), bajo = act.filter(function (p) { var s = Number(p.stock) || 0; return s > 0 && s <= min; });
+    var agot = act.filter(function (p) { return stockDisponible(p) <= 0; }), bajo = act.filter(function (p) { var s = stockDisponible(p); return s > 0 && s <= min; });
     var vc = 0, vv = 0; act.forEach(function (p) { var s = Math.max(0, Number(p.stock) || 0), f = finanzasProducto(p); vc += s * f.costo; vv += s * f.valor; });
     return kpis([["Agotados", agot.length, "sin unidades"], ["Stock bajo", bajo.length, "con " + min + " o menos"], ["Bodega al costo", pesos(vc)], ["Bodega a precio de venta", pesos(vv)]]) +
       '<section class="db-card"><div class="inv2-filtros" role="group" aria-label="Filtrar stock">' +
         [["todos", "Todos"], ["bajo", "Stock bajo"], ["agotado", "Agotados"], ["ok", "Disponibles"]].map(function (x) { return '<button type="button" class="db-chip" data-st-f="' + x[0] + '" aria-pressed="' + (stockFiltro === x[0]) + '">' + x[1] + '</button>'; }).join("") +
         '<a class="rc-sec" href="#perfil-recepcion" data-perfil="recepcion">Registrar recepción</a></div>' +
       '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th>Categoría</th><th class="num">Stock</th><th>Estado</th><th class="num">Valor al costo</th><th class="db-acc-col">Acción</th></tr></thead><tbody>' +
-      act.filter(function (p) { var s = Number(p.stock) || 0; return stockFiltro === "todos" || (stockFiltro === "agotado" ? s <= 0 : stockFiltro === "bajo" ? s > 0 && s <= min : s > min); })
+      act.filter(function (p) { var s = stockDisponible(p); return stockFiltro === "todos" || (stockFiltro === "agotado" ? s <= 0 : stockFiltro === "bajo" ? s > 0 && s <= min : s > min); })
         .sort(function (a, b) { return (Number(a.stock) || 0) - (Number(b.stock) || 0); })
         .map(function (p) {
           var s = Number(p.stock) || 0, f = finanzasProducto(p);
@@ -16649,7 +16647,7 @@
         if (k === "valorizacion") filas = [["SKU", "Producto", "Categoría", "Stock", "Costo unitario", "Precio de venta", "Valor al costo", "Valor a precio de venta", "Estado"]].concat(INVENTARIO.map(function (p) { var s = Number(p.stock) || 0, f = finanzasProducto(p); return [p.sku, p.nombre, p.categoria || "", s, f.costo, f.valor, Math.max(0, s) * f.costo, Math.max(0, s) * f.valor, p.inactivo ? "Desactivado" : "Activo"]; }));
         else if (k === "ventas-producto") filas = [["SKU", "Producto", "Categoría", "Unidades vendidas", "Monto vendido", "Última venta"]].concat(INVENTARIO.map(function (p) { var s = v[p.sku] || v[p.nombre] || { u: 0, m: 0, ult: null }; return [p.sku, p.nombre, p.categoria || "", s.u, s.m, s.ult ? fechaCorta(s.ult) : ""]; }).sort(function (a, b) { return b[3] - a[3]; }));
         else if (k === "sin-movimiento") { var h = Date.now() - 30 * 86400000; filas = [["SKU", "Producto", "Stock", "Última venta"]].concat(INVENTARIO.filter(function (p) { var s = v[p.sku] || v[p.nombre]; return !p.inactivo && (Number(p.stock) || 0) > 0 && (!s || !s.ult || s.ult.getTime() < h); }).map(function (p) { var s = v[p.sku] || v[p.nombre]; return [p.sku, p.nombre, Number(p.stock) || 0, s && s.ult ? fechaCorta(s.ult) : "Nunca"]; })); }
-        else if (k === "stock-critico") filas = [["SKU", "Producto", "Categoría", "Stock", "Mínimo", "Estado"]].concat(INVENTARIO.filter(function (p) { return !p.inactivo && (Number(p.stock) || 0) <= min; }).map(function (p) { var s = Number(p.stock) || 0; return [p.sku, p.nombre, p.categoria || "", s, min, s <= 0 ? "Agotado" : "Stock bajo"]; }));
+        else if (k === "stock-critico") filas = [["SKU", "Producto", "Categoría", "Stock", "Mínimo", "Estado"]].concat(INVENTARIO.filter(function (p) { return !p.inactivo && stockDisponible(p) <= min; }).map(function (p) { var s = stockDisponible(p); return [p.sku, p.nombre, p.categoria || "", s, min, s <= 0 ? "Agotado" : "Stock bajo"]; }));
         else { filas = [["Recepción", "Fecha", "Proveedor", "Documento", "SKU", "Producto", "Cantidad", "Costo"]]; (NEGOCIO.recepciones || []).forEach(function (r) { (r.items || []).forEach(function (z) { filas.push([r.id, fechaCorta(new Date(r.fecha)), r.proveedor || "", r.documento ? (r.documento.tipo + " " + (r.documento.numero || "")).trim() : "", z.sku, z.nombre || "", z.cantidad, z.costo]); }); }); }
         if (b.getAttribute("data-inf-fmt") !== "pdf") { bajarCsv(k + "-" + id, filas); return; }
         // PDF: el mismo generador de documentos del sitio (logo, datos del negocio, totales y N.º de documento)
@@ -18525,11 +18523,11 @@
       return s + (Number((p.reservas || {})[sku]) || 0);
     }, 0);
   }
-  function stockLibre(pr, exceptoPedido) { return redCant((Number(pr.stock) || 0) - reservadoPorOtros(pr.sku) - apartadoDe(pr.sku, exceptoPedido)); }
+  function stockLibre(pr, exceptoPedido) { return NU.stockDisponible(pr.stock, apartadoDe(pr.sku, exceptoPedido), reservadoPorOtros(pr.sku)); }
   // (auditoría, punto 22) Unidades apartadas por pedidos para retiro abiertos (salen del stock disponible para la caja y la
   // tienda). exceptoPedido: el pedido que se está cobrando, cuyas unidades sí se pueden vender en esa venta.
   function apartadoDe(sku, exceptoPedido) { try { return Number((window.CREDI_DB.stockApartado(NEGOCIO.id, exceptoPedido) || {})[sku]) || 0; } catch (e) { return 0; } }
-  function stockDisponible(pr, exceptoPedido) { return Math.max(0, redCant((Number(pr.stock) || 0) - apartadoDe(pr.sku, exceptoPedido))); }
+  function stockDisponible(pr, exceptoPedido) { return NU.stockDisponible(pr.stock, apartadoDe(pr.sku, exceptoPedido), 0); }
   // Guarda lo que este puesto tiene en su venta en curso (lo que ya «tomó» del stock)
   function reservarEnPuesto(items) {
     var mio = miPuesto();
@@ -18563,7 +18561,7 @@
   function ventasDelPuesto(n) {
     var t = NEGOCIO.turno, desde = t ? new Date(t.inicio) : new Date(0);
     var l = todasLasVentas().filter(function (o) { return o.x.puesto === n && o.x.fecha >= desde; });
-    return { n: l.length, total: l.reduce(function (s, o) { return s + o.x.total; }, 0) };
+    return { n: l.length, total: netoDeVentas(l) };   // (etapa 2) neto de devoluciones
   }
   // Ventana para asignar un vendedor a un puesto nuevo
   function asignarPuesto() {
