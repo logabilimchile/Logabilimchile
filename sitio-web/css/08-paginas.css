@@ -8,6 +8,9 @@
 .pg-buscar { width: min(560px, 100%); }
 .pg-buscar input { width: 100%; padding: 13px 16px; font: inherit; font-size: .9rem; color: var(--tinta); background: var(--campo-fondo, var(--papel)); border: 1px solid var(--linea); border-radius: 14px; }
 .pg-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+/* Tienda online: los tres modos (abierta, automática, cerrada) alineados con el resto del formulario */
+.pg-chips.tn-modos { justify-content: flex-start; margin: 6px 0 4px; }
+.tn-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
 .pg-chips button, .pg-tabs button { padding: 8px 14px; font: inherit; font-size: .78rem; color: var(--tinta); background: transparent; border: 1px solid var(--linea); border-radius: 999px; cursor: pointer; box-shadow: none; }
 .pg-chips button[aria-pressed="true"], .pg-tabs button[aria-selected="true"] { color: var(--boton-texto, #fff); background: var(--boton-fondo, var(--tinta)); border-color: transparent; }
 .pg-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }

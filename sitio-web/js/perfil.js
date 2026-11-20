@@ -14870,7 +14870,7 @@
   }
   function tnCuerpo(tp, carro) {
     var t = tp.tienda || {}, cat = tp.catalogo, q = iaNorm(tnFiltro.q || ""), h = "";
-    if (!tp.activa) return '<div class="perfil-vacio">🔴 Esta tienda está cerrada por ahora: no recibe pedidos.</div>' + tnUbicacion(tp);
+    if (!tp.activa) return '<div class="perfil-vacio">🔴 ' + esc(tp.estado && tp.estado.texto ? tp.estado.texto : "Esta tienda está cerrada por ahora: no recibe pedidos.") + '</div>' + tnUbicacion(tp);
     var sv = tp.servicios || [];
     if (!cat.length && !sv.length) return '<div class="perfil-vacio">Esta tienda aún no tiene ' + (tp.tipo === "servicios" ? "servicios para reservar" : "productos disponibles para pedir") + '.</div>';
     if (q || tnFiltro.cat) {
@@ -14904,7 +14904,7 @@
     return '<div class="tn-tienda" style="--tn1:' + col[0] + ';--tn2:' + col[1] + '">' +
       '<header class="tn-hero"><div class="tn-logo"' + (tp.foto ? ' style="background-image:url(' + esc(tp.foto) + ')"' : '') + '>' + (tp.foto ? '' : esc((tp.nombre || "?").charAt(0))) + '</div>' +
         '<div class="tn-hero-txt"><h2>' + esc(tp.nombre) + '</h2><p>' + esc(t.mensaje || "Pide en línea y retira en el local, sin hacer fila.") + '</p>' +
-        '<div class="tn-chips"><span>' + (tp.activa ? '🟢 Recibiendo pedidos' : '🔴 Cerrada') + '</span><span>🛍 Retiro en el local</span><span>💵 Pagas al retirar</span>' + (Number(t.minimo) ? '<span>Pedido mínimo ' + pesos(t.minimo) + '</span>' : '') + '</div></div></header>' +
+        '<div class="tn-chips"><span title="' + esc(tp.estado ? tp.estado.texto : "") + '">' + (tp.activa ? (tp.estado && tp.estado.hasta ? '🟢 Recibiendo pedidos hasta las ' + esc(tp.estado.hasta) : '🟢 Recibiendo pedidos') : '🔴 Cerrada') + '</span><span>🛍 Retiro en el local</span><span>💵 Pagas al retirar</span>' + (Number(t.minimo) ? '<span>Pedido mínimo ' + pesos(t.minimo) + '</span>' : '') + '</div></div></header>' +
       (t.buscador !== false && tp.activa && tp.catalogo.length ? '<div class="tn-barra"><input type="search" id="tn-q" placeholder="🔎 ¿Qué necesitas hoy?" value="' + esc(tnFiltro.q) + '" autocomplete="off" aria-label="Buscar en la tienda">' +
         '<nav class="tn-cats" aria-label="Categorías"><button type="button" data-tn-cat="" aria-pressed="' + !tnFiltro.cat + '">Todo</button>' + cats.map(function (c) { return '<button type="button" data-tn-cat="' + esc(c) + '" aria-pressed="' + (tnFiltro.cat === c) + '">' + esc(c) + '</button>'; }).join("") + '</nav></div>' : '') +
       '<div id="tn-cuerpo">' + tnCuerpo(tp, carro) + '</div>' +
@@ -16668,17 +16668,29 @@
     var t = datosTienda(), act = INVENTARIO.filter(function (p) { return !p.inactivo; });
     var visibles = act.filter(function (p) { return t.ocultos.indexOf(p.sku) < 0; }), pedidos = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id);
     var pend = pedidos.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length;
-    return tnAccesos("tienda") + kpis([["Estado", t.activa ? "Abierta" : "Cerrada", t.activa ? "recibe pedidos" : "no recibe pedidos"], ["Productos visibles", visibles.length + " de " + act.length], ["Pedidos pendientes", pend, '<a href="#perfil-pendientes" data-perfil="pendientes">Ver pendientes</a>'], ["Pedidos totales", pedidos.length]]) +
+    var est = window.CREDI_DB.estadoTienda(NEGOCIO.id) || { abierta: true, modo: "abierta", texto: "" }, ht = window.CREDI_DB.horarioTienda(NEGOCIO.id) || { fuente: "local", dias: [] };
+    var MODOS = [["abierta", "🟢 Abierta", "Recibe pedidos siempre. Los retiros, dentro de su horario."], ["automatica", "⏱ Automática", "Se abre y se cierra sola según su horario de pedidos."], ["cerrada", "🔴 Cerrada", "No recibe pedidos hasta que la vuelvas a abrir."]];
+    var diasT = [1, 2, 3, 4, 5, 6, 7].map(function (d) { var x = (ht.dias || []).filter(function (z) { return Number(z.dia) === d; })[0] || { dia: d, abre: "09:00", cierra: "21:00", cerrado: d === 7 }; return x; });
+    return tnAccesos("tienda") + kpis([["Estado", est.abierta ? "Abierta" : "Cerrada", est.modo === "automatica" ? "automática · según su horario" : est.abierta ? "recibe pedidos" : "no recibe pedidos"], ["Productos visibles", visibles.length + " de " + act.length], ["Pedidos pendientes", pend, '<a href="#perfil-pendientes" data-perfil="pendientes">Ver pendientes</a>'], ["Pedidos totales", pedidos.length]]) +
       '<section class="db-card"><h2>Ajustes de la tienda</h2><form class="mdl-form tn-form" id="tn-form" novalidate>' +
-        '<label class="inv-ajuste inv-switch"><input type="checkbox" id="tn-activa"' + (t.activa ? " checked" : "") + '><span class="sw" aria-hidden="true"></span><span>Tienda abierta: tus clientes pueden pedir para retirar</span></label>' +
-        '<div class="mdl-grid"><div class="campo"><label for="tn-horario">Horario de retiro</label><input id="tn-horario" maxlength="80" placeholder="Ej.: lunes a sábado, 9:00 a 21:00" value="' + esc(t.horario) + '"></div>' +
+        // Estado de la tienda: tres modos. Se guarda apenas se elige (antes era un interruptor que solo se guardaba con «Guardar ajustes»)
+        '<div class="campo cfg-ancho"><span class="tn-et">¿Tu tienda recibe pedidos con retiro?</span>' +
+          '<div class="pg-chips tn-modos" role="radiogroup" aria-label="Estado de la tienda">' + MODOS.map(function (m) {
+            return '<button type="button" role="radio" data-tn-modo="' + m[0] + '" aria-pressed="' + (est.modo === m[0]) + '" aria-checked="' + (est.modo === m[0]) + '" title="' + esc(m[2]) + '">' + m[1] + '</button>'; }).join("") + '</div>' +
+          '<p class="campo-ayuda" id="tn-modo-ayuda">' + esc((MODOS.filter(function (m) { return m[0] === est.modo; })[0] || MODOS[0])[2]) + '</p>' +
+          '<p class="tn-estado"><span class="estado-chip ' + (est.abierta ? "aldia" : "neutro") + '">' + (est.abierta ? "Abierta ahora" : "Cerrada ahora") + '</span> ' + esc(est.texto) + '</p></div>' +
+        // Horario propio de los pedidos con retiro (distinto del horario de atención presencial)
+        '<div class="campo cfg-ancho"><span class="tn-et">Horario de pedidos con retiro</span>' +
+          '<p class="campo-ayuda">Es distinto del horario de atención del local. ' + (ht.fuente === "tienda" ? 'Tu tienda usa este horario propio.' : 'Por ahora usa el horario del local' + (ht.fuente === "local" ? ' (<a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a>)' : '') + ': cámbialo aquí si quieres que sea otro.') +
+          ' En modo automático, la tienda recibe pedidos solo en estas horas; en cualquier modo, los clientes eligen la hora de retiro dentro de ellas.</p>' +
+          '<div class="hz-dias" id="tn-hz">' + diasT.map(function (x) {
+            return '<div class="hz-dia" data-dia="' + x.dia + '"><b>' + DIAS_LARGOS[x.dia] + '</b><label class="cd-chk"><input type="checkbox" data-hz="abierto"' + (x.cerrado ? "" : " checked") + '> Recibe</label>' +
+              '<input type="time" data-hz="abre" value="' + esc(x.abre) + '" aria-label="Desde, ' + DIAS_LARGOS[x.dia] + '"><span>a</span><input type="time" data-hz="cierra" value="' + esc(x.cierra) + '" aria-label="Hasta, ' + DIAS_LARGOS[x.dia] + '"></div>'; }).join("") + '</div>' +
+          (NEGOCIO.horarios && NEGOCIO.horarios.length ? '<div class="mdl-acc" style="justify-content:flex-start"><button type="button" class="rc-sec" id="tn-copiar-local">Copiar el horario del local</button></div>' : '') + '</div>' +
+        '<div class="mdl-grid">' +
         '<div class="campo"><label for="tn-minimo">Pedido mínimo (opcional)</label><input id="tn-minimo" type="number" min="0" step="100" value="' + (Number(t.minimo) || 0) + '"></div>' +
         '<div class="campo"><label for="tn-prep">Tiempo para preparar un pedido (minutos)</label><input id="tn-prep" type="number" min="0" max="600" step="5" value="' + (t.preparacion != null ? Number(t.preparacion) : 30) + '"><p class="campo-ayuda">El cliente no puede elegir una hora de retiro antes de este tiempo.</p></div>' +
-        (NEGOCIO.horarios && NEGOCIO.horarios.length
-          ? '<div class="campo"><span class="tn-et">Horas en que se puede retirar</span><p class="campo-ayuda">Se usan los horarios de atención de <a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a>. Cámbialos ahí.</p></div>'
-          : '<div class="campo"><label for="tn-rdesde">Se puede retirar desde</label><input id="tn-rdesde" type="time" value="' + esc(t.retiroDesde || "09:00") + '"></div>' +
-            '<div class="campo"><label for="tn-rhasta">Hasta</label><input id="tn-rhasta" type="time" value="' + esc(t.retiroHasta || "21:00") + '"><p class="campo-ayuda">Todos los días. Si defines los horarios del local en Mi negocio, se usan esos.</p></div>') +
-        '<div class="campo cfg-ancho"><p class="tn-regla">⏳ <b>Regla de retiro:</b> el cliente elige día y hora, y tiene hasta 2 horas después para retirar. Si no pasa, el pedido se anula solo y se avisa a ambos.</p></div>' +
+        '<div class="campo cfg-ancho"><p class="tn-regla">⏳ <b>Regla de retiro:</b> el cliente elige día y hora dentro del horario de pedidos (la última hora es el cierre menos el tiempo de preparación) y tiene 2 horas para retirar. Puede cancelar antes de retirar. Un pedido listo que no se retira no se anula solo: los dos reciben el aviso y tú decides.</p></div>' +
         '<div class="campo cfg-ancho"><label for="tn-mensaje">Mensaje de bienvenida</label><input id="tn-mensaje" maxlength="160" placeholder="Ej.: ¡Hola vecino! Pide aquí y retira sin hacer fila." value="' + esc(t.mensaje) + '"></div></div>' +
         '<p class="vt-msg ok" id="tn-ok" role="status" hidden></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar ajustes</button></div></form></section>' +
       '<section class="db-card"><h2>Productos en la tienda</h2><p class="perfil-nota">Marca los productos que tus clientes pueden ver y pedir. Los desactivados o sin stock no se muestran' + (NEGOCIO.venderSinStock ? '' : ' (salvo que actives «Vender sin stock»)') + '.</p>' +
@@ -16700,13 +16712,43 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var g = function (id) { var el = document.getElementById(id); return el ? el.value : null; };
-      var cambios = { activa: document.getElementById("tn-activa").checked, horario: g("tn-horario").trim(), minimo: Math.max(0, Math.round(Number(g("tn-minimo")) || 0)), mensaje: g("tn-mensaje").trim(),
+      var cambios = { minimo: Math.max(0, Math.round(Number(g("tn-minimo")) || 0)), mensaje: g("tn-mensaje").trim(),
         preparacion: Math.max(0, Math.min(600, Math.round(Number(g("tn-prep")) || 0))) };
-      if (g("tn-rdesde") != null) {
-        if (!g("tn-rdesde") || !g("tn-rhasta") || g("tn-rdesde") >= g("tn-rhasta")) { alert("Revisa el horario de retiro: «desde» debe ser antes que «hasta»."); return; }
-        cambios.retiroDesde = g("tn-rdesde"); cambios.retiroHasta = g("tn-rhasta");
-      }
-      guardar(cambios, "✓ Ajustes de la tienda guardados.");
+      var hs = leerHorarioTienda(); if (!hs) return;
+      cambios.horarioRetiro = hs;
+      cambios.horario = textoHorarioTienda(hs);   // el texto que ven los clientes sale del mismo horario
+      if (guardar(cambios, "✓ Ajustes y horario de la tienda guardados.")) dibujar("tienda");
+    });
+    function leerHorarioTienda() {
+      var hs = [].slice.call(f.querySelectorAll("#tn-hz .hz-dia")).map(function (r) {
+        var v = function (k) { return r.querySelector('[data-hz="' + k + '"]'); };
+        return { dia: +r.getAttribute("data-dia"), abre: v("abre").value || "09:00", cierra: v("cierra").value || "21:00", cerrado: !v("abierto").checked };
+      });
+      var malo = hs.filter(function (x) { return !x.cerrado && x.abre >= x.cierra; })[0];
+      if (malo) { alert("El " + DIAS_LARGOS[malo.dia].toLowerCase() + " la hora «hasta» debe ser después de la hora «desde»."); return null; }
+      if (!hs.some(function (x) { return !x.cerrado; })) { alert("Marca al menos un día en que la tienda recibe pedidos (o deja la tienda en «Cerrada»)."); return null; }
+      return hs;
+    }
+    function textoHorarioTienda(hs) {
+      return hs.filter(function (x) { return !x.cerrado; }).map(function (x) { return DIAS_LARGOS[x.dia].slice(0, 3).toLowerCase() + " " + x.abre + "–" + x.cierra; }).join(" · ");
+    }
+    // Estado de la tienda: se guarda apenas se elige el modo
+    f.querySelectorAll("[data-tn-modo]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var modo = b.getAttribute("data-tn-modo"), extra = { modo: modo, activa: modo !== "cerrada" };
+        // Al pasar a automática sin horario propio, se guarda el horario que se ve en pantalla para que quede fijo
+        if (modo === "automatica") { var hs = leerHorarioTienda(); if (!hs) return; extra.horarioRetiro = hs; extra.horario = textoHorarioTienda(hs); }
+        var est0 = { abierta: "Tienda abierta: recibe pedidos.", cerrada: "Tienda cerrada: no recibe pedidos.", automatica: "Tienda automática: se abre y se cierra sola según su horario." }[modo];
+        if (guardar(extra, "✓ " + est0)) { dibujar("tienda"); var ok = document.getElementById("tn-ok"); if (ok) { ok.textContent = "✓ " + est0; ok.hidden = false; } }
+      });
+    });
+    var cop = document.getElementById("tn-copiar-local");
+    if (cop) cop.addEventListener("click", function () {
+      (NEGOCIO.horarios || []).forEach(function (x) {
+        var r = f.querySelector('#tn-hz .hz-dia[data-dia="' + x.dia + '"]'); if (!r) return;
+        r.querySelector('[data-hz="abierto"]').checked = !x.cerrado; r.querySelector('[data-hz="abre"]').value = x.abre; r.querySelector('[data-hz="cierra"]').value = x.cierra;
+      });
+      var ok = document.getElementById("tn-ok"); if (ok) { ok.textContent = "Se copió el horario del local. Ajústalo si quieres y presiona «Guardar ajustes»."; ok.hidden = false; }
     });
     contenido.querySelectorAll("[data-tn-sku]").forEach(function (c) {
       c.addEventListener("change", function () {

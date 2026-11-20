@@ -1225,7 +1225,7 @@
     n.dueno = { rut: n.dueno && n.dueno.rut, nombre: n.dueno && n.dueno.nombre, estado: "eliminada", eliminadaEn: n.dueno && n.dueno.eliminadaEn };
     delete n.telefono; delete n.correo; delete n.clave; delete n.cuentasEquipo; delete n.transferencia; delete n.suscripcion;
     if (n.red) n.red.adherido = false;
-    if (n.tienda) n.tienda.activa = false;
+    if (n.tienda) { n.tienda.activa = false; n.tienda.modo = "cerrada"; }
   }
   // (auditoría, punto 46) Desde la página de la base de datos: cerrar un negocio (queda como «Negocio cerrado») o archivar un
   // cliente. El borrado total se permite solo para datos sin movimientos.
@@ -3375,7 +3375,7 @@
     if (!n) return [];
     // Tienda online (perfil › Tienda online): cerrada = sin productos para pedir; los productos ocultos no se muestran
     var tienda = n.tienda || {}, ocultos = tienda.ocultos || [];
-    if (tienda.activa === false) return [];
+    if (!estadoTienda(n).abierta) return [];
     var ap = apartadoN(n);
     return (n.inventario || []).filter(function (p) { return !p.inactivo && ocultos.indexOf(p.sku) < 0 && (n.venderSinStock || disponibleN(p, ap) > 0); })
       .map(function (p) { return { sku: p.sku, nombre: p.nombre, valor: Number(p.valor) || 0, stock: disponibleN(p, ap), apartado: ap[p.sku] || 0, emoji: p.emoji || "📦", foto: p.foto || "", categoria: p.categoria || "", medida: p.medida || "un" }; });
@@ -3421,11 +3421,47 @@
     var hoy = new Date(), iso = hoy.getFullYear() + "-" + ("0" + (hoy.getMonth() + 1)).slice(-2) + "-" + ("0" + hoy.getDate()).slice(-2);
     return ((t && t.ofertas) || []).filter(function (o) { return o.sku === sku && Number(o.precio) > 0 && (!o.hasta || o.hasta >= iso); })[0] || null;
   }
-  // Horario de retiro de un día (1 = lunes … 7 = domingo): el del local (Mi negocio › Horarios) o el de la tienda
-  function horarioRetiroDia(n, dia) {
-    var hs = Array.isArray(n.horarios) ? n.horarios : null, t = n.tienda || {};
-    if (hs && hs.length) { var h = hs.filter(function (x) { return x.dia === dia; })[0]; return h && !h.cerrado && h.abre && h.cierra ? { abre: h.abre, cierra: h.cierra } : null; }
-    return { abre: t.retiroDesde || "09:00", cierra: t.retiroHasta || "21:00" };
+  // ===================== Tienda online: modo y horario propio de pedidos con retiro =====================
+  // La tienda tiene su propio horario, distinto del horario de atención presencial del local:
+  //   tienda.horarioRetiro = [{ dia: 1..7, abre: "HH:MM", cierra: "HH:MM", cerrado }]  (si no lo define, usa el del local)
+  // y un modo que decide si recibe pedidos:
+  //   «abierta»     → recibe pedidos siempre (los retiros, dentro de su horario)
+  //   «cerrada»     → no recibe pedidos
+  //   «automatica»  → recibe pedidos solo mientras está dentro de su horario; se abre y se cierra sola
+  // Una sola función (estadoTienda) lo decide para todo el sitio: la tienda del cliente, la vista previa, el panel del
+  // negocio y la validación al hacer un pedido.
+  var DIAS_TXT = ["", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+  function modoTienda(t) { t = t || {}; return t.modo === "abierta" || t.modo === "cerrada" || t.modo === "automatica" ? t.modo : (t.activa === false ? "cerrada" : "abierta"); }
+  // De dónde sale el horario de la tienda: el propio, el del local o (en negocios antiguos) un rango «desde / hasta» diario
+  function horarioTienda(n) {
+    var t = n.tienda || {};
+    if (Array.isArray(t.horarioRetiro) && t.horarioRetiro.length) return { fuente: "tienda", dias: t.horarioRetiro };
+    if (Array.isArray(n.horarios) && n.horarios.length) return { fuente: "local", dias: n.horarios };
+    return { fuente: "simple", dias: [1, 2, 3, 4, 5, 6, 7].map(function (d) { return { dia: d, abre: t.retiroDesde || "09:00", cierra: t.retiroHasta || "21:00", cerrado: false }; }) };
+  }
+  function diaDe(lista, dia) { var h = (lista || []).filter(function (x) { return Number(x.dia) === dia; })[0]; return h && !h.cerrado && h.abre && h.cierra && h.abre < h.cierra ? { abre: h.abre, cierra: h.cierra } : null; }
+  // Horario de retiro de un día (1 = lunes … 7 = domingo)
+  function horarioRetiroDia(n, dia) { return diaDe(horarioTienda(n).dias, dia); }
+  // Horario de atención presencial del local (la agenda de servicios se rige por este, no por el de la tienda)
+  function horarioLocalDia(n, dia) { return Array.isArray(n.horarios) && n.horarios.length ? diaDe(n.horarios, dia) : horarioRetiroDia(n, dia); }
+  function hhmm(d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function estadoTienda(n, ahora) {
+    var t = n.tienda || {}, modo = modoTienda(t), d = ahora || new Date(), hoy = d.getDay() || 7, hm = hhmm(d), h = horarioRetiroDia(n, hoy);
+    var base = { modo: modo, fuenteHorario: horarioTienda(n).fuente };
+    if (modo === "cerrada") return Object.assign(base, { abierta: false, texto: "Cerrada: el negocio la cerró y no recibe pedidos por ahora." });
+    // Próxima apertura según el horario (para «automática» y para avisar cuándo se puede retirar)
+    var proxima = null;
+    for (var i = 0; i < 8 && !proxima; i++) {
+      var dd = ((hoy - 1 + i) % 7) + 1, hx = horarioRetiroDia(n, dd);
+      if (!hx || (i === 0 && hm >= hx.abre)) continue;
+      proxima = { dia: dd, abre: hx.abre, texto: i === 0 ? "hoy a las " + hx.abre : i === 1 ? "mañana a las " + hx.abre : "el " + DIAS_TXT[dd] + " a las " + hx.abre };
+    }
+    var dentro = !!h && hm >= h.abre && hm < h.cierra;
+    if (modo === "abierta") return Object.assign(base, { abierta: true, dentroHorario: dentro, hasta: dentro ? h.cierra : null, proxima: proxima,
+      texto: "Abierta: recibe pedidos" + (dentro ? " (retiro hoy hasta las " + h.cierra + ")" : proxima ? " para retirar desde " + proxima.texto : "") + "." });
+    if (dentro) return Object.assign(base, { abierta: true, dentroHorario: true, hasta: h.cierra, texto: "Abierta según su horario, hasta las " + h.cierra + "." });
+    return Object.assign(base, { abierta: false, dentroHorario: false, proxima: proxima,
+      texto: proxima ? "Cerrada ahora según su horario: abre " + proxima.texto + "." : "Cerrada: no tiene días con horario de pedidos." });
   }
   function validarRetiro(n, iso) {
     var d = new Date(iso), t = n.tienda || {}, prep = Math.max(0, Number(t.preparacion) || 30);
@@ -3484,10 +3520,11 @@
       return p;
     });
     var tipo = n.tipoNegocio || "productos";
-    var servicios = tipo === "productos" || t.activa === false ? [] : (n.servicios || []).filter(function (s) { return s.activo !== false && s.enTienda !== false; })
+    var est = estadoTienda(n);
+    var servicios = tipo === "productos" || !est.abierta ? [] : (n.servicios || []).filter(function (s) { return s.activo !== false && s.enTienda !== false; })
       .map(function (s) { return { id: s.id, nombre: s.nombre, duracion: Number(s.duracion) || 30, precio: Number(s.precio) || 0, tipoPrecio: s.tipoPrecio || "fijo", modalidad: s.modalidad || "local", categoria: s.categoria || "", descripcion: s.descripcion || "", emoji: s.emoji || "🛠️" }; });
     return { id: negocioId, nombre: n.nombre, foto: n.foto || "", direccion: n.direccion || "", comuna: n.comuna || "", telefono: n.telefono || "",
-      horarios: Array.isArray(n.horarios) ? copia(n.horarios) : null, tienda: t, activa: t.activa !== false, tipo: tipo,
+      horarios: Array.isArray(n.horarios) ? copia(n.horarios) : null, tienda: t, activa: est.abierta, estado: est, horarioRetiro: copia(horarioTienda(n)), tipo: tipo,
       catalogo: tipo === "servicios" ? [] : cat, servicios: servicios };
   }
   // ===================== Servicios y reservas (14-nov-2026) =====================
@@ -3502,7 +3539,7 @@
   function huecosAgendaN(n, servicioId, diaIso) {
     var s = (n.servicios || []).filter(function (x) { return x.id === servicioId && x.activo !== false; })[0];
     if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(diaIso || "")) return [];
-    var p = diaIso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]), h = horarioRetiroDia(n, d.getDay() || 7);
+    var p = diaIso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]), h = horarioLocalDia(n, d.getDay() || 7);
     if (!h) return [];
     var ag = agendaDe(n), dur = Math.max(5, Number(s.duracion) || 30) * 60000, a = h.abre.split(":"), c = h.cierra.split(":");
     var ini = new Date(d); ini.setHours(+a[0], +a[1], 0, 0); var fin = new Date(d); fin.setHours(+c[0], +c[1], 0, 0);
@@ -3635,7 +3672,8 @@
     var cid = idSesion("cliente"), bd = leerBD(), c = cid ? bd.clientes[cid] : null, n = bd.negocios[negocioId];
     if (!c || !c.cuenta) throw new Error("Inicia sesión como cliente para hacer un pedido.");
     if (!n || c.negocios.indexOf(negocioId) < 0 || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) throw new Error("Solo puedes pedir en tus negocios vinculados.");
-    if (n.tienda && n.tienda.activa === false) throw new Error("La tienda de " + n.nombre + " está cerrada por ahora.");
+    var estT = estadoTienda(n);
+    if (!estT.abierta) throw new Error("La tienda de " + n.nombre + " no recibe pedidos ahora. " + estT.texto);
     var horaRetiro = validarRetiro(n, retiro);
     var inv = {}; (n.inventario || []).forEach(function (p) { inv[p.sku] = p; });
     var ap = apartadoN(n);
@@ -5152,6 +5190,8 @@
     googleDeMiCuenta: googleDeMiCuenta,
     vencerPedidosAtrasados: vencerPedidosAtrasados,
     horarioRetiroDia: function (negocioId, dia) { var n = leerBD().negocios[negocioId]; return n ? horarioRetiroDia(n, dia) : null; },
+    estadoTienda: function (negocioId) { var n = cache.negocios[negocioId]; return n ? estadoTienda(n) : null; },
+    horarioTienda: function (negocioId) { var n = cache.negocios[negocioId]; return n ? copia(horarioTienda(n)) : null; },
     pedidosDeNegocio: pedidosDeNegocio,
     pedidosDeCliente: pedidosDeCliente,
     crearPedido: crearPedido,
