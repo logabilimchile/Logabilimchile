@@ -29,6 +29,13 @@
   ICONOS.qr ='<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h3M20 17v4M17 20h.01"/>';
   function icono(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[n] + '</svg>'; }
 
+  // (auditoría, punto 14) Las secciones que comparten el cliente y el negocio usan el mismo nombre, la misma descripción y los
+  // mismos estados, desde esta sola tabla de textos
+  var TEXTO_COMPARTIDO = {
+    autorizaciones: "Todo lo que se firma entre el cliente y el negocio: aumentos de cupo y compras fiadas, por firmar y firmadas, cada una con su folio. Un aumento de cupo se aplica solo cuando firman las dos partes."
+  };
+  var ESTADOS_COMPARTIDOS = { pendiente: "Por firmar", aprobado: "Firmado por ambos", rechazado: "Rechazado por el cliente", anulado: "Anulado por el negocio" };
+
   var MENU = {
     negocio: [
       { id: "resumen", t: "Resumen", i: "resumen", d: "Una mirada rápida al estado de tu negocio: lo que te deben, cuánto has vendido con pago diferido y qué clientes necesitan atención.",
@@ -57,7 +64,7 @@
         vacio: "Cuando registres ventas, aquí verás las deudas pendientes y los cobros por hacer." },
       { id: "cupos", t: "Cupos de compra", i: "cupos", d: "Define cuánto puede comprar con pago diferido cada cliente y ajusta el cupo según su comportamiento de pago.",
         vacio: "Aquí podrás asignar y modificar el cupo de compra de cada cliente." },
-      { id: "autorizaciones", t: "Autorizaciones", i: "firma", d: "Aumentos de cupo que deben firmar tu negocio y el cliente. El cupo sube solo cuando ambas partes firman." },
+      { id: "autorizaciones", t: "Autorizaciones", i: "firma", d: TEXTO_COMPARTIDO.autorizaciones },
       { id: "turno", t: "Turno", i: "turno", d: "Asigna el cajero de turno: mientras el turno esté abierto, las ventas y los abonos quedan registrados a su nombre." },
       { id: "cajeros", t: "Cajeros", i: "cuenta", padre: "turno", d: "La ficha de cada cajero: sus datos, los horarios de su turno, sus indicadores diarios y mensuales y todas las ventas que ha generado (incluidas las antiguas)." },
       { id: "condiciones", t: "Condiciones de pago diferido", i: "condiciones", d: "Define los montos de cupo predeterminados, las cuotas, los plazos y los días de gracia que se usarán al registrar clientes. Siempre sin intereses ni recargos.",
@@ -91,7 +98,7 @@
         vacio: "Aquí aparecerá el historial de tus pagos." },
       { id: "cupo", t: "Mi cupo", i: "cupos", d: "Cuánto puedes comprar con pago diferido en cada uno de tus negocios.",
         vacio: "Aquí verás tu cupo de compra disponible en cada negocio." },
-      { id: "autorizaciones", t: "Autorizaciones", i: "firma", d: "Aumentos de cupo que te ofrecen tus negocios y compras fiadas que quedaron pendientes de tu firma. Fírmalos desde aquí." },
+      { id: "autorizaciones", t: "Autorizaciones", i: "firma", d: TEXTO_COMPARTIDO.autorizaciones },
       { id: "cupones-cli", t: "Mis cupones", i: "cupon", d: "Los cupones de descuento que te enviaron tus negocios. Muestra el código al pagar." },
       { id: "documentos", t: "Documentos", i: "documento", d: "Todo lo que firmaste, ordenado en carpetas: contratos, aumentos de cupo y compras con pago diferido (fiado). Descárgalos en PDF con tus firmas." },
       { id: "cuenta", t: "Mi cuenta", i: "cuenta", d: "Tus datos personales y los ajustes de seguridad: clave de acceso y firma con huella.",
@@ -321,7 +328,7 @@
     h += '<div class="vt-pag"><button type="button" id="cli-prev">\u2190 Anterior</button>' +
       '<span class="vt-pag-txt" id="cli-pag" aria-live="polite"></span>' +
       '<button type="button" id="cli-next">Siguiente \u2192</button></div>';
-    h += '<p class="cli-aviso">Un cliente eliminado queda tachado y se borra del sistema a los 3 días. Mientras tanto puedes restaurarlo desde sus opciones (⚙).</p>';
+    h += '<p class="cli-aviso">Un cliente archivado sale de las listas activas y no puede comprar, pero sus ventas, abonos y firmas siguen en todos los informes. Durante 15 días puedes restaurarlo desde sus opciones (⚙).</p>';
     h += '<p class="perfil-nota">Toca un cliente para ver su ficha.</p>';
     return h;
   }
@@ -380,7 +387,11 @@
 
   // Editar los datos de un cliente (lo deja marcado como «Actualizado»)
   function editarCliente(c, alTerminar) {
-    var m = abrirModal('<h2>Editar datos del cliente</h2><p class="mdl-p">Al guardar, el cliente queda marcado como «Actualizado» durante una semana.</p>' +
+    // (auditoría, punto 42) Si el cliente tiene su cuenta o está en otros negocios, sus datos son suyos: el negocio no los
+    // cambia, le envía una solicitud de corrección que el cliente acepta o rechaza
+    var propio = !window.CREDI_DB.datosEditablesPorNegocio || window.CREDI_DB.datosEditablesPorNegocio(NEGOCIO.id, c.id);
+    var m = abrirModal('<h2>' + (propio ? "Editar datos del cliente" : "Solicitar una corrección de datos") + '</h2><p class="mdl-p">' + (propio ? "Al guardar, el cliente queda marcado como «Actualizado»." :
+        "Los datos personales de " + esc(c.nombre) + " son suyos: son los mismos en todos sus negocios y solo él puede cambiarlos. Escribe lo que está mal y le llegará una solicitud de corrección.") + '</p>' +
       '<form class="mdl-form" novalidate><div class="mdl-grid">' +
       '<div class="campo"><label for="ec-nombre">Nombre</label><input type="text" id="ec-nombre" value="' + esc(c.nombre) + '" autocomplete="off"></div>' +
       '<div class="campo"><label for="ec-apellido">Apellido</label><input type="text" id="ec-apellido" value="' + esc(c.apellido) + '" autocomplete="off"></div>' +
@@ -389,12 +400,17 @@
       '<div class="campo campo-bloqueado"><label>Cupo de compra 🔒</label><input value="' + pesos(c.monto || 0) + '" disabled title="El cupo no se modifica aquí">' +
         '<p class="campo-ayuda">Para subirlo usa <b>Cupos de compra → Solicitar aumento</b> (requiere la firma del cliente y del negocio).</p></div>' +
       '</div><p class="mdl-error" id="ec-error" role="alert"></p>' +
-      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Guardar cambios</button></div></form>');
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">' + (propio ? "Guardar cambios" : "Enviar solicitud al cliente") + '</button></div></form>');
     var q = function (x) { return m.el.querySelector(x); };
     q("form").addEventListener("submit", function (e) {
       e.preventDefault();
       var nombre = q("#ec-nombre").value.trim(), apellido = q("#ec-apellido").value.trim();
       if (!nombre || !apellido) { q("#ec-error").textContent = "El nombre y el apellido no pueden quedar vacíos."; return; }
+      if (!propio) {
+        try { window.CREDI_DB.solicitarCorreccion(NEGOCIO.id, c.id, { nombre: nombre, apellido: apellido, correo: q("#ec-correo").value.trim(), telefono: q("#ec-tel").value.trim() }, ""); }
+        catch (ex) { q("#ec-error").textContent = ex.message; return; }
+        m.cerrar(); alert("Solicitud enviada: " + c.nombre + " la verá en su cuenta y decidirá si corrige sus datos."); if (alTerminar) alTerminar(); return;
+      }
       c.nombre = nombre; c.apellido = apellido;
       c.correo = q("#ec-correo").value.trim();
       c.telefono = q("#ec-tel").value.trim();
@@ -528,6 +544,22 @@
       else if (d.length === 11 && d.slice(0, 2) === "56") tel.value = "+56 " + d.charAt(2) + " " + d.slice(3, 7) + " " + d.slice(7);
     });
     form.addEventListener("input", function (e) { if (e.target.setCustomValidity) e.target.setCustomValidity(""); });
+    // (auditoría, punto 42) Si el RUT ya existe en CREDIBARRIO, el formulario muestra sus datos sin poder editarlos: cada
+    // persona es dueña de sus datos y solo ella los cambia desde su cuenta. El negocio solo completa su ficha.
+    function datosExistente() {
+      var ex = rutValido(rut.value) && window.CREDI_DB ? window.CREDI_DB.clientePorRut(rut.value) : null, campos = ["rc-nombre", "rc-apellido", "rc-correo", "rc-telefono", "rc-nacimiento"];
+      var nota = document.getElementById("rc-existe");
+      if (!nota) { nota = document.createElement("p"); nota.id = "rc-existe"; nota.className = "vt-aviso"; nota.hidden = true; rut.closest(".campo").appendChild(nota); }
+      campos.forEach(function (id) { var el = document.getElementById(id); if (el && el.getAttribute("data-bloq")) { el.readOnly = false; el.disabled = false; el.removeAttribute("data-bloq"); } });
+      nota.hidden = true;
+      if (!ex || ex.fichas[NEGOCIO.id]) return;
+      var v = { "rc-nombre": ex.nombre, "rc-apellido": ex.apellido, "rc-correo": ex.correo, "rc-telefono": ex.telefono, "rc-nacimiento": ex.nacimiento || "" };
+      campos.forEach(function (id) { var el = document.getElementById(id); if (!el) return; el.value = v[id] || ""; el.setAttribute("data-bloq", "1"); if (id === "rc-nacimiento" && !v[id]) el.disabled = true; else el.readOnly = true; });
+      nota.textContent = "Este cliente ya existe en CREDIBARRIO (" + ex.id + "). Sus datos personales son los mismos en todos sus negocios y solo él puede cambiarlos. Tú completas su ficha: cupo, contrato y día de pago.";
+      nota.hidden = false;
+    }
+    rut.addEventListener("change", datosExistente);
+    rut.addEventListener("blur", datosExistente);
     form.addEventListener("change", function (e) {
       if (e.target.name === "rc-credito") monto.disabled = e.target.value === "no";
       if (e.target.id === "rc-con-contrato") {
@@ -831,6 +863,8 @@
     NEGOCIO.cuentasEquipo = n && Array.isArray(n.cuentasEquipo) ? n.cuentasEquipo : [];
     NEGOCIO.canastasLibres = n && Array.isArray(n.canastasLibres) ? n.canastasLibres : [];
     NEGOCIO.estado = n ? (n.estado || "activo") : "";
+    NEGOCIO.folios = n && n.folios ? n.folios : {};
+    if (n && window.CREDI_DB.marcarVistaNegocio) window.CREDI_DB.marcarVistaNegocio(n.id, "datos");
     // Cuentas nuevas: el negocio se registra dentro del perfil (las anteriores no tienen la marca y ya están completas)
     NEGOCIO.configurado = !n || n.configurado !== false;
     NEGOCIO.duenoRut = n && n.dueno ? n.dueno.rut : "";
@@ -913,7 +947,8 @@
         monto: x.monto, fecha: x.fecha, creadoEn: aFecha(x.creadoEn), actualizadoEn: aFecha(x.actualizadoEn),
         eliminadoEn: aFecha(x.eliminadoEn), cuentaActiva: x.cuentaActiva, inactivo: !!x.inactivo, movs: x.movs,
         montoContrato: x.montoContrato, aumentos: x.aumentos || [], firmaContrato: x.firmaContrato || null, sinContrato: !!x.sinContrato,
-        diaPago: x.diaPago || null, acuerdos: x.acuerdos || [], familia: x.familia || null, canasta: x.canasta || null });
+        diaPago: x.diaPago || null, acuerdos: x.acuerdos || [], familia: x.familia || null, canasta: x.canasta || null,
+        saldoFavor: x.saldoFavor || 0, historialCupo: x.historialCupo || [], archivado: x.archivado || null });
     });
     // Lo más nuevo primero en todas las listas
     clientes.sort(function (a, b) { return (b.creadoEn || 0) - (a.creadoEn || 0); });
@@ -925,6 +960,7 @@
     skuSeq = inv.skuSeq;
     MOSTRADOR.length = 0;
     window.CREDI_DB.mostradorDe(NEGOCIO.id).forEach(function (x) { x.fecha = new Date(x.fecha); MOSTRADOR.push(x); });
+    if (window.CREDI_DB.marcarVistaNegocio) window.CREDI_DB.marcarVistaNegocio(NEGOCIO.id, "ventas");
     // La numeración de ventas sigue desde la última venta guardada (V-10001, V-10002…)
     todasLasVentas().forEach(function (v) {
       var n = parseInt(String(v.x.id).replace(/\D/g, ""), 10);
@@ -939,7 +975,9 @@
   // Avisa al cliente de una compra registrada, modificada o eliminada por el negocio
   function avisarCompra(c, d, venta, tipo) {
     if (!window.CREDI_DB) return;
-    var cupo = " Tu cupo disponible en " + NEGOCIO.nombre + " es " + pesos(d.disponible) + " de " + pesos(d.cupo) + ".";
+    // (auditoría, punto 12) Sea fiado con acuerdo o Fiado Lite, el cliente sabe cómo queda su cuenta: deuda total y, si
+    // tiene cupo, cuánto le queda disponible
+    var cupo = " Tu deuda total en " + NEGOCIO.nombre + " es " + pesos(d.deuda) + "." + (d.cupo > 0 ? " Cupo disponible: " + pesos(d.disponible) + " de " + pesos(d.cupo) + "." : "");
     var texto;
     if (tipo === "eliminada") {
       texto = NEGOCIO.nombre + " eliminó tu compra " + venta.id + " de " + pesos(venta.total) + "." + cupo;
@@ -951,9 +989,12 @@
         texto += " Pago diferido: " + pesos(venta.credito) + " en " + q.length + " cuotas " + (PERIODO_TXT[venta.periodo] || "") +
           " de " + pesos(q[0].monto) + "; la primera vence el " + fechaLarga(q[0].fecha) + ".";
       }
-      if (esFiado(venta.medio) || tipo === "modificada") texto += cupo;
+      if (creditoDe(venta) > 0 || tipo === "modificada") texto += cupo;
     }
-    window.CREDI_DB.avisarCliente(c.id, texto, "compra");
+    // (auditoría, punto 1) Una compra fiada lleva a Autorizaciones, donde queda firmada con su folio; las demás, a la compra
+    var fiada = creditoDe(venta) > 0 && tipo !== "eliminada";
+    if (fiada) texto += venta.firma ? " La compra quedó firmada (folio " + folioCF(c.id, venta.id) + ")." : (venta.firmaPendiente ? " Falta tu firma: fírmala en Autorizaciones." : "");
+    window.CREDI_DB.avisarCliente(c.id, texto, fiada ? "firma" : "compra", { tipo: fiada ? "compra-fiada" : "venta", id: venta.id });
   }
 
   // ---------- Abonos y pagos (el negocio registra lo que paga cada cliente) ----------
@@ -1116,11 +1157,9 @@
       if (fecha.getTime() > Date.now() + 60000) return falla("La fecha del abono no puede ser futura.");
 
       var antes = d.cuotas.filter(function (x) { return x.estado === "pagada"; }).length;
-      var seq = 5000;
-      todosLosPagos().forEach(function (o) { var n = parseInt(String(o.p.id).replace(/\D/g, ""), 10); if (n > seq) seq = n; });
-      var pago = { id: "P-" + (seq + 1), fecha: fecha, monto: monto, medio: $("pg-medio").value,
+      var pago = { id: nuevoFolio("P"), fecha: fecha, monto: monto, medio: $("pg-medio").value,
         saldoAntes: d.deuda, saldo: d.deuda - monto, tipo: monto >= d.deuda ? "Pago total" : "Abono parcial",
-        registradoPor: NEGOCIO.turno ? NEGOCIO.turno.cajero : "Administrador del negocio" };
+        registradoPor: quienSoy() };
       d.pagos.push(pago);
       d.pagos.sort(function (a, b) { return b.fecha - a.fecha || idNum(b.id) - idNum(a.id); });
       recalcular(d);
@@ -1148,7 +1187,7 @@
   function guardarMovs(c) {
     if (!window.CREDI_DB || !NEGOCIO.id) return;
     var d = generarDatos(c);
-    window.CREDI_DB.guardarMovimientos(NEGOCIO.id, c.id, { compras: d.compras, pagos: d.pagos, bitacora: d.bitacora, deuda: d.deuda });
+    window.CREDI_DB.guardarMovimientos(NEGOCIO.id, c.id, { compras: d.compras, pagos: d.pagos, bitacora: d.bitacora, deuda: d.deuda, pagosAnulados: d.pagosAnulados || [] });
   }
   // ---------- Notificaciones del negocio ----------
   var avisoN = document.getElementById("perfil-aviso-n");
@@ -1178,7 +1217,7 @@
   // (19-nov-2026) Categorías de las notificaciones: cada una con su bolita de color y su filtro
   var CAT_AVISO = [
     { id: "ventas", t: "Ventas y pedidos", tipos: ["compra", "venta", "ventas", "pedido", "reserva", "canasta", "tarjeta", "libro"] },
-    { id: "cobranza", t: "Pagos y cobranza", tipos: ["pago", "pagos", "abonos", "cobro", "promesa", "deuda", "deudas", "pago-familiar", "dia-pago", "dia-fijo", "quincena"] },
+    { id: "cobranza", t: "Pagos y cobranza", tipos: ["pago", "pagos", "abonos", "cobro", "promesa", "deuda", "deudas", "pago-familiar", "dia-pago", "dia-fijo", "quincena", "saldo-favor"] },
     { id: "fiado", t: "Fiado y firmas", tipos: ["fiado", "firma", "firma-compra", "firma-pendiente", "autorizacion", "cupo", "aumento", "acuerdo", "contrato", "huella", "garantia", "reglas"] },
     { id: "clientes", t: "Clientes", tipos: ["cliente", "clientes", "cliente-agregado", "cliente-registrado", "referido", "colectiva", "cumple", "persona"] },
     { id: "productos", t: "Productos", tipos: ["producto", "inventario", "stock", "vencimiento"] },
@@ -1241,8 +1280,21 @@
   // (20-nov-2026) A dónde lleva cada notificación según de qué habla. Solo se ofrece si esa sección existe en esta cuenta.
   function nuevoAviso(a) { return !a.leido; }
   function haySeccion(id) { return /^cliente-\d+$/.test(id) || !!document.querySelector('#perfil-menu [data-perfil="' + id + '"]'); }
+  // (auditoría, punto 13) Cada aviso guarda el tipo y el folio de lo que anuncia («ref») y lleva directo a ese registro
+  var DESTINO_REF = {
+    negocio: { venta: ["historial-neg", "Ver la venta", '[data-hv-id="{id}"]'], "compra-fiada": ["autorizaciones", "Ver la compra firmada", '[data-au-compra="{id}"]'],
+      abono: ["pagos", "Ver el abono", ""], aumento: ["autorizaciones", "Ver la autorización", ""], acuerdo: ["deudas", "Ver el acuerdo", ""], canje: ["puntos", "Ver Puntos CrediBarrio", ""],
+      prestamo: ["red", "Ver el préstamo", ""], conjunta: ["red", "Ver la compra en conjunto", ""], cierre: ["cierres", "Ver el cierre", ""], producto: ["inventario", "Ver el producto", ""],
+      reserva: ["agenda", "Ver en la agenda", ""], colectiva: ["colectivas", "Ver la cuenta colectiva", ""], correccion: ["clientes", "Ver clientes", ""] },
+    cliente: { venta: ["historial", "Ver la compra", '[data-hc-id="{id}"]'], "compra-fiada": ["autorizaciones", "Ver en Autorizaciones", '[data-au-compra="{id}"]'],
+      abono: ["pagos", "Ver mis pagos", ""], aumento: ["autorizaciones", "Ver la autorización", ""], acuerdo: ["deuda", "Ver mi acuerdo", ""], canje: ["puntos-cli", "Ver mis puntos", ""],
+      "saldo-favor": ["deuda", "Ver mi saldo a favor", ""], contrato: ["documentos", "Ver mi contrato", ""], reserva: ["pedir", "Ver mi hora", ""], colectiva: ["colectivas-cli", "Ver la cuenta colectiva", ""],
+      correccion: ["cuenta", "Revisar mis datos", ""], negocio: ["negocios", "Ver mis negocios", ""] }
+  };
   function destinoAviso(a, iCli) {
     var t = a.tipo || "", ficha = iCli >= 0 ? { sec: "cliente-" + iCli, t: "Ver ficha del cliente" } : null, d = null;
+    var r = a.ref && DESTINO_REF[rol === "cliente" ? "cliente" : "negocio"][a.ref.tipo];
+    if (r && haySeccion(r[0])) return { sec: r[0], t: r[1], foco: r[2] ? r[2].replace("{id}", String(a.ref.id).replace(/"/g, "")) : "" };
     if (rol === "cliente") {
       d = { pedido: ["pedir", "Ver mi pedido"], reserva: ["pedir", "Ver mi hora"], compra: ["historial", "Ver mis compras"], "firma-compra": ["historial", "Firmar en mis compras"],
         "firma-pendiente": ["historial", "Firmar en mis compras"], pago: ["pagos", "Ver mis pagos"], cobro: ["deuda", "Ver mi deuda"], promesa: ["deuda", "Ver mi deuda"],
@@ -1323,7 +1375,13 @@
   function firmaDatos() {
     if (!window.CREDI_DB) return "";
     var est = window.CREDI_DB.estable;
-    if (rol === "negocio" && NEGOCIO.id) return est([window.CREDI_DB.clientesDeNegocio(NEGOCIO.id), window.CREDI_DB.inventarioDe(NEGOCIO.id)]);
+    // (auditoría, punto 9) El dueño se informa de todo lo que pasa en su negocio: ventas de mostrador, turnos y puestos,
+    // cierres, cupones, anulaciones, reservas, pedidos y avisos, además de clientes e inventario
+    if (rol === "negocio" && NEGOCIO.id) {
+      var n = window.CREDI_DB.sesionActual() || {};
+      return est([window.CREDI_DB.clientesDeNegocio(NEGOCIO.id), window.CREDI_DB.inventarioDe(NEGOCIO.id), n.mostrador, n.turno, n.turnos, n.puestos, n.cierres, n.cupones,
+        n.ventasAnuladas, n.reservas, n.pedidos, (n.avisos || []).length, n.fiadoLite, n.colectivas, n.redPrestamos]);
+    }
     if (rol === "cliente" && CLIENTE) { var c = window.CREDI_DB.sesionCliente(); return c ? est([c.detalleNegocios, c.nombre, c.correo]) : ""; }
     return "";
   }
@@ -1387,6 +1445,9 @@
       var deHoy = (n.cuotas || []).filter(function (q) { return q.estado !== "pagada" && mismoDiaF(new Date(q.fecha), hoy); }).reduce(function (s, q) { return s + q.falta; }, 0);
       var h = '<section class="db-card cp" data-cpc-neg="' + esc(n.id) + '"><div class="cp-cab"><h2>' + esc(n.nombre) + '</h2>' +
         (n.deuda > 0 ? '<span class="db-sub">Debes <b>' + pesos(n.deuda) + '</b></span>' : '<span class="estado-chip aldia">Sin deuda</span>') + '</div>';
+      // (auditoría, punto 16) El saldo a favor guardado: visible para el cliente y usable en la caja
+      var sfv = n.saldoFavor && n.saldoFavor.saldo > 0 ? n.saldoFavor : null;
+      if (sfv) h += '<div class="cp-fila"><div><span class="cp-et">Saldo a tu favor</span><b>' + pesos(sfv.saldo) + '</b><small>Es plata tuya (' + esc(((sfv.movimientos || []).slice(-1)[0] || {}).detalle || "devolución") + '). Úsala en tu próxima compra: en la caja pide pagar con «Saldo a favor».</small></div></div>';
       if (deHoy > 0) h += '<p class="cpc-hoy">💰 <span>Hoy es tu día de pago: tu cuota es de <b>' + pesos(deHoy) + '</b>' + (n.vencido > 0 ? ' (y tienes ' + pesos(n.vencido) + ' atrasado)' : '') + '. Puedes pagar en el local.</span></p>';
       h += '<div class="cp-fila"><div><span class="cp-et">Tu día de pago</span><b>' + (dp ? esc(DB.textoDiaPago(dp)) : 'Sin indicar') + '</b>' +
         '<small>' + (dp ? 'Tus compras fiadas nuevas vencen ese día y ese día te recordamos.' : 'Indica cuándo recibes tu plata (sueldo, quincena o pensión): tus cuotas vencerán justo ese día.') + '</small></div>' +
@@ -1508,7 +1569,7 @@
       return '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Fecha</th><th>Negocio</th><th>Compra</th><th>Productos</th><th>Medio de pago</th><th class="num">Total</th><th>Tu firma</th></tr></thead><tbody>' +
         l.map(function (o) {
           var x = o.x, f = new Date(x.fecha), cuo = textoCuotas(x);
-          return '<tr><td>' + fechaCorta(f) + ', ' + horaDe(f) + ' h</td><td>' + esc(o.negocio) + '</td><td class="id-cli">' + esc(x.id) + '</td>' +
+          return '<tr data-hc-id="' + esc(x.id) + '"><td>' + fechaCorta(f) + ', ' + horaDe(f) + ' h</td><td>' + esc(o.negocio) + '</td><td class="id-cli">' + esc(x.id) + '</td>' +
             '<td>' + x.items.map(function (z) { return esc(textoCant(z) + " × " + z.nombre); }).join("<br>") + '</td>' +
             '<td><span class="db-medio ' + claseMedio(x.medio) + '">' + esc(x.medio) + '</span>' + (cuo ? '<span class="db-cuotas">' + cuo + '</span>' : '') + '</td>' +
             '<td class="num db-monto">' + pesos(x.total) + '</td>' +
@@ -1516,6 +1577,15 @@
             '<td>' + (x.firma ? '<button type="button" class="rc-sec permitir ff-ver-btn" data-ver-firma="' + esc(JSON.stringify({ id: x.id, firma: x.firma })) + '">✍ Ver mi firma</button>'
               : x.firmaPendiente ? '<button type="button" class="rc-btn permitir ff-ver-btn" data-firmar-cli="' + esc(JSON.stringify({ id: x.id, negocioId: o.negocioId })) + '">✍ Firmar ahora</button>'
               : x.credito ? '<span class="ff-sin">Sin firma (anterior)</span>' : '<span class="db-cuotas">—</span>') + '</td></tr>';
+        }).join("") +
+        // (auditoría, principio 1) Las compras anuladas no desaparecen: se ven tachadas, con la fecha y el motivo de la anulación
+        (c.detalleNegocios || []).map(function (n) {
+          return (n.anuladas || []).map(function (a) {
+            var v = a.venta || {}, f = new Date(v.fecha);
+            return '<tr class="hc-anulada" data-hc-id="' + esc(v.id) + '"><td>' + fechaCorta(f) + ', ' + horaDe(f) + ' h</td><td>' + esc(n.nombre) + '</td><td class="id-cli"><s>' + esc(v.id) + '</s></td>' +
+              '<td>' + (v.items || []).map(function (z) { return esc(textoCant(z) + " × " + z.nombre); }).join("<br>") + '</td><td><span class="estado-chip neutro">Anulada</span></td>' +
+              '<td class="num"><s>' + pesos(v.total) + '</s></td><td><small>Anulada el ' + fechaCorta(new Date(a.anulada.fecha)) + (a.anulada.motivo ? ' · ' + esc(a.anulada.motivo) : '') + '</small></td></tr>';
+          }).join("");
         }).join("") + '</tbody></table></div>';
     },
     cuenta: function (c) {
@@ -1524,10 +1594,24 @@
           ["Correo", dato(c.correo)], ["Teléfono", dato(c.telefono)], ["Cuenta creada", fechaCorta(new Date(c.cuenta.activadaEn))]]
           .map(function (f) { return '<tr><th scope="row">' + f[0] + '</th><td>' + f[1] + '</td></tr>'; }).join("") +
         '</tbody></table></div>' +
-        '<p class="perfil-nota">Tus datos los registra cada negocio. Si algo está mal, pídele al negocio que lo corrija.</p>';
+        // (auditoría, punto 42) Solo el cliente cambia sus datos personales; los negocios pueden pedirle una corrección
+        (c.correcciones || []).filter(function (s) { return s.estado === "pendiente"; }).map(function (s) {
+          return '<div class="vt-aviso cu-correccion"><b>' + esc(s.negocio) + ' cree que uno de tus datos está mal</b><br>' +
+            Object.keys(s.propuesta || {}).map(function (k) { return esc(k + ": " + (c[k] || "—") + " → " + s.propuesta[k]); }).join("<br>") + (s.nota ? '<br>«' + esc(s.nota) + '»' : '') +
+            '<div class="mdl-acc"><button type="button" class="rc-sec permitir" data-corr="no" data-corr-id="' + esc(s.id) + '">No, están bien</button>' +
+            (Object.keys(s.propuesta || {}).length ? '<button type="button" class="rc-btn permitir" data-corr="si" data-corr-id="' + esc(s.id) + '">Aceptar la corrección</button>' : '') + '</div></div>';
+        }).join("") +
+        '<p class="perfil-nota">Tus datos personales son tuyos: son los mismos en todos tus negocios y solo tú puedes cambiarlos (en Ajustes › Mi cuenta). Si un negocio ve un error, te enviará una solicitud de corrección.</p>';
     }
   };
 
+  // (auditoría, punto 42) El cliente acepta o rechaza la corrección de datos que le pidió un negocio
+  document.addEventListener("click", function (e) {
+    var bt = e.target.closest && e.target.closest("[data-corr]");
+    if (!bt || rol !== "cliente" || !CLIENTE) return;
+    try { window.CREDI_DB.responderCorreccion(CLIENTE.id, bt.getAttribute("data-corr-id"), bt.getAttribute("data-corr") === "si"); cargarSesion(); redibujarActual(); }
+    catch (ex) { alert(ex.message); }
+  });
   // ===================== Mi cuenta · Mi negocio · selector de negocio · solo lectura =====================
   function ultimos4(v) { v = String(v || ""); return v ? "•••• " + v.slice(-4) : "—"; }
   function iniciales(t) { return String(t || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join(""); }
@@ -1984,6 +2068,7 @@
   function esFiadoLite(m) { return m === "Fiado Lite"; }
   function esFiadoAlguno(m) { return esFiado(m) || esFiadoLite(m); }
   function creditoDe(x) { return x.credito != null ? x.credito : (esFiadoAlguno(x.medio) ? x.total : 0); }
+  function fiadoVigente(x) { return Math.max(0, creditoDe(x) - (x.devoluciones || []).filter(function (dv) { return dv.reembolso === "deuda"; }).reduce(function (s, dv) { return s + (Number(dv.aDeuda != null ? dv.aDeuda : dv.monto) || 0); }, 0)); }
   function claseMedio(m) {
     return { "Crédito": "credito-a", "Crédito F": "credito-f", "Fiado Lite": "fiado-lite", "Débito": "debito", "Efectivo": "efectivo", "Transferencia": "transf" }[m] || "efectivo";
   }
@@ -2034,7 +2119,9 @@
     }
     d.compras.forEach(function (x) {
       d.meses.forEach(function (m) {
-        if (m.mes === x.fecha.getMonth() && m.y === x.fecha.getFullYear()) { m.total += x.total; m.n++; if (esCredito(x.medio)) m.credito += x.total; }
+        // (auditoría, punto 8) El fiado del mes es solo la parte fiada de cada venta (no el total ni la tarjeta de crédito),
+        // menos lo devuelto descontándolo de la deuda. Como se calcula desde los movimientos, una anulación o devolución se refleja sola.
+        if (m.mes === x.fecha.getMonth() && m.y === x.fecha.getFullYear()) { m.total += x.total; m.n++; m.credito += fiadoVigente(x); }
       });
     });
     d.mesActual = d.meses[5];
@@ -2061,14 +2148,17 @@
     return { cls: "aldia", txt: "Al día", det: "Sin pagos vencidos" };
   }
   var DIA = 86400000;
-  var DIAS_BORRADO = 3;          // los eliminados se borran del sistema a los 3 días
+  // (auditoría, punto 30) Un solo plazo para todo el sitio: 15 días para restaurar una cuenta o una ficha archivada
+  var DIAS_BORRADO = 15;
   var MIN_RECIENTE = 5 * 60000;  // "Recién agregado" y "Actualizado" duran 5 minutos
 
-  // Quita de la lista a los clientes eliminados hace más de 3 días
+  // (auditoría, punto 20) Pasados los 15 días, un cliente archivado sin ningún movimiento se quita del negocio. Si tiene
+  // compras, abonos o firmas, su ficha se conserva archivada: sus ventas siguen en el historial, los reportes, los cierres
+  // y el Libro diario. Lo que es un hecho sigue siendo un hecho.
   function purgarEliminados() {
     for (var i = clientes.length - 1; i >= 0; i--) {
-      var e = clientes[i].eliminadoEn;
-      if (e && Date.now() - e.getTime() > DIAS_BORRADO * DIA) {
+      var e = clientes[i].eliminadoEn, dd = generarDatos(clientes[i]);
+      if (e && Date.now() - e.getTime() > DIAS_BORRADO * DIA && !dd.compras.length && !dd.pagos.length && !clientes[i].firmaContrato) {
         if (window.CREDI_DB && NEGOCIO.id) window.CREDI_DB.quitarClienteDeNegocio(NEGOCIO.id, clientes[i].id);
         clientes.splice(i, 1);
       }
@@ -2082,13 +2172,13 @@
     return f;
   }
 
-  // Actividad: Eliminado (3 días) → Actualizado (5 min) → Recién agregado (5 min) → Inactivo (lo decide
+  // Actividad: Archivado → Actualizado (5 min) → Recién agregado (5 min) → Inactivo (lo decide
   // el negocio: sin Crédito F) → Activo. Todo cambio pasa primero por "Actualizado".
   function actividadCliente(c) {
     var ahora = Date.now();
     if (c.eliminadoEn) {
       var quedan = Math.max(0, DIAS_BORRADO - Math.floor((ahora - c.eliminadoEn.getTime()) / DIA));
-      return { cls: "eliminado", txt: "Eliminado", det: quedan ? "Se borra en " + quedan + (quedan === 1 ? " día" : " días") : "Se borra hoy" };
+      return { cls: "eliminado", txt: "Archivado", det: quedan ? "Se puede restaurar por " + quedan + (quedan === 1 ? " día más" : " días más") : "Archivado: sus registros se conservan" };
     }
     if (c.actualizadoEn && ahora - c.actualizadoEn.getTime() <= MIN_RECIENTE) {
       return { cls: "actualizado", txt: "Actualizado", det: "Cambios del " + fechaCorta(c.actualizadoEn) + ", " + horaDe(c.actualizadoEn) + " h" };
@@ -2124,7 +2214,7 @@
   // Compras y pagos del cliente (vacíos hasta conectar la base de datos)
   function generarDatos(c) {
     if (c.datos) return c.datos;
-    var d = { cupo: c.monto || 0, compras: [], pagos: [], deuda: 0, vencido: 0, diasAtraso: 0, proxVenc: null, ciclos: 0, ciclosAlDia: 0, bitacora: [] };
+    var d = { cupo: c.monto || 0, compras: [], pagos: [], deuda: 0, vencido: 0, diasAtraso: 0, proxVenc: null, ciclos: 0, ciclosAlDia: 0, bitacora: [], pagosAnulados: [], saldoFavor: c.saldoFavor || 0 };
     // Acuerdo de pago activo: reprograma las cuotas pendientes (ver estadoCuotas en js/db.js)
     d.acuerdo = window.CREDI_DB && window.CREDI_DB.acuerdoActivo ? window.CREDI_DB.acuerdoActivo({ acuerdos: c.acuerdos || [] }) : null;
     // Ventas guardadas en la base de datos (las fechas vuelven como texto)
@@ -2133,6 +2223,7 @@
       d.compras = (m.compras || []).map(function (x) { x.fecha = new Date(x.fecha); return x; });
       d.pagos = (m.pagos || []).map(function (x) { x.fecha = new Date(x.fecha); if (x.venc) x.venc = new Date(x.venc); return x; });
       d.bitacora = (m.bitacora || []).map(function (x) { x.fecha = new Date(x.fecha); return x; });
+      d.pagosAnulados = (m.pagosAnulados || []).map(function (x) { x.fecha = new Date(x.fecha); return x; });
       d.deuda = Number(m.deuda) || 0;
       d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); });
     }
@@ -2498,7 +2589,10 @@
         }).join("") + '</tbody></table></div>' +
       '<div class="cu-acc"><button type="button" class="rc-sec" id="dv-todo">Devolver todo</button></div>' +
       '<div class="mdl-grid"><div class="campo"><label for="dv-motivo">Motivo</label><select id="dv-motivo">' + MOTIVOS_DEV.map(function (t) { return '<option>' + t + '</option>'; }).join("") + '</select></div>' +
-        '<div class="campo"><label for="dv-reemb">¿Cómo se devuelve el dinero?</label><select id="dv-reemb">' + medios.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join("") + '</select></div></div>' +
+        '<div class="campo"><label for="dv-reemb">¿Cómo se devuelve el dinero?</label><select id="dv-reemb">' + medios.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join("") + '</select></div>' +
+        // (auditoría, punto 10) Si lo devuelto supera la deuda, el resto no desaparece: se pregunta cómo se entrega
+        (fiada ? '<div class="campo" id="dv-resto-c" hidden><label for="dv-resto">Lo que supera la deuda (<span id="dv-resto-m"></span>)</label><select id="dv-resto">' +
+          MEDIOS_PAGO.map(function (mm) { return '<option value="' + mm + '">Devolver en ' + mm.toLowerCase() + '</option>'; }).join("") + '<option value="favor">Dejar como saldo a favor</option></select></div>' : '') + '</div>' +
       '<label class="cd-chk"><input type="checkbox" id="dv-repone" checked> Volver a poner los productos en el stock (desmárcalo si están dañados o vencidos)</label>' +
       '<div class="cx-totales"><div class="cx-total"><span>Total a devolver</span><b id="dv-total">$0</b></div></div>' +
       '<p class="mdl-error" id="dv-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Registrar devolución</button></div></form>', "mdl-ancha");
@@ -2509,22 +2603,27 @@
     }
     function total() {
       lineas.forEach(function (o, j) { var n = Number(m.el.querySelector('[data-dv="' + j + '"]').value) || 0; q('[data-dv-monto="' + j + '"]').textContent = pesos(Math.round(o.unit * Math.min(o.queda, Math.max(0, n)))); });
-      var t = elegidos().reduce(function (s, z) { return s + z.monto; }, 0); q("#dv-total").textContent = pesos(t); return t;
+      var t = elegidos().reduce(function (s, z) { return s + z.monto; }, 0); q("#dv-total").textContent = pesos(t);
+      if (q("#dv-resto-c")) { var sobra = q("#dv-reemb").value === "deuda" ? Math.max(0, t - d.deuda) : 0; q("#dv-resto-c").hidden = !sobra; q("#dv-resto-m").textContent = pesos(sobra); }
+      return t;
     }
     m.el.addEventListener("input", function (e) { if (e.target.classList.contains("dv-cant")) total(); });
     q("#dv-todo").addEventListener("click", function () { lineas.forEach(function (o, j) { m.el.querySelector('[data-dv="' + j + '"]').value = o.queda; }); total(); });
     q("#dv-motivo").addEventListener("change", function () { q("#dv-repone").checked = !/mal estado|vencido/i.test(this.value); });
+    q("#dv-reemb").addEventListener("change", total);
     q("form").addEventListener("submit", function (e) {
       e.preventDefault();
       var sel = elegidos(), monto = total(), reemb = q("#dv-reemb").value, motivo = q("#dv-motivo").value, repone = q("#dv-repone").checked;
       if (!sel.length) return (q("#dv-error").textContent = "Escribe cuánto se devuelve de al menos un producto.");
+      var sobra = reemb === "deuda" ? Math.max(0, monto - d.deuda) : 0, restoMedio = sobra && q("#dv-resto") ? q("#dv-resto").value : "";
+      var txtComo = reemb === "deuda" ? " descontando " + pesos(monto - sobra) + " de la deuda del cliente" + (sobra ? " y " + (restoMedio === "favor" ? "dejando " + pesos(sobra) + " como saldo a favor" : "devolviendo " + pesos(sobra) + " en " + restoMedio.toLowerCase()) : "") + "." : " en " + reemb.toLowerCase() + ".";
       m.cerrar();
-      pedirClave({ titulo: "Confirmar devolución", texto: "Se devolverán " + pesos(monto) + (reemb === "deuda" ? " descontándolos de la deuda del cliente." : " en " + reemb.toLowerCase() + ".") + (repone ? " Los productos vuelven al stock." : " Los productos no vuelven al stock."), boton: "Registrar devolución",
+      pedirClave({ titulo: "Confirmar devolución", texto: "Se devolverán " + pesos(monto) + txtComo + (repone ? " Los productos vuelven al stock." : " Los productos no vuelven al stock."), boton: "Registrar devolución",
         alOk: function () {
-          var n = 0; todasLasVentas().forEach(function (o) { (o.x.devoluciones || []).forEach(function (dv) { n = Math.max(n, idNum(dv.id)); }); });
-          var quien = NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || "Administrador");
-          var dv = { id: "D-" + ("0000" + (n + 1)).slice(-4), fecha: new Date().toISOString(), monto: monto, reembolso: reemb, motivo: motivo, repone: repone, quien: quien,
+          var quien = quienSoy();
+          var dv = { id: nuevoFolio("D"), fecha: new Date().toISOString(), monto: monto, reembolso: reemb, motivo: motivo, repone: repone, quien: quien,
             items: sel.map(function (z) { return { linea: z.o.i, sku: z.o.it.sku || "", nombre: z.o.it.nombre, cantidad: z.n, monto: z.monto }; }) };
+          if (sobra) { dv.resto = { medio: restoMedio, monto: sobra }; dv.aDeuda = monto - sobra; }
           x.devoluciones = (x.devoluciones || []).concat([dv]);
           if (repone) sel.forEach(function (z) {
             var pr = INVENTARIO.filter(function (p) { return p.sku === z.o.it.sku; })[0]; if (!pr) return;
@@ -2533,18 +2632,22 @@
           });
           if (real) {
             if (reemb === "deuda") {
-              var dd = generarDatos(c), abono = Math.min(monto, dd.deuda), seq = 5000;
-              todosLosPagos().forEach(function (o) { var k = idNum(o.p.id); if (k > seq) seq = k; });
-              if (abono > 0) { dd.pagos.push({ id: "P-" + (seq + 1), fecha: new Date(), monto: abono, medio: "Devolución", saldoAntes: dd.deuda, saldo: dd.deuda - abono, tipo: "Devolución " + dv.id, registradoPor: quien });
+              var dd = generarDatos(c), abono = Math.min(monto, dd.deuda);
+              if (abono > 0) { dd.pagos.push({ id: nuevoFolio("P"), fecha: new Date(), monto: abono, medio: "Devolución", saldoAntes: dd.deuda, saldo: dd.deuda - abono, tipo: "Devolución " + dv.id, registradoPor: quien });
                 dd.pagos.sort(function (a, b2) { return b2.fecha - a.fecha || idNum(b2.id) - idNum(a.id); }); recalcular(dd); }
             }
             guardarMovs(c);
+            if (sobra && restoMedio === "favor") { try { window.CREDI_DB.moverSaldoFavor(NEGOCIO.id, c.id, sobra, "devolución " + dv.id + " de la compra " + x.id, dv.id, quien); c.saldoFavor = (c.saldoFavor || 0) + sobra; } catch (exS) {} }
+            try { window.CREDI_DB.ajustarAcuerdo(NEGOCIO.id, c.id, "Se registró la devolución " + dv.id); } catch (exA) {}
+            var ddA = generarDatos(c);
             if (window.CREDI_DB && window.CREDI_DB.avisarCliente) window.CREDI_DB.avisarCliente(c.id, NEGOCIO.nombre + " registró la devolución " + dv.id + " de tu compra " + x.id + " por " + pesos(monto) +
-              (reemb === "deuda" ? ": se descontó de tu deuda." : ": te lo devolvieron en " + reemb.toLowerCase() + "."), "compra");
+              (reemb === "deuda" ? ": se descontaron " + pesos(monto - sobra) + " de tu deuda" + (sobra ? (restoMedio === "favor" ? " y " + pesos(sobra) + " quedaron como saldo a tu favor" : " y te devolvieron " + pesos(sobra) + " en " + restoMedio.toLowerCase()) : "") + "." : ": te lo devolvieron en " + reemb.toLowerCase() + ".") +
+              " Tu deuda total es " + pesos(ddA.deuda) + "." + (ddA.cupo ? " Cupo disponible: " + pesos(ddA.disponible) + "." : ""), "compra", { tipo: "venta", id: x.id });
           } else guardarMostrador();
           guardarInv();
+          avisarDueno("Devolución " + dv.id + " de la venta " + x.id + " por " + pesos(monto) + ", registrada por " + quien + ".", "venta", { tipo: "venta", id: x.id });
           dibujar(secActual || "compras");
-          abrirModal('<h2>✓ Devolución ' + esc(dv.id) + ' registrada</h2><p class="mdl-p">' + pesos(monto) + (reemb === "deuda" ? " descontados de la deuda del cliente." : " devueltos en " + esc(reemb.toLowerCase()) + ".") +
+          abrirModal('<h2>✓ Devolución ' + esc(dv.id) + ' registrada</h2><p class="mdl-p">' + pesos(monto) + esc(txtComo) +
             (repone ? " Los productos volvieron al stock." : " Los productos no volvieron al stock.") + '</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Listo</button></div>', "mdl-chica");
         } });
     });
@@ -2566,10 +2669,15 @@
     if (motivo === null) return;
     pedirClave({ titulo: "Confirmar anulación del abono", texto: "El abono " + esc(p.id) + " por " + pesos(p.monto) + " quedará anulado. No se puede deshacer.", boton: "Anular abono",
       alOk: function () {
+        // (auditoría, principio 1) El abono no se borra: sale de los pagos vigentes y queda como «abono anulado», con quién,
+        // cuándo y por qué. Si fue en efectivo, el cierre de caja del día de la anulación lo resta aparte.
         d.pagos.splice(d.pagos.indexOf(p), 1);
-        d.bitacora.unshift({ fecha: new Date(), id: p.id, accion: "Abono anulado", detalle: "Se anuló el abono de " + pesos(p.monto) + " (" + p.medio + ", " + fechaCorta(p.fecha) + "). Motivo: " + (motivo || "sin motivo") + "." });
+        d.pagosAnulados = (d.pagosAnulados || []).concat([Object.assign({}, p, { anulado: { fecha: new Date().toISOString(), por: quienSoy(), motivo: motivo || "" } })]);
+        d.bitacora.unshift({ fecha: new Date(), id: p.id, accion: "Abono anulado", detalle: "Se anuló el abono de " + pesos(p.monto) + " (" + p.medio + ", " + fechaCorta(p.fecha) + "). Motivo: " + (motivo || "sin motivo") + ". Por " + quienSoy() + "." });
         recalcular(d);
         guardarMovs(c);
+        try { window.CREDI_DB.ajustarAcuerdo(NEGOCIO.id, c.id, "Se anuló el abono " + p.id); } catch (exA) {}
+        avisarDueno("Abono anulado: " + p.id + " de " + c.nombre + " " + c.apellido + " por " + pesos(p.monto) + ". Motivo: " + (motivo || "sin motivo") + ".", "pago", { tipo: "abono", id: p.id, clienteId: c.id });
         if (window.CREDI_DB.avisarCliente) window.CREDI_DB.avisarCliente(c.id, NEGOCIO.nombre + " anuló el abono " + p.id + " de " + pesos(p.monto) + " porque " + (motivo || "se registró por error").toLowerCase() + ". Tu deuda es " + pesos(d.deuda) + ".", "pago");
         dibujar(secActual || "pagos");
       } });
@@ -2620,27 +2728,38 @@
     var m = abrirModal('<h2>⊘ Anular la venta ' + esc(x.id) + '</h2>' +
       '<p class="mdl-p">Del ' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h · ' + esc(real ? c.nombre + " " + c.apellido : "Cliente de mostrador") + ' · <b>' + pesos(x.total) + '</b> · ' + esc(x.pagos ? x.pagos.map(function (p) { return p.medio; }).join(" + ") : x.medio) + '</p>' +
       '<ul class="an-efectos">' +
-        '<li>La venta <b>deja de contar como venta</b>: sale del historial, de los totales del día, de la caja del turno, de los reportes y del Libro diario.</li>' +
+        '<li>La venta <b>deja de estar vigente</b>: sale de las ventas activas, de la deuda y del stock vendido. No se borra: queda en su día marcada «anulada», con quién, cuándo y por qué.</li>' +
         (credito > 0 ? '<li>Era fiada: <b>se borran ' + pesos(credito) + ' de la deuda</b> del cliente y sus cuotas. No queda nada que cobrar por esta compra.</li>' : '') +
-        (devolver > 0 ? '<li><b>Devuélvele ' + pesos(devolver) + '</b> al cliente' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + ': es lo que pagó. Así cuadra la caja.</li>' : '') +
-        (aFavor > 0 ? '<li class="an-ojo">⚠ El cliente ya había abonado más de lo que debe sin esta compra: le quedan <b>' + pesos(aFavor) + ' a su favor</b>. Devuélveselos o úsalos en su próxima compra.</li>' : '') +
+        (devolver > 0 ? '<li>El cliente pagó <b>' + pesos(devolver) + '</b>' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + ': se le devuelve (abajo eliges cómo). La salida se registra hoy, en la caja del turno actual.</li>' : '') +
+        (aFavor > 0 ? '<li class="an-ojo">El cliente ya había abonado más de lo que debe sin esta compra: <b>' + pesos(aFavor) + '</b> son suyos.</li>' : '') +
+        (devolver + aFavor === 0 && credito > 0 ? '<li>El cliente no había pagado nada de esta compra: no hay nada que devolver, solo se cancela su deuda.</li>' : '') +
         (x.descuento ? '<li>El cupón <b>' + esc(x.descuento.codigo) + '</b> se libera para volver a usarse.</li>' : '') +
+        ((x.canjes || []).length ? '<li>Los cupones de canje (' + x.canjes.map(function (z) { return esc(z.codigo); }).join(", ") + ') se le devuelven al cliente.</li>' : '') +
+        (x.pickup ? '<li>El pedido <b>' + esc(x.pickup) + '</b> pasa a «cancelado: venta anulada».</li>' : '') +
+        (reservaDeVenta(x.id) ? '<li>La hora de la agenda vuelve a quedar <b>confirmada</b>.</li>' : '') +
+        '<li>La anulación se registra hoy, como movimiento propio: salida de caja del turno actual por lo que se devuelve y asiento de reverso en el Libro diario. Los cierres e informes de días pasados no cambian.</li>' +
         (real ? '<li>El cliente recibe un aviso de que su compra quedó anulada.</li>' : '') +
       '</ul>' +
       '<form class="mdl-form" novalidate><div class="mdl-grid"><div class="campo"><label for="an-motivo">Motivo</label><select id="an-motivo">' + MOTIVOS_ANULA.map(function (t) { return '<option>' + t + '</option>'; }).join("") + '</select></div>' +
-        '<div class="campo"><label for="an-nota">Detalle (opcional)</label><input id="an-nota" maxlength="140" placeholder="Ej.: se marcó dos veces"></div></div>' +
+        '<div class="campo"><label for="an-nota">Detalle (opcional)</label><input id="an-nota" maxlength="140" placeholder="Ej.: se marcó dos veces"></div>' +
+        (devolver + aFavor > 0 ? '<div class="campo"><label for="an-dev">¿Cómo se devuelven ' + pesos(devolver + aFavor) + '?</label><select id="an-dev">' +
+          (devolver > 0 ? '<option value="medio">Entregar ahora' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + '</option>' : '') +
+          (aFavor > 0 && devolver === 0 ? '<option value="Efectivo">Entregar ahora en efectivo</option>' : '') +
+          (real ? '<option value="favor">Dejar como saldo a favor del cliente</option>' : '') + '</select></div>' : '') + '</div>' +
       (conStock ? '<label class="cd-chk"><input type="checkbox" id="an-repone"' + (x.antigua ? '' : ' checked') + '> Volver a poner los productos en el stock (' + quedan.map(function (o) { return esc(redCant(o.n) + " × " + o.it.nombre); }).join(", ") + ')</label>' : '') +
       '<p class="mdl-error" id="an-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>No anular</button><button type="submit" class="rc-btn">Anular venta</button></div></form>', "mdl-ancha");
     m.el.querySelector("form").addEventListener("submit", function (e) {
       e.preventDefault();
       var motivo = m.el.querySelector("#an-motivo").value, nota = m.el.querySelector("#an-nota").value.trim(), rp = m.el.querySelector("#an-repone"), repone = !!(rp && rp.checked);
+      var sdv = m.el.querySelector("#an-dev"), comoDev = sdv ? sdv.value : "medio";
       m.cerrar();
       pedirClave({ titulo: "Confirmar anulación", texto: "La venta " + esc(x.id) + " por " + pesos(x.total) + " quedará anulada. No se puede deshacer.", boton: "Anular venta",
         alOk: function () {
-          anularVenta(x, c, { motivo: motivo + (nota ? " · " + nota : ""), repone: repone, devolver: devolver, aFavor: aFavor });
+          anularVenta(x, c, { motivo: motivo + (nota ? " · " + nota : ""), repone: repone, devolver: devolver, aFavor: aFavor, como: comoDev });
           if (alTerminar) alTerminar(); else dibujar(secActual || "historial-neg");
-          abrirModal('<h2>✓ Venta ' + esc(x.id) + ' anulada</h2><p class="mdl-p">Ya no cuenta como venta' + (credito > 0 ? ' y se borraron ' + pesos(credito) + ' de la deuda del cliente' : '') + '.' +
-            (devolver > 0 ? ' Devuélvele <b>' + pesos(devolver) + '</b> al cliente.' : '') + (repone ? ' Los productos volvieron al stock.' : '') +
+          var totDev = devolver + aFavor;
+          abrirModal('<h2>✓ Venta ' + esc(x.id) + ' anulada</h2><p class="mdl-p">La anulación quedó registrada hoy' + (credito > 0 ? ' y se cancelaron ' + pesos(credito) + ' de la deuda del cliente' : '') + '.' +
+            (totDev > 0 ? (comoDev === "favor" ? ' <b>' + pesos(totDev) + '</b> quedaron como saldo a favor del cliente.' : ' Devuélvele <b>' + pesos(totDev) + '</b> al cliente: sale de la caja de este turno.') : '') + (repone ? ' Los productos volvieron al stock.' : '') +
             ' Queda como constancia en <b>Historial de ventas › Ventas anuladas</b>.</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Listo</button></div>', "mdl-chica");
         } });
     });
@@ -2651,8 +2770,8 @@
   }
   function anularVenta(x, c, o) {
     o = o || {};
-    var real = c && !c.mostrador, ahora = new Date(), t = trabajador();
-    var quien = t ? (t.nombre || t.usuario || "Trabajador") : NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || "Administrador");
+    var real = c && !c.mostrador, ahora = new Date();
+    var quien = quienSoy();
     // 1. Sale de las ventas (y de la deuda, si fue fiada)
     if (real) {
       var d = generarDatos(c), i = d.compras.indexOf(x);
@@ -2686,6 +2805,22 @@
       var cu = NEGOCIO.cupones.filter(function (z) { return z.codigo === x.descuento.codigo; })[0];
       if (cu && cu.usos > 0) { cu.usos--; try { guardarCupones(); } catch (e) {} }
     }
+    // 3b. (auditoría, punto 4) Lo que la venta había generado se deshace: el canje vuelve al cliente, el pedido pasa a
+    // «cancelado: venta anulada» y la hora de la agenda vuelve a «confirmada». Cada parte recibe su aviso.
+    (x.canjes || []).forEach(function (z) { try { window.CREDI_DB.revertirCanje(NEGOCIO.id, z.codigo, x.id); } catch (e) {} });
+    if (x.pickup) { try { window.CREDI_DB.cambiarEstadoPedido(NEGOCIO.id, x.pickup, "cancelado", quien, { porAnulacion: true, ventaId: x.id, motivo: "Venta " + x.id + " anulada" }); } catch (e) {} }
+    var rsv = reservaDeVenta(x.id);
+    if (rsv) { try { window.CREDI_DB.cambiarEstadoReserva(NEGOCIO.id, rsv.id, "confirmada", { porAnulacion: true }); } catch (e) {} }
+    // 3c. (auditoría, puntos 16 y 25) Lo que el cliente pagó se le devuelve en el momento o queda como saldo a favor;
+    // y si la compra estaba dentro de un acuerdo de pago, el plan se recalcula con la deuda real
+    var totDev = (o.devolver || 0) + (o.aFavor || 0), devueltoEf = 0;
+    if (totDev > 0 && o.como === "favor" && real) { try { window.CREDI_DB.moverSaldoFavor(NEGOCIO.id, c.id, totDev, "anulación de la venta " + x.id, x.id, quien); c.saldoFavor = (c.saldoFavor || 0) + totDev; } catch (e) {} }
+    else if (totDev > 0) {
+      var efPagado = partesVenta(x).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (s, p) { return s + (Number(p.monto) || 0); }, 0);
+      var efYa = (x.devoluciones || []).filter(function (dv) { return dv.reembolso === "Efectivo"; }).reduce(function (s, dv) { return s + (Number(dv.monto) || 0); }, 0);
+      devueltoEf = o.como === "Efectivo" ? totDev : Math.min(o.devolver || 0, Math.max(0, efPagado - efYa)) + (o.aFavor || 0);
+    }
+    if (real) { try { window.CREDI_DB.ajustarAcuerdo(NEGOCIO.id, c.id, "Se anuló la compra " + x.id); } catch (e) {} }
     // 4. La compra que el cliente ve en su teléfono (QR de la caja o autoservicio) queda anulada
     try {
       var vas = window.CREDI_DB.ventasActivasDeCliente && real ? window.CREDI_DB.ventasActivasDeCliente(c.id) : [];
@@ -2694,15 +2829,28 @@
     // 5. Constancia: la venta tal como era, con quién, cuándo y por qué se anuló
     var copiaV = JSON.parse(JSON.stringify(x));
     NEGOCIO.ventasAnuladas = (NEGOCIO.ventasAnuladas || []).concat([{ venta: copiaV, clienteId: real ? c.id : "", cliente: real ? c.nombre + " " + c.apellido : "Cliente de mostrador",
-      anulada: { fecha: ahora.toISOString(), por: quien, motivo: o.motivo || "", repuesto: !!o.repone, devolver: o.devolver || 0, aFavor: o.aFavor || 0 } }]).slice(-1000);
+      anulada: { fecha: ahora.toISOString(), por: quien, motivo: o.motivo || "", repuesto: !!o.repone, devolver: o.devolver || 0, aFavor: o.aFavor || 0,
+        como: o.como || "medio", devueltoEf: devueltoEf, saldoFavor: o.como === "favor" ? totDev : 0 } }]).slice(-1000);
     try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "ventasAnuladas", NEGOCIO.ventasAnuladas); } catch (e) {}
     // 6. Aviso al cliente
     if (real && window.CREDI_DB.avisarCliente) {
       var dd = generarDatos(c);
       window.CREDI_DB.avisarCliente(c.id, NEGOCIO.nombre + " anuló tu compra " + x.id + " de " + pesos(x.total) + "." +
         (creditoDe(x) ? " Ya no se te cobra: se borraron " + pesos(creditoDe(x)) + " de tu deuda." : "") +
-        (o.devolver ? " Te devuelven " + pesos(o.devolver) + "." : "") + (dd.cupo ? " Tu cupo disponible es " + pesos(dd.disponible) + "." : ""), "compra");
+        (totDev ? (o.como === "favor" ? " " + pesos(totDev) + " quedaron como saldo a tu favor." : " Te devuelven " + pesos(totDev) + ".") : "") +
+        " Tu deuda total es " + pesos(dd.deuda) + "." + (dd.cupo ? " Tu cupo disponible es " + pesos(dd.disponible) + "." : ""), "compra", { tipo: "venta", id: x.id });
     }
+    // (auditoría, punto 9) El dueño se entera de las anulaciones hechas por su equipo
+    avisarDueno("Venta " + x.id + " anulada por " + quien + " (" + pesos(x.total) + "). Motivo: " + (o.motivo || "—") + ".", "venta", { tipo: "venta", id: x.id });
+  }
+  function reservaDeVenta(ventaId) {
+    try { return (window.CREDI_DB.reservasDeNegocio(NEGOCIO.id) || []).filter(function (r) { return r.ventaId === ventaId && r.estado === "atendida"; })[0] || null; } catch (e) { return null; }
+  }
+  // (auditoría, punto 9) Aviso al dueño de lo que hace su equipo (anulaciones, devoluciones, ajustes de stock, cierres).
+  // Solo cuando actúa un trabajador: lo que hace el propio administrador no le llega como aviso.
+  function avisarDueno(texto, tipo, ref) {
+    if (!trabajador() || !window.CREDI_DB.avisarNegocio) return;
+    try { window.CREDI_DB.avisarNegocio(NEGOCIO.id, { tipo: tipo || "negocio", texto: texto, ref: ref || null }); } catch (e) {}
   }
   // Ventas anuladas, como constancia, al final del Historial de ventas
   function ventasAnuladasHtml() {
@@ -3285,12 +3433,14 @@
       var fiadoCli = 0, ultimaFiada = null;
       d.compras.forEach(function (x) {
         t.nVentas++; t.totalVentas += x.total;
+        // Medios nuevos («Saldo a favor», «Cuenta colectiva») tienen su propia casilla y no rompen el resumen
+        if (!t.medios[x.medio]) t.medios[x.medio] = { n: 0, monto: 0 };
         t.medios[x.medio].n++; t.medios[x.medio].monto += x.total;
-        if (esFiadoAlguno(x.medio)) { fiadoCli += creditoDe(x); if (!ultimaFiada || x.fecha > ultimaFiada) ultimaFiada = x.fecha; }
+        if (creditoDe(x) > 0) { fiadoCli += fiadoVigente(x); if (!ultimaFiada || x.fecha > ultimaFiada) ultimaFiada = x.fecha; }
         t.meses.forEach(function (m) {
           if (m.mes === x.fecha.getMonth() && m.y === x.fecha.getFullYear()) {
             m.total += x.total; m.n++;
-            if (esFiadoAlguno(x.medio)) m.fiado += creditoDe(x);
+            m.fiado += fiadoVigente(x);   // (auditoría, punto 8)
           }
         });
         x.items.forEach(function (i2) { prod[i2.nombre] = (prod[i2.nombre] || 0) + i2.cantidad; });
@@ -4467,7 +4617,8 @@
     try {
       var completo = { titulo: o.titulo, tipo: o.tipo || "", negocio: { nombre: NEGOCIO.nombre, rut: NEGOCIO.rut || "", direccion: NEGOCIO.direccion || "", comuna: NEGOCIO.comuna || "" },
         info: o.info, columnas: o.columnas, filas: filasTxt, totales: totales.map(function (t) { return [t[0], t[1]]; }), kpis: an.kpis, graficos: an.graficos, pie: pie };
-      window.CREDI_DB.registrarEmitido(NEGOCIO.id, { folio: pie.folio, titulo: o.titulo, tipo: o.tipo, categoria: CATEGORIA_DOC[o.tipo] || "Otros", formato: o.formato, filas: o.filas.length, responsable: pie.responsable },
+      // (auditoría, punto 44) Privado por defecto; solo es público lo que se publica a propósito (o.publico)
+      window.CREDI_DB.registrarEmitido(NEGOCIO.id, { folio: pie.folio, titulo: o.titulo, tipo: o.tipo, categoria: CATEGORIA_DOC[o.tipo] || "Otros", formato: o.formato, filas: o.filas.length, responsable: pie.responsable, visibilidad: o.publico ? "publico" : "privado" },
         completo, window.CREDI_DOC.redactar(completo)).catch(function (e) { console.warn("No se registró el documento emitido:", e); });
     } catch (e) { console.warn("No se registró el documento emitido:", e); }
   }
@@ -5288,7 +5439,7 @@
     return '<tr class="inv-fila' + (pr.inactivo ? " inv-inactivo" : "") + '" data-fila-sku="' + esc(pr.sku) + '" title="' + (pr.inactivo ? "Desactivado: no se puede vender. " : "") + 'Toca para ver la ficha del producto"><td class="inv-col-foto">' + miniProducto(pr) + '</td>' +
       '<td class="inv-sku">' + esc(pr.sku) + '</td><td class="inv-sku">' + esc(pr.barra || "—") + '</td>' +
       '<td>' + esc(pr.nombre) + (pr.inactivo ? ' <span class="estado-chip neutro">Desactivado</span>' : '') + (infoEnvase(pr) ? '<span class="inv-envase">' + esc(infoEnvase(pr)) + '</span>' : '') + '<span class="db-cuotas"><span class="inv-cat">' + esc(pr.categoria || "SIN CATEGORÍA") + '</span> · por ' + medidaCorta(pr) + '</span>' + chipProveedor(pr) + chipLote(pr) + chipVence(pr) + '</td>' +
-      '<td class="num inv-stock ' + claseStock(st) + '">' + st + ' ' + medidaCorta(pr) + '<span class="db-cuotas">' + (st <= stockMin() ? "stock bajo" : "disponibles") + '</span></td>' +
+      '<td class="num inv-stock ' + claseStock(st) + '">' + st + ' ' + medidaCorta(pr) + '<span class="db-cuotas">' + (apartadoDe(pr.sku) ? stockDisponible(pr) + ' disponibles · ' + apartadoDe(pr.sku) + ' apartados' : (st <= stockMin() ? "stock bajo" : "disponibles")) + '</span></td>' +
       '<td class="num">' + pesos(f.costo) + '</td>' +
       '<td class="num">' + pesos(f.neto) + '</td><td class="num">' + pesos(f.iva) + '</td><td class="num db-monto">' + pesos(f.valor) + '</td>' +
       '<td class="num inv-margen ' + (f.sobreVenta >= 30 ? "alto" : (f.sobreVenta < 15 ? "bajo" : "")) + '">' + pesos(f.margen) + '<span class="db-cuotas">' + f.sobreVenta + '% sobre la venta</span></td>' +
@@ -5448,7 +5599,27 @@
 
   function anotarBitacora(pr, texto) {
     if (!pr.bitacora) pr.bitacora = [];
-    pr.bitacora.push({ fecha: new Date(), quien: NEGOCIO.admin, texto: texto });
+    pr.bitacora.push({ fecha: new Date(), quien: quienSoy(), texto: texto });
+  }
+  // ===================== Quién hizo qué (auditoría, punto 11) =====================
+  // Una sola función para todo el sitio: el trabajador conectado; si no hay, el cajero del puesto o del turno; si no hay,
+  // el administrador del negocio. Cada venta, abono, devolución, anulación, ajuste de stock y cierre guarda este nombre.
+  function quienSoy() {
+    var t = trabajador();
+    if (t) return t.nombre || t.usuario || "Trabajador";
+    var p = typeof miPuesto === "function" ? miPuesto() : null;
+    if (p && p.cajero) return p.cajero;
+    if (NEGOCIO.turno && NEGOCIO.turno.cajero) return NEGOCIO.turno.cajero;
+    return NEGOCIO.admin || "Administrador";
+  }
+  // ===================== Folios reservados en la base (auditoría, punto 3) =====================
+  // V- venta · P- abono · D- devolución. El número se pide a la base al cobrar: es único y correlativo en todo el negocio.
+  function nuevoFolio(tipo) {
+    var min = tipo === "V" ? ventaSeq : tipo === "P" ? 5000 : 0, n;
+    try { n = window.CREDI_DB.reservarFolio(NEGOCIO.id, tipo, min); }
+    catch (e) { n = min + 1; }
+    if (tipo === "V" && n > ventaSeq) ventaSeq = n;
+    return tipo === "D" ? "D-" + ("0000" + n).slice(-4) : tipo + "-" + n;
   }
 
   // Trazabilidad: últimas recepciones del producto (proveedor, documento, cantidad y costo)
@@ -5875,6 +6046,7 @@
           skuSeq++;
         } else {
           anotarBitacora(pr, relatoCambios(antes, ahora));
+          if (Number(antes.stock) !== Number(stock)) avisarDueno("Stock de " + nombre + " cambiado por " + quienSoy() + ": " + antes.stock + " → " + stock + ".", "producto", { tipo: "producto", id: sku });
           pr.sku = sku; pr.barra = barra; pr.nombre = nombre; pr.valor = valor;
           pr.costo = costo; pr.stock = stock; pr.emoji = emoji; pr.categoria = cat; pr.medida = medida; pr.foto = foto; pr.ubicacion = ubicacion; pr.marca = marca; pr.contenido = contenido;
         }
@@ -6359,7 +6531,7 @@
       var soloLite = r.conFiado && r.partes.every(function (p) { return !esFiado(p.medio); });
       if (r.conFiado && soloLite) {
         var infoL = $("vt-cf-info"), msgL = $("vt-cf-msg"), cuoL = parseInt($("vt-cuotas").value, 10) || 1;
-        infoL.innerHTML = '<b>Fiado Lite (cliente sin acuerdo).</b> No usa cupo: queda anotado como deuda del cliente.<br>' +
+        infoL.innerHTML = '<b>Fiado Lite (cliente sin acuerdo).</b> ' + TXT_LITE + '<br>' +
           'Se fía ahora: <b>' + pesos(r.credito) + '</b><br>' + cuoL + ' cuotas ' + (PERIODO_TXT[$("vt-per").value] || "") + ' de <b>' + pesos(cuoL ? Math.round(r.credito / cuoL) : 0) + '</b>';
         msgL.className = "vt-msg";
         msgL.textContent = "Al terminar se pide el monto, el RUT y la firma del cliente como respaldo para ambas partes.";
@@ -6493,7 +6665,10 @@
       if (r.conFiado) {
         if (mostrador) return falla("Una venta sin cliente no puede pagarse con fiado: elige un cliente registrado.");
         if (c.inactivo) return falla("Este cliente está inactivo: no se le puede fiar. Elige otro método de pago.");
-        // El cupo solo manda en el fiado con acuerdo; el Fiado Lite no usa cupo
+        // (auditoría, puntos 19 y 21) Las reglas que protegen al cliente y a su familia valen para todo fiado y en todas las
+        // entradas; y si el cliente tiene cupo, el Fiado Lite también lo ocupa (es la misma persona debiendo al mismo negocio)
+        var malFiado = reglasDeTodoFiado(c, it, r.credito, d, r.partes.some(function (p) { return esFiadoLite(p.medio); }) && !r.partes.some(function (p) { return esFiado(p.medio); }));
+        if (malFiado) return falla(malFiado);
         if (r.partes.some(function (p) { return esFiado(p.medio); })) {
           if (d.cupo <= 0) return falla("Este cliente no tiene un acuerdo de pago diferido con cupo. Usa «Fiado Lite (cliente sin acuerdo)» o elige otro método de pago.");
           if (r.credito <= 0) return falla("Este cliente no tiene cupo disponible. Usa «Fiado Lite» o elige otro método de pago.");
@@ -6508,11 +6683,11 @@
       for (var s = 0; descontar && s < it.length; s++) {
         var prS = INVENTARIO.filter(function (p) { return p.sku === it[s].sku; })[0];
         if (prS && prS.inactivo) return falla(prS.nombre + " está desactivado: actívalo en Inventario para venderlo.");
-        if (prS && !NEGOCIO.venderSinStock && it[s].cantidad > (Number(prS.stock) || 0)) return falla("No hay stock suficiente de " + prS.nombre + ": quedan " + (Number(prS.stock) || 0) + " unidades.");
+        if (prS && !NEGOCIO.venderSinStock && it[s].cantidad > stockDisponible(prS)) return falla("No hay stock suficiente de " + prS.nombre + ": quedan " + stockDisponible(prS) + " disponibles" + (apartadoDe(prS.sku) ? " (" + apartadoDe(prS.sku) + " apartados por pedidos para retiro)" : "") + ".");
       }
 
       var venta = {
-        id: "V-" + (ventaSeq + 1), fecha: fecha, total: r.total, medio: r.medio, asistente: asis,
+        id: nuevoFolio("V"), fecha: fecha, total: r.total, medio: r.medio, asistente: asis,
         items: it.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; })
       };
       if (antigua) { venta.antigua = true; venta.registradaEn = new Date().toISOString(); }
@@ -6541,7 +6716,6 @@
       }
       concluirVenta();
       function concluirVenta() {
-      ventaSeq++;
       if (mostrador) {
         // Venta sin cliente: queda en el registro de mostrador del negocio
         MOSTRADOR.unshift(venta);
@@ -7872,6 +8046,16 @@
     if (cu.tipo === "cumpleanos" && cu.para !== "elegidos" && (!c || !cumpleEsteMes(c))) return { ok: false, msg: "Cupón de cumpleaños: el cliente debe estar identificado y estar de cumpleaños este mes." };
     var base = items.reduce(function (s, z) { return s + (cu.tipo === "producto" && z.sku !== cu.sku ? 0 : z.cantidad * z.valor); }, 0);
     if (base <= 0) return { ok: false, msg: cu.tipo === "producto" ? "La compra no tiene el producto del cupón." : "Agrega productos antes de aplicar el cupón." };
+    // (auditoría, punto 28) Las bases del cupón se aplican en la caja: usos por cliente (1 por defecto) y compra mínima.
+    // Los usos se cuentan desde las ventas vigentes: si una venta se anula, ese uso se libera solo.
+    var porCli = cu.usosPorCliente == null ? 1 : Number(cu.usosPorCliente) || 0;
+    if (porCli > 0) {
+      if (!c) return { ok: false, msg: "Este cupón tiene un límite de " + porCli + (porCli === 1 ? " uso" : " usos") + " por cliente: identifica al cliente con su ID o RUT." };
+      var usados = generarDatos(c).compras.filter(function (x) { return x.descuento && String(x.descuento.codigo).toUpperCase() === cod; }).length;
+      if (usados >= porCli) return { ok: false, msg: c.nombre + " ya usó este cupón " + (usados === 1 ? "una vez" : usados + " veces") + " (las bases permiten " + porCli + " por cliente)." };
+    }
+    var total = items.reduce(function (s, z) { return s + z.cantidad * z.valor; }, 0);
+    if (cu.minimo && total < cu.minimo) return { ok: false, msg: "Las bases del cupón piden una compra mínima de " + pesos(cu.minimo) + "." };
     var monto = cu.descuento.modo === "%" ? Math.round(base * cu.descuento.valor / 100) : Math.min(base, cu.descuento.valor);
     return { ok: true, msg: cu.codigo + ": " + textoDescuento(cu) + (cu.tipo === "producto" ? " en " + (cu.nombreProducto || cu.sku) : ""), monto: monto, cupon: cu };
   }
@@ -7892,7 +8076,10 @@
         '<div class="campo" id="cu-prod-caja" hidden><label for="cu-prod">Producto (SKU o código de barra)</label><input id="cu-prod" autocomplete="off" placeholder="SKU-1001"><p class="campo-ayuda" id="cu-prod-txt"></p></div>' +
         '<div class="campo"><label for="cu-desde">Válido desde</label><input id="cu-desde" type="date" value="' + hoyIso() + '"></div>' +
         '<div class="campo"><label for="cu-hasta">Válido hasta (opcional)</label><input id="cu-hasta" type="date"></div>' +
-        '<div class="campo"><label for="cu-usos">Usos máximos</label><input id="cu-usos" type="number" min="0" step="1" value="0"><p class="campo-ayuda">0 = sin límite.</p></div>' +
+        '<div class="campo"><label for="cu-usos">Usos totales</label><input id="cu-usos" type="number" min="0" step="1" value="0"><p class="campo-ayuda">Entre todos los clientes. 0 = sin límite.</p></div>' +
+        '<div class="campo"><label for="cu-por-cli">Usos por cliente</label><input id="cu-por-cli" type="number" min="0" step="1" value="1"><p class="campo-ayuda">Por defecto 1: cada cliente lo usa una sola vez. 0 = sin límite.</p></div>' +
+        '<div class="campo"><label for="cu-minimo">Compra mínima (opcional)</label><input id="cu-minimo" type="number" min="0" step="100" value="0"></div>' +
+        '<div class="campo mdl-ancho"><label for="cu-bases">Bases y condiciones (opcional)</label><textarea id="cu-bases" rows="2" maxlength="400" placeholder="Ej.: no acumulable con otras promociones; válido solo en el local."></textarea><p class="campo-ayuda">El cliente ve las bases junto al cupón. Si publicas textos legales nuevos, conviene que los revise un abogado.</p></div>' +
         '<div class="campo"><label for="cu-para">¿Para quién?</label><select id="cu-para"><option value="todos">Todos los clientes</option><option value="elegidos">Solo clientes elegidos</option></select>' +
           '<p class="campo-ayuda" id="cu-para-txt">Lo puede usar cualquier cliente (también en ventas sin cliente).</p></div></div>' +
         '<div id="cu-eleg-caja" hidden><div class="mdl-grid"><div class="campo"><label for="cu-cli">Agregar cliente (ID o RUT)</label><input id="cu-cli" autocomplete="off" placeholder="C100000 o 12.345.678-9"><p class="campo-ayuda" id="cu-cli-txt"></p></div>' +
@@ -7974,6 +8161,7 @@
       if (para === "elegidos" && !cuponElegidos.length) return (err.textContent = "Elige al menos un cliente.");
       var cu = { id: "CU" + Date.now().toString(36), codigo: cod, tipo: tipo, descuento: { modo: modo, valor: valor }, sku: pr ? pr.sku : "", nombreProducto: pr ? pr.nombre : "",
         desde: $("cu-desde").value, hasta: $("cu-hasta").value, usosMax: Math.max(0, Math.round(Number($("cu-usos").value) || 0)), usos: 0, activo: true,
+        usosPorCliente: Math.max(0, Math.round(Number($("cu-por-cli").value) || 0)), minimo: Math.max(0, Math.round(Number($("cu-minimo").value) || 0)), bases: $("cu-bases").value.trim().slice(0, 400),
         para: para, clientes: para === "elegidos" ? cuponElegidos.slice() : [], creadoEn: new Date().toISOString() };
       NEGOCIO.cupones.push(cu);
       try { guardarCupones(); } catch (ex) { err.textContent = ex.message; return; }
@@ -8315,9 +8503,25 @@
     var ef = todasLasVentas().filter(function (o) { return o.x.fecha >= ini; }).reduce(function (s, o) {
       return s + partesVenta(o.x).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (a, p) { return a + (Number(p.monto) || 0); }, 0); }, 0);
     var abonosEf = todosLosPagos().filter(function (o) { return new Date(o.p.fecha) >= ini && o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0);
-    var devEf = devolucionesEntre(ini, hasta).filter(function (o) { return o.dv.reembolso === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
+    var devEf = devolucionesEntre(ini, hasta).reduce(function (s, o) { return s + (o.dv.reembolso === "Efectivo" ? Number(o.dv.monto) || 0 : 0) + (o.dv.resto && o.dv.resto.medio === "Efectivo" ? Number(o.dv.resto.monto) || 0 : 0); }, 0);
+    // (auditoría, punto 33) Lo que ocurrió sigue habiendo ocurrido: la venta anulada sigue contando en el turno en que se
+    // cobró, y el dinero devuelto por la anulación sale de la caja del turno en que se entrega («Devoluciones por anulación»)
+    ef += anuladasVendidasEntre(ini, hasta).reduce(function (s, a) { return s + partesVenta(a.venta).filter(function (p) { return p.medio === "Efectivo"; }).reduce(function (x, p) { return x + (Number(p.monto) || 0); }, 0); }, 0);
+    var anulEf = anulacionesEntre(ini, hasta).reduce(function (s, a) { return s + (Number(a.anulada.devueltoEf) || 0); }, 0);
+    abonosEf += abonosAnuladosEntre(ini, hasta, "venta").filter(function (o) { return o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0);
+    abonosEf += (window.CREDI_DB.colectivasDe ? window.CREDI_DB.colectivasDe(NEGOCIO.id) : []).reduce(function (s, o) { return s + (o.pagos || []).filter(function (p) { var f = new Date(p.fecha); return f >= ini && f <= hasta && p.medio === "Efectivo"; }).reduce(function (a, p) { return a + (Number(p.monto) || 0); }, 0); }, 0);
+    var abonoAnulEf = abonosAnuladosEntre(ini, hasta, "anulacion").filter(function (o) { return o.p.medio === "Efectivo"; }).reduce(function (s, o) { return s + (Number(o.p.monto) || 0); }, 0);
     var fondo = Number(t.fondo) || 0;
-    return { fondo: fondo, ef: ef, abonosEf: abonosEf, devEf: devEf, esperado: fondo + ef + abonosEf - devEf };
+    return { fondo: fondo, ef: ef, abonosEf: abonosEf, devEf: devEf, anulEf: anulEf, abonoAnulEf: abonoAnulEf, esperado: fondo + ef + abonosEf - devEf - anulEf - abonoAnulEf };
+  }
+  // Ventas anuladas: «vendidas» en un rango (su fecha original) o «anuladas» en un rango (la fecha de la anulación)
+  function anuladasVendidasEntre(d0, d1) { return (NEGOCIO.ventasAnuladas || []).filter(function (a) { var f = a.venta && new Date(a.venta.fecha); return f && f >= d0 && f <= d1; }).map(function (a) { var v = Object.assign({}, a.venta); v.fecha = new Date(v.fecha); return Object.assign({}, a, { venta: v }); }); }
+  function anulacionesEntre(d0, d1) { return (NEGOCIO.ventasAnuladas || []).filter(function (a) { var f = a.anulada && new Date(a.anulada.fecha); return f && f >= d0 && f <= d1; }); }
+  // Abonos anulados: «venta» = por la fecha en que se recibieron · «anulacion» = por la fecha en que se anularon
+  function abonosAnuladosEntre(d0, d1, por) {
+    var l = [];
+    clientes.forEach(function (c) { (generarDatos(c).pagosAnulados || []).forEach(function (p) { var f = new Date(por === "venta" ? p.fecha : p.anulado.fecha); if (f >= d0 && f <= d1) l.push({ p: p, c: c }); }); });
+    return l;
   }
   function partesVenta(x) {
     if (x.pagos && x.pagos.length) return x.pagos;
@@ -8390,6 +8594,8 @@
           '<tr><td>+ Ventas en efectivo</td><td class="num" id="cc-vef"></td></tr>' +
           '<tr id="cc-abo-f"><td>+ Abonos de clientes en efectivo</td><td class="num" id="cc-abo"></td></tr>' +
           '<tr id="cc-dev-f"><td>− Devoluciones pagadas en efectivo</td><td class="num" id="cc-dev"></td></tr>' +
+          '<tr id="cc-anu-f"><td>− Devoluciones por anulación (efectivo)</td><td class="num" id="cc-anu"></td></tr>' +
+          '<tr id="cc-aab-f"><td>− Abonos anulados (efectivo)</td><td class="num" id="cc-aab"></td></tr>' +
           '<tr class="cc-fuerte"><td>= Efectivo que debería haber</td><td class="num" id="cc-esp"></td></tr>' +
           '<tr><td>Total contado en caja</td><td class="num" id="cc-cont"></td></tr>' +
           '<tr class="cc-fuerte" id="cc-dif-f"><td id="cc-dif-t">Saldo faltante</td><td class="num" id="cc-dif"></td></tr></tbody></table>' +
@@ -8421,14 +8627,19 @@
       // (20-nov-2026) Las devoluciones pagadas en efectivo durante el turno salieron de la caja: se restan. Antes no se
       // restaban y cada devolución en efectivo aparecía como un «saldo faltante» que no existía.
       var et = efectivoTurno(t), devEf = et.devEf; abonosEf = et.abonosEf;
+      // (auditoría, punto 33) Las ventas anuladas siguen en el turno en que se vendieron (marcadas) y la anulación se resta aparte
+      var anuladas = anuladasVendidasEntre(ini, new Date(Date.now() + 60000)), anulHoy = anulacionesEntre(ini, new Date(Date.now() + 60000));
+      anuladas.forEach(function (a) { partesVenta(a.venta).forEach(function (p) { medios[p.medio] = (medios[p.medio] || 0) + p.monto; }); });
       var conteo = leerDenom(q("#cc-cuerpo"), "cc"), fondo = et.fondo, ef = et.ef, esperado = et.esperado;
-      return { ini: ini, ventas: ventas, medios: medios, desc: desc, abonosEf: abonosEf, devEf: devEf, fondo: fondo, ef: ef, esperado: esperado, conteo: conteo, contado: conteo.total,
-        diferencia: conteo.total - esperado, total: ventas.reduce(function (s, o) { return s + o.x.total; }, 0) };
+      return { ini: ini, ventas: ventas, medios: medios, desc: desc, abonosEf: abonosEf, devEf: devEf, anulEf: et.anulEf, abonoAnulEf: et.abonoAnulEf, anuladas: anuladas, anulHoy: anulHoy,
+        fondo: fondo, ef: ef, esperado: esperado, conteo: conteo, contado: conteo.total,
+        diferencia: conteo.total - esperado, total: ventas.reduce(function (s, o) { return s + o.x.total; }, 0) + anuladas.reduce(function (s, a) { return s + (Number(a.venta.total) || 0); }, 0) };
     }
     function pintarC() {
       var d = datos();
       q("#cc-ini").textContent = pesos(d.fondo); q("#cc-vef").textContent = pesos(d.ef); q("#cc-abo").textContent = pesos(d.abonosEf);
-      q("#cc-abo-f").hidden = !d.abonosEf; q("#cc-dev").textContent = "−" + pesos(d.devEf); q("#cc-dev-f").hidden = !d.devEf; q("#cc-esp").textContent = pesos(d.esperado); q("#cc-cont").textContent = pesos(d.contado);
+      q("#cc-abo-f").hidden = !d.abonosEf; q("#cc-dev").textContent = "−" + pesos(d.devEf); q("#cc-dev-f").hidden = !d.devEf; q("#cc-esp").textContent = pesos(d.esperado);
+      q("#cc-anu").textContent = "−" + pesos(d.anulEf); q("#cc-anu-f").hidden = !d.anulEf; q("#cc-aab").textContent = "−" + pesos(d.abonoAnulEf); q("#cc-aab-f").hidden = !d.abonoAnulEf; q("#cc-cont").textContent = pesos(d.contado);
       q("#cc-dif-t").textContent = d.diferencia < 0 ? "Saldo faltante" : d.diferencia > 0 ? "Saldo sobrante" : "Diferencia";
       q("#cc-dif").textContent = pesos(Math.abs(d.diferencia));
       q("#cc-dif-f").className = "cc-fuerte " + (d.diferencia ? "cc-mal" : "cc-bien");
@@ -8436,7 +8647,9 @@
       q("#cc-ventas").innerHTML = '<table class="rc-tabla"><thead><tr><th>Medio de pago</th><th class="num">Monto</th></tr></thead><tbody>' +
         '<tr><td>Efectivo</td><td class="num">' + pesos(d.ef) + '</td></tr>' +
         otros.map(function (k) { return '<tr><td>' + esc(NOMBRE_MEDIO[k] || k) + '</td><td class="num">' + pesos(d.medios[k]) + '</td></tr>'; }).join("") +
-        '</tbody><tfoot><tr><th>Total ventas (' + d.ventas.length + ')</th><th class="num">' + pesos(d.total) + '</th></tr></tfoot></table>' +
+        '</tbody><tfoot><tr><th>Total ventas (' + (d.ventas.length + d.anuladas.length) + ')</th><th class="num">' + pesos(d.total) + '</th></tr></tfoot></table>' +
+        (d.anuladas.length || d.anulHoy.length ? '<p class="db-sub">Anulaciones: ' + (d.anuladas.length ? d.anuladas.length + ' de las ventas del turno quedaron anuladas (siguen contadas aquí, en su venta original)' : '') +
+          (d.anulHoy.length ? (d.anuladas.length ? ' · ' : '') + d.anulHoy.length + ' registradas en este turno, con ' + pesos(d.anulEf) + ' devueltos en efectivo' : '') + '.</p>' : '') +
         (d.desc ? '<p class="db-sub">Descuentos con cupón: ' + pesos(d.desc) + '</p>' : '') +
         '<p class="db-sub">Total ventas = efectivo ' + pesos(d.ef) + (otros.length ? ' + otros medios ' + pesos(d.total - d.ef) : '') + '.</p>';
       q("#cc-estado").className = "cc-estado " + (d.diferencia ? "mal" : "bien");
@@ -8451,6 +8664,8 @@
       f.push(["Cuadratura", "Total contado en caja", "", d.contado], ["Cuadratura", "Saldo inicial", "", d.fondo], ["Cuadratura", "Ventas en efectivo", "", d.ef]);
       if (d.abonosEf) f.push(["Cuadratura", "Abonos en efectivo", "", d.abonosEf]);
       if (d.devEf) f.push(["Cuadratura", "Devoluciones pagadas en efectivo", "", -d.devEf]);
+      if (d.anulEf) f.push(["Cuadratura", "Devoluciones por anulación", "", -d.anulEf]);
+      if (d.abonoAnulEf) f.push(["Cuadratura", "Abonos anulados", "", -d.abonoAnulEf]);
       f.push(["Cuadratura", "Efectivo que debería haber", "", d.esperado], ["Cuadratura", d.diferencia < 0 ? "Saldo faltante" : d.diferencia > 0 ? "Saldo sobrante" : "Diferencia", "", Math.abs(d.diferencia)]);
       Object.keys(d.medios).forEach(function (k) { f.push(["Ventas", NOMBRE_MEDIO[k] || k, "", d.medios[k]]); });
       f.push(["Ventas", "Total ventas (" + d.ventas.length + ")", "", d.total]);
@@ -8462,7 +8677,7 @@
         '<div>Cajero: ' + esc(t.cajero) + '<br>Turno desde: ' + fechaCorta(ini) + ', ' + horaDe(ini) + ' h</div><div class="tk-l"></div><table>' +
         DENOM.map(function (x) { var n = d.conteo.detalle[x[0]] || 0; return '<tr><td>' + pesos(x[0]) + ' × ' + n + '</td><td class="r">' + pesos(n * x[0]) + '</td></tr>'; }).join("") +
         '<tr class="tk-t"><td>TOTAL EN CAJA</td><td class="r">' + pesos(d.contado) + '</td></tr></table><div class="tk-l"></div><table>' +
-        '<tr><td>Saldo inicial</td><td class="r">' + pesos(d.fondo) + '</td></tr><tr><td>Ventas en efectivo</td><td class="r">' + pesos(d.ef) + '</td></tr>' + (d.abonosEf ? '<tr><td>Abonos en efectivo</td><td class="r">' + pesos(d.abonosEf) + '</td></tr>' : '') + (d.devEf ? '<tr><td>Devoluciones en efectivo</td><td class="r">−' + pesos(d.devEf) + '</td></tr>' : '') +
+        '<tr><td>Saldo inicial</td><td class="r">' + pesos(d.fondo) + '</td></tr><tr><td>Ventas en efectivo</td><td class="r">' + pesos(d.ef) + '</td></tr>' + (d.abonosEf ? '<tr><td>Abonos en efectivo</td><td class="r">' + pesos(d.abonosEf) + '</td></tr>' : '') + (d.devEf ? '<tr><td>Devoluciones en efectivo</td><td class="r">−' + pesos(d.devEf) + '</td></tr>' : '') + (d.anulEf ? '<tr><td>Devoluciones por anulación</td><td class="r">−' + pesos(d.anulEf) + '</td></tr>' : '') + (d.abonoAnulEf ? '<tr><td>Abonos anulados</td><td class="r">−' + pesos(d.abonoAnulEf) + '</td></tr>' : '') +
         '<tr class="tk-t"><td>Debería haber</td><td class="r">' + pesos(d.esperado) + '</td></tr><tr><td>' + (d.diferencia < 0 ? "Faltante" : d.diferencia > 0 ? "Sobrante" : "Diferencia") + '</td><td class="r">' + pesos(Math.abs(d.diferencia)) + '</td></tr></table><div class="tk-l"></div><table>' +
         Object.keys(d.medios).map(function (k) { return '<tr><td>' + esc(NOMBRE_MEDIO[k] || k) + '</td><td class="r">' + pesos(d.medios[k]) + '</td></tr>'; }).join("") +
         '<tr class="tk-t"><td>TOTAL VENTAS</td><td class="r">' + pesos(d.total) + '</td></tr></table>' + (r && r.nota ? '<div class="tk-l"></div><p>Comentario: ' + esc(r.nota) + '</p>' : '') +
@@ -8474,7 +8689,8 @@
       if (d.diferencia && nota.length < 5) { q("#cc-err").textContent = "La caja no cuadra: escribe un comentario que explique la diferencia antes de cerrar."; q("#cc-nota").focus(); return; }
       if (!d.contado && !confirm("El conteo de la caja está en $0. ¿Cerrar igual?")) return;
       reg = { id: "CC" + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), desde: ini.toISOString(), cajero: t.cajero, rut: t.rut || "",
-        ventas: d.ventas.length, total: d.total, medios: d.medios, descuentos: d.desc, fondo: d.fondo, abonosEfectivo: d.abonosEf, devolucionesEfectivo: d.devEf || 0, esperado: d.esperado,
+        ventas: d.ventas.length + d.anuladas.length, total: d.total, medios: d.medios, descuentos: d.desc, fondo: d.fondo, abonosEfectivo: d.abonosEf, devolucionesEfectivo: d.devEf || 0,
+        devolucionesAnulacion: d.anulEf || 0, abonosAnulados: d.abonoAnulEf || 0, anulaciones: d.anulHoy.map(function (a) { return a.venta && a.venta.id; }), esperado: d.esperado, cerradoPor: quienSoy(),
         contado: d.contado, conteo: d.conteo.detalle, diferencia: d.diferencia, nota: nota.slice(0, 300) };
       NEGOCIO.cierres = (NEGOCIO.cierres || []).concat([reg]).slice(-500);
       try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "cierres", NEGOCIO.cierres); window.CREDI_DB.terminarTurno(NEGOCIO.id, reg.id); }
@@ -8483,6 +8699,7 @@
       q("#cc-cuerpo").querySelectorAll("input, textarea").forEach(function (x) { x.disabled = true; });
       q("#cc-cerrar").hidden = true; q("#cc-imprimir").hidden = true; q("#cc-fin").hidden = false;
       q("#cc-ok").textContent = "Caja cerrada (" + reg.id + "). El turno de " + t.cajero + " terminó y el cierre quedó en «Cierres de caja» y en su registro de turnos.";
+      avisarDueno("Cierre de caja " + reg.id + " de " + t.cajero + " por " + reg.cerradoPor + ": " + (reg.diferencia ? (reg.diferencia < 0 ? "faltan " : "sobran ") + pesos(Math.abs(reg.diferencia)) : "cuadrada en $0") + ".", "informe", { tipo: "cierre", id: reg.id });
       clientesDe = null; cargarSesion();
       // Al cerrar esta ventana, la caja queda bloqueada hasta que se inicie el próximo turno
       var velo = m.el.parentNode, mo = new MutationObserver(function () { if (!velo.isConnected) { mo.disconnect(); if (secActual === "caja") dibujar("caja"); } });
@@ -8876,7 +9093,7 @@
       if (!rcItems.length) return (err.textContent = "Agrega al menos un producto recibido.");
       if ($("rc2-tipo").value !== "Sin documento" && !$("rc2-num").value.trim()) return (err.textContent = "Escribe el número del documento (o elige «Sin documento»).");
       if ($("rc2-pago").value === "por pagar" && !$("rc2-vence").value) return (err.textContent = "Indica cuándo vence el pago al proveedor.");
-      var id = siguienteRecepcion(), quien = NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || "Administrador"), actCosto = $("rc2-costo").checked;
+      var id = siguienteRecepcion(), quien = quienSoy(), actCosto = $("rc2-costo").checked;
       var doc = { tipo: $("rc2-tipo").value, numero: $("rc2-num").value.trim().slice(0, 30) };
       var loteRec = $("rc2-lote").value.trim().slice(0, 30);
       var items = rcItems.map(function (z) {
@@ -8981,7 +9198,7 @@
     if (!pr) return '<span class="cx-info-ico" aria-hidden="true">🔎</span><div><b>Busca o escanea un producto</b><small>Aquí verás su precio, stock y código.</small></div>';
     var st = Number(pr.stock) || 0;
     return miniProducto(pr, "cx-info-img") + '<div class="cx-info-txt"><b>' + esc(pr.nombre) + '</b><small>' + (infoEnvase(pr) ? esc(infoEnvase(pr)) + ' · ' : '') + esc(pr.categoria || "Sin categoría") + ' · ' + esc(pr.barra || pr.sku) + '</small></div>' +
-      '<div class="cx-info-datos"><span><small>Precio</small><b>' + pesos(pr.valor) + '</b></span><span><small>Stock</small><b class="inv-stock ' + claseStock(st) + '">' + st + ' ' + medidaCorta(pr) + '</b></span></div>';
+      '<div class="cx-info-datos"><span><small>Precio</small><b>' + pesos(pr.valor) + '</b></span><span><small>Stock</small><b class="inv-stock ' + claseStock(st) + '">' + st + ' ' + medidaCorta(pr) + '</b>' + (apartadoDe(pr.sku) ? '<small>' + apartadoDe(pr.sku) + ' apartados por pedidos</small>' : '') + '</span></div>';
   }
   var tecladoCajaActivo = null, tecladoCalcActivo = null;
   function iniciarCaja() {
@@ -9042,11 +9259,15 @@
     //   · «Crédito F» (fiado con acuerdo): solo con un cliente registrado y con cupo.
     //   · «Fiado Lite» (cliente sin acuerdo): con cualquier cliente registrado o con un RUT válido aunque no esté registrado.
     function medios() {
-      return MEDIOS_COMPRA.filter(function (m) {
+      var l = MEDIOS_COMPRA.filter(function (m) {
         if (esFiado(m)) return cx.cli >= 0 && generarDatos(clientes[cx.cli]).cupo > 0;
         if (esFiadoLite(m)) return cx.cli >= 0 || !!cx.rutLite;
         return true;
       });
+      // (auditoría, punto 16) El saldo a favor guardado del cliente se usa en la caja como medio de pago
+      if (cx.cli >= 0 && (clientes[cx.cli].saldoFavor || 0) > 0) l.push("Saldo a favor");
+      if (cx.cli >= 0 && colectivaDeCaja(clientes[cx.cli])) l.push("Cuenta colectiva");
+      return l;
     }
     function opciones() {
       [["cx-medio", "Efectivo"], ["cx-medio2", "Débito"]].forEach(function (p) {
@@ -9110,7 +9331,7 @@
       var ya = cx.items.filter(function (z) { return z.sku === pr.sku; })[0];
       // (19-nov-2026) No se puede llevar más de lo que queda libre (descontando lo que ya tomaron otros puestos)
       if (!NEGOCIO.venderSinStock) {
-        var libre = stockLibre(pr), llevo = ya ? ya.cantidad : 0;
+        var libre = stockLibre(pr, cx.pedido), llevo = ya ? ya.cantidad : 0;
         if (llevo + n > libre) {
           n = Math.max(0, libre - llevo);
           if (n <= 0) {
@@ -9350,17 +9571,22 @@
         if (p[0].monto <= 0 || p[1].monto <= 0) return falla("El monto con el primer medio debe ser mayor que $0 y menor que el total.");
       }
       var credito = p.filter(function (x) { return esFiado(x.medio); }).reduce(function (s, x) { return s + x.monto; }, 0);
-      // (19-nov-2026) Fiado Lite: fiado sin acuerdo previo. No consume cupo; si el cliente no está registrado,
+      // (19-nov-2026) Fiado Lite: fiado sin acuerdo previo. (auditoría, punto 21) Si el cliente tiene cupo, también lo ocupa; si no está registrado,
       // su perfil se crea con el RUT digitado antes de cobrar.
       var lite = p.filter(function (x) { return esFiadoLite(x.medio); }).reduce(function (s, x) { return s + x.monto; }, 0);
       if (credito > 0) {
         if (!c) return falla("El fiado con acuerdo solo va con un cliente registrado: digita su ID o RUT, o usa Fiado Lite.");
         if (c.inactivo) return falla("Este cliente está inactivo: no puede usar el fiado con acuerdo.");
-        if (credito > d.disponible) return falla("La parte con fiado supera el cupo disponible (" + pesos(d.disponible) + ").");
-        var rFam = reglasFamiliaCaja(c, cx.items, credito); if (rFam) return falla(rFam);
+        if (credito + lite > d.disponible) return falla("La parte con fiado supera el cupo disponible (" + pesos(d.disponible) + ").");
       }
       if (lite > 0 && !c && !cx.rutLite) return falla("Para vender con Fiado Lite digita el RUT del cliente: con ese RUT se crea su perfil.");
       if (lite > 0 && c && c.inactivo) return falla("Este cliente está inactivo: no se le puede fiar hasta reactivarlo.");
+      if (credito + lite > 0 && c) { var malF = reglasDeTodoFiado(c, cx.items, credito + lite, d, credito === 0); if (malF) return falla(malF); }
+      var usaCol = p.filter(function (x) { return x.medio === "Cuenta colectiva"; }).reduce(function (s, x) { return s + x.monto; }, 0), colC = usaCol > 0 && c ? colectivaDeCaja(c) : null;
+      if (usaCol > 0 && !colC) return falla("Este cliente no puede comprar en una cuenta colectiva de tu negocio.");
+      if (usaCol > 0 && usaCol > colC.disponible) return falla("La compra supera el cupo disponible de la cuenta «" + colC.nombre + "» (" + pesos(colC.disponible) + ").");
+      var usaFavor = p.filter(function (x) { return x.medio === "Saldo a favor"; }).reduce(function (s, x) { return s + x.monto; }, 0);
+      if (usaFavor > 0 && (!c || usaFavor > (c.saldoFavor || 0))) return falla("El saldo a favor del cliente es " + pesos(c ? c.saldoFavor || 0 : 0) + ": cobra el resto con otro medio.");
       // Cliente nuevo: se crea el perfil con el RUT digitado y después se sigue con el cobro
       if (lite > 0 && !c) { crearClienteFiadoLite(cx.rutLite, function () { $("cx-cobrar").click(); }); return; }
       var ef = p.filter(function (x) { return x.medio === "Efectivo"; }).reduce(function (s, x) { return s + x.monto; }, 0);
@@ -9368,13 +9594,13 @@
       for (var s = 0; s < cx.items.length; s++) {
         var prS = INVENTARIO.filter(function (pp) { return pp.sku === cx.items[s].sku; })[0];
         if (prS && prS.inactivo) return falla(prS.nombre + " está desactivado: actívalo en Inventario para venderlo.");
-        if (prS && !NEGOCIO.venderSinStock && cx.items[s].cantidad > (Number(prS.stock) || 0)) return falla("No hay stock suficiente de " + prS.nombre + ": quedan " + (Number(prS.stock) || 0) + ".");
+        if (prS && !NEGOCIO.venderSinStock && cx.items[s].cantidad > stockDisponible(prS, cx.pedido)) return falla("No hay stock suficiente de " + prS.nombre + ": quedan " + stockDisponible(prS, cx.pedido) + " disponibles" + (apartadoDe(prS.sku, cx.pedido) ? " (" + apartadoDe(prS.sku, cx.pedido) + " apartados por pedidos para retiro)" : "") + ".");
       }
       var cv = cx.cupon ? validarCupon(cx.cupon, cx.items, cx.cli) : null;
       var fiada = p.filter(function (x) { return esFiadoAlguno(x.medio); })[0], otra = p.filter(function (x) { return !esFiadoAlguno(x.medio); });
       // (19-nov-2026) La venta queda a nombre del vendedor del puesto desde el que se está cobrando
       var mpV = miPuesto();
-      var venta = { id: "V-" + (ventaSeq + 1), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), caja: true, puesto: mpV ? mpV.n : 0,
+      var venta = { id: nuevoFolio("V"), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), caja: true, puesto: mpV ? mpV.n : 0,
         items: cx.items.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }) };
       if (cx.pedido) venta.pickup = cx.pedido;   // (20-nov-2026) la venta nace de un pedido para retiro
       var resto = fiada ? otra[0] : p[1];
@@ -9389,6 +9615,12 @@
       if (cv && cv.ok) venta.descuento = { codigo: cv.cupon.codigo, monto: cv.monto };
       if ((cx.canjes || []).length) venta.canjes = cx.canjes.map(function (x) { return { codigo: x.codigo, tipo: x.tipo, nombre: x.nombre, monto: x.tipo === "descuento" ? x.monto : 0, puntos: x.puntos }; });
       if (ef > 0) venta.efectivo = { monto: ef, paga: cx.paga || ef, vuelto: Math.max(0, (cx.paga || ef) - ef) };
+      if (usaCol > 0) venta.colectiva = { id: colC.id, nombre: colC.nombre, monto: usaCol };
+      // La compra en la cuenta colectiva la firma el integrante que compra (sin cambiar su deuda personal)
+      if (usaCol > 0 && credito + lite === 0) {
+        firmarCompraFiada(c, Object.assign({}, venta, { credito: usaCol, cuotas: 1, periodo: PERIODO_BASE }), function (firma) { venta.firma = Object.assign({}, firma, { colectiva: colC.id }); concluirCaja(); }, { sinContrato: true });
+        return;
+      }
       // Compra fiada (con acuerdo o Fiado Lite): el cliente pasa por la validación del monto, su RUT y su firma
       // antes de registrar la venta. Esa firma es el respaldo para las dos partes y queda en los registros del
       // cliente y del negocio. Si cancela, no se registra nada.
@@ -9405,7 +9637,6 @@
       }
       concluirCaja();
       function concluirCaja() {
-      ventaSeq++;
       clearTimeout(vaTimer);
       // ¿La compra la armó el cliente en autoservicio? Entonces la boleta se muestra en pantalla con el agradecimiento
       var vaPrev = cx.va && DBV ? DBV.ventaActiva(cx.va) : null, deAuto = !!(vaPrev && vaPrev.origen === "cliente");
@@ -9432,6 +9663,8 @@
       var notaPedido = cx.pedido ? entregarPedidoDeCaja(cx.pedido, venta) : "";
       var txtPedido = cx.pedido ? (notaPedido ? '<p class="rt-aviso">' + esc(notaPedido) + '</p>' : '<p class="rt-aviso ok">🛍 Pedido ' + esc(cx.pedido) + ' entregado: el cliente ya recibió el aviso.</p>') : "";
       if (c) { guardarMovs(c); avisarCompra(c, d, venta, "nueva"); }
+      if (c && venta.colectiva) { try { window.CREDI_DB.movColectiva(NEGOCIO.id, venta.colectiva.id, "compra", { por: c.id, monto: venta.colectiva.monto, detalle: "Venta " + venta.id + " en caja", ventaId: venta.id, items: venta.items.map(function (z) { return { nombre: z.nombre, cantidad: z.cantidad }; }) }); } catch (exCol) { alert("La venta quedó registrada, pero no se pudo anotar en la cuenta colectiva: " + exCol.message); } }
+      if (c && usaFavor > 0) { try { window.CREDI_DB.moverSaldoFavor(NEGOCIO.id, c.id, -usaFavor, "pago de la venta " + venta.id, venta.id, quienSoy()); c.saldoFavor = (c.saldoFavor || 0) - usaFavor; } catch (exSF) {} }
       if (cv && cv.ok) { cv.cupon.usos = (cv.cupon.usos || 0) + 1; try { guardarCupones(); } catch (ex) {} }
       // Cupones de canje usados en esta venta
       (venta.canjes || []).forEach(function (x) { var cc = (cx.canjes || []).filter(function (y) { return y.codigo === x.codigo; })[0]; if (cc) try { window.CREDI_DB.usarCanje(NEGOCIO.id, cc.clienteId, x.codigo, venta.id); } catch (ex) {} });
@@ -9681,8 +9914,8 @@
     p.then(function (x) {
       var cuerpo = m.el.querySelector(".em-cargando");
       if (!cuerpo) return;
-      cuerpo.outerHTML = '<div class="fl-cab"><div><h2>' + esc(x.titulo) + '</h2><p class="mdl-p">' + (publico ? "Vista pública: así lo ve quien verifica el documento (datos personales difuminados)." : "Copia completa del documento emitido.") + '</p></div></div>' +
-        window.CREDI_DOC.sello(x) + window.CREDI_DOC.render(x.datos) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>';
+      cuerpo.outerHTML = '<div class="fl-cab"><div><h2>' + esc(x.titulo || "Documento") + '</h2><p class="mdl-p">' + (publico ? (x.privado ? "Vista pública: este documento es privado, así que quien lo verifica solo ve que es auténtico, quién lo emitió, la fecha y el folio." : "Vista pública: así lo ve quien verifica el documento (datos personales difuminados).") : "Copia completa del documento emitido.") + '</p></div></div>' +
+        (publico ? window.CREDI_DOC.vista(x) : window.CREDI_DOC.sello(x) + window.CREDI_DOC.render(x.datos)) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>';
     }, function (ex) {
       var cuerpo = m.el.querySelector(".em-cargando");
       if (cuerpo) cuerpo.outerHTML = '<h2>No se pudo abrir</h2><p class="mdl-p">' + esc(ex.message) + '</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>';
@@ -10205,7 +10438,10 @@
     if (!l.length) return '<div class="perfil-vacio">Aún no tienes cupones. Cuando un negocio te envíe uno, aparecerá aquí.</div>';
     var nombreNeg = function (id) { var n = CLIENTE.detalleNegocios.filter(function (x) { return x.id === id; })[0]; return n ? n.nombre : "Tu negocio"; };
     return '<div class="cup-grid">' + l.map(function (a) {
+      var b = a.bases || null;
       return '<div class="cup-t"><span class="cup-neg">' + esc(nombreNeg(a.negocioId)) + '</span><b class="cup-cod">' + esc(a.codigo || "") + '</b><p>' + esc(a.texto) + '</p>' +
+        (b ? '<details class="cup-bases"><summary>Bases del cupón</summary><ul>' + (b.vigencia ? '<li>Vigencia: ' + esc(b.vigencia) + '</li>' : '') + '<li>Usos por cliente: ' + esc(b.porCliente) + '</li>' + (b.total ? '<li>Usos totales: ' + esc(b.total) + '</li>' : '') +
+          (b.minimo ? '<li>Compra mínima: ' + pesos(b.minimo) + '</li>' : '') + (b.condiciones ? '<li>' + esc(b.condiciones) + '</li>' : '') + '</ul></details>' : '') +
         '<small>Recibido el ' + fechaCorta(new Date(a.fecha)) + '</small><button type="button" class="rc-sec permitir" data-copiar-cupon="' + esc(a.codigo || "") + '">Copiar código</button></div>';
     }).join("") + '</div>';
   }
@@ -10273,7 +10509,7 @@
   });
 
   // ===================== Autorizaciones (aumentos de cupo por firmar) =====================
-  var ESTADO_AU = { pendiente: ["Por firmar", "pronto"], aprobado: ["Aprobado", "aldia"], rechazado: ["Rechazado por el cliente", "vencido"], anulado: ["Anulado por el negocio", "neutro"] };
+  var ESTADO_AU = { pendiente: [ESTADOS_COMPARTIDOS.pendiente, "pronto"], aprobado: [ESTADOS_COMPARTIDOS.aprobado, "aldia"], rechazado: [ESTADOS_COMPARTIDOS.rechazado, "vencido"], anulado: [ESTADOS_COMPARTIDOS.anulado, "neutro"] };
   // Panel «Firma con huella» del cliente: activarla (voluntaria), ver sus teléfonos y quitarla
   // Huella de la cuenta (Ajustes de seguridad). Cliente: firma sus compras fiadas. Negocio: reemplaza la clave de administrador.
   function huellasDeCuenta() {
@@ -10361,12 +10597,33 @@
       }).catch(function (ex) { b.disabled = false; if (errEl) errEl.textContent = errorHuella(ex); });
     });
   }  function comprasPorFirmarCli() { return CLIENTE ? comprasDeCliente(CLIENTE).filter(function (o) { return o.x.firmaPendiente && !o.x.firma; }) : []; }
+  // ===================== Autorizaciones: todo lo firmado y lo que falta por firmar (auditoría, puntos 1, 7 y 14) =====================
+  // Una sola función arma lo que muestra la sección, el texto de arriba y el contador del menú, para las dos cuentas:
+  // aumentos de cupo (por firmar, firmados, anulados) y compras fiadas (por firmar y firmadas, con su folio CF-…).
+  // Se recalcula cada vez que se dibuja, así que firmar, anular o rechazar algo cambia al instante el contador y la lista.
+  function folioCF(clienteId, ventaId) { return "CF-" + clienteId + "-" + String(ventaId).toUpperCase().replace(/[^0-9A-Z]/g, ""); }
+  function autorizacionesDe() {
+    var DB = window.CREDI_DB, yo = rol === "negocio" ? "firmaNegocio" : "firmaCliente";
+    if (!DB || !(rol === "negocio" ? NEGOCIO.id : CLIENTE)) return { aumentos: [], compras: [], porFirmarAum: [], porFirmarCompras: [], total: 0, yo: yo };
+    var aumentos = DB.aumentosDe(rol, rol === "negocio" ? NEGOCIO.id : CLIENTE.id);
+    var compras = [];
+    if (rol === "cliente") comprasDeCliente(CLIENTE).forEach(function (o) { if (esFiadoAlguno(o.x.medio) || (o.x.credito || 0) > 0) compras.push({ x: o.x, negocio: o.negocio, negocioId: o.negocioId, clienteId: CLIENTE.id, cliente: CLIENTE.nombre + " " + CLIENTE.apellido }); });
+    else clientes.forEach(function (c) { generarDatos(c).compras.forEach(function (x) { if (esFiadoAlguno(x.medio) || (x.credito || 0) > 0) compras.push({ x: x, negocio: NEGOCIO.nombre, negocioId: NEGOCIO.id, clienteId: c.id, cliente: c.nombre + " " + c.apellido, c: c }); }); });
+    compras.sort(function (a, b) { return new Date(b.x.fecha) - new Date(a.x.fecha); });
+    var porFirmarAum = aumentos.filter(function (x) { return x.a.estado === "pendiente" && !x.a[yo]; });
+    // Una compra fiada sin firma la firma el cliente; para el negocio es «esperando la firma del cliente»
+    var porFirmarCompras = compras.filter(function (o) { return o.x.firmaPendiente && !o.x.firma; });
+    var total = porFirmarAum.length + (rol === "cliente" ? porFirmarCompras.length : 0);
+    return { aumentos: aumentos, compras: compras, porFirmarAum: porFirmarAum, porFirmarCompras: porFirmarCompras, total: total, yo: yo };
+  }
   function vistaAutorizaciones(sec) {
-    var lista = window.CREDI_DB.aumentosDe(rol, rol === "negocio" ? NEGOCIO.id : CLIENTE.id);
-    var yo = rol === "negocio" ? "firmaNegocio" : "firmaCliente";
-    var porFirmar = lista.filter(function (x) { return x.a.estado === "pendiente" && !x.a[yo]; });
+    var au = autorizacionesDe(), lista = au.aumentos, yo = au.yo, porFirmar = au.porFirmarAum;
+    var esperandoCli = rol === "negocio" ? au.porFirmarCompras.length + au.aumentos.filter(function (x) { return x.a.estado === "pendiente" && x.a.firmaNegocio && !x.a.firmaCliente; }).length : 0;
     // (12-nov-2026) todo el contenido va dentro de un contenedor (.cont-caja): ningún texto queda suelto sobre el fondo
     var h = cabSec(sec) + '<section class="cont-caja"><p class="vt-msg ok" id="au-ok" role="status" hidden></p>';
+    h += '<p class="db-sub au-resumen">' + (au.total ? "Tienes <b>" + au.total + "</b> " + (au.total === 1 ? "autorización" : "autorizaciones") + " por firmar" +
+      (porFirmar.length && au.total - porFirmar.length ? " (" + porFirmar.length + " de cupo y " + (au.total - porFirmar.length) + " de compras fiadas)" : "") + "." : "No tienes autorizaciones pendientes de tu firma.") +
+      (esperandoCli ? " " + esperandoCli + " " + (esperandoCli === 1 ? "espera" : "esperan") + " la firma del cliente." : "") + '</p>';
     // Cliente: compras fiadas que quedaron pendientes de su firma (ventas antiguas registradas sin él presente)
     if (rol === "cliente") {
       var pend = comprasPorFirmarCli();
@@ -10376,12 +10633,15 @@
           '<p class="db-sub">' + x.items.map(function (z) { return esc(textoCant(z) + " × " + z.nombre); }).join(", ") + '</p>' +
           '<div class="au-cifras"><div><span>Total</span><b>' + pesos(x.total) + '</b></div><div><span>Con fiado</span><b>' + pesos(x.credito || x.total) + '</b></div><div><span>Cuotas</span><b>' + (x.cuotas || 1) + '</b></div></div>' +
           '<div class="mdl-acc"><button type="button" class="rc-btn" data-firmar-cli="' + esc(JSON.stringify({ id: x.id, negocioId: o.negocioId })) + '">✍ Firmar ahora</button></div></article>';
-      }).join("") + '</div><h2 class="pk-titulo">Aumentos de cupo</h2>';
+      }).join("") + '</div>';
     }
-    h += '<p class="db-sub">' + (porFirmar.length ? "Tienes <b>" + porFirmar.length + "</b> " + (porFirmar.length === 1 ? "autorización" : "autorizaciones") + " por firmar." : "No tienes autorizaciones pendientes de tu firma.") +
-      ' Un aumento de cupo se aplica solo cuando lo firman <b>el cliente y el negocio</b>.</p>';
-    if (!lista.length) return h + '<div class="perfil-vacio">' + (rol === "negocio" ? "Cuando solicites un aumento de cupo desde Cupos de compra, aparecerá aquí para firmarlo." : "Cuando un negocio te ofrezca un aumento de cupo, aparecerá aquí para que lo firmes.") + '</div></section>';
-    h += '<div class="au-lista" id="au-lista">' + lista.map(function (x, i) {
+    if (rol === "negocio" && au.porFirmarCompras.length) h += '<h2 class="pk-titulo">Compras fiadas esperando la firma del cliente</h2><div class="au-lista">' + au.porFirmarCompras.map(function (o) {
+      return '<article class="db-card au-item"><div class="au-cab"><div><h3>' + esc(o.cliente) + ' · ' + esc(o.x.id) + '</h3><p class="db-sub">Compra del ' + fechaHora(new Date(o.x.fecha)) + ' · ' + esc(folioCF(o.clienteId, o.x.id)) + '</p></div><span class="estado-chip pronto">⏳ Falta la firma del cliente</span></div>' +
+        '<div class="au-cifras"><div><span>Total</span><b>' + pesos(o.x.total) + '</b></div><div><span>Con fiado</span><b>' + pesos(o.x.credito || o.x.total) + '</b></div><div><span>Cuotas</span><b>' + (o.x.cuotas || 1) + '</b></div></div></article>';
+    }).join("") + '</div>';
+    h += '<h2 class="pk-titulo">Aumentos de cupo</h2><p class="db-sub">Un aumento de cupo se aplica solo cuando lo firman <b>el cliente y el negocio</b>.</p>';
+    if (!lista.length) h += '<div class="perfil-vacio">' + (rol === "negocio" ? "Cuando solicites un aumento de cupo desde Cupos de compra, aparecerá aquí para firmarlo." : "Cuando un negocio te ofrezca un aumento de cupo, aparecerá aquí para que lo firmes.") + '</div>';
+    else h += '<div class="au-lista" id="au-lista">' + lista.map(function (x, i) {
       var a = x.a, e = ESTADO_AU[a.estado] || ESTADO_AU.pendiente, falta = a.estado === "pendiente" && !a[yo];
       function f(fi, quien) { return '<li class="' + (fi ? "ok" : "") + '">' + quien + ': ' + (fi ? "✓ firmó el " + fechaHora(new Date(fi.fecha)) + (fi.modo === "rut+firma" ? " (RUT + firma digital)" : fi.modo === "rut" ? " (con RUT)" : " (firma en pantalla)") : "pendiente") + '</li>'; }
       return '<article class="db-card au-item' + (falta ? " falta" : "") + '"><div class="au-cab"><div><h3>' + (rol === "negocio" ? esc(x.cliente) : esc(x.negocio)) + '</h3>' +
@@ -10394,14 +10654,20 @@
           (falta ? '<button type="button" class="rc-btn" data-au-firmar="' + i + '">Firmar autorización</button>' : '<span class="db-sub">Esperando la firma ' + (rol === "negocio" ? "del cliente" : "del negocio") + '</span>') + '</div>' : '') +
         '</article>';
     }).join("") + '</div>';
+    // Compras fiadas firmadas (con o sin contrato), con su folio: el respaldo de las dos partes
+    var firmadas = au.compras.filter(function (o) { return o.x.firma; });
+    h += '<h2 class="pk-titulo">Compras fiadas firmadas</h2>';
+    h += firmadas.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla" id="au-compras"><thead><tr><th>Folio</th><th>' + (rol === "negocio" ? "Cliente" : "Negocio") + '</th><th>Compra</th><th>Fecha</th><th class="num">Fiado</th><th>Firma</th></tr></thead><tbody>' +
+      firmadas.slice(0, 200).map(function (o) {
+        var fi = o.x.firma || {};
+        return '<tr data-au-compra="' + esc(o.x.id) + '"><td class="id-cli">' + esc(folioCF(o.clienteId, o.x.id)) + '</td><td>' + esc(rol === "negocio" ? o.cliente : o.negocio) + '</td><td>' + esc(o.x.id) + (o.x.fiadoLite || esFiadoLite(o.x.medio) ? ' <small>(Fiado Lite)</small>' : '') + '</td>' +
+          '<td>' + fechaCorta(new Date(o.x.fecha)) + '</td><td class="num">' + pesos(o.x.credito || o.x.total) + '</td><td>✓ ' + (fi.modo === "huella" ? "con huella" : fi.desdeCuenta ? "desde su cuenta" : "RUT + firma") + (fi.fecha ? " · " + fechaCorta(new Date(fi.fecha)) : "") + '</td></tr>';
+      }).join("") + '</tbody></table></div>' : '<div class="perfil-vacio">Aún no hay compras fiadas firmadas.</div>';
     return h + '</section>';
   }
-  // Número de autorizaciones esperando mi firma (se muestra en el menú lateral)
+  // Número de autorizaciones esperando mi firma (se muestra en el menú lateral): sale de la misma función que la sección
   function marcaAutorizaciones() {
-    if (!window.CREDI_DB || !(rol === "negocio" ? NEGOCIO.id : CLIENTE)) return "";
-    var yo = rol === "negocio" ? "firmaNegocio" : "firmaCliente";
-    var n = window.CREDI_DB.aumentosDe(rol, rol === "negocio" ? NEGOCIO.id : CLIENTE.id).filter(function (x) { return x.a.estado === "pendiente" && !x.a[yo]; }).length;
-    if (rol === "cliente") n += comprasPorFirmarCli().length;
+    var n = autorizacionesDe().total;
     return n ? '<b class="menu-marca" aria-label="' + n + ' por firmar">' + n + '</b>' : "";
   }
   function iniciarAutorizaciones() {
@@ -12208,7 +12474,8 @@
     }
     if (!paraNegocio && !editando) {
       if (pkEditable(p) && faltan) acc = '<button type="button" class="rc-btn" data-pk-editar="' + esc(p.id) + '">✏️ Cambiar o quitar productos</button>';
-      if (p.estado === "solicitado") acc += '<button type="button" class="rc-sec" data-pk="cancelado" data-pk-id="' + esc(p.id) + '">Cancelar pedido</button>';
+      // (auditoría, punto 27) Derecho a retracto: el cliente puede cancelar mientras no lo haya retirado (el negocio recibe el aviso)
+      if (abierto) acc += '<button type="button" class="rc-sec" data-pk="cancelado" data-pk-id="' + esc(p.id) + '">Cancelar pedido</button>';
       if (!abierto) acc = '<button type="button" class="rc-btn" data-pk-repetir="' + esc(p.id) + '">🔁 Repetir este pedido</button>';
     }
     return '<article class="db-card pk-card pk-' + p.estado + '" data-pk-card="' + esc(p.id) + '" data-pk-neg="' + esc(paraNegocio ? NEGOCIO.id : p.negocioId) + '"><div class="pk-cab"><div><span class="pk-id">' + esc(p.id) + '</span><h3>' + (paraNegocio ? esc(p.cliente) + ' <small>' + esc(p.clienteId) + (p.telefono ? ' · ' + esc(p.telefono) : '') + '</small>' + (esOro(p.clienteId) ? ' <span class="nv-chip nv-oro chico" title="Vecino de oro: prioridad en pedidos">🏅 Prioridad</span>' : '') : esc(p.negocio)) + '</h3>' +
@@ -12255,7 +12522,7 @@
   }
   function pkMsg(t) { var ok = document.getElementById(rol === "negocio" ? "pk-ok" : "pd-ok"); if (ok) { ok.textContent = t; ok.hidden = false; } }
   function redibujarPedidos() { clientesDe = null; cargarSesion(); dibujar(rol === "negocio" ? (secActual === "pendientes" ? "pendientes" : "pedidos") : "pedir"); }
-  function quienNegocio() { return NEGOCIO.turno ? NEGOCIO.turno.cajero : NEGOCIO.admin; }
+  function quienNegocio() { return quienSoy(); }
   function enPedidos() { return (rol === "negocio" && (secActual === "pedidos" || secActual === "pendientes")) || (rol === "cliente" && secActual === "pedir"); }
   // Un único manejador para todas las acciones de los pedidos (las tarjetas se redibujan seguido)
   contenido.addEventListener("click", function (e) {
@@ -12434,7 +12701,7 @@
   }
   function entregarPedido(p) {
     var c = clientes.filter(function (x) { return x.id === p.clienteId; })[0], quien = NEGOCIO.turno ? NEGOCIO.turno.cajero : "Pedido pickup";
-    var venta = { id: "V-" + (++ventaSeq), fecha: new Date(), total: p.total, medio: "Efectivo", asistente: quien, pickup: p.id,
+    var venta = { id: nuevoFolio("V"), fecha: new Date(), total: p.total, medio: "Efectivo", asistente: quien, pickup: p.id,
       items: p.items.map(function (z) { return { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; }), efectivo: { monto: p.total, paga: p.total, vuelto: 0 } };
     if (c) { var d = generarDatos(c); d.compras.push(venta); d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); }); recalcular(d); guardarMovs(c); }
     else { MOSTRADOR.unshift(venta); guardarMostrador(); }
@@ -13003,6 +13270,23 @@
     return r.categorias.indexOf(cat) >= 0 ? "" : cat.toLowerCase();
   }
   function reglasDe(c) { var fa = c && c.familia; return fa && fa.reglas && fa.reglas.activo ? fa.reglas : null; }
+  // (auditoría, punto 32) Cuenta colectiva abierta de este negocio donde el cliente puede comprar (la primera, si hay varias)
+  function colectivaDeCaja(c) {
+    if (!c || c.mostrador || c.eliminadoEn || !window.CREDI_DB.colectivasDe) return null;
+    return window.CREDI_DB.colectivasDe(NEGOCIO.id).filter(function (o) { return !o.cerrada && (o.miembros || []).some(function (m) { return m.clienteId === idCliente(c) && m.rol !== "paga"; }); })[0] || null;
+  }
+  // (auditoría, puntos 6, 19 y 21) Fiado es fiado: con acuerdo (Crédito F) o sin acuerdo (Fiado Lite), en la caja, en
+  // Registrar ventas, en la canasta o en la tienda, se revisan las mismas reglas: cliente activo (no inactivo ni
+  // archivado), reglas de la familia y, si el cliente tiene cupo, que el fiado no lo pase (el Fiado Lite también lo ocupa).
+  var TXT_LITE = "Fiado Lite no requiere contrato. Es una deuda igual que el fiado con acuerdo" + "; si el cliente tiene cupo, también lo ocupa.";
+  function reglasDeTodoFiado(c, items, fiado, d, soloLite) {
+    if (!c || c.mostrador) return "";
+    if (c.eliminadoEn) return "Este cliente está archivado: no puede comprar fiado.";
+    if (c.inactivo) return "Este cliente está inactivo: no se le puede fiar hasta reactivarlo.";
+    d = d || generarDatos(c);
+    if (soloLite && d.cupo > 0 && fiado > d.disponible) return "Este cliente tiene cupo y el Fiado Lite también lo ocupa: le quedan " + pesos(d.disponible) + " disponibles. Cobra el resto con otro medio.";
+    return reglasFamiliaCaja(c, items, fiado);
+  }
   // Devuelve el motivo por el que no se puede fiar (o "" si se puede). credito = la parte con fiado
   function reglasFamiliaCaja(c, items, credito) {
     var r = reglasDe(c);
@@ -13027,9 +13311,7 @@
     var d = generarDatos(c);
     monto = Math.min(Math.round(monto), d.deuda);
     if (!(monto > 0)) throw new Error("El cliente no tiene deuda pendiente: no hay nada que descontar.");
-    var seq = 5000;
-    todosLosPagos().forEach(function (o) { var n = parseInt(String(o.p.id).replace(/\D/g, ""), 10); if (n > seq) seq = n; });
-    var pago = { id: "P-" + (seq + 1), fecha: new Date(), monto: monto, medio: medio, saldoAntes: d.deuda, saldo: d.deuda - monto, tipo: monto >= d.deuda ? "Pago total" : "Abono parcial", registradoPor: por };
+    var pago = { id: nuevoFolio("P"), fecha: new Date(), monto: monto, medio: medio, saldoAntes: d.deuda, saldo: d.deuda - monto, tipo: monto >= d.deuda ? "Pago total" : "Abono parcial", registradoPor: por || quienSoy() };
     d.pagos.push(pago);
     d.pagos.sort(function (a, b) { return b.fecha - a.fecha || idNum(b.id) - idNum(a.id); });
     recalcular(d);
@@ -13087,22 +13369,28 @@
       if (!k || k.estado !== "activa" || c.eliminadoEn || (k.dias || []).indexOf(ds) < 0 || k.ultima === dia) return;
       cambio = true;
       if (c.inactivo) { DB.anotarCanasta(NEGOCIO.id, id, dia, null); return; }
-      var d = generarDatos(c), items = [];
+      var d = generarDatos(c), items = [], faltaron = [];
       k.items.forEach(function (it) {
         var pr = INVENTARIO.filter(function (p) { return p.sku === it.sku; })[0];
-        if (!pr || pr.inactivo) return;
-        var o = { nombre: pr.nombre, sku: pr.sku, cantidad: it.cantidad, valor: Number(pr.valor) || 0 }; if (pr.medida && pr.medida !== "un") o.medida = pr.medida;
+        if (!pr || pr.inactivo) { faltaron.push((pr ? pr.nombre : it.nombre || it.sku) + " (ya no está a la venta)"); return; }
+        // (auditoría, punto 29) La canasta respeta la misma regla de stock que la caja: sin stock no se anota, salvo que el
+        // negocio tenga activo «vender sin stock». Lo que no se pudo anotar se le avisa al cliente.
+        var disp = stockDisponible(pr), cant = it.cantidad;
+        if (!NEGOCIO.venderSinStock && cant > disp) {
+          if (disp <= 0) { faltaron.push(pr.nombre + " (sin stock)"); return; }
+          faltaron.push(pr.nombre + " (solo había " + disp + " de " + cant + ")"); cant = disp;
+        }
+        var o = { nombre: pr.nombre, sku: pr.sku, cantidad: cant, valor: Number(pr.valor) || 0 }; if (pr.medida && pr.medida !== "un") o.medida = pr.medida;
         items.push(o);
       });
       var total = items.reduce(function (s, z) { return s + Math.round(z.valor * z.cantidad); }, 0);
-      var motivo = !items.length || total <= 0 ? "sus productos ya no están en el inventario" : total > d.disponible ? "no alcanza su cupo disponible (" + pesos(d.disponible) + ")" : reglasFamiliaCaja(c, items, total) ? "las reglas de la familia no permiten algunos productos" : "";
+      var motivo = !items.length || total <= 0 ? (faltaron.length ? "no había stock de " + faltaron.join(", ") : "sus productos ya no están en el inventario") : reglasDeTodoFiado(c, items, total, d, false) ? reglasDeTodoFiado(c, items, total, d, false) : total > d.disponible ? "no alcanza su cupo disponible (" + pesos(d.disponible) + ")" : reglasFamiliaCaja(c, items, total) ? "las reglas de la familia no permiten algunos productos" : "";
       if (motivo) {
         DB.anotarCanasta(NEGOCIO.id, id, dia, { id: "", total: 0, nota: "No se anotó: " + motivo });
         DB.avisarCliente(id, "Hoy no se anotó tu canasta fija en " + NEGOCIO.nombre + ": " + motivo + ".", "canasta");
         return;
       }
-      ventaSeq++;
-      var venta = { id: "V-" + ventaSeq, fecha: new Date(), total: total, medio: "Crédito F", asistente: "Canasta fija", canasta: true, items: items, credito: total, cuotas: 1, periodo: PERIODO_BASE,
+      var venta = { id: nuevoFolio("V"), fecha: new Date(), total: total, medio: "Crédito F", asistente: "Canasta fija", canasta: true, items: items, credito: total, cuotas: 1, periodo: PERIODO_BASE,
         autorizacion: "Canasta fija aceptada por el cliente" + (k.aceptadaEn ? " el " + fechaCorta(new Date(k.aceptadaEn)) : "") };
       // Sin día de pago: se paga junta a fin de mes (con día de pago, la base fija el vencimiento en ese día)
       if (!c.diaPago) venta.vencimientos = DB.fechasCuotas(venta.fecha, 1, PERIODO_BASE, { tipo: "fin-mes" }).map(function (f) { return f.toISOString(); });
@@ -13116,8 +13404,9 @@
         anotarBitacora(pr, "Canasta fija " + venta.id + " de " + c.nombre + " " + c.apellido + ": se descontaron " + z.cantidad + " unidades (quedan " + pr.stock + ").");
       });
       guardarMovs(c);
-      DB.anotarCanasta(NEGOCIO.id, id, dia, { id: venta.id, total: total });
+      DB.anotarCanasta(NEGOCIO.id, id, dia, { id: venta.id, total: total, nota: faltaron.length ? "Faltó: " + faltaron.join(", ") : "" });
       avisarCompra(c, d, venta, "nueva");
+      if (faltaron.length) DB.avisarCliente(id, "En tu canasta fija de hoy en " + NEGOCIO.nombre + " no se pudo anotar todo: " + faltaron.join(", ") + ". Se anotó el resto por " + pesos(total) + ".", "canasta");
       hechas++;
     });
     if (hechas) guardarInv();
@@ -13474,6 +13763,9 @@
       if (acc === "editar") { abrirColectiva(o); return; }
       if (acc === "cerrar") { if (!confirm("¿Cerrar la cuenta «" + o.nombre + "»? Ya no se podrán registrar compras.")) return; try { DB.cerrarColectiva(NEGOCIO.id, id); dibujar("colectivas"); } catch (ex) { sec.querySelector("[data-co-err]").textContent = ex.message; } return; }
       var esC = acc === "compra", quien = o.miembros.filter(function (m) { return esC ? m.rol !== "paga" : m.rol !== "compra"; });
+      // (auditoría, punto 32) Las compras de la cuenta se cobran en la Caja con el medio de pago «Cuenta colectiva»: descuentan
+      // stock, son ventas normales y quedan firmadas por el integrante que compra
+      if (esC) { alert("Las compras de «" + o.nombre + "» se cobran en la Caja: digita al integrante que compra y elige el medio de pago «Cuenta colectiva». Así se descuenta el stock y la venta queda firmada."); window.CREDI_IR("perfil-caja"); return; }
       var m = abrirModal('<h2>' + (esC ? '🛒 Compra de ' : '💵 Pago a ') + esc(o.nombre) + '</h2><p class="mdl-p">' + (esC ? 'Disponible: <b>' + pesos(o.disponible) + '</b>' : 'Deuda de la cuenta: <b>' + pesos(o.saldo) + '</b>') + '</p>' +
         '<div class="mdl-grid"><label>' + (esC ? 'Quién compra' : 'Quién paga') + '<select id="cm-por">' + quien.map(function (x) { return '<option value="' + esc(x.clienteId) + '">' + esc(x.nombre) + '</option>'; }).join("") + '</select></label>' +
         '<label>Monto<input id="cm-monto" type="number" min="1" inputmode="numeric"' + (esC ? '' : ' value="' + o.saldo + '"') + '></label>' +
@@ -13481,7 +13773,7 @@
         '<p class="mdl-error" id="cm-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cm-ok">Registrar</button></div>');
       m.el.querySelector("#cm-ok").addEventListener("click", function () {
         try {
-          DB.movColectiva(NEGOCIO.id, id, esC ? "compra" : "pago", { por: m.el.querySelector("#cm-por").value, monto: m.el.querySelector("#cm-monto").value, detalle: esC ? m.el.querySelector("#cm-det").value : "", medio: esC ? "" : m.el.querySelector("#cm-medio").value });
+          DB.movColectiva(NEGOCIO.id, id, esC ? "compra" : "pago", { por: m.el.querySelector("#cm-por").value, monto: m.el.querySelector("#cm-monto").value, detalle: esC ? m.el.querySelector("#cm-det").value : "", medio: esC ? "" : m.el.querySelector("#cm-medio").value, recibidoPor: quienSoy() });
           m.cerrar(); colAbierta = id; dibujar("colectivas");
         } catch (ex) { m.el.querySelector("#cm-err").textContent = ex.message; }
       });
@@ -13744,13 +14036,14 @@
   var stockBusca = "";
   function vistaRedStock() {
     var DB = window.CREDI_DB, rec = DB.prestamosRecibidos(NEGOCIO.id), env = DB.prestamosEnviados(NEGOCIO.id), res = stockBusca ? DB.buscarStockRed(NEGOCIO.id, stockBusca) : [];
-    var EST = { pendiente: '<span class="estado-chip pronto">Pendiente</span>', aceptado: '<span class="estado-chip aldia">Aceptado</span>', rechazado: '<span class="estado-chip vencido">No pudo</span>' };
+    var EST = { pendiente: '<span class="estado-chip pronto">Pendiente</span>', aceptado: '<span class="estado-chip aldia">Entregado</span>', rechazado: '<span class="estado-chip vencido">No pudo</span>', devuelto: '<span class="estado-chip neutro">Devuelto</span>' };
     var h = '<section class="db-card rd-buscar"><h2>🔎 ¿Qué te falta?</h2><form id="rd-stock-f" class="rd-busca"><input name="q" value="' + esc(stockBusca) + '" placeholder="Ej.: gas, pan, leche" aria-label="Producto que buscas"><button type="submit" class="rc-btn">Buscar en la red</button></form>' +
       (stockBusca ? (res.length ? '<ul class="fam-pend">' + res.map(function (x, i) { return '<li data-rs="' + i + '"><div><b>' + esc(x.producto) + '</b><small>' + esc(x.negocio) + ' · ' + esc(x.comuna) + (x.mismaComuna ? ' · tu comuna' : '') + ' · ' + x.hay + '</small></div><div class="bf-acc">' + (x.telefono ? '<a class="rc-sec" href="tel:' + esc(String(x.telefono).replace(/\s/g, "")) + '">Llamar</a>' : '') + '<button type="button" class="rc-btn" data-rd-pedir="' + i + '">Pedir</button></div></li>'; }).join("") + '</ul>'
         : '<div class="perfil-vacio">Ningún almacén de la red tiene «' + esc(stockBusca) + '» con stock.</div>') : '') + '<p class="mdl-error" id="rd-stock-err" role="alert"></p></section>';
     h += '<section class="db-card"><h2>📥 Te piden</h2>' + (rec.length ? '<ul class="fam-pend">' + rec.map(function (p) { return '<li data-rp="' + esc(p.id) + '" data-rp-de="' + esc(p.de) + '"><div><b>' + p.cantidad + ' × ' + esc(p.producto) + '</b><small>' + esc(p.deNombre) + ' · ' + fechaCorta(new Date(p.creadoEn)) + (p.nota ? ' · «' + esc(p.nota) + '»' : '') + (p.deTelefono ? ' · ' + esc(p.deTelefono) : '') + '</small></div>' +
       (p.estado === "pendiente" ? '<div class="bf-acc"><button type="button" class="rc-sec" data-rd-resp="no">No puedo</button><button type="button" class="rc-btn" data-rd-resp="si">Le presto</button></div>' : EST[p.estado]) + '</li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">Nadie te ha pedido mercadería.</div>') + '</section>';
-    h += '<section class="db-card"><h2>📤 Pediste</h2>' + (env.length ? '<ul class="fam-pend">' + env.map(function (p) { return '<li><div><b>' + p.cantidad + ' × ' + esc(p.producto) + '</b><small>A ' + esc(p.aNombre) + ' · ' + fechaCorta(new Date(p.creadoEn)) + (p.respuesta ? ' · «' + esc(p.respuesta) + '»' : '') + '</small></div>' + EST[p.estado] + '</li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">Aún no pides nada a la red.</div>') + '</section>';
+    h += '<section class="db-card"><h2>📤 Pediste</h2>' + (env.length ? '<ul class="fam-pend">' + env.map(function (p) { return '<li><div><b>' + p.cantidad + ' × ' + esc(p.producto) + '</b><small>A ' + esc(p.aNombre) + ' · ' + fechaCorta(new Date(p.creadoEn)) + (p.respuesta ? ' · «' + esc(p.respuesta) + '»' : '') + '</small></div>' + (p.estado === "aceptado" ? '<div class="bf-acc">' + EST[p.estado] + '<button type="button" class="rc-sec" data-rd-dev="' + esc(p.id) + '">Marcar devuelto</button></div>' : EST[p.estado]) + '</li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">Aún no pides nada a la red.</div>') +
+      '<p class="perfil-nota">Al prestar, los productos salen del inventario del que presta y entran al tuyo; al devolverlos, vuelven. Los dos ven el estado y queda en la bitácora de cada producto.</p></section>';
     return h;
   }
   function iniciarRedStock() {
@@ -13761,9 +14054,11 @@
       if (b) {
         var x = DB.buscarStockRed(NEGOCIO.id, stockBusca)[+b.getAttribute("data-rd-pedir")]; if (!x) return;
         var m = abrirModal('<h2>Pedir a ' + esc(x.negocio) + '</h2><p class="mdl-p">' + esc(x.producto) + ' · ' + esc(x.hay) + '. Se coordinan el retiro y el pago por teléfono: CREDIBARRIO no cobra ni cobra comisión.</p><div class="mdl-grid"><label>Cantidad<input id="rp-c" type="number" min="1" value="1"></label><label class="mdl-ancho">Mensaje<input id="rp-n" maxlength="160" placeholder="Ej.: paso a buscarlo en 15 minutos"></label></div><p class="mdl-error" id="rp-e" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="rp-ok">Enviar pedido</button></div>');
-        m.el.querySelector("#rp-ok").addEventListener("click", function () { try { DB.pedirPrestamo(NEGOCIO.id, x.negocioId, { producto: x.producto, cantidad: m.el.querySelector("#rp-c").value, nota: m.el.querySelector("#rp-n").value }); m.cerrar(); refrescarNegocio(null); } catch (ex) { m.el.querySelector("#rp-e").textContent = ex.message; } });
+        m.el.querySelector("#rp-ok").addEventListener("click", function () { try { DB.pedirPrestamo(NEGOCIO.id, x.negocioId, { sku: x.sku, producto: x.producto, cantidad: m.el.querySelector("#rp-c").value, nota: m.el.querySelector("#rp-n").value }); m.cerrar(); refrescarNegocio(null); } catch (ex) { m.el.querySelector("#rp-e").textContent = ex.message; } });
         return;
       }
+      var dv = e.target.closest("[data-rd-dev]");
+      if (dv) { if (!confirm("¿Marcar el préstamo como devuelto? Los productos salen de tu inventario y vuelven al del almacén que te prestó.")) return; try { DB.devolverPrestamo(NEGOCIO.id, dv.getAttribute("data-rd-dev")); refrescarNegocio(null); } catch (ex) { alert(ex.message); } return; }
       var r = e.target.closest("[data-rd-resp]");
       if (r) { var li = r.closest("[data-rp]"), si = r.getAttribute("data-rd-resp") === "si", txt = prompt(si ? "Mensaje para el otro almacén (opcional):" : "¿Por qué no puedes? (opcional)", si ? "Pasa a buscarlo cuando quieras" : "");
         if (txt === null) return; try { DB.responderPrestamo(NEGOCIO.id, li.getAttribute("data-rp-de"), li.getAttribute("data-rp"), si, txt); refrescarNegocio(null); } catch (ex) { alert(ex.message); } }
@@ -13772,7 +14067,9 @@
 
   // ---------- Compras en conjunto ----------
   function vistaRedConjuntas() {
-    var DB = window.CREDI_DB, l = DB.conjuntasRed(), mia = function (k) { return k.participantes.filter(function (p) { return p.negocioId === NEGOCIO.id; })[0]; };
+    var DB = window.CREDI_DB;
+    try { DB.vencerConjuntas(); } catch (e) {}
+    var l = DB.conjuntasRed(), mia = function (k) { return k.participantes.filter(function (p) { return p.negocioId === NEGOCIO.id; })[0]; };
     var hoy = new Date(); hoy.setDate(hoy.getDate() + 7);
     var h = '<section class="db-card"><h2>➕ Nueva compra en conjunto</h2><p class="perfil-nota">Los almacenes de tu comuna reciben el aviso y se suman con su cantidad. Al cerrar, llevas el pedido total al proveedor y negocias como un supermercado.</p>' +
       '<form class="cg-form" id="rd-cj"><label>Producto<input name="producto" maxlength="80" placeholder="Ej.: Aceite maravilla 1 L" required></label><label>Unidad<input name="unidad" value="cajas" maxlength="30"></label><label>Tu cantidad<input name="cantidad" type="number" min="1" value="10"></label>' +
@@ -13781,7 +14078,8 @@
     h += '<section class="db-card"><h2>🛒 Compras de la red</h2>' + (l.length ? '<ul class="fam-pend">' + l.map(function (k) {
       var yo = mia(k), org = k.organizador === NEGOCIO.id;
       return '<li data-cj="' + esc(k.id) + '" data-cj-org="' + esc(k.organizador) + '"><div><b>' + esc(k.producto) + ' · ' + k.total + ' ' + esc(k.unidad) + '</b><small>Organiza ' + (org ? 'tu almacén' : esc(k.organizadorNombre)) + ' · ' + esc(k.comuna) + ' · ' + k.participantes.length + ' almacenes' + (k.precioObjetivo ? ' · objetivo ' + pesos(k.precioObjetivo) + ' c/u' : '') + (k.proveedor ? ' · ' + esc(k.proveedor) : '') + '</small>' +
-        '<small>' + (k.estado === "abierta" ? 'Se suman hasta el ' + esc(k.cierre.split("-").reverse().join("/")) : 'Cerrada') + (yo ? ' · tu parte: ' + yo.cantidad : '') + '</small></div>' +
+        '<small>' + (k.estado === "abierta" ? 'Se suman hasta el ' + esc(k.cierre.split("-").reverse().join("/")) : k.estado === "por-confirmar" ? 'Cerrada para sumarse · falta confirmarla con el proveedor' : 'Cerrada') + (yo ? ' · tu parte: ' + yo.cantidad : '') + '</small></div>' +
+        (k.estado === "por-confirmar" && org ? '<div class="bf-acc"><button type="button" class="rc-btn" data-cj-acc="cerrar">Confirmar con el proveedor</button></div>' : '') +
         (k.estado === "abierta" ? '<div class="bf-acc">' + (org ? '<button type="button" class="rc-btn" data-cj-acc="cerrar">Cerrar y pedir</button>' : '<button type="button" class="' + (yo ? 'rc-sec' : 'rc-btn') + '" data-cj-acc="sumar">' + (yo ? 'Cambiar mi cantidad' : 'Sumarme') + '</button>') + '</div>' : '<span class="estado-chip neutro">Cerrada</span>') + '</li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">No hay compras en conjunto abiertas. ¡Abre la primera!</div>') + '</section>';
     return h;
   }
@@ -13835,7 +14133,9 @@
     }
     h += '<p class="mdl-error" id="rd-rep-err" role="alert"></p></section>';
     var EST = { vigente: '<span class="estado-chip aldia">Vigente</span>', activada: '<span class="estado-chip vencido">Activada</span>', cerrada: '<span class="estado-chip neutro">Cerrada</span>' };
-    h += '<section class="db-card"><h2>🛡 Tus garantías de la red</h2><p class="perfil-nota">Si el cliente se atrasa más de ' + G.diasAtraso + ' días, activas la garantía y el respaldo entra en la compensación del mes (lo cubren todos los almacenes en partes iguales). Si el cliente paga bien, ciérrala.</p>' +
+    h += '<section class="db-card"><h2>🛡 Tus garantías de la red</h2><p class="perfil-nota">Si el cliente se atrasa más de ' + G.diasAtraso + ' días, activas la garantía y el respaldo entra en la compensación del mes: lo cubren entre todos los <b>demás</b> almacenes de la red, en partes iguales. Si el cliente paga bien, ciérrala.</p>' +
+      '<details class="rd-ejemplo"><summary>¿Cómo funciona la garantía de la red? (ejemplo)</summary><p class="perfil-nota">Es un seguro mutuo de barrio. Un cliente con muy buena reputación llega a tu almacén y le das un primer cupo de ' + pesos(40000) + '. La red respalda el ' + Math.round(G.porcentaje * 100) + ' % de ese cupo (máximo ' + pesos(G.maximo) + '): ' + pesos(Math.min(G.maximo, 40000 * G.porcentaje)) + '. ' +
+        'Si el cliente cae en un atraso de más de ' + G.diasAtraso + ' días y activas la garantía, los demás almacenes de la red te cubren ese respaldo entre todos. Con 5 almacenes en la red, pagan los otros 4: ' + pesos(Math.round(Math.min(G.maximo, 40000 * G.porcentaje) / 4)) + ' cada uno, y se cruza en la compensación del mes. Si el cliente paga, cierras la garantía y nadie paga nada.</p></details>' +
       (gs.length ? '<ul class="fam-pend">' + gs.map(function (g) { return '<li data-gar="' + esc(g.id) + '"><div><b>' + esc(g.nombre) + '</b><small>Cupo ' + pesos(g.cupo) + ' · respaldo ' + pesos(g.respaldo) + ' · ' + fechaCorta(new Date(g.fecha)) + '</small></div>' + (g.estado === "vigente" ? '<div class="bf-acc"><button type="button" class="rc-sec" data-gar-acc="cerrar">Cerrar</button><button type="button" class="rc-sec" data-gar-acc="activar">Activar</button></div>' : EST[g.estado]) + '</li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">No has dado cupos con garantía de la red.</div>') + '</section>';
     return h;
   }
@@ -13858,13 +14158,25 @@
     var h = '<div class="perfil-tarjetas rd-kpis">' + [["Saldo del fondo", pesos(f.saldo), "para entregar en productos"], ["Donado por clientes", pesos(f.donado), "en puntos (1 punto = $1)"], ["Entregado", pesos(entregado), "a vecinos y organizaciones"]].map(function (t) {
       return '<div class="perfil-tarjeta"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span><small>' + t[2] + '</small></div>'; }).join("") + '</div>';
     h += '<section class="db-card"><h2>💛 Aportar o entregar</h2><p class="perfil-nota">El fondo se entrega en productos (no en dinero): una canasta para una olla común, para un adulto mayor o para una familia que lo necesite.</p>' +
-      '<form class="cg-form" id="rd-fondo"><label>Movimiento<select name="tipo"><option value="entrega">Entrega de productos</option><option value="aporte">Aporte de mi almacén</option></select></label><label>Monto<input name="monto" type="number" min="1" inputmode="numeric"></label>' +
+      '<form class="cg-form" id="rd-fondo"><label>Movimiento<select name="tipo"><option value="entrega">Entrega de productos</option><option value="aporte">Aporte de mi almacén</option></select></label>' +
+      '<label data-fd-ent>Producto que sale del inventario<select name="sku"><option value="">Elige…</option>' + INVENTARIO.filter(function (p) { return !p.inactivo && (Number(p.stock) || 0) > 0; }).map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc(p.nombre) + ' · quedan ' + (Number(p.stock) || 0) + ' · ' + pesos(Number(p.costo) || Number(p.valor) || 0) + '</option>'; }).join("") + '</select></label>' +
+      '<label data-fd-ent>Cantidad<input name="cant" type="number" min="0.001" step="any" value="1"></label>' +
+      '<label data-fd-apo hidden>Monto<input name="monto" type="number" min="1" inputmode="numeric"></label>' +
       '<label>Para quién / detalle<input name="destino" maxlength="80" placeholder="Ej.: Olla común Villa Esperanza"></label><button type="submit" class="rc-btn">Registrar</button></form><p class="mdl-error" id="rd-fondo-err" role="alert"></p></section>';
     h += '<section class="db-card"><h2>Movimientos</h2>' + (f.movs.length ? '<ul class="co-movs">' + f.movs.map(function (m) { return '<li class="' + (m.tipo === "entrega" ? 'compra' : 'pago') + '"><span>' + fechaCorta(new Date(m.fecha)) + '</span><span>' + ({ donacion: '💛 Donación de ' + esc(m.quien), aporte: '🏪 Aporte del almacén', entrega: '🧺 Entrega' })[m.tipo] + (m.destino ? ' · ' + esc(m.destino) : '') + '</span><b>' + (m.tipo === "entrega" ? '−' : '+') + pesos(m.monto) + '</b></li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">Aún no hay movimientos. Tus clientes pueden donar puntos desde «Puntos solidarios».</div>') + '</section>';
     return h;
   }
   function iniciarRedSolidario() {
-    porId("rd-fondo").addEventListener("submit", function (e) { e.preventDefault(); var f = this; try { window.CREDI_DB.movFondo(NEGOCIO.id, f.tipo.value, { monto: f.monto.value, destino: f.destino.value }); refrescarNegocio(null); } catch (ex) { porId("rd-fondo-err").textContent = ex.message; } });
+    var fF = porId("rd-fondo");
+    function verTipo() { var ent = fF.tipo.value === "entrega"; fF.querySelectorAll("[data-fd-ent]").forEach(function (x) { x.hidden = !ent; }); fF.querySelectorAll("[data-fd-apo]").forEach(function (x) { x.hidden = ent; }); }
+    fF.tipo.addEventListener("change", verTipo); verTipo();
+    fF.addEventListener("submit", function (e) { e.preventDefault(); var f = this;
+      try {
+        var d = { monto: f.monto.value, destino: f.destino.value, quien: quienSoy() };
+        // (auditoría, punto 36) La entrega descuenta los productos del inventario y queda como «Donación»
+        if (f.tipo.value === "entrega") { if (!f.sku.value) throw new Error("Elige el producto que sale del inventario."); d.items = [{ sku: f.sku.value, cantidad: f.cant.value }]; }
+        window.CREDI_DB.movFondo(NEGOCIO.id, f.tipo.value, d); clientesDe = null; refrescarNegocio(null);
+      } catch (ex) { porId("rd-fondo-err").textContent = ex.message; } });
   }
 
   // ---------- Cliente: mapa de la red ----------
@@ -14508,13 +14820,18 @@
   }
   function tnCat(c) { return c || "Otros productos"; }
   function tnSel(sku) { return '[data-tn-sku="' + (window.CSS && CSS.escape ? CSS.escape(sku) : sku) + '"]'; }
+  // (auditoría, punto 23) En la tienda, lo que se vende por kilo o por litro se pide de a 100 g (o 100 ml): 300 g = 0,3 kg,
+  // con el mismo cálculo de precio que la caja. Lo demás, por unidades.
+  function pasoTienda(p) { return p && (p.medida === "kg" || p.medida === "l") ? 0.1 : 1; }
+  function cantTienda(p, n) { return p && (p.medida === "kg" || p.medida === "l") ? (n < 1 ? Math.round(n * 1000) + (p.medida === "l" ? " ml" : " g") : String(n).replace(".", ",") + " " + (p.medida === "l" ? "L" : "kg")) : String(n); }
+  function sumarTienda(p, n, d) { return Math.round(((n || 0) + d * pasoTienda(p)) * 1000) / 1000; }
   function tnProd(p, carro) {
     var n = carro[p.sku] || 0, dcto = p.precioNormal ? Math.round((1 - p.valor / p.precioNormal) * 100) : 0;
     return '<article class="tn-prod' + (n ? ' en-carro' : '') + '" data-tn-sku="' + esc(p.sku) + '">' +
       '<div class="tn-img">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="" loading="lazy">' : '<span aria-hidden="true">' + esc(p.emoji || "📦") + '</span>') + (dcto ? '<i class="tn-dcto">−' + dcto + '%</i>' : '') + '</div>' +
       '<b class="tn-nom">' + esc(p.nombre) + '</b><small class="tn-cat">' + esc(p.categoria || "") + '</small>' +
       '<div class="tn-precio">' + (p.precioNormal ? '<s>' + pesos(p.precioNormal) + '</s>' : '') + '<b>' + pesos(p.valor) + '</b><small>/ ' + medidaCorta(p) + '</small></div>' +
-      '<div class="tn-acc">' + (n ? '<div class="tn-stepper"><button type="button" data-tn-menos="' + esc(p.sku) + '" aria-label="Quitar uno de ' + esc(p.nombre) + '">−</button><b>' + n + '</b><button type="button" data-tn-mas="' + esc(p.sku) + '" aria-label="Agregar uno de ' + esc(p.nombre) + '">+</button></div>'
+      '<div class="tn-acc">' + (n ? '<div class="tn-stepper"><button type="button" data-tn-menos="' + esc(p.sku) + '" aria-label="Quitar uno de ' + esc(p.nombre) + '">−</button><b>' + cantTienda(p, n) + '</b><button type="button" data-tn-mas="' + esc(p.sku) + '" aria-label="Agregar uno de ' + esc(p.nombre) + '">+</button></div>'
         : '<button type="button" class="tn-agregar" data-tn-mas="' + esc(p.sku) + '">+ Agregar</button>') + '</div></article>';
   }
   function tnRepisa(id, titulo, l, carro) {
@@ -14594,7 +14911,7 @@
     }
     function cambiar(sku, d) {
       var p = porSku(sku); if (!p) return;
-      var n = (carro[sku] || 0) + d;
+      var n = sumarTienda(p, carro[sku], d);
       if (d > 0 && p.stock > 0 && n > p.stock) { n = p.stock; }
       if (n <= 0) delete carro[sku]; else carro[sku] = n;
       raizT.querySelectorAll(tnSel(sku)).forEach(function (el) { el.outerHTML = tnProd(p, carro); });
@@ -14635,7 +14952,8 @@
       var d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i);
       var h = window.CREDI_DB.horarioRetiroDia(tp.id, d.getDay() || 7); if (!h) continue;
       var a = h.abre.split(":"), c = h.cierra.split(":"), ini = new Date(d), fin = new Date(d);
-      ini.setHours(+a[0], +a[1], 0, 0); fin.setHours(+c[0], +c[1], 0, 0);
+      // (auditoría, punto 27) La última hora de retiro es el cierre menos el tiempo de preparación (no se pide para la hora de cierre)
+      ini.setHours(+a[0], +a[1], 0, 0); fin.setHours(+c[0], +c[1] - prep, 0, 0);
       var t = Math.max(ini.getTime(), Math.ceil(desde / 1800000) * 1800000), slots = [];
       for (; t <= fin.getTime(); t += 1800000) slots.push(new Date(t));
       if (slots.length) dias.push({ d: d, slots: slots });
@@ -14658,7 +14976,7 @@
       var l = Object.keys(carro).map(porSku).filter(Boolean), tot = l.reduce(function (s, p) { return s + carro[p.sku] * p.valor; }, 0);
       q("#tc-lineas").innerHTML = l.length ? '<ul class="tc-lineas">' + l.map(function (p) {
         return '<li><span class="tc-ico" aria-hidden="true">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : esc(p.emoji || "📦")) + '</span><span class="tc-nom"><b>' + esc(p.nombre) + '</b><small>' + pesos(p.valor) + ' / ' + medidaCorta(p) + '</small></span>' +
-          '<span class="tn-stepper"><button type="button" data-tc-menos="' + esc(p.sku) + '" aria-label="Quitar uno">−</button><b>' + carro[p.sku] + '</b><button type="button" data-tc-mas="' + esc(p.sku) + '" aria-label="Agregar uno">+</button></span><b class="tc-sub">' + pesos(carro[p.sku] * p.valor) + '</b></li>';
+          '<span class="tn-stepper"><button type="button" data-tc-menos="' + esc(p.sku) + '" aria-label="Quitar uno">−</button><b>' + cantTienda(p, carro[p.sku]) + '</b><button type="button" data-tc-mas="' + esc(p.sku) + '" aria-label="Agregar uno">+</button></span><b class="tc-sub">' + pesos(carro[p.sku] * p.valor) + '</b></li>';
       }).join("") + '</ul><div class="pd-total"><span>Total a pagar al retirar</span><b>' + pesos(tot) + '</b></div>' + (min && tot < min ? '<p class="mdl-error">El pedido mínimo es de ' + pesos(min) + ': te faltan ' + pesos(min - tot) + '.</p>' : '')
         : '<div class="perfil-vacio">Tu canasta está vacía.</div>';
       q("#tc-ok").disabled = !l.length || !dias.length || (min && tot < min);
@@ -14670,14 +14988,14 @@
     }
     function plazo() {
       var s = dias[diaSel].slots[+q("#tc-hora").value || 0], hasta = new Date(s.getTime() + 2 * 3600000);
-      q("#tc-plazo").innerHTML = '⏳ Puedes retirar entre las <b>' + horaCorta(s) + '</b> y las <b>' + horaCorta(hasta) + ' h</b> (' + esc(diaRetiroTxt(s)) + '). Si no lo retiras dentro de esas 2 horas, el pedido se anula solo.';
+      q("#tc-plazo").innerHTML = '⏳ Puedes retirar entre las <b>' + horaCorta(s) + '</b> y las <b>' + horaCorta(hasta) + ' h</b> (' + esc(diaRetiroTxt(s)) + '). Tus productos quedan apartados para ti. Puedes cancelar el pedido cuando quieras antes de retirarlo; si se te pasa la hora, el negocio te avisará.';
     }
     m.el.addEventListener("click", function (e) {
       var b = e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-tc-dia")) { diaSel = +b.getAttribute("data-tc-dia"); m.el.querySelectorAll("[data-tc-dia]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); pintarHoras(); return; }
       var mas = b.getAttribute("data-tc-mas"), menos = b.getAttribute("data-tc-menos");
       if (mas || menos) {
-        var sku = mas || menos, p = porSku(sku), n = (carro[sku] || 0) + (mas ? 1 : -1);
+        var sku = mas || menos, p = porSku(sku), n = sumarTienda(p, carro[sku], mas ? 1 : -1);
         if (mas && p && p.stock > 0 && n > p.stock) n = p.stock;
         if (n <= 0) delete carro[sku]; else carro[sku] = n;
         pintar(); alCambiar(); return;
@@ -15233,7 +15551,7 @@
       ["historial", "Historial de compras", "Todas tus compras con su detalle."],
       ["pagos", "Mis pagos", "Los abonos que has hecho y lo que te queda por pagar."],
       ["cupo", "Mi cupo", "El monto máximo que puedes comprar con pago diferido en cada negocio."],
-      ["autorizaciones", "Autorizaciones", "Aquí firmas los aumentos de cupo y las compras fiadas que quedaron pendientes de tu firma."],
+      ["autorizaciones", "Autorizaciones", TEXTO_COMPARTIDO.autorizaciones],
       ["documentos", "Documentos", "Todo lo que firmaste (contratos, aumentos de cupo y compras fiadas), ordenado en carpetas y para descargar en PDF."],
       ["#ia-btn", "Asistente IA", "Pregúntale lo que necesites: cuánto debes, cómo pagar, cómo pedir…"]
     ]
@@ -15434,10 +15752,10 @@
           (c.inactivo
             ? '<button type="button" class="rc-sec" data-cop="reactivar">Reactivar cliente</button>'
             : '<button type="button" class="rc-sec" data-cop="inactivar">Inactivar cliente</button>') +
-          '<button type="button" class="rc-sec" data-cop="eliminar">Eliminar cliente</button>') +
+          '<button type="button" class="rc-sec" data-cop="eliminar">Archivar cliente</button>') +
       '</div>' +
-      '<p class="perfil-nota">Inactivo: el cliente no puede comprar con Crédito F (fiado), pero sí con otros medios de pago. ' +
-      'Eliminar deja al cliente tachado por 3 días; pasado ese plazo se borra del sistema. Pide la clave del administrador del negocio.</p></div>';
+      '<p class="perfil-nota">Inactivo: el cliente no puede comprar fiado, pero sí con otros medios de pago. ' +
+      'Archivar lo saca de las listas activas y no puede comprar; sus ventas, abonos y firmas siguen en todos los informes. Se puede restaurar durante 15 días. No se puede archivar a un cliente con deuda. Pide la clave del administrador del negocio.</p></div>';
     capaSobreTodo().appendChild(td);
     b.setAttribute("aria-expanded", "true");
     // Se ubica pegada al botón: hacia arriba si no cabe abajo, alineada a su borde derecho
@@ -15470,13 +15788,15 @@
         return;
       }
       if (acc === "eliminar") {
+        // (auditoría, punto 20) Mientras tenga deuda (u otros pendientes) no se puede archivar
+        var pend = window.CREDI_DB.pendientesCliente ? window.CREDI_DB.pendientesCliente(c.id, NEGOCIO.id) : [];
+        if (pend.length) { alert("No se puede archivar a " + c.nombre + " " + c.apellido + " mientras tenga pendientes: " + pend.join(" · ") + ".\n\nCuando los salde, podrás archivarlo."); return; }
         pedirClave({
-          titulo: "Eliminar cliente",
-          texto: "El cliente queda tachado y se borra del sistema en 3 días. Durante ese plazo puedes restaurarlo.",
-          resumen: '<div class="mdl-resumen"><b>' + esc(c.nombre + " " + c.apellido) + '</b> · ' + idCliente(c) + ' · ' + esc(c.rut) +
-            (generarDatos(c).deuda > 0 ? '<br>Atención: tiene una deuda vigente de <b>' + pesos(generarDatos(c).deuda) + '</b>.' : '') + '</div>',
-          boton: "Eliminar cliente",
-          alOk: function () { c.eliminadoEn = new Date(); guardarCliente(c); refrescar(); }
+          titulo: "Archivar cliente",
+          texto: "El cliente sale de las listas activas y no puede comprar. Sus ventas, abonos y firmas siguen en todos los informes. Puedes restaurarlo durante 15 días.",
+          resumen: '<div class="mdl-resumen"><b>' + esc(c.nombre + " " + c.apellido) + '</b> · ' + idCliente(c) + ' · ' + esc(c.rut) + '</div>',
+          boton: "Archivar cliente",
+          alOk: function () { c.eliminadoEn = new Date(); try { guardarCliente(c); } catch (ex) { delete c.eliminadoEn; alert(ex.message); return; } refrescar(); }
         });
       }
     });
@@ -15497,6 +15817,34 @@
     e.stopPropagation();
     contraer(!raiz.classList.contains("contraido"));
   });
+  // (20-nov-2026) Menú contraído: al pasar el mouse (o llegar con el teclado) a un ícono aparece su nombre al lado,
+  // al instante y con el estilo del sitio (el «title» del navegador tarda y se ve distinto). El texto del «title»
+  // se guarda aparte para que no salgan las dos etiquetas a la vez.
+  var etiquetaMenu = document.createElement("div");
+  etiquetaMenu.className = "menu-etiqueta"; etiquetaMenu.setAttribute("aria-hidden", "true");
+  (document.getElementById("vista-perfil") || document.body).appendChild(etiquetaMenu);   // dentro de la vista: el sitio oculta lo demás que cuelga de body
+  function verEtiquetaMenu(e) {
+    var a = e.target.closest && e.target.closest(".perfil-lateral #perfil-menu a, .perfil-lateral .menu-config");
+    if (!a || !raiz.classList.contains("contraido") || window.innerWidth < 900) { etiquetaMenu.classList.remove("ver"); return; }
+    if (a.title) { a.setAttribute("data-titulo", a.title); a.removeAttribute("title"); }
+    var txt = a.getAttribute("data-titulo") || a.getAttribute("aria-label") || a.textContent.trim();
+    if (!txt) return;
+    var r = a.getBoundingClientRect(), der = document.documentElement.getAttribute("data-menu-lado") === "derecha";
+    etiquetaMenu.textContent = txt;
+    etiquetaMenu.style.top = (r.top + r.height / 2) + "px";
+    etiquetaMenu.style.left = (der ? r.left - 10 : r.right + 10) + "px";
+    etiquetaMenu.classList.add("ver");
+  }
+  function ocultarEtiquetaMenu() { etiquetaMenu.classList.remove("ver"); }
+  var latMenu = document.querySelector(".perfil-lateral");
+  if (latMenu) {
+    latMenu.addEventListener("mouseover", verEtiquetaMenu);
+    latMenu.addEventListener("focusin", verEtiquetaMenu);
+    latMenu.addEventListener("mouseleave", ocultarEtiquetaMenu);
+    latMenu.addEventListener("focusout", ocultarEtiquetaMenu);
+    latMenu.addEventListener("scroll", ocultarEtiquetaMenu, { passive: true });
+    latMenu.addEventListener("click", ocultarEtiquetaMenu);
+  }
 
   hamb.addEventListener("click", function () { abrirMenu(!raiz.classList.contains("menu-abierto")); });
   velo.addEventListener("click", function () { abrirMenu(false); });
@@ -15887,7 +16235,7 @@
         if (!(monto > 0)) return (err.textContent = "Escribe el monto del gasto.");
         if (!$("fg-fecha").value) return (err.textContent = "Elige la fecha del gasto.");
         var g = { id: "G" + Date.now().toString(36), fecha: $("fg-fecha").value, categoria: $("fg-cat").value, detalle: $("fg-det").value.trim().slice(0, 120), monto: monto, medio: $("fg-medio").value,
-          quien: NEGOCIO.turno ? NEGOCIO.turno.cajero : (NEGOCIO.admin || ""), creadoEn: new Date().toISOString() };
+          quien: quienSoy(), creadoEn: new Date().toISOString() };
         try { guardar("gastos", (NEGOCIO.gastos || []).concat([g]).slice(-5000)); } catch (ex) { err.textContent = ex.message; return; }
         finMes = g.fecha.slice(0, 7);
         listo("Gasto guardado: " + g.categoria + " por " + pesos(monto) + ".");
@@ -16217,6 +16565,7 @@
         alOk: function () {
           var ahora = Object.assign({}, antes, v);
           anotarBitacora(pr, relatoCambios(antes, ahora) + (motivo ? " Motivo: " + motivo + "." : ""));
+          avisarDueno("Ajuste de " + pr.nombre + " por " + quienSoy() + ": " + cambios.join(" · ") + (motivo ? ". Motivo: " + motivo : "") + ".", "producto", { tipo: "producto", id: pr.sku });
           pr.stock = v.stock; pr.costo = v.costo; pr.valor = v.valor;
           try { guardarInv(); } catch (ex) { err.textContent = ex.message; return; }
           m.cerrar();
@@ -16615,7 +16964,7 @@
     }
     if (!paraNegocio && viva) acc = '<button type="button" class="rc-sec" data-rs-cli-cancelar="' + esc(r.id) + '" data-rs-neg="' + esc(r.negocioId) + '">Cancelar mi hora</button>';
     return '<article class="rs-card rs-' + r.estado + '"><div class="rs-hora"><b>' + horaCorta(d) + '</b><small>' + horaCorta(f) + '</small></div>' +
-      '<div class="rs-cuerpo"><div class="rs-cab"><h3>' + esc(r.servicio) + '</h3><span class="estado-chip ' + RS_CLASE[r.estado] + '">' + RS_NOMBRE[r.estado] + '</span></div>' +
+      '<div class="rs-cuerpo"><div class="rs-cab"><h3>' + esc(r.servicio) + '</h3><span class="estado-chip ' + RS_CLASE[r.estado] + '">' + RS_NOMBRE[r.estado] + '</span>' + (r.sobrecupo ? '<span class="estado-chip pronto" title="Agendada a propósito sobre la capacidad de la agenda">Sobrecupo</span>' : '') + '</div>' +
       '<p class="db-sub">' + (paraNegocio ? esc(r.cliente) + (r.telefono ? ' · ' + esc(r.telefono) : '') + (r.origen === "cliente" ? ' · reservó desde la tienda' : '') : esc(r.negocio || "") + ' · ' + diaRetiroTxt(d)) + ' · ' + durTxt(r.duracion) + ' · ' + (r.tipoPrecio === "cotizar" && !r.ventaId ? "a cotizar" : (r.tipoPrecio === "desde" && !r.ventaId ? "desde " : "") + pesos(r.precio)) + '</p>' +
       (r.enDomicilio ? '<p class="rs-nota">🏠 A domicilio: ' + esc(r.direccion) + ' · <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.direccion) + '" target="_blank" rel="noopener">Cómo llegar</a></p>' : '') +
       (r.nota ? '<p class="rs-nota">📝 ' + esc(r.nota) + '</p>' : '') + (r.ventaId ? '<p class="db-sub">🧾 Cobrado en la venta ' + esc(r.ventaId) + '</p>' : '') +
@@ -16696,9 +17045,16 @@
     q("form").addEventListener("submit", function (e) {
       e.preventDefault();
       if (!q("#nr-hora").value) return (q("#nr-err").textContent = "Elige un día con horas libres.");
-      try { window.CREDI_DB.crearReserva(NEGOCIO.id, { servicioId: q("#nr-sv").value, inicio: q("#nr-hora").value, nota: q("#nr-nota").value, clienteId: q("#nr-cli").value, cliente: q("#nr-nom").value, telefono: q("#nr-tel").value, enDomicilio: q("#nr-donde").value === "domicilio", direccion: q("#nr-dir").value }); }
-      catch (ex) { q("#nr-err").textContent = ex.message; return; }
-      agDia = q("#nr-dia").value; m.cerrar(); alListo("Reserva agendada.");
+      var datosR = { servicioId: q("#nr-sv").value, inicio: q("#nr-hora").value, nota: q("#nr-nota").value, clienteId: q("#nr-cli").value, cliente: q("#nr-nom").value, telefono: q("#nr-tel").value, enDomicilio: q("#nr-donde").value === "domicilio", direccion: q("#nr-dir").value };
+      var r;
+      try { r = window.CREDI_DB.crearReserva(NEGOCIO.id, datosR); }
+      catch (ex) {
+        // (auditoría, punto 34) La hora ya está ocupada: el negocio puede agendar igual (sobrecupo), pero se le advierte antes
+        if (ex.sobrecupo && confirm(ex.message + "\n\n¿Agendar igual como sobrecupo? La reserva quedará marcada como «sobrecupo».")) {
+          try { datosR.sobrecupo = true; r = window.CREDI_DB.crearReserva(NEGOCIO.id, datosR); } catch (ex2) { q("#nr-err").textContent = ex2.message; return; }
+        } else { q("#nr-err").textContent = ex.message; return; }
+      }
+      agDia = q("#nr-dia").value; m.cerrar(); alListo(r && r.sobrecupo ? "Reserva agendada como sobrecupo." : "Reserva agendada.");
     });
   }
   // El cliente reserva desde la tienda (o el negocio prueba en la vista previa)
@@ -16743,9 +17099,13 @@
   // cuántos pagos lleva, antigüedad y promesas de pago cumplidas o no. Sugiere qué hacer con su cupo y avisa en la Caja
   // antes de fiar a alguien riesgoso.
   function promesasEstado(c) {
-    var l = window.CREDI_DB.promesasDe ? window.CREDI_DB.promesasDe(c.id, NEGOCIO.id) : [], d = generarDatos(c), pagadoHoy = d.pagos.reduce(function (s, p) { return s + (Number(p.monto) || 0); }, 0), hoy = hoyIso();
+    var l = window.CREDI_DB.promesasDe ? window.CREDI_DB.promesasDe(c.id, NEGOCIO.id) : [], d = generarDatos(c), hoy = hoyIso();
     return l.map(function (p) {
-      var pagadoDesde = pagadoHoy - (Number(p.pagadoAlCrear) || 0), est = pagadoDesde >= p.monto ? "cumplida" : p.fecha < hoy ? "incumplida" : p.fecha === hoy ? "hoy" : "pendiente";
+      // (auditoría, punto 41) Una promesa se cumple solo con abonos reales hechos desde que se prometió y hasta su fecha:
+      // una devolución baja la deuda, pero no es un pago del cliente
+      var desde = new Date(p.creadaEn), hasta = desdeIso(p.fecha); hasta.setHours(23, 59, 59, 999);
+      var pagadoDesde = d.pagos.filter(function (x) { return x.medio !== "Devolución" && x.fecha >= desde && x.fecha <= hasta; }).reduce(function (s, x) { return s + (Number(x.monto) || 0); }, 0);
+      var est = pagadoDesde >= p.monto || (d.deuda <= 0 && pagadoDesde > 0) ? "cumplida" : p.fecha < hoy ? "incumplida" : p.fecha === hoy ? "hoy" : "pendiente";
       return Object.assign(p, { estado: est, pagadoDesde: Math.max(0, pagadoDesde) });
     }).reverse();
   }
@@ -16968,7 +17328,7 @@
   var TONOS_TXT = { vidrio: "Vidrio (predeterminado de alertas)", gota: "Gota (predeterminado de mensajes)", caja: "Caja registradora", silencio: "Silencio" };
   var DEPARTAMENTOS = ["Caja y ventas", "Bodega e inventario", "Cobranza", "Atención al cliente", "Reparto y pedidos", "Administración", "Contabilidad", "Otro"];
   var PERMISOS = [
-    ["Ventas", [["ventas.registrar", "Registrar ventas"], ["ventas.modificar", "Modificar ventas"], ["ventas.anular", "Anular ventas"], ["caja.abrir", "Abrir y cerrar caja"], ["cupones.aplicar", "Aplicar cupones y descuentos"]]],
+    ["Ventas", [["ventas.registrar", "Registrar ventas"], ["ventas.modificar", "Modificar ventas"], ["ventas.anular", "Anular ventas y devoluciones"], ["caja.abrir", "Abrir y cerrar caja (solo Encargado de ventas)"], ["cupones.aplicar", "Aplicar cupones y descuentos"]]],
     // (12-nov-2026) Ver siempre se puede: los permisos son solo para hacer (agregar, modificar, descargar…)
     ["Clientes", [["clientes.registrar", "Registrar clientes"], ["clientes.modificar", "Modificar clientes y sus tarjetas"], ["cupos.asignar", "Asignar cupos y firmar autorizaciones"]]],
     ["Cobranza", [["abonos.registrar", "Registrar abonos, pagos y cobros"]]],
@@ -16977,11 +17337,11 @@
     ["Gestión", [["documentos.descargar", "Descargar e imprimir documentos e informes"], ["negocio.configurar", "Configurar el negocio (condiciones, puntos, red, turnos)"]]]
   ];
   var PERFILES_PERMISO = {
-    cajero: { t: "Cajero/a", p: ["ventas.registrar", "caja.abrir", "cupones.aplicar", "abonos.registrar"] },
+    cajero: { t: "Cajero/a", p: ["ventas.registrar", "cupones.aplicar", "abonos.registrar"] },
     vendedor: { t: "Vendedor/a", p: ["ventas.registrar", "cupones.aplicar", "clientes.registrar", "pedidos.gestionar"] },
     bodega: { t: "Bodeguero/a", p: ["inventario.agregar", "stock.ajustar", "recepcion.registrar", "pedidos.gestionar"] },
     cobranza: { t: "Cobranza", p: ["abonos.registrar", "documentos.descargar"] },
-    supervisor: { t: "Supervisor/a", p: ["ventas.registrar", "ventas.modificar", "ventas.anular", "caja.abrir", "cupones.aplicar", "clientes.registrar", "clientes.modificar", "abonos.registrar", "precios.modificar", "stock.ajustar", "recepcion.registrar", "pedidos.gestionar", "documentos.descargar"] },
+    supervisor: { t: "Encargado/a de ventas", p: ["ventas.registrar", "ventas.modificar", "ventas.anular", "caja.abrir", "cupones.aplicar", "clientes.registrar", "clientes.modificar", "abonos.registrar", "precios.modificar", "stock.ajustar", "recepcion.registrar", "pedidos.gestionar", "documentos.descargar"] },
     administrador: { t: "Administrador/a", p: null },
     personalizado: { t: "Personalizado", p: [] }
   };
@@ -17646,7 +18006,29 @@
     if (!t || perms === null) return true;
     if (perms.indexOf("__admin") >= 0 || (t.estado && t.estado !== "activa")) return false;
     if (t.perfil === "administrador") return true;
-    return perms.some(function (p) { return (t.permisos || []).indexOf(p) >= 0; });
+    return perms.some(function (p) {
+      // (auditoría, punto 5) Abrir y cerrar caja: solo el administrador y el perfil «Encargado de ventas»
+      if (p === "caja.abrir") return t.perfil === "supervisor";
+      return (t.permisos || []).indexOf(p) >= 0;
+    });
+  }
+  // (auditoría, punto 5) Cada botón revisa su propio permiso: tener uno cualquiera de la sección ya no basta para hacerlo todo
+  var PERMISO_ACCION = [
+    ["#cx-cobrar, #vt-form button[type=submit]", ["ventas.registrar"]],
+    ["#cx-cierre, #cc-cerrar, #tu-abrir, #tu-terminar, #cx-pasar, [data-quitar-cajero], #cx-puestos-ir", ["caja.abrir"]],
+    ["[data-anular-venta], [data-devolver], [data-anular-abono]", ["ventas.anular"]],
+    ["[data-hv-editar], [data-editar-venta], [data-mod-venta]", ["ventas.modificar"]],
+    ["#cx-cupon-ok, [data-cupon]", ["cupones.aplicar"]],
+    ["#pg-form button[type=submit], [data-registrar-abono]", ["abonos.registrar"]],
+    ["[data-cop]", ["clientes.modificar"]],
+    ["[data-au-firmar], [data-au-anular], [data-cupo-asignar]", ["cupos.asignar"]],
+    ["[data-pk]", ["pedidos.gestionar"]]
+  ];
+  // La boleta de la venta que se acaba de cobrar siempre se puede imprimir (punto 6)
+  var TRAB_LIBRE = "#cx-ticket, [data-boleta-libre]";
+  function permisosDeAccion(ctl) {
+    for (var i = 0; i < PERMISO_ACCION.length; i++) if (ctl.closest && ctl.closest(PERMISO_ACCION[i][0])) return PERMISO_ACCION[i][1];
+    return null;
   }
   function avisoTrabajador(txt) {
     var a = document.getElementById("trab-aviso");
@@ -17664,9 +18046,11 @@
   function trabBloquea(e, ctl) {
     var t = trabajador(); if (!t) return false;
     var txt = String(ctl.getAttribute("aria-label") || ctl.textContent || ctl.title || ctl.value || "").replace(/^[^A-Za-zÁÉÍÓÚáéíóú←✕]+/, "").trim();
+    if (ctl.closest && ctl.closest(TRAB_LIBRE)) return false;
     var descarga = !!ctl.closest(".dl-menu, [data-fmt], [data-inf-fmt], a[download]") || /descargar|\bpdf\b|\bcsv\b|excel|imprimir|exportar/i.test(txt);
-    var msg = "";
-    if (descarga) { if (!trabPuede(t, ["documentos.descargar"])) msg = "Tu cuenta de trabajador no tiene permiso para descargar ni imprimir."; }
+    var msg = "", porAccion = permisosDeAccion(ctl);
+    if (porAccion && !descarga) { if (!trabPuede(t, porAccion)) msg = porAccion[0] === "caja.abrir" ? "Abrir y cerrar caja lo hace el administrador o el Encargado de ventas." : "Tu cuenta de trabajador no tiene permiso para esta acción. Pídeselo al administrador."; }
+    else if (descarga) { if (!trabPuede(t, ["documentos.descargar"])) msg = "Tu cuenta de trabajador no tiene permiso para descargar ni imprimir."; }
     else if (!trabPuede(t, permisosDeSeccion(secActual))) msg = t.estado && t.estado !== "activa" ? "Tu cuenta de trabajador está " + (t.estado === "suspendida" ? "suspendida" : "eliminada") + ": solo puedes ver la información."
       : "Tu cuenta de trabajador no tiene permiso para hacer cambios aquí. Puedes ver la información.";
     if (!msg) return false;
@@ -18122,7 +18506,11 @@
       return s + (Number((p.reservas || {})[sku]) || 0);
     }, 0);
   }
-  function stockLibre(pr) { return redCant((Number(pr.stock) || 0) - reservadoPorOtros(pr.sku)); }
+  function stockLibre(pr, exceptoPedido) { return redCant((Number(pr.stock) || 0) - reservadoPorOtros(pr.sku) - apartadoDe(pr.sku, exceptoPedido)); }
+  // (auditoría, punto 22) Unidades apartadas por pedidos para retiro abiertos (salen del stock disponible para la caja y la
+  // tienda). exceptoPedido: el pedido que se está cobrando, cuyas unidades sí se pueden vender en esa venta.
+  function apartadoDe(sku, exceptoPedido) { try { return Number((window.CREDI_DB.stockApartado(NEGOCIO.id, exceptoPedido) || {})[sku]) || 0; } catch (e) { return 0; } }
+  function stockDisponible(pr, exceptoPedido) { return Math.max(0, redCant((Number(pr.stock) || 0) - apartadoDe(pr.sku, exceptoPedido))); }
   // Guarda lo que este puesto tiene en su venta en curso (lo que ya «tomó» del stock)
   function reservarEnPuesto(items) {
     var mio = miPuesto();
@@ -18654,7 +19042,7 @@
     ["1101", "Caja", "activo"], ["1102", "Banco", "activo"],
     ["1103", "Clientes (deudores por venta)", "activo"], ["1104", "Mercaderías (existencias)", "activo"],
     ["1105", "IVA crédito fiscal", "activo"],
-    ["2101", "Proveedores", "pasivo"], ["2102", "IVA débito fiscal", "pasivo"],
+    ["2101", "Proveedores", "pasivo"], ["2102", "IVA débito fiscal", "pasivo"], ["2105", "Saldos a favor de clientes", "pasivo"],
     ["3101", "Capital", "patrimonio"],
     ["4101", "Ventas", "ganancia"], ["4102", "Otros ingresos", "ganancia"],
     ["5101", "Costo de ventas", "perdida"], ["5102", "Gastos de operación", "perdida"],
@@ -18662,7 +19050,7 @@
   ];
   function nombreCuenta(c) { var x = PLAN_CUENTAS.filter(function (p) { return p[0] === String(c); })[0]; return x ? x[1] : "Cuenta " + c; }
   // La cuenta de entrada del dinero según cómo pagó el cliente
-  function cuentaDeMedio(m) { return m === "Efectivo" ? "1101" : (m === "Crédito F" || m === "Fiado Lite" ? "1103" : "1102"); }
+  function cuentaDeMedio(m) { return m === "Efectivo" ? "1101" : (m === "Crédito F" || m === "Fiado Lite" || m === "Cuenta colectiva" ? "1103" : m === "Saldo a favor" ? "2105" : "1102"); }
   function guardarAsientos() {
     try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "asientos", NEGOCIO.asientos); } catch (e) { alert(e.message); }
   }
@@ -18697,12 +19085,48 @@
           [["5104", "Devoluciones sobre ventas", m2 - iva2, 0], ["2102", "IVA débito fiscal", iva2, 0], [cuentaDeMedio(dv.medio || "Efectivo"), null, 0, m2]]);
       });
     });
+    // 1b · (auditoría, principio 1 y punto 33) Ventas anuladas: el asiento original queda en su día, tal como fue, y la
+    // anulación se registra con un asiento de reverso en la fecha en que se anuló. Así los días ya cerrados no cambian.
+    (NEGOCIO.ventasAnuladas || []).forEach(function (a) {
+      var x = Object.assign({}, a.venta || {}), total = Math.round(x.total) || 0;
+      if (!x.id || !total || !a.anulada) return;
+      x.fecha = new Date(x.fecha);
+      var fa = new Date(a.anulada.fecha), quien = a.cliente || "cliente", iva = Math.round(ivaDe(total)), partes = partesVenta(x), deb = {};
+      partes.forEach(function (p) { var cu = cuentaDeMedio(p.medio); deb[cu] = (deb[cu] || 0) + Math.round(p.monto); });
+      var lineas = Object.keys(deb).map(function (cu) { return [cu, nombreCuenta(cu), deb[cu], 0]; });
+      lineas.push(["4101", "Ventas", 0, total - iva], ["2102", "IVA débito fiscal", 0, iva]);
+      asiento(x.fecha, "Venta " + x.id + " a " + quien + " · " + partes.map(function (p) { return (NOMBRE_MEDIO[p.medio] || p.medio) + " " + pesos(p.monto); }).join(" + ") + " · anulada el " + fechaCorta(fa), "venta", x.id, lineas);
+      var devuelto = 0;
+      (x.devoluciones || []).forEach(function (dv) {
+        var m2 = Math.round(dv.monto) || 0, iva2 = Math.round(ivaDe(m2)); devuelto += m2;
+        asiento(new Date(dv.fecha), "Devolución de la venta " + x.id + " a " + quien + (dv.motivo ? " · " + dv.motivo : ""), "devolucion", x.id,
+          [["5104", "Devoluciones sobre ventas", m2 - iva2, 0], ["2102", "IVA débito fiscal", iva2, 0], [cuentaDeMedio(dv.medio || "Efectivo"), null, 0, m2]]);
+      });
+      var vig = Math.max(0, total - devuelto);
+      if (!vig) return;
+      var k = vig / total, iv = Math.round(ivaDe(vig)), rev = [["4101", "Ventas", vig - iv, 0], ["2102", "IVA débito fiscal", iv, 0]], hab = {};
+      partes.forEach(function (p) { var cu = cuentaDeMedio(p.medio); if (a.anulada.como === "favor" && cu !== "1103") cu = "2105"; hab[cu] = (hab[cu] || 0) + Math.round(p.monto * k); });
+      Object.keys(hab).forEach(function (cu) { rev.push([cu, nombreCuenta(cu), 0, hab[cu]]); });
+      asiento(fa, "Anulación de la venta " + x.id + " del " + fechaCorta(x.fecha) + " a " + quien + " · por " + (a.anulada.por || "—") + (a.anulada.motivo ? " · " + a.anulada.motivo : "") +
+        (a.anulada.como === "favor" ? " · lo pagado queda como saldo a favor" : ""), "anulacion", x.id, rev);
+    });
     // 2 · Abonos y pagos de clientes: baja lo que deben y entra el dinero
     todosLosPagos().forEach(function (o) {
       var p = o.p, m2 = Math.round(p.monto) || 0;
       if (!m2) return;
       asiento(new Date(p.fecha), "Abono " + (p.id || "") + " de " + o.c.nombre + " " + o.c.apellido + " (" + idCliente(o.c) + ") a su deuda · " + (NOMBRE_MEDIO[p.medio] || p.medio), "abono", p.id || "",
         [[cuentaDeMedio(p.medio), null, m2, 0], ["1103", "Clientes (deudores por venta)", 0, m2]]);
+    });
+    // 2b · Abonos anulados: el abono queda en su día y la anulación se reversa en la fecha en que se anuló
+    clientes.forEach(function (c) {
+      (generarDatos(c).pagosAnulados || []).forEach(function (p) {
+        var m2 = Math.round(p.monto) || 0;
+        if (!m2 || !p.anulado) return;
+        asiento(new Date(p.fecha), "Abono " + (p.id || "") + " de " + c.nombre + " " + c.apellido + " (" + idCliente(c) + ") · " + (NOMBRE_MEDIO[p.medio] || p.medio) + " · anulado el " + fechaCorta(new Date(p.anulado.fecha)), "abono", p.id || "",
+          [[cuentaDeMedio(p.medio), null, m2, 0], ["1103", "Clientes (deudores por venta)", 0, m2]]);
+        asiento(new Date(p.anulado.fecha), "Anulación del abono " + (p.id || "") + " de " + c.nombre + " " + c.apellido + " · por " + (p.anulado.por || "—") + (p.anulado.motivo ? " · " + p.anulado.motivo : ""), "anulacion", p.id || "",
+          [["1103", "Clientes (deudores por venta)", m2, 0], [cuentaDeMedio(p.medio), null, 0, m2]]);
+      });
     });
     // 3 · Recepciones de mercadería: aumenta la existencia y nace la deuda con el proveedor
     (NEGOCIO.recepciones || []).forEach(function (r) {
@@ -18768,7 +19192,7 @@
       return true;
     });
   }
-  var ORIGEN_TXT = { venta: "Ventas", abono: "Abonos de clientes", recepcion: "Compras y recepciones", gasto: "Gastos", cierre: "Cierres de caja", devolucion: "Devoluciones", manual: "Asientos manuales" };
+  var ORIGEN_TXT = { venta: "Ventas", abono: "Abonos de clientes", recepcion: "Compras y recepciones", gasto: "Gastos", cierre: "Cierres de caja", devolucion: "Devoluciones", anulacion: "Anulaciones", donacion: "Donaciones", manual: "Asientos manuales" };
   function ldSelectorPeriodo(idp) {
     return '<div class="campo"><label for="' + idp + '-per">Periodo</label><select id="' + idp + '-per">' +
       [["hoy", "Hoy"], ["ayer", "Ayer"], ["semana", "Últimos 7 días"], ["mes", "Este mes"], ["mes-ant", "Mes anterior"], ["anio", "Este año"], ["todo", "Todo"], ["rango", "Elegir fechas…"]]
@@ -18881,6 +19305,13 @@
       });
     });
     var totalAntes = antes.reduce(function (s, o) { return s + o.x.total; }, 0);
+    // (auditoría, principio 1 y punto 33) Lo que ocurrió sigue habiendo ocurrido: una venta anulada después sigue contando en el
+    // periodo en que se vendió, y la anulación se resta en el periodo en que se registró. Así un informe ya cerrado no cambia.
+    var anuladasDel = anuladasVendidasEntre(d0, d1), anulacionesDel = anulacionesEntre(d0, d1);
+    var montoAnuladas = anuladasDel.reduce(function (s, a) { return s + (Number(a.venta.total) || 0); }, 0);
+    var montoAnulaciones = anulacionesDel.reduce(function (s, a) { var v = a.venta || {}; return s + Math.max(0, (Number(v.total) || 0) - (v.devoluciones || []).reduce(function (x, dv) { return x + (Number(dv.monto) || 0); }, 0)); }, 0);
+    total += montoAnuladas - montoAnulaciones;
+    anuladasDel.forEach(function (a) { partesVenta(a.venta).forEach(function (p) { var m = medios[p.medio] || (medios[p.medio] = { n: 0, monto: 0 }); m.monto += p.monto; }); fiado += creditoDe(a.venta); });
     var cierres = (NEGOCIO.cierres || []).filter(function (c) { var f = new Date(c.fecha); return f >= d0 && f <= d1; });
     var meta = metaAvance();
     // Venta proyectada del día: lo vendido hasta ahora, llevado al cierre del local (o a las 24 h)
@@ -18892,7 +19323,7 @@
       proyectada = Math.round(total * (jornada / transcurrido));
       pctProy = proyectada ? Math.round(total / proyectada * 100) : 0;
     }
-    return { d0: d0, d1: d1, ventas: ventas, total: total, fiado: fiado, medios: medios, cajeros: cajeros, productos: productos,
+    return { d0: d0, d1: d1, ventas: ventas, total: total, fiado: fiado, anuladasDel: anuladasDel, anulacionesDel: anulacionesDel, montoAnuladas: montoAnuladas, montoAnulaciones: montoAnulaciones, medios: medios, cajeros: cajeros, productos: productos,
       clientes: Object.keys(clientesAt).map(function (k) { return clientesAt[k]; }), unidades: unidades,
       antes: antes, totalAntes: totalAntes, cierres: cierres, meta: meta, proyectada: proyectada, pctProy: pctProy };
   }
@@ -18906,7 +19337,9 @@
       .sort(function (a, b) { return b.total - a.total; });
     var h = '<section class="db-card ld2-card"><div class="gm-cab"><div><h2>Informe de ventas</h2>' +
       '<p class="db-sub">Del ' + fechaLarga(d.d0) + ' al ' + fechaLarga(d.d1) + '. Todo lo que pasó en la caja, resumido para cerrar el día.</p></div></div>' +
-      '<div class="vt-filtros">' + ldSelectorPeriodo("ld2") + '</div>';
+      '<div class="vt-filtros">' + ldSelectorPeriodo("ld2") + '</div>' +
+      (d.anuladasDel.length || d.anulacionesDel.length ? '<p class="vt-aviso">' + (d.anuladasDel.length ? d.anuladasDel.length + (d.anuladasDel.length === 1 ? ' venta de este periodo fue anulada después' : ' ventas de este periodo fueron anuladas después') + ' (' + pesos(d.montoAnuladas) + '): siguen contadas aquí, en su día. ' : '') +
+        (d.anulacionesDel.length ? 'En este periodo se registraron ' + d.anulacionesDel.length + (d.anulacionesDel.length === 1 ? ' anulación' : ' anulaciones') + ' por −' + pesos(d.montoAnulaciones) + ', ya descontadas del total.' : '') + '</p>' : '');
     // 1 · Indicadores principales
     var kpis = [["N.º de ventas", String(d.ventas.length), "ticket promedio " + pesos(ticket)],
       ["Total vendido", pesos(d.total), (variacion >= 0 ? "▲ " : "▼ ") + Math.abs(variacion) + "% respecto al periodo anterior (" + pesos(d.totalAntes) + ")"],
@@ -19396,8 +19829,7 @@
       // Todo correcto: se registran una por una
       var hechas = [], totalGen = 0;
       filas.forEach(function (f) {
-        ventaSeq++;
-        var venta = { id: "V-" + ventaSeq, fecha: f.fechaD, total: f.prod.total, medio: f.medio, asistente: f.asis,
+        var venta = { id: nuevoFolio("V"), fecha: f.fechaD, total: f.prod.total, medio: f.medio, asistente: f.asis,
           items: f.prod.items, antigua: true, registradaEn: new Date().toISOString(), lote: true };
         if (esFiadoAlguno(f.medio)) { venta.credito = f.prod.total; venta.cuotas = f.cuotas; venta.periodo = f.periodo; }
         if (f.medio === "Efectivo") venta.efectivo = { monto: f.prod.total, paga: f.prod.total, vuelto: 0 };

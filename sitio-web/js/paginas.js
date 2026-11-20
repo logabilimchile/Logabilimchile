@@ -38,7 +38,7 @@
     ] },
     { cat: "Clientes y fiado", ico: "👥", rol: "negocio", items: [
       ["¿Cómo registro a un cliente?", "En el menú «Registrar cliente» completa sus datos, elige el cupo inicial y haz que firme el contrato en dos pasos (1. su RUT y 2. su firma digital en pantalla). El cupo firmado queda como base del contrato."],
-      ["¿Qué significan los estados de un cliente?", "Recién agregado, Actualizado, Activo, Inactivo (no puede comprar con Crédito F) y Eliminado (se borra a los 3 días). Se cambian desde el botón ⚙ de cada cliente."],
+      ["¿Qué significan los estados de un cliente?", "Recién agregado, Actualizado, Activo, Inactivo (no puede comprar fiado) y Archivado (sale de las listas activas y no puede comprar, pero sus ventas siguen en los informes; se puede restaurar durante 15 días). Se cambian desde el botón ⚙ de cada cliente."],
       ["¿Cómo aumento el cupo de un cliente?", "En «Cupos de compra» toca «Solicitar aumento», elige +$20.000, +$50.000, +$100.000, +$200.000, +$500.000 (máximo) u otra cantidad. El aumento queda en «Autorizaciones» y se aplica solo cuando lo firman el cliente y el negocio."],
       ["¿Puedo bajar o cambiar libremente el cupo?", "No. La base es la firmada en el contrato de registro y solo se suman aumentos autorizados por ambas partes."],
       ["¿Qué son las Condiciones de pago diferido?", "Montos de cupo sugeridos, cuotas y periodos permitidos, días de gracia y nota para el acuerdo. El fiado es siempre sin intereses ni recargos. Se aplican a los nuevos registros y ventas."]
@@ -281,7 +281,7 @@
     ["Con quién se comparten", "<ul><li>Entre el negocio y su cliente, solo lo de su relación comercial.</li><li>Con proveedores tecnológicos que alojan la información (Google Firebase), bajo obligaciones de confidencialidad y seguridad.</li><li>Con autoridades, solo cuando la ley lo exija.</li></ul>"],
     ["Transferencia internacional", "<p>Los servidores del proveedor de nube pueden estar fuera de Chile. En esos casos se exigen estándares de protección adecuados, como lo pide la Ley N° 21.719.</p>"],
     ["Seguridad", "<p>Usamos cifrado de claves, conexión segura, control de acceso por cuenta, bloqueo de cuentas desactivadas y un canal de emergencias para casos de suplantación o acceso no autorizado. Si detectamos una vulneración que te afecte, te lo informaremos.</p>"],
-    ["Cuánto tiempo los guardamos", "<ul><li>Mientras la cuenta esté activa.</li><li>Cuenta eliminada: se borra en forma definitiva a los 15 días.</li><li>Cliente eliminado por un negocio: se borra de ese negocio a los 3 días.</li><li>Lo que la ley obligue a conservar, por el plazo legal.</li></ul>"],
+    ["Cuánto tiempo los guardamos", "<ul><li>Mientras la cuenta esté activa.</li><li>Cuenta eliminada (solo sin deudas ni pendientes): a los 15 días se borran en forma definitiva el acceso y los datos de contacto.</li><li>Cliente archivado por un negocio: se puede restaurar durante 15 días.</li><li>Las compras, abonos y firmas ya realizados se conservan en los registros del negocio con lo mínimo que exige su respaldo (ID, nombre y RUT), porque son una obligación legal.</li><li>Lo que la ley obligue a conservar, por el plazo legal.</li></ul>"],
     ["Tus derechos", "<p>Puedes ejercer tus derechos de <b>acceso, rectificación, supresión (cancelación), oposición</b> y, con la Ley N° 21.719, <b>portabilidad</b> y bloqueo. Hazlo desde Mi cuenta (modificar, desactivar o eliminar) o escribiendo a Soporte. Responderemos dentro de los plazos legales. Si no quedas conforme, podrás reclamar ante la autoridad de protección de datos.</p>"],
     ["Almacenamiento en tu navegador", "<p>Guardamos en tu navegador la sesión (hasta 3 días sin uso), preferencias de tema, sonido y tablero. No usamos cookies de publicidad ni de seguimiento de terceros.</p>"],
     ["Menores de edad", "<p>CREDIBARRIO no está dirigido a menores de 18 años y no recopila sus datos a sabiendas.</p>"],
@@ -673,7 +673,7 @@
       var db = window.CREDI_DB;
       (db && db.listo ? db.listo : Promise.resolve()).then(function () { return db.verificarDocumento(inp.value); }).then(function (x) {
         msg.textContent = ""; b.disabled = false;
-        res.innerHTML = window.CREDI_DOC.sello(x) + window.CREDI_DOC.render(x.datos, { maxFilas: 120 });
+        res.innerHTML = window.CREDI_DOC.vista(x, { maxFilas: 120 });   // (auditoría, punto 44) privado: solo la autenticidad
         res.scrollIntoView({ behavior: "smooth", block: "start" });
       }, function (ex) { b.disabled = false; msg.className = "vf-msg mal"; msg.textContent = ex.message; });
     });

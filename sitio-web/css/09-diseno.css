@@ -282,8 +282,8 @@ html.con-caja-completa .flotante, html.con-caja-completa .rc-pop { z-index: 9450
 /* --- Submenú del menú lateral (Cajeros dentro de Turno) --- */
 .perfil-lateral #perfil-menu li.menu-sub a { margin-left: 18px; padding-top: 6px; padding-bottom: 6px; font-size: .86em; }
 .perfil-lateral #perfil-menu li.menu-sub a::before { content: ""; width: 8px; height: 1px; margin-right: -4px; background: currentColor; opacity: .4; }
-.perfil.contraido .perfil-lateral #perfil-menu li.menu-sub a { margin-left: auto; }
-.perfil.contraido .perfil-lateral #perfil-menu li.menu-sub a::before { display: none; }
+
+
 
 /* --- Ficha del cajero --- */
 .cj-sub { margin: 18px 0 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
@@ -437,7 +437,7 @@ html.con-caja-completa, html.con-caja-completa body { overflow: hidden !importan
 
 /* --- Menú lateral agrupado --- */
 .perfil-lateral #perfil-menu li.menu-grupo { margin: 12px 0 2px 12px; font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); opacity: .75; list-style: none; }
-.perfil.contraido .perfil-lateral #perfil-menu li.menu-grupo { height: 1px; margin: 8px 10px; overflow: hidden; color: transparent; background: var(--linea); }
+
 
 /* --- Búsqueda rápida (Ctrl + K) --- */
 .mdl-velo:has(.mdl-paleta) { place-items: start center; padding-top: 12vh; }
@@ -591,7 +591,7 @@ body.ver-perfil > .cx-envoltura.completa { display: flex !important; }
 .menu-plegar:hover { background: color-mix(in srgb, var(--tinta) 8%, transparent); color: var(--tinta); }
 .menu-plegar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s ease; transform: rotate(90deg); }
 .menu-plegar[aria-expanded="false"] svg { transform: rotate(0deg); }
-.perfil.contraido .menu-plegar { display: none; }
+
 
 /* --- Encabezado del menú lateral más armónico: nombre del negocio en una tarjeta compacta --- */
 .perfil-rol { margin-top: -4px; font-size: .6rem; letter-spacing: .1em; }

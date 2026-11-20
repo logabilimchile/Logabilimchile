@@ -89,22 +89,7 @@ body {
 .perfil-lateral #perfil-menu a[aria-current="page"] .pk-badge { background: #FFFFFF !important; color: var(--marca) !important; }
 
 /* Contraído: riel de vidrio; la sección actual en un cuadrado azul y cada grupo en su tarjetita blanca */
-@media (min-width: 900px) {
-  .perfil.contraido { --lat-w: 108px !important; }
-  .perfil.contraido .perfil-lateral { padding: 16px 10px !important; border-radius: 26px; }
-  .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo { white-space: nowrap; }
-  .perfil.contraido .perfil-lateral .perfil-cuenta { width: auto; padding: 0 0 12px !important; }
-  .perfil.contraido #perfil-menu { width: 100%; padding: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; gap: 12px !important; }
-  .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque { margin-top: 0; padding-top: 0; border-top: 0; }
-  .perfil.contraido .perfil-lateral .menu-bloque-inicio { padding-bottom: 12px !important; }
-  .perfil.contraido .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista { padding: 6px 0; border-radius: 16px; }
-  .perfil.contraido .perfil-lateral #perfil-menu a { width: 42px !important; height: 42px !important; min-height: 42px !important; border-radius: 12px !important; }
-  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { background: var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 10px 20px -10px rgba(var(--marca-rgb), .9) !important; }
-  .perfil.contraido .menu-orden { display: none; }
-  /* Título del grupo contraído: solo el conteo, centrado */
-  .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo { display: block !important; margin: 0 0 6px !important; font-size: .62rem !important; text-align: center; }
-  .perfil.contraido .menu-grupo-fila { justify-content: center; }
-}
+
 
 /* ---------- Botones ---------- */
 button[type="submit"], .rc-btn, .reg-primario { background: var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 10px 20px -12px rgba(var(--marca-rgb), .9) !important; }

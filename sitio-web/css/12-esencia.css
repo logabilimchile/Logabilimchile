@@ -604,25 +604,7 @@ em, i:not(.in-chip i), cite, .in-titulo em { font-style: normal !important; }
 .perfil-lateral #perfil-menu a[aria-current="page"] + .menu-plegar { color: #FFFFFF; }
 
 /* Contraído: columna de iconos en una sola tarjeta, con la sección actual en un círculo */
-@media (min-width: 900px) {
-  .perfil:not(.contraido) { --lat-w: 288px; }
-  .perfil.contraido { --lat-w: 84px; }
-  .perfil.contraido .perfil-lateral { padding: 16px 10px !important; gap: 12px !important; scrollbar-width: none; }
-  .perfil.contraido .perfil-lateral::-webkit-scrollbar { width: 0; height: 0; }
-  .perfil.contraido .perfil-lateral .perfil-cuenta { width: 64px; padding: 10px !important; align-items: center; border-radius: 20px; }
-  .perfil.contraido .perfil-cuenta .perfil-logo-marca { height: 44px; border-radius: 14px; }
-  .perfil.contraido #perfil-menu { width: 64px; gap: 0 !important; padding: 10px 0; margin-top: 0; background: #FFFFFF; border: 1px solid rgba(11, 42, 60, .06); border-radius: 32px; box-shadow: 0 14px 30px -24px rgba(11, 42, 60, .45); }
-  .perfil.contraido .perfil-lateral .menu-bloque { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-  .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque { margin-top: 8px; padding-top: 8px; border-top: 1px solid #EAF1F4; }
-  .perfil.contraido .perfil-lateral .menu-lista { gap: 6px; align-items: center; }
-  .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo { display: none; }
-  .perfil.contraido .perfil .perfil-lateral #perfil-menu a, .perfil.contraido .perfil-lateral #perfil-menu a { width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 auto !important; padding: 0 !important; border-radius: 50% !important; color: #8A9BA8; }
-  .perfil.contraido .perfil-lateral #perfil-menu a svg { width: 20px; height: 20px; }
-  .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: var(--marca-oscura); background: #EEF6F9; }
-  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { color: #FFFFFF !important; background: var(--marca) !important; box-shadow: 0 0 0 5px var(--marca-clara), 0 10px 20px -10px rgba(var(--marca-rgb), .8) !important; }
-  .perfil.contraido .perfil-lateral #perfil-menu li.menu-sub a { margin-left: auto !important; }
-  .perfil.contraido .perfil-lateral .pk-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: .6rem; line-height: 16px; }
-}
+
 /* ===== Coherencia: un solo radio para botones y campos en todo el sitio (--radio-control) ===== */
 :root { --radio-control: 10px; }
 button[type="submit"], .rc-btn, .rc-sec, .reg-primario, .reg-secundario, .reg-boton, .boton, .btn,
@@ -635,7 +617,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 .campo input, .campo select, .campo textarea, .campo-clave input, .pg-header-centro input { border-radius: var(--radio-control) !important; }
 /* Los botones redondos de solo icono (enviar de la IA, + y −, voz) siguen siendo círculos */
 .ia-form button, .pd-cant button, .cx-cant button, .pf-voz, .ia-cerrar { border-radius: 50% !important; }
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a { border-radius: var(--radio-control) !important; }
+
 
 /* ===== Menú lateral: menos margen exterior para que las tarjetas respiren por dentro ===== */
 .perfil-lateral { gap: 8px !important; padding: 10px 8px !important; }
@@ -645,9 +627,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 .perfil-lateral .menu-lista { gap: 2px; }
 .perfil .perfil-lateral #perfil-menu a { min-height: 38px; padding: 8px 12px; }
 .perfil-lateral #perfil-menu p.menu-grupo { margin: 6px 10px 6px; }
-@media (min-width: 900px) {
-  .perfil.contraido .perfil-lateral { padding: 10px !important; gap: 8px !important; }
-}
+
 
 /* ===== Títulos de sección: misma proporción en todo el sitio, con menos espacio debajo ===== */
 .perfil-contenido { padding-top: clamp(16px, 2.4vw, 26px) !important; }
@@ -674,7 +654,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
   /* Junto al menú, el borde izquierdo lo da el propio hueco del menú: así los cuatro lados quedan iguales */
   .perfil-cab { margin-left: 0; }
   .perfil-contenido { padding-left: 0 !important; }
-  .perfil.contraido .perfil-lateral { padding: var(--hueco) 10px !important; gap: var(--hueco) !important; }
+  
 }@media (min-width: 900px) {
   /* Sin barra visible en el menú (se sigue desplazando con la rueda o el gesto) para que el hueco sea exacto */
   .perfil-lateral { scrollbar-width: none; }

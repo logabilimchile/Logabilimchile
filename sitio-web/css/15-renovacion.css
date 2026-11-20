@@ -78,36 +78,24 @@
 .pts-barra i, .fz-barra i, .db-uso > span { background: linear-gradient(90deg, var(--marca), #8C7BEA) !important; }
 
 /* ===================== Menú lateral (expandido): sin panel, ícono + texto ===================== */
-@media (min-width: 900px) {
-  :root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral {
-    background: rgba(255, 255, 255, .22) !important; border: 1px solid rgba(255, 255, 255, .55) !important; box-shadow: none !important;
-  }
-}
-:root:not([data-credi-tema="dark"]) .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista,
-:root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista {
-  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
-}
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a { position: relative; color: #66708C !important; font-weight: 500; background: transparent !important; box-shadow: none !important; }
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a svg { color: #8A93AD !important; }
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: #1E2A4A !important; background: rgba(255, 255, 255, .5) !important; }
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) svg { color: var(--marca) !important; }
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] { color: var(--marca) !important; background: rgba(var(--marca-rgb), .09) !important; box-shadow: none !important; font-weight: 600; }
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] svg { color: var(--marca) !important; }
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]::after {
-  content: ""; position: absolute; right: -6px; top: 50%; width: 3px; height: 22px; margin-top: -11px; border-radius: 3px; background: var(--marca);
-}
-.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] .pk-badge { background: var(--rosa) !important; color: #FFFFFF !important; }
+
+
+
+
+
+
+
+
+
+
 .perfil-lateral #perfil-menu p.menu-grupo { color: #8A93AD !important; }
 .perfil-lateral .menu-bloque-inicio, .perfil-lateral .perfil-cuenta { border-bottom-color: rgba(30, 42, 74, .07) !important; }
-:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a:not([aria-current="page"]) { color: rgba(255, 255, 255, .72) !important; }
-:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] { color: #FFFFFF !important; background: rgba(var(--marca-rgb), .45) !important; }
-:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]::after { background: #A9B2FF; }
+
+
+
 
 /* Contraído: la sección actual en índigo (mismo color que el resto) */
-@media (min-width: 900px) {
-  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { background: linear-gradient(135deg, #4152D9 0%, #8C7BEA 100%) !important; box-shadow: 0 0 0 4px rgba(65, 82, 217, .14), 0 10px 22px -10px rgba(65, 82, 217, .75) !important; }
-  .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: var(--marca) !important; background: rgba(255, 255, 255, .5) !important; }
-}
+
 
 /* ---------- Títulos: navy, peso medio ---------- */
 :root:not([data-credi-tema="dark"]) :is(.perfil-contenido h1, .sec-cab h1, .sec-titulo, .db-card h2, .pg-card h2, .pts-card h3) { color: #1E2A4A !important; }
@@ -169,13 +157,7 @@
    sin tocar ni el menú ni el contenido. */
 @media (min-width: 900px) {
   .perfil-principal { padding-left: 30px !important; }
-  .perfil .perfil-asa, .perfil.contraido .perfil-asa {
-    left: calc(var(--lat-w) - 6px) !important; width: 28px !important; height: 28px !important;
-    border-radius: 50% !important; border: 1px solid rgba(255, 255, 255, .95) !important;
-    background: rgba(255, 255, 255, .9) !important; color: var(--marca) !important;
-    box-shadow: 0 8px 18px -10px rgba(56, 66, 150, .7) !important;
-    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  }
+  
   .perfil .perfil-asa:hover { background: var(--marca) !important; color: #FFFFFF !important; border-color: var(--marca) !important; }
   .perfil .perfil-asa svg { width: 14px !important; height: 14px !important; }
   :root[data-credi-tema="dark"] .perfil .perfil-asa { background: rgba(40, 44, 80, .9) !important; border-color: rgba(255, 255, 255, .15) !important; color: #C9CEFF !important; }
@@ -206,13 +188,11 @@
 :root:not([data-credi-tema="dark"]) .rc-tabla thead th { background: #F6F7FB !important; }
 :root:not([data-credi-tema="dark"]) :is(.fam-pend li, .co-kpis > div, .pk-chat-msjs, .pd-carro, .hoy-t, .pk-kpi) { background: #F7F8FC !important; }
 /* Menú lateral: panel blanco sólido */
-@media (min-width: 900px) {
-  :root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral { background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .07) !important; box-shadow: var(--sombra-blanca) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-}
+
 @media (max-width: 899px) {
   :root:not([data-credi-tema="dark"]) .perfil-lateral { background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
-:root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { background: #F3F4FA !important; }
+
 /* Campos sólidos */
 :root:not([data-credi-tema="dark"]) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { background-color: #FFFFFF; border-color: rgba(30, 42, 74, .14); }
 :root:not([data-credi-tema="dark"]) :is(.rc-sec, .db-acc, .tb-sug, .chip, .tb-ver) { background: #FFFFFF !important; }
@@ -844,18 +824,21 @@ html body.ver-pagina #vista-scroll > .pie:not(#_) { flex: none; margin: 0 !impor
 /* =====================================================================================
    PERFIL · Menú lateral a toda altura (11 de noviembre de 2026)
    Expandido: el menú deja de ser una caja flotante y ocupa todo el borde izquierdo, de arriba a abajo
-   (como el panel blanco del registro). Contraído no cambia: sigue siendo el riel transparente con los íconos.
+   (como el panel blanco del registro). (20-nov-2026) Contraído es el mismo panel, solo que angosto: mismo fondo,
+   mismo borde y la misma sombra; antes era un riel transparente que no se parecía al menú abierto.
    ===================================================================================== */
 @media (min-width: 900px) {
-  html body .perfil:not(.contraido):not(#_) { --lat-w: 272px !important; }
-  html body .perfil:not(.contraido) .perfil-lateral:not(#_) {
+  
+  
+  html body .perfil .perfil-lateral:not(#_) {
     position: sticky !important; top: 0 !important; align-self: flex-start !important; margin: 0 !important;
     width: var(--lat-w) !important; height: 100dvh !important; max-height: none !important;
     padding: 20px 16px 16px !important; border: 0 !important; border-right: 1px solid rgba(30, 42, 74, .08) !important; border-radius: 0 !important;
     background: #FFFFFF !important; box-shadow: 14px 0 40px -34px rgba(46, 59, 176, .55) !important;
   }
-  html body .perfil:not(.contraido) .perfil-principal:not(#_) { padding-left: 28px !important; }
-  html body .perfil:not(.contraido) .perfil-asa:not(#_) { left: calc(var(--lat-w) - 14px) !important; }
+  
+  html body .perfil .perfil-principal:not(#_) { padding-left: 28px !important; }
+  
   /* La barra de desplazamiento siempre reserva su espacio: la cabecera y las tarjetas quedan alineadas a la derecha */
   html body #perfil-scroll:not(#_) { scrollbar-gutter: stable; }
 }
@@ -1079,14 +1062,14 @@ html body .perfil .perfil-lateral .perfil-asa svg:not(#_) { width: 24px !importa
 html body .perfil .perfil-lateral .perfil-asa:hover svg:not(#_) { background: var(--marca); color: #FFFFFF; }
 html body .perfil .perfil-lateral .perfil-asa:focus-visible:not(#_) { outline: none; }
 html body .perfil .perfil-lateral .perfil-asa:focus-visible svg:not(#_) { box-shadow: 0 0 0 3px rgba(var(--marca-rgb), .3); }
-html body .perfil.contraido .perfil-lateral .perfil-asa:not(#_) { justify-content: center; }
-html body .perfil.contraido .perfil-lateral .perfil-asa:not(#_)::before { display: none; }
-html body .perfil.contraido .perfil-lateral .perfil-asa svg:not(#_) { transform: rotate(180deg); }
+
+
+
 @media (max-width: 899px) { html body .perfil .perfil-lateral .perfil-asa:not(#_) { display: none !important; } }
 /* Logo centrado y proporcionado */
 html body .perfil .perfil-cuenta .perfil-marca:not(#_) { display: flex; justify-content: center; padding: 4px 0 2px; }
-html body .perfil:not(.contraido) .perfil-cuenta .perfil-logo-marca:not(#_) { height: 26px; }
-html body .perfil:not(.contraido) .perfil-cuenta .perfil-rol:not(#_) { text-align: center; }
+
+
 
 /* Grupo principal (Caja y Tienda online), justo bajo el logo */
 html body .perfil .perfil-lateral .menu-bloque-principal:not(#_) { padding-bottom: 12px !important; }
@@ -1101,10 +1084,7 @@ html body .perfil .perfil-lateral .menu-config:not(#_) {
 html body .perfil .perfil-lateral .menu-config svg:not(#_) { color: #8A93AD; }
 html body .perfil .perfil-lateral .menu-config:hover:not(#_) { background: #F3F4FA; color: var(--marca); }
 html body .perfil .perfil-lateral .menu-config:hover svg:not(#_) { color: var(--marca); }
-@media (min-width: 900px) {
-  html body .perfil.contraido .perfil-lateral .menu-config:not(#_) { width: 42px; height: 42px; min-height: 42px; padding: 0; justify-content: center; margin: 0 auto; }
-  html body .perfil.contraido .perfil-lateral .menu-config span:not(#_) { display: none; }
-}
+
 
 /* ---------- 2. Encabezado: solo íconos, Extras (cubo), Ayuda y la foto de la cuenta ---------- */
 html body .perfil-cab .perfil-nav a#perfil-notif:not(#_) { width: 40px; height: 40px; min-width: 40px; padding: 0 !important; justify-content: center; position: relative; }
@@ -1321,13 +1301,13 @@ html.notif-basico .avisos .aviso p a { display: none; }
 /* ---------- 7. Menú a la derecha (Configuración › Personalización) ---------- */
 @media (min-width: 900px) {
   html[data-menu-lado="derecha"] body .perfil:not(#_) { flex-direction: row-reverse; }
-  html[data-menu-lado="derecha"] body .perfil:not(.contraido) .perfil-lateral:not(#_) { border-right: 0 !important; border-left: 1px solid rgba(30, 42, 74, .08) !important; box-shadow: -14px 0 40px -34px rgba(46, 59, 176, .55) !important; }
+  
   html[data-menu-lado="derecha"] body .perfil .perfil-principal:not(#_) { padding-left: 22px !important; padding-right: 28px !important; }
   html[data-menu-lado="derecha"] body .perfil .perfil-lateral .perfil-asa:not(#_) { flex-direction: row-reverse; }
   html[data-menu-lado="derecha"] body .perfil .perfil-lateral .perfil-asa:not(#_)::before { margin-right: 0; margin-left: 8px; }
-  html[data-menu-lado="derecha"] body .perfil:not(.contraido) .perfil-lateral .perfil-asa svg:not(#_) { transform: rotate(180deg); }
-  html[data-menu-lado="derecha"] body .perfil.contraido .perfil-lateral .perfil-asa svg:not(#_) { transform: none; }
-  html[data-menu-lado="derecha"] body .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_)::after { right: auto; left: -6px; }
+  
+  
+  
 }
 @media (max-width: 899px) {
   html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_) { left: auto !important; right: 0 !important; transform: translateX(102%); border-radius: 28px 0 0 28px !important; }
@@ -1736,6 +1716,19 @@ html body .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_)::after { d
 html body .perfil-lateral .menu-grupo:not(#_) { font-size: .6rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #9AA3BF; }
 html body .perfil-lateral .menu-lista:not(#_) { gap: 2px; }
 html body .perfil-lateral .menu-bloque:not(#_) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+/* (20-nov-2026) Menú contraído = el mismo menú, solo con los íconos: misma forma de botón (rectángulo redondeado, no
+   círculo), mismos colores, mismo hover y la misma sección actual que el menú abierto. Los grupos se separan con la
+   misma línea finita del panel. El nombre de cada sección aparece al pasar el mouse (etiqueta de perfil.js). */
+
+/* Etiqueta con el nombre de la sección al pasar el mouse sobre el menú contraído */
+.menu-etiqueta {
+  display: block !important; position: fixed; z-index: 400; pointer-events: none; padding: 6px 10px; border-radius: 8px;
+  background: #1E2A4A; color: #FFFFFF; font-size: .74rem; font-weight: 600; white-space: nowrap;
+  box-shadow: 0 8px 20px -10px rgba(16, 26, 110, .6); opacity: 0; transform: translate(-4px, -50%); transition: opacity .12s, transform .12s;
+}
+.menu-etiqueta.ver { opacity: 1; transform: translate(0, -50%); }
+html[data-menu-lado="derecha"] .menu-etiqueta { transform: translate(calc(-100% + 4px), -50%); }
+html[data-menu-lado="derecha"] .menu-etiqueta.ver { transform: translate(-100%, -50%); }
 @media (max-width: 1099px) {
   /* El cajón del menú entra limpio, sin esquinas redondeadas (igual a los dos lados) */
   html body .perfil .perfil-lateral:not(#_) { border-radius: 0 !important; }
@@ -2860,24 +2853,9 @@ html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre #perfil
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre .avatar:not(#_) { width: 32px !important; height: 32px !important; border-radius: 10px !important; font-size: .76rem; }
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre .perfil-nombre-flecha:not(#_) { flex: none; width: 16px; height: 16px; color: #9AA3BF; }
 
-/* --- Computador: el menú abierto conserva su fondo; contraído se funde con el sitio ---
-   Con el menú contraído queda una huincha de íconos: esa huincha ya no lleva su propio fondo ni su
-   borde, así que el color detrás es el mismo del encabezado y de los contenedores principales. */
-@media (min-width: 1100px) {
-  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral:not(#_) {
-    background: transparent !important; background-image: none !important;
-    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-    border-right: 0 !important; border-left: 0 !important; box-shadow: none !important;
-  }
-  /* El bloque de la cuenta, en modo huincha, también sin caja: solo la foto del negocio */
-  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-cuenta:not(#_) {
-    padding: 6px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
-  }
-  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre-caja:not(#_) { padding-top: 0 !important; border-top: 0 !important; }
-  /* Sin el nombre ni la flecha: en la huincha solo cabe la foto, centrada */
-  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre:not(#_) { justify-content: center; padding: 4px !important; }
-  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre :is(#perfil-nombre-texto, .perfil-nombre-flecha):not(#_) { display: none !important; }
-}
+/* --- Computador: menú contraído ---
+   (20-nov-2026) Conserva el panel blanco del menú abierto (ver «Menú lateral a toda altura»). */
+
 
 /* =====================================================================================================
    (19-nov-2026) Mejoras del sistema: historial de ventas, grafico de 7 dias con montos y registro por lote
@@ -3324,4 +3302,174 @@ html[data-credi-modo="oscuro"] body .rc-tabla-wrap .db-acc-col:not(#_) { box-sha
   html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) td .db-cuotas:not(#_) { white-space: normal; max-width: 92px; font-size: .66rem; line-height: 1.25; }
   html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) thead th:not(#_) { font-size: .62rem; letter-spacing: .03em; }
   html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) td:not(#_) { font-size: .8rem; }
+}
+
+/* ===================== Menú lateral contraído: todas sus reglas en un solo lugar (auditoría, punto 15) =====================
+   Antes estaban repartidas en 09-diseno, 12-esencia, 13-v4, 14-responsive y 15-renovacion. Se movieron aquí sin cambiarlas y en el
+   mismo orden en que se aplicaban, así el modo contraído se ve igual: íconos, contadores de pendientes y el nombre al pasar el mouse. */
+/* — de 09-diseno.css — */
+.perfil.contraido .perfil-lateral #perfil-menu li.menu-sub a { margin-left: auto; }
+.perfil.contraido .perfil-lateral #perfil-menu li.menu-sub a::before { display: none; }
+.perfil.contraido .perfil-lateral #perfil-menu li.menu-grupo { height: 1px; margin: 8px 10px; overflow: hidden; color: transparent; background: var(--linea); }
+.perfil.contraido .menu-plegar { display: none; }
+/* — de 12-esencia.css — */
+@media (min-width: 900px) {
+  .perfil:not(.contraido) { --lat-w: 288px; }
+  .perfil.contraido { --lat-w: 84px; }
+  .perfil.contraido .perfil-lateral { padding: 16px 10px !important; gap: 12px !important; scrollbar-width: none; }
+  .perfil.contraido .perfil-lateral::-webkit-scrollbar { width: 0; height: 0; }
+  .perfil.contraido .perfil-lateral .perfil-cuenta { width: 64px; padding: 10px !important; align-items: center; border-radius: 20px; }
+  .perfil.contraido .perfil-cuenta .perfil-logo-marca { height: 44px; border-radius: 14px; }
+  .perfil.contraido #perfil-menu { width: 64px; gap: 0 !important; padding: 10px 0; margin-top: 0; background: #FFFFFF; border: 1px solid rgba(11, 42, 60, .06); border-radius: 32px; box-shadow: 0 14px 30px -24px rgba(11, 42, 60, .45); }
+  .perfil.contraido .perfil-lateral .menu-bloque { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+  .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque { margin-top: 8px; padding-top: 8px; border-top: 1px solid #EAF1F4; }
+  .perfil.contraido .perfil-lateral .menu-lista { gap: 6px; align-items: center; }
+  .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo { display: none; }
+  .perfil.contraido .perfil .perfil-lateral #perfil-menu a, .perfil.contraido .perfil-lateral #perfil-menu a { width: 44px !important; height: 44px !important; min-height: 44px !important; margin: 0 auto !important; padding: 0 !important; border-radius: 50% !important; color: #8A9BA8; }
+  .perfil.contraido .perfil-lateral #perfil-menu a svg { width: 20px; height: 20px; }
+  .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: var(--marca-oscura); background: #EEF6F9; }
+  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { color: #FFFFFF !important; background: var(--marca) !important; box-shadow: 0 0 0 5px var(--marca-clara), 0 10px 20px -10px rgba(var(--marca-rgb), .8) !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu li.menu-sub a { margin-left: auto !important; }
+  .perfil.contraido .perfil-lateral .pk-badge { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px; font-size: .6rem; line-height: 16px; }
+}
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a { border-radius: var(--radio-control) !important; }
+@media (min-width: 900px) {
+  .perfil.contraido .perfil-lateral { padding: 10px !important; gap: 8px !important; }
+  .perfil.contraido .perfil-lateral { padding: var(--hueco) 10px !important; gap: var(--hueco) !important; }
+}
+/* — de 13-v4.css — */
+@media (min-width: 900px) {
+  .perfil.contraido { --lat-w: 108px !important; }
+  .perfil.contraido .perfil-lateral { padding: 16px 10px !important; border-radius: 26px; }
+  .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo { white-space: nowrap; }
+  .perfil.contraido .perfil-lateral .perfil-cuenta { width: auto; padding: 0 0 12px !important; }
+  .perfil.contraido #perfil-menu { width: 100%; padding: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; gap: 12px !important; }
+  .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque { margin-top: 0; padding-top: 0; border-top: 0; }
+  .perfil.contraido .perfil-lateral .menu-bloque-inicio { padding-bottom: 12px !important; }
+  .perfil.contraido .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista { padding: 6px 0; border-radius: 16px; }
+  .perfil.contraido .perfil-lateral #perfil-menu a { width: 42px !important; height: 42px !important; min-height: 42px !important; border-radius: 12px !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { background: var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 10px 20px -10px rgba(var(--marca-rgb), .9) !important; }
+  .perfil.contraido .menu-orden { display: none; }
+  .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo { display: block !important; margin: 0 0 6px !important; font-size: .62rem !important; text-align: center; }
+  .perfil.contraido .menu-grupo-fila { justify-content: center; }
+}
+/* — de 14-responsive.css — */
+:root:not([data-credi-tema="dark"]) .perfil.contraido #perfil-menu { background: transparent !important; }
+@media (min-width: 900px) {
+  .perfil.contraido { --lat-w: 100px !important; }
+  .perfil.contraido .perfil-lateral {
+    padding: 18px 0 !important; gap: 14px !important; align-items: center !important;
+    background: transparent !important; border: 0 !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  .perfil.contraido .perfil-lateral .perfil-cuenta { width: auto !important; padding: 0 0 6px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .perfil.contraido .perfil-cuenta .perfil-logo-marca { width: 48px !important; height: 48px !important; border-radius: 16px !important; box-shadow: 0 10px 20px -12px rgba(15, 36, 87, .55) !important; }
+  .perfil.contraido #perfil-menu, .perfil.contraido .perfil-lateral .menu-bloque, .perfil.contraido .perfil-lateral .menu-lista,
+  :root .perfil.contraido .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .perfil.contraido #perfil-menu { gap: 0 !important; }
+  .perfil.contraido .perfil-lateral .menu-bloque { padding: 0 !important; margin: 0 !important; }
+  .perfil.contraido .perfil-lateral .menu-lista { padding: 0 !important; gap: 10px !important; align-items: center !important; }
+  .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque::before { content: ""; display: block; width: 26px; height: 1px; margin: 14px auto; background: rgba(11, 42, 60, .14); }
+  .perfil.contraido .perfil-lateral .menu-grupo-fila, .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo, .perfil.contraido .menu-plegar { display: none !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu li.menu-sub:not(:has(a[aria-current="page"])) { display: none !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu a, .perfil.contraido .perfil .perfil-lateral #perfil-menu a {
+    width: 46px !important; height: 46px !important; min-height: 46px !important; margin: 0 auto !important; padding: 0 !important;
+    border-radius: 50% !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
+    color: #5B6B85 !important; transition: background .2s, color .2s;
+  }
+  .perfil.contraido .perfil-lateral #perfil-menu a svg { width: 22px !important; height: 22px !important; color: inherit !important; stroke: currentColor; }
+  .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: #3443C4 !important; background: rgba(65, 82, 217, .10) !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] {
+    color: #FFFFFF !important; background: linear-gradient(135deg, #4152D9 0%, #7C65D6 100%) !important;
+    box-shadow: 0 0 0 4px rgba(65, 82, 217, .14), 0 10px 22px -10px rgba(47, 92, 214, .75) !important;
+  }
+  .perfil.contraido .perfil-lateral #perfil-menu a:focus-visible { outline: 2px solid #4152D9 !important; outline-offset: 2px; }
+  .perfil.contraido .perfil-asa { background: #FFFFFF !important; color: #3B4FCB !important; border: 0 !important; box-shadow: 0 6px 16px -8px rgba(23, 46, 128, .6) !important; }
+  .perfil.contraido .perfil-lateral { scrollbar-width: none; }
+  .perfil.contraido .perfil-lateral::-webkit-scrollbar { width: 0; height: 0; }
+  :root[data-credi-tema="dark"] .perfil.contraido .perfil-lateral #perfil-menu a:not([aria-current="page"]) { color: rgba(255, 255, 255, .72) !important; }
+  :root[data-credi-tema="dark"] .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: #FFFFFF !important; background: rgba(255, 255, 255, .10) !important; }
+  :root[data-credi-tema="dark"] .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque::before { background: rgba(255, 255, 255, .16); }
+}
+/* — de 15-renovacion.css — */
+@media (min-width: 900px) {
+  :root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral {
+    background: rgba(255, 255, 255, .22) !important; border: 1px solid rgba(255, 255, 255, .55) !important; box-shadow: none !important;
+  }
+}
+:root:not([data-credi-tema="dark"]) .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista,
+:root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+}
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a { position: relative; color: #66708C !important; font-weight: 500; background: transparent !important; box-shadow: none !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a svg { color: #8A93AD !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: #1E2A4A !important; background: rgba(255, 255, 255, .5) !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) svg { color: var(--marca) !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] { color: var(--marca) !important; background: rgba(var(--marca-rgb), .09) !important; box-shadow: none !important; font-weight: 600; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] svg { color: var(--marca) !important; }
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]::after {
+  content: ""; position: absolute; right: -6px; top: 50%; width: 3px; height: 22px; margin-top: -11px; border-radius: 3px; background: var(--marca);
+}
+.perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] .pk-badge { background: var(--rosa) !important; color: #FFFFFF !important; }
+:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a:not([aria-current="page"]) { color: rgba(255, 255, 255, .72) !important; }
+:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"] { color: #FFFFFF !important; background: rgba(var(--marca-rgb), .45) !important; }
+:root[data-credi-tema="dark"] .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]::after { background: #A9B2FF; }
+@media (min-width: 900px) {
+  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { background: linear-gradient(135deg, #4152D9 0%, #8C7BEA 100%) !important; box-shadow: 0 0 0 4px rgba(65, 82, 217, .14), 0 10px 22px -10px rgba(65, 82, 217, .75) !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: var(--marca) !important; background: rgba(255, 255, 255, .5) !important; }
+  .perfil .perfil-asa, .perfil.contraido .perfil-asa {
+    left: calc(var(--lat-w) - 6px) !important; width: 28px !important; height: 28px !important;
+    border-radius: 50% !important; border: 1px solid rgba(255, 255, 255, .95) !important;
+    background: rgba(255, 255, 255, .9) !important; color: var(--marca) !important;
+    box-shadow: 0 8px 18px -10px rgba(56, 66, 150, .7) !important;
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  }
+  :root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral { background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .07) !important; box-shadow: var(--sombra-blanca) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+}
+:root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { background: #F3F4FA !important; }
+@media (min-width: 900px) {
+  html body .perfil:not(.contraido):not(#_) { --lat-w: 272px !important; }
+  html body .perfil.contraido:not(#_) { --lat-w: 84px !important; }
+  html body .perfil.contraido .perfil-lateral:not(#_) { padding: 20px 10px 16px !important; align-items: center !important; }
+  html body .perfil:not(.contraido) .perfil-asa:not(#_) { left: calc(var(--lat-w) - 14px) !important; }
+}
+html body .perfil.contraido .perfil-lateral .perfil-asa:not(#_) { justify-content: center; }
+html body .perfil.contraido .perfil-lateral .perfil-asa:not(#_)::before { display: none; }
+html body .perfil.contraido .perfil-lateral .perfil-asa svg:not(#_) { transform: rotate(180deg); }
+html body .perfil:not(.contraido) .perfil-cuenta .perfil-logo-marca:not(#_) { height: 26px; }
+html body .perfil:not(.contraido) .perfil-cuenta .perfil-rol:not(#_) { text-align: center; }
+@media (min-width: 900px) {
+  html body .perfil.contraido .perfil-lateral .menu-config:not(#_) { width: 42px; height: 42px; min-height: 42px; padding: 0; justify-content: center; margin: 0 auto; }
+  html body .perfil.contraido .perfil-lateral .menu-config span:not(#_) { display: none; }
+  html[data-menu-lado="derecha"] body .perfil:not(.contraido) .perfil-lateral:not(#_) { border-right: 0 !important; border-left: 1px solid rgba(30, 42, 74, .08) !important; box-shadow: -14px 0 40px -34px rgba(46, 59, 176, .55) !important; }
+  html[data-menu-lado="derecha"] body .perfil:not(.contraido) .perfil-lateral .perfil-asa svg:not(#_) { transform: rotate(180deg); }
+  html[data-menu-lado="derecha"] body .perfil.contraido .perfil-lateral .perfil-asa svg:not(#_) { transform: none; }
+  html[data-menu-lado="derecha"] body .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_)::after { right: auto; left: -6px; }
+  html body .perfil.contraido .perfil-lateral #perfil-menu:not(#_) { width: 100%; gap: 0 !important; }
+  html body .perfil.contraido .perfil-lateral .menu-lista:not(#_) { gap: 4px !important; align-items: center !important; }
+  html body .perfil.contraido .perfil-lateral #perfil-menu a:not(#_) {
+    width: 48px !important; height: 42px !important; min-height: 42px !important; margin: 0 auto !important; padding: 0 !important;
+    justify-content: center; border-radius: var(--radio-control) !important; border: 0 !important; box-shadow: none !important;
+  }
+  html body .perfil.contraido .perfil-lateral #perfil-menu a svg:not(#_) { width: 20px !important; height: 20px !important; padding: 0 !important; background: none !important; }
+  html body .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque:not(#_)::before { width: 32px; height: 1px; margin: 10px auto; }
+  html body .perfil.contraido .perfil-lateral .menu-bloque-config:not(#_) { border-top: 0 !important; padding-top: 0 !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral:not(#_) { background: #FFFFFF !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral #perfil-menu a:not(#_) { background: transparent !important; color: #66708C !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral #perfil-menu a svg:not(#_) { color: #8A93AD !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]):not(#_) { background: #F3F4FA !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) svg:not(#_) { color: var(--marca) !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_) {
+    background: linear-gradient(135deg, rgba(65, 82, 217, .14), rgba(0, 150, 199, .1)) !important; color: #2A35A8 !important;
+  }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] svg:not(#_) { color: #2A35A8 !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque:not(#_)::before { background: rgba(30, 42, 74, .08); }
+}
+@media (min-width: 1100px) {
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-cuenta:not(#_) {
+    padding: 6px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre-caja:not(#_) { padding-top: 0 !important; border-top: 0 !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre:not(#_) { justify-content: center; padding: 4px !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre :is(#perfil-nombre-texto, .perfil-nombre-flecha):not(#_) { display: none !important; }
 }

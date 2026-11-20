@@ -87,7 +87,37 @@
 (function () {
   var seguro = location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if ("serviceWorker" in navigator && seguro) {
-    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    // (auditoría, punto 43) La versión nueva se descarga completa en segundo plano. Cuando está lista, se avisa «Hay una
+    // versión nueva» y, al aceptar, la app cambia de una sola vez (se recarga entera con la versión nueva).
+    var recargando = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () { if (recargando) return; recargando = true; location.reload(); });
+    function avisarVersion(sw) {
+      if (!sw || document.getElementById("app-version-nueva")) return;
+      var a = document.createElement("div");
+      a.id = "app-version-nueva"; a.className = "app-version-nueva"; a.setAttribute("role", "status");
+      a.innerHTML = '<span>Hay una versión nueva de CREDIBARRIO.</span><button type="button">Actualizar</button>';
+      a.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;display:flex;gap:12px;align-items:center;" +
+        "background:var(--superficie,#fff);color:var(--texto,#0b2a3c);border:1px solid var(--borde,#d6dbe4);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:inherit;max-width:calc(100vw - 32px)";
+      a.querySelector("button").style.cssText = "font:inherit;font-weight:700;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;background:var(--acento,#4152d9);color:#fff";
+      a.querySelector("button").addEventListener("click", function () { a.querySelector("button").disabled = true; sw.postMessage({ tipo: "actualizar" }); });
+      document.body.appendChild(a);
+    }
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        if (reg.waiting && navigator.serviceWorker.controller) avisarVersion(reg.waiting);
+        reg.addEventListener("updatefound", function () {
+          var nuevo = reg.installing;
+          if (!nuevo) return;
+          nuevo.addEventListener("statechange", function () {
+            // «installed» = la versión nueva ya está completa en el equipo; si ya había una versión abierta, se avisa
+            if (nuevo.state === "installed" && navigator.serviceWorker.controller) avisarVersion(nuevo);
+          });
+        });
+        // Revisa si se publicó una versión nueva al volver a la app y cada hora
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) reg.update().catch(function () {}); });
+        setInterval(function () { reg.update().catch(function () {}); }, 3600000);
+      }).catch(function () {});
+    });
   }
   var instalada = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

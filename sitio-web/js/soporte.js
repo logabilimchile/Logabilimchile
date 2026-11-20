@@ -163,7 +163,15 @@
           '<b>' + (x.tipo === "emergencia" ? "Emergencia" + (x.motivo ? " · " + esc(x.motivo) : "") : "Chat de soporte") + ' · <span class="sp-estado ' + (x.estado === "activa" ? "act" : "") + '">' + (x.estado === "activa" ? "activo" : "cerrado") + '</span></b>' +
           '<span>' + hora(x.creadaEn || u.fecha) + (x.asignado ? " · " + esc(x.asignado) : (x.estado === "activa" ? " · esperando ejecutivo" : "")) + '</span>' +
           '<span>' + esc(u.texto || "Sin mensajes") + '</span></button>';
-      }).join("") : '<p class="sp-vacio">Aún no tienes chats con soporte.</p>');
+      }).join("") : '<p class="sp-vacio">Aún no tienes chats con soporte.</p>') +
+      // (auditoría, punto 45) El dueño ve también los chats que abrió su equipo, cada uno a nombre de quien lo inició
+      (function () {
+        var cc = cuenta(); if (!cc || !cc.equipo) return "";
+        var eq = DB.listarConversaciones(cc.id, true).filter(function (x) { return x.tipo !== "interno" && x.cuenta !== cc.id; });
+        return eq.length ? '<p class="sp-sub">Chats de tu equipo</p>' + eq.map(function (x) { var u = x.ultimo || {};
+          return '<button type="button" class="sp-aviso" data-conv-equipo="' + esc(x.id) + '"><b>' + esc(x.titulo || x.iniciadaPor || "Trabajador") + ' · <span class="sp-estado ' + (x.estado === "activa" ? "act" : "") + '">' + (x.estado === "activa" ? "activo" : "cerrado") + '</span></b>' +
+            '<span>' + hora(x.creadaEn || u.fecha) + '</span><span>' + esc(u.texto || "Sin mensajes") + '</span></button>'; }).join("") : "";
+      })();
       return;
     }
     if (vista === "emergencia") {
@@ -257,7 +265,7 @@
     var c = cuenta();
     if (!c) return;
     var act = activaDe();
-    abrir("chat", act ? act.id : DB.abrirConversacion({ cuenta: c.id, tipo: "normal", de: "usuario", autor: c.nombre }));
+    abrir("chat", act ? act.id : DB.abrirConversacion({ cuenta: c.id, tipo: "normal", de: "usuario", autor: c.titulo || c.nombre }));
   }
   // Abrir el chat con una persona de Soporte
   window.CREDI_SOPORTE_ABRIR = hablar;
@@ -313,6 +321,15 @@
     if (conv && confirm("¿Terminar este chat? Ya no podrás seguir escribiendo en él.")) { DB.cerrarConversacion(conv, cuenta().nombre, "usuario"); pintarPanel(); }
   });
   $("sp-hilo").addEventListener("click", function (e) {
+    // (auditoría, punto 45) Chat de un trabajador: el dueño lo lee (no escribe en nombre de otro)
+    var eqb = e.target.closest("[data-conv-equipo]");
+    if (eqb) {
+      var msgs = DB.mensajesDe(eqb.getAttribute("data-conv-equipo")) || [];
+      $("sp-hilo").innerHTML = '<button type="button" class="sp-motivo" data-volver-chats>← Volver a mis chats</button>' + msgs.map(function (x) {
+        return '<p class="sp-sub"><b>' + esc(x.autor || "") + '</b> · ' + hora(x.fecha) + '</p><p>' + esc(x.texto) + '</p>'; }).join("");
+      return;
+    }
+    if (e.target.closest("[data-volver-chats]")) { pintarPanel(); return; }
     var b = e.target.closest("[data-conv]"), n = e.target.closest("[data-nuevo]"), m = e.target.closest("[data-motivo]"), l = e.target.closest("[data-leer]"), to = e.target.closest("[data-terminar-otro]");
     if (to) {
       if (confirm("¿Terminar el chat abierto para poder abrir una emergencia?")) { DB.cerrarConversacion(to.getAttribute("data-terminar-otro"), (cuenta() || {}).nombre, "usuario"); pintarPanel(); }
@@ -326,7 +343,7 @@
     else if (m) {
       var c = cuenta(), motivo = m.getAttribute("data-motivo");
       if (!confirm("¿Abrir una emergencia por «" + motivo + "»? El equipo recibirá una alerta inmediata.")) return;
-      abrir("chat", DB.abrirConversacion({ cuenta: c.id, tipo: "emergencia", de: "usuario", autor: c.nombre, motivo: motivo }));
+      abrir("chat", DB.abrirConversacion({ cuenta: c.id, tipo: "emergencia", de: "usuario", autor: c.titulo || c.nombre, motivo: motivo }));
       if (window.CREDI_SONIDO) window.CREDI_SONIDO.emergencia();
     }
   });
@@ -353,8 +370,9 @@
     var c = cuenta(), texto = $("sp-texto").value.trim();
     if (!c || !texto || !conv) return;
     clearTimeout(apagar); marcado = 0;
-    try { DB.enviarMensaje({ conv: conv, de: "usuario", autor: c.nombre, texto: texto }); }
-    catch (err) { alert(err.message); }
+    // (auditoría, punto 47) El cuadro se vacía solo si el mensaje se envió: si falla, el texto queda para reintentar
+    try { DB.enviarMensaje({ conv: conv, de: "usuario", autor: c.titulo || c.nombre, texto: texto }); }
+    catch (err) { alert(err.message); return; }
     $("sp-texto").value = "";
     pintarPanel();
     $("sp-hilo").scrollTop = $("sp-hilo").scrollHeight;

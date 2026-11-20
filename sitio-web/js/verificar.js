@@ -21,8 +21,32 @@
       g.datos = g.datos.map(function (x) { return [oculto(x[0]), x[1]]; }); return g;
     });
     if (p.pie) p.pie.responsable = oculto(p.pie.responsable);
+    // (auditoría, punto 44) Tampoco en el título ni en ningún texto suelto: el título pasa a ser el nombre del tipo de
+    // documento y se borran RUT, correos y teléfonos que hayan quedado escritos en cualquier parte
+    p.titulo = formatoDe(p.tipo).rotulo;
+    p = limpiarTextos(p);
     p.publico = true;
     return p;
+  }
+  var RX_RUT = /\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/g, RX_CORREO = /[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}/gi, RX_TEL = /(\+?56\s?)?(9\s?)?\d{4}\s?\d{4}\b/g;
+  function limpiarTextos(x) {
+    if (typeof x === "string") return x.replace(RX_CORREO, "█████").replace(RX_RUT, "█████").replace(RX_TEL, function (m) { return m.replace(/\d/g, "").length < m.length - 7 ? "█████" : m; });
+    if (Array.isArray(x)) return x.map(limpiarTextos);
+    if (x && typeof x === "object") { var o = {}; Object.keys(x).forEach(function (k) { o[k] = limpiarTextos(x[k]); }); return o; }
+    return x;
+  }
+  // (auditoría, punto 44) Resultado de la verificación pública: un documento privado (ventas, cierres, inventario, deudas,
+  // clientes…) solo confirma que es auténtico, quién lo emitió, cuándo y su folio; su contenido no se guarda ni se muestra.
+  // Un documento público (por ejemplo la reputación que el cliente decidió compartir) muestra su contenido sin datos personales.
+  function vista(x, o) {
+    if (x && x.privado) {
+      var f = new Date(x.emitidoEn);
+      return '<div class="vd-sello"><span class="vd-sello-ico" aria-hidden="true">✓</span><div><b>Documento auténtico</b>' +
+        '<p>Emitido por <strong>' + esc(x.negocio || "") + '</strong> el ' + esc(f.toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" })) + ', folio <b>' + esc(x.folio) + '</b>.</p>' +
+        '<p>Su contenido es privado: solo lo ve el negocio que lo emitió.</p>' +
+        '<small>Huella SHA-256: <code title="' + esc(x.huella) + '">' + esc(String(x.huella || "").slice(0, 16)) + '…</code></small></div></div>';
+    }
+    return sello(x) + render(x.datos, o);
   }
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -91,5 +115,5 @@
       esc(f.toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" }) + " a las " + f.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false })) + ' h · ' + esc(x.formato || "") + '</p>' +
       '<small>N.º <b>' + esc(x.folio) + '</b> · Huella SHA-256: <code title="' + esc(x.huella) + '">' + esc(String(x.huella || "").slice(0, 16)) + '…</code></small></div></div>';
   }
-  window.CREDI_DOC = { redactar: redactar, render: render, sello: sello };
+  window.CREDI_DOC = { redactar: redactar, render: render, sello: sello, vista: vista };
 })();

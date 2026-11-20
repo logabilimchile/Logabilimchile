@@ -781,7 +781,7 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   box-shadow: 0 1px 2px rgba(31, 38, 51, .04), 0 10px 24px -20px rgba(31, 38, 51, .4) !important;
 }
 :root:not([data-credi-tema="dark"]) .perfil-lateral button.perfil-nombre { background: #FFFFFF !important; border-color: rgba(31, 38, 51, .07) !important; }
-:root:not([data-credi-tema="dark"]) .perfil.contraido #perfil-menu { background: transparent !important; }
+
 /* Pedidos pickup: recolectar con código de barra */
 .pk-scan { display: flex; gap: 8px; margin: 10px 0 6px; }
 .pk-scan input { flex: 1 1 auto; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 12px; background: transparent; color: var(--tinta); }
@@ -927,42 +927,4 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
 /* ===== Menú lateral contraído: riel transparente (9 de noviembre de 2026) =====
    Sin fondo: los íconos flotan sobre la página. La sección actual va en un círculo con el azul de la marca
    que pasa a lila. Sin títulos de grupo: los grupos se separan con una línea corta. */
-@media (min-width: 900px) {
-  .perfil.contraido { --lat-w: 100px !important; }
-  .perfil.contraido .perfil-lateral {
-    padding: 18px 0 !important; gap: 14px !important; align-items: center !important;
-    background: transparent !important; border: 0 !important; box-shadow: none !important;
-    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  }
-  .perfil.contraido .perfil-lateral .perfil-cuenta { width: auto !important; padding: 0 0 6px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  .perfil.contraido .perfil-cuenta .perfil-logo-marca { width: 48px !important; height: 48px !important; border-radius: 16px !important; box-shadow: 0 10px 20px -12px rgba(15, 36, 87, .55) !important; }
-  .perfil.contraido #perfil-menu, .perfil.contraido .perfil-lateral .menu-bloque, .perfil.contraido .perfil-lateral .menu-lista,
-  :root .perfil.contraido .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  .perfil.contraido #perfil-menu { gap: 0 !important; }
-  .perfil.contraido .perfil-lateral .menu-bloque { padding: 0 !important; margin: 0 !important; }
-  .perfil.contraido .perfil-lateral .menu-lista { padding: 0 !important; gap: 10px !important; align-items: center !important; }
-  .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque::before { content: ""; display: block; width: 26px; height: 1px; margin: 14px auto; background: rgba(11, 42, 60, .14); }
-  .perfil.contraido .perfil-lateral .menu-grupo-fila, .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo, .perfil.contraido .menu-plegar { display: none !important; }
-  /* Los submenús se ven al expandir el menú (salvo el que estás usando) */
-  .perfil.contraido .perfil-lateral #perfil-menu li.menu-sub:not(:has(a[aria-current="page"])) { display: none !important; }
-  .perfil.contraido .perfil-lateral #perfil-menu a, .perfil.contraido .perfil .perfil-lateral #perfil-menu a {
-    width: 46px !important; height: 46px !important; min-height: 46px !important; margin: 0 auto !important; padding: 0 !important;
-    border-radius: 50% !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
-    color: #5B6B85 !important; transition: background .2s, color .2s;
-  }
-  .perfil.contraido .perfil-lateral #perfil-menu a svg { width: 22px !important; height: 22px !important; color: inherit !important; stroke: currentColor; }
-  .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: #3443C4 !important; background: rgba(65, 82, 217, .10) !important; }
-  .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] {
-    color: #FFFFFF !important; background: linear-gradient(135deg, #4152D9 0%, #7C65D6 100%) !important;
-    box-shadow: 0 0 0 4px rgba(65, 82, 217, .14), 0 10px 22px -10px rgba(47, 92, 214, .75) !important;
-  }
-  .perfil.contraido .perfil-lateral #perfil-menu a:focus-visible { outline: 2px solid #4152D9 !important; outline-offset: 2px; }
-  .perfil.contraido .perfil-asa { background: #FFFFFF !important; color: #3B4FCB !important; border: 0 !important; box-shadow: 0 6px 16px -8px rgba(23, 46, 128, .6) !important; }
-  .perfil.contraido .perfil-lateral { scrollbar-width: none; }
-  .perfil.contraido .perfil-lateral::-webkit-scrollbar { width: 0; height: 0; }
-}
-@media (min-width: 900px) {
-  :root[data-credi-tema="dark"] .perfil.contraido .perfil-lateral #perfil-menu a:not([aria-current="page"]) { color: rgba(255, 255, 255, .72) !important; }
-  :root[data-credi-tema="dark"] .perfil.contraido .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: #FFFFFF !important; background: rgba(255, 255, 255, .10) !important; }
-  :root[data-credi-tema="dark"] .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque::before { background: rgba(255, 255, 255, .16); }
-}
+

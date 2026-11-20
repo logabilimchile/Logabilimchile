@@ -930,8 +930,9 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     e.stopPropagation();
     porBorrar = { tipo: b.getAttribute("data-borrar"), id: b.getAttribute("data-id"), nombre: b.getAttribute("data-nombre") };
     $("borrar-texto").textContent = porBorrar.tipo === "negocio"
-      ? "Negocio " + porBorrar.nombre + " (" + porBorrar.id + ").\nSe borra su cuenta, su inventario y sus avisos, y se desvincula de sus clientes. Los clientes que no estén en otro negocio ni tengan cuenta también se borran.\nEsta acción no se puede deshacer."
-      : "Cliente " + porBorrar.nombre + " (" + porBorrar.id + ").\nSe borra de todos sus negocios, con su cuenta, compras y pagos.\nEsta acción no se puede deshacer.";
+      // (auditoría, punto 46) Lo que es un hecho sigue siendo un hecho: con movimientos, el negocio se cierra y el cliente se archiva
+      ? "Negocio " + porBorrar.nombre + " (" + porBorrar.id + ").\nSi tiene ventas o movimientos, queda como «Negocio cerrado»: sin acceso, fuera de búsquedas, tienda y red, pero sus registros y su nombre siguen en los historiales de otros (préstamos, compras en conjunto, clientes). Solo si no tiene ningún movimiento se borra del todo.\nEsta acción no se puede deshacer."
+      : "Cliente " + porBorrar.nombre + " (" + porBorrar.id + ").\nSi tiene compras, abonos o firmas, se archiva: se borran su acceso y sus datos de contacto, y sus registros quedan en cada negocio con su ID, nombre y RUT. Solo si no tiene ningún movimiento se borra del todo.\nEsta acción no se puede deshacer.";
     $("borrar-clave").value = ""; $("err-borrar").textContent = "";
     $("dlg-borrar").showModal();
     $("borrar-clave").focus();
@@ -943,10 +944,10 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     // La clave de administrador abre la llave privada: si no la abre, la clave es incorrecta
     desbloquear($("borrar-clave").value).then(function () {
       var x = porBorrar;
-      if (x.tipo === "negocio") window.CREDI_DB.eliminarNegocio(x.id); else window.CREDI_DB.eliminarCliente(x.id);
+      var r = x.tipo === "negocio" ? window.CREDI_DB.eliminarNegocio(x.id) : window.CREDI_DB.eliminarCliente(x.id);
       $("dlg-borrar").close();
       if ($("dlg-ficha").open) $("dlg-ficha").close();
-      aviso(x.tipo === "negocio" ? "ok-negocios" : "ok-clientes", (x.tipo === "negocio" ? "Negocio " : "Cliente ") + x.nombre + " (" + x.id + ") eliminado.");
+      aviso(x.tipo === "negocio" ? "ok-negocios" : "ok-clientes", (x.tipo === "negocio" ? "Negocio " : "Cliente ") + x.nombre + " (" + x.id + ") " + (r === "cerrado" ? "cerrado: sus registros se conservan." : r === "archivado" ? "archivado: sus registros se conservan." : "eliminado."));
       cargar();
     }).catch(function () {
       $("err-borrar").textContent = "Clave de administrador incorrecta.";
