@@ -2488,14 +2488,20 @@
   }, true);
 
   // ---------- Ventanas emergentes ----------
+  // (19-nov-2026) Dónde se cuelga lo que flota sobre todo (ventanas, menús, avisos, la tarjeta grande):
+  // en pantalla completa el teléfono o el navegador solo dibujan lo que está DENTRO del elemento que está
+  // a pantalla completa, así que colgarlo de <body> lo dejaba invisible y el botón parecía no hacer nada.
+  function capaSobreTodo() {
+    var pc = document.fullscreenElement;
+    return pc && pc !== document.documentElement && pc !== document.body ? pc : document.body;
+  }
   function abrirModal(html, clase) {
     var velo = document.createElement("div");
     velo.className = "mdl-velo";
     velo.innerHTML = '<div class="mdl ' + (clase || "") + '" role="dialog" aria-modal="true" tabindex="-1">' + html + '</div>';
     // En pantalla completa solo se ve lo que está dentro del elemento a pantalla completa (ej. el Libro diario):
     // la ventana se abre ahí para que aparezca de inmediato y no recién al salir de la pantalla completa
-    var pc = document.fullscreenElement;
-    (pc && pc !== document.documentElement && pc !== document.body ? pc : document.body).appendChild(velo);
+    capaSobreTodo().appendChild(velo);
     var previo = document.activeElement, caja = velo.firstChild;
     function cerrar() {
       document.removeEventListener("keydown", tecla, true);
@@ -7225,8 +7231,45 @@
     });
   }
 
+  // ===================== Descargas e impresión dentro de la app (Android) =====================
+  // (19-nov-2026) En el navegador un enlace con «download» guarda el archivo solo, y el diálogo de impresión
+  // lo abre el navegador. Dentro de la app (WebView) no pasa ninguna de las dos cosas: el botón parecía no
+  // hacer nada. Aquí el archivo y lo que se va a imprimir se le pasan a Android, que guarda en la carpeta
+  // Descargas del teléfono y abre su propio diálogo de impresión (android-app/.../MainActivity.java).
+  function puenteApp() { return window.CrediDescargas && typeof window.CrediDescargas.guardar === "function" ? window.CrediDescargas : null; }
+  function guardarEnElTelefono(nombre, blob) {
+    return new Promise(function (ok, falla) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var s = String(fr.result), i = s.indexOf(",");
+        var err = puenteApp().guardar(nombre, i >= 0 ? s.slice(i + 1) : s, blob.type || "application/octet-stream");
+        if (err) falla(new Error(err)); else ok();
+      };
+      fr.onerror = function () { falla(fr.error || new Error("No se pudo leer el archivo.")); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (!puenteApp() || !e.target.closest) return;
+    var a = e.target.closest("a[download]");
+    if (!a || !a.getAttribute("href")) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var nombre = a.getAttribute("download") || "credibarrio";
+    fetch(a.href).then(function (r) { return r.blob(); })
+      .then(function (b) { return guardarEnElTelefono(nombre, b); })
+      .catch(function (ex) { alert("No se pudo guardar el archivo: " + ((ex && ex.message) || ex)); });
+  }, true);
+
   // ===================== Utilidades: imprimir y código de barras en SVG =====================
   function imprimirHtml(titulo, cuerpo, css) {
+    var puente = puenteApp();
+    if (puente && typeof puente.imprimir === "function") {
+      var doc = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title>' +
+        '<style>' + (css || "") + 'body,body *{font-family:"Segoe UI",Arial,sans-serif}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + cuerpo + '</body></html>';
+      var err = "";
+      try { err = puente.imprimir(doc, titulo); } catch (ex) { err = String(ex && ex.message || ex); }
+      if (!err) return;   // si Android no pudo, sigue por el camino del navegador
+    }
     var f = document.createElement("iframe");
     f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.appendChild(f);
@@ -8235,8 +8278,22 @@
       window.CREDI_DB.leerArchivo(r.docId).then(function (a) {
         var bin = atob(a.data.split(",")[1]), u8 = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        window.open(URL.createObjectURL(new Blob([u8], { type: a.mime })), "_blank");
+        var blob = new Blob([u8], { type: a.mime }), url = URL.createObjectURL(blob);
         b.disabled = false; b.textContent = "📎 Ver documento adjunto";
+        // (19-nov-2026) Dentro de la app abrir una pestaña nueva no hace nada y el botón parecía muerto:
+        // la imagen se muestra aquí mismo y el resto (PDF) se guarda en la carpeta Descargas del teléfono.
+        if (puenteApp()) {
+          if (/^image\//.test(a.mime)) {
+            abrirModal('<h3>Documento adjunto</h3><img class="dl-visor" src="' + url + '" alt="Documento adjunto">' +
+              '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "mdl-ancha");
+            return;
+          }
+          var ext = /pdf/.test(a.mime) ? ".pdf" : /png/.test(a.mime) ? ".png" : ".jpg";
+          guardarEnElTelefono("documento-" + r.id + ext, blob)
+            .catch(function (ex) { alert("No se pudo guardar el documento: " + ((ex && ex.message) || ex)); });
+          return;
+        }
+        window.open(url, "_blank");
       }, function (ex) { b.textContent = ex.message; });
     });
   }
@@ -10608,11 +10665,13 @@
   function flotar(pop, btn) {
     pop.classList.add("flotante");
     // (19-nov-2026) El menú sale a <body> mientras está abierto: así ningún contenedor lo recorta ni lo tapa
-    // (antes el menú de «Descargar» de Reportes quedaba por debajo de la tarjeta siguiente).
-    if (pop.parentNode !== document.body) {
-      pop._volverA = pop.parentNode;
+    // (antes el menú de «Descargar» de Reportes quedaba por debajo de la tarjeta siguiente). En pantalla
+    // completa sale dentro del elemento que está a pantalla completa, que es lo único que se dibuja.
+    var lugar = capaSobreTodo();
+    if (pop.parentNode !== lugar) {
+      if (!pop._volverA) pop._volverA = pop.parentNode;
       pop._botonFl = btn;
-      document.body.appendChild(pop);
+      lugar.appendChild(pop);
     }
     var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
     var x = Math.min(Math.max(10, r.left), window.innerWidth - w - 10);
@@ -14225,7 +14284,8 @@
     return { e: p.estado, i: p.items.map(function (z) { return z.sku + ":" + z.cantidad + ":" + (z.recogido ? 1 : 0); }).join("|"), c: (p.chat || []).length };
   }
   function avisoPedido(txt, ico) {
-    if (!pkAviso) { pkAviso = document.createElement("div"); pkAviso.className = "pk-toast"; pkAviso.setAttribute("role", "status"); raiz.appendChild(pkAviso); }
+    if (!pkAviso) { pkAviso = document.createElement("div"); pkAviso.className = "pk-toast"; pkAviso.setAttribute("role", "status"); }
+    capaSobreTodo().appendChild(pkAviso);   // en pantalla completa el aviso va dentro de lo que se está mostrando
     pkAviso.innerHTML = '<span aria-hidden="true">' + (ico || "🛍") + '</span><div>' + txt + '</div><button type="button" aria-label="Ver pedidos">Ver</button>';
     pkAviso.querySelector("button").onclick = function () { pkAviso.classList.remove("visible"); window.CREDI_IR("perfil-" + (rol === "cliente" ? "pedir" : "pedidos")); };
     pkAviso.classList.add("visible");
@@ -14628,7 +14688,7 @@
         '</div>' +
         '<div class="pn-pie"><p class="mdl-error" id="pn-error" role="alert"></p><button type="submit" class="rc-btn" id="pn-crear">Crear mi negocio</button></div>' +
       '</form></div>';
-    document.body.appendChild(pnVelo);
+    capaSobreTodo().appendChild(pnVelo);
     document.documentElement.classList.add("con-pn");
     var q = function (s) { return pnVelo.querySelector(s); }, logo = "";
     window.CREDI_ENLAZAR_COMUNAS(q("#pn-region"), q("#pn-comuna"));
@@ -14925,7 +14985,7 @@
       '</div>' +
       '<p class="perfil-nota">Inactivo: el cliente no puede comprar con Crédito F (fiado), pero sí con otros medios de pago. ' +
       'Eliminar deja al cliente tachado por 3 días; pasado ese plazo se borra del sistema. Pide la clave del administrador del negocio.</p></div>';
-    document.body.appendChild(td);
+    capaSobreTodo().appendChild(td);
     b.setAttribute("aria-expanded", "true");
     // Se ubica pegada al botón: hacia arriba si no cabe abajo, alineada a su borde derecho
     var r = b.getBoundingClientRect(), w = Math.min(320, window.innerWidth - 24);
@@ -16511,7 +16571,7 @@
           '<div class="cfg-lado-pie"><button type="button" class="cfg-salir" data-cfg-salir>' + icono("salir") + '<span>Cerrar sesión</span></button></div></aside>' +
         '<section class="cfg-panel"><header class="cfg-cab"><div><h3 id="cfg-sec-tit"></h3><p id="cfg-sec-desc"></p></div><button type="button" class="cfg-cerrar" data-cfg-cerrar aria-label="Cerrar la configuración">' + icono("cerrarX") + '</button></header>' +
           '<div class="cfg-cuerpo" id="cfg-cuerpo"></div></section><p class="cfg-toast" role="status" aria-live="polite"></p></div>';
-      document.body.appendChild(cfg.velo);
+      capaSobreTodo().appendChild(cfg.velo);
       cfg.velo.addEventListener("mousedown", function (e) { if (e.target === cfg.velo) cerrarConfig(); });
       cfg.velo.addEventListener("click", clicConfig);
       cfg.velo.addEventListener("change", cambioConfig);
@@ -17139,7 +17199,7 @@
     var a = document.getElementById("trab-aviso");
     if (!a) { a = document.createElement("p"); a.id = "trab-aviso"; a.className = "trab-aviso"; a.setAttribute("role", "status"); raiz.appendChild(a); }
     // Las ventanas emergentes van encima del perfil: ahí el aviso se muestra dentro de la ventana
-    var ms = document.querySelectorAll(".mdl-velo .mdl"); (ms[ms.length - 1] || raiz).appendChild(a);
+    var ms = document.querySelectorAll(".mdl-velo .mdl"); (ms[ms.length - 1] || capaSobreTodo()).appendChild(a);
     a.textContent = txt; a.classList.add("visible");
     clearTimeout(a._h); a._h = setTimeout(function () { a.classList.remove("visible"); }, 3200);
   }
@@ -17342,7 +17402,7 @@
       v.setAttribute("role", "dialog"); v.setAttribute("aria-label", "Tarjeta a pantalla completa");
       v.innerHTML = '<button type="button" class="tjf-x" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '<div class="tjf-caja">' + t.outerHTML + '</div><p class="tjf-ayuda">Toca fuera de la tarjeta para cerrar</p>';
-      document.body.appendChild(v);
+      capaSobreTodo().appendChild(v);
       document.documentElement.classList.add("con-tarjeta-full");
       requestAnimationFrame(function () { v.classList.add("tjf-entra"); });
       function cerrar() {

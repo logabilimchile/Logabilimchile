@@ -241,6 +241,11 @@
     if (conv && conv !== convId) avisarEscribiendo(false);
     vista = v; conv = convId || null;
     menu.hidden = true; boton.setAttribute("aria-expanded", "false");
+    // (19-nov-2026) En pantalla completa solo se dibuja lo que está dentro del elemento a pantalla completa:
+    // el panel se cuelga ahí para que se vea, y no quede abierto pero invisible.
+    var pc = document.fullscreenElement;
+    var lugar = pc && pc !== document.documentElement && pc !== document.body ? pc : document.body;
+    if (panel.parentNode !== lugar) lugar.appendChild(panel);
     panel.hidden = false;
     pintarPanel();
     var hilo = $("sp-hilo");

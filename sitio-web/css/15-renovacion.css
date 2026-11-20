@@ -1827,6 +1827,9 @@ html body .sc .sc-svg text:not(#_) { stroke: none !important; }
   .bm-qr:active { transform: scale(.95); }
   /* El contenido deja espacio para que la barra no tape lo último de la página */
   html body #perfil-contenido:not(#_) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+  /* (19-nov-2026) La Caja arma su propio alto y se sale de ese margen: en teléfono y tablet el botón «Cobrar»
+     quedaba justo debajo de la barra y no se podía tocar. Deja su propio espacio al final. */
+  html:not(.con-caja-completa) body #perfil-contenido .cx-envoltura:not(#_) { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
   /* Sin barra: caja a pantalla completa, pantalla de inicio azul y menú lateral abierto */
   html.con-caja-completa .bm, html.con-bienvenida .bm, .perfil-contenido.ld-completa ~ .bm { display: none; }
   html[data-credi-modo="oscuro"] .bm { background: #1B1D27; border-top-color: rgba(255, 255, 255, .08); box-shadow: 0 -12px 30px -18px rgba(0, 0, 0, .8); }
@@ -2369,15 +2372,27 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:f
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > small:not(#_) { color: rgba(255, 255, 255, .66) !important; }
 @media (max-width: 560px) { html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > b:not(#_) { font-size: 2rem !important; } }
 
-/* En el computador: el bloque principal arriba de lado a lado y los otros cuatro en una fila pareja */
+/* En el computador: el bloque azul y el gráfico de la semana quedan del mismo ancho, mitad y mitad, y los
+   otros cuatro indicadores pasan abajo en una fila pareja de lado a lado (antes el azul se llevaba dos
+   tercios del ancho y el gráfico uno, y se veía demasiado largo). */
 @media (min-width: 1100px) {
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:not(#_) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:not(:first-child):not(#_) { grid-column: auto !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-cuerpo:not(#_) { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:not(#_) { display: contents !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child:not(#_) { grid-column: 1 / 7 !important; grid-row: 1 !important; justify-content: center; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:not(:first-child):not(#_) { grid-column: span 3 !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-graf:not(#_) { grid-column: 7 / 13 !important; grid-row: 1 !important; }
+  /* Los indicadores van de a cuatro por fila; cuando el último no completa la fila, los que quedan sueltos
+     se reparten el ancho entre ellos para no dejar huecos (uno solo: fila entera; dos: mitades; tres: tercios). */
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:has(> .hoy-t:nth-child(4n+2):last-child) > .hoy-t:last-child:not(:first-child):not(#_) { grid-column: span 12 !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:has(> .hoy-t:nth-child(4n+3):last-child) > .hoy-t:nth-last-child(-n+2):not(:first-child):not(#_) { grid-column: span 6 !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:has(> .hoy-t:nth-child(4n+4):last-child) > .hoy-t:nth-last-child(-n+3):not(:first-child):not(#_) { grid-column: span 4 !important; }
 }
-/* Como el bloque principal ocupa las dos columnas, se recalcula cuál de los demás debe ocupar la fila entera:
-   así no queda ningún hueco al lado de una tarjeta suelta. */
-html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:last-child:nth-child(odd):not(:first-child):not(#_) { grid-column: auto !important; }
-html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:last-child:nth-child(even):not(#_) { grid-column: 1 / -1 !important; }
+/* Más angosto que eso el bloque principal ocupa la fila entera, así que ahí sí hay que recalcular cuál de
+   los demás se ensancha para no dejar un hueco al lado de una tarjeta suelta. */
+@media (max-width: 1099px) {
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:last-child:nth-child(odd):not(:first-child):not(#_) { grid-column: auto !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:last-child:nth-child(even):not(#_) { grid-column: 1 / -1 !important; }
+}
 
 /* --- 2. El gráfico de la semana: barras redondeadas, con el día de hoy marcado --- */
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-graf-cab > span:not(#_) {
