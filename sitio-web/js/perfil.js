@@ -1028,7 +1028,7 @@
           clientes.filter(function (c) { return !c.eliminadoEn; }).map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.nombre + " " + c.apellido) + '</option>'; }).join("") + '</select></div>' +
         '<div class="campo"><label for="pg-f-med">Medio de pago</label><select id="pg-f-med"><option value="">Todos</option>' + MEDIOS_PAGO.map(function (m) { return '<option>' + m + '</option>'; }).join("") + '</select></div>' +
         '<p class="db-sub filtro-cuenta" id="pg-f-cuenta"></p></div>';
-      h += '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th>Abono</th><th>Fecha</th><th>Cliente</th><th>Medio</th><th class="num">Monto</th><th class="num">Saldo restante</th></tr></thead><tbody id="pg-cuerpo"></tbody></table></div>';
+      h += '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th>Abono</th><th>Fecha</th><th>Cliente</th><th>Medio</th><th class="num">Monto</th><th class="num">Saldo restante</th><th><span class="solo-lector">Acciones</span></th></tr></thead><tbody id="pg-cuerpo"></tbody></table></div>';
     } else h += '<div class="perfil-vacio">' + sec.vacio + '</div>';
     h += '</section>';
     return h;
@@ -1060,8 +1060,10 @@
       var l = filtroPagosDe(valores());
       cuerpo.innerHTML = l.map(function (o) {
         return '<tr><td class="id-cli">' + esc(o.p.id) + '</td><td>' + fechaCorta(o.p.fecha) + ', ' + horaDe(o.p.fecha) + ' h</td><td>' + esc(o.c.nombre + " " + o.c.apellido) +
-          '</td><td>' + esc(o.p.medio) + '</td><td class="num db-monto">' + pesos(o.p.monto) + '</td><td class="num">' + pesos(o.p.saldo) + '</td></tr>';
-      }).join("") || '<tr><td colspan="6" class="db-sin">No hay abonos con estos filtros.</td></tr>';
+          '</td><td>' + esc(o.p.medio) + '</td><td class="num db-monto">' + pesos(o.p.monto) + '</td><td class="num">' + pesos(o.p.saldo) + '</td>' +
+          // (20-nov-2026) Un abono mal registrado se puede anular (los que vienen de una devolución se corrigen anulando la venta)
+          '<td>' + (o.p.medio === "Devolución" ? '' : '<button type="button" class="rc-sec db-reimp db-anular" data-anular-abono="' + esc(o.p.id) + '" data-anular-cli="' + esc(o.c.id) + '">⊘ Anular</button>') + '</td></tr>';
+      }).join("") || '<tr><td colspan="7" class="db-sin">No hay abonos con estos filtros.</td></tr>';
       $("pg-f-cuenta").textContent = l.length + (l.length === 1 ? " abono" : " abonos") + " · " + pesos(l.reduce(function (s, o) { return s + o.p.monto; }, 0));
     }
     ["pg-f-per", "pg-f-d1", "pg-f-d2", "pg-f-cli", "pg-f-med"].forEach(function (id) { $(id).addEventListener("change", pintar); });
@@ -1940,9 +1942,11 @@
     d.porMedio = {};
     MEDIOS_COMPRA.forEach(function (m) { d.porMedio[m] = { n: 0, monto: 0 }; });
     var sumaTotal = 0;
-    d.compras.forEach(function (x) { d.porMedio[x.medio].n++; d.porMedio[x.medio].monto += x.total; sumaTotal += x.total; });
+    d.compras.forEach(function (x) { if (!d.porMedio[x.medio]) d.porMedio[x.medio] = { n: 0, monto: 0 }; d.porMedio[x.medio].n++; d.porMedio[x.medio].monto += x.total; sumaTotal += x.total; });
     d.porPago = { "Efectivo": { n: 0, monto: 0 }, "Transferencia": { n: 0, monto: 0 }, "Débito": { n: 0, monto: 0 } };
-    d.pagos.forEach(function (x) { d.porPago[x.medio].n++; d.porPago[x.medio].monto += x.monto; });
+    // (20-nov-2026) Un abono que viene de una devolución («Devolución») o de un medio que ya no existe no tiene casilla
+    // propia: antes eso hacía caer todo el cálculo del cliente. Se cuenta aparte, sin romper nada.
+    d.pagos.forEach(function (x) { if (!d.porPago[x.medio]) d.porPago[x.medio] = { n: 0, monto: 0 }; d.porPago[x.medio].n++; d.porPago[x.medio].monto += Number(x.monto) || 0; });
     d.meses = [];
     for (var j = 5; j >= 0; j--) {
       var mm = new Date(hoy.getFullYear(), hoy.getMonth() - j, 1);
@@ -2465,6 +2469,31 @@
         } });
     });
   }
+
+  // ===================== Anular un abono =====================
+  // (20-nov-2026) Si un abono se registró mal (otro cliente, otro monto), se anula: sale de los pagos del cliente, su deuda
+  // y sus cuotas vuelven a como estaban sin ese abono, sale de los totales del día y de la caja, y queda anotado en el
+  // registro de cambios del cliente. El cliente recibe el aviso.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-anular-abono]");
+    if (!b || rol !== "negocio" || !puedeAnular()) return;
+    var c = clientes.filter(function (x) { return String(x.id) === b.getAttribute("data-anular-cli"); })[0];
+    if (!c) return;
+    var d = generarDatos(c), p = d.pagos.filter(function (x) { return x.id === b.getAttribute("data-anular-abono"); })[0];
+    if (!p) return;
+    var motivo = prompt("Anular el abono " + p.id + " de " + c.nombre + " " + c.apellido + " por " + pesos(p.monto) + " (" + p.medio + ").\n" +
+      "La deuda del cliente vuelve a subir en " + pesos(p.monto) + " y el abono sale de la caja del día.\n\n¿Por qué se anula?", "Registrado por error");
+    if (motivo === null) return;
+    pedirClave({ titulo: "Confirmar anulación del abono", texto: "El abono " + esc(p.id) + " por " + pesos(p.monto) + " quedará anulado. No se puede deshacer.", boton: "Anular abono",
+      alOk: function () {
+        d.pagos.splice(d.pagos.indexOf(p), 1);
+        d.bitacora.unshift({ fecha: new Date(), id: p.id, accion: "Abono anulado", detalle: "Se anuló el abono de " + pesos(p.monto) + " (" + p.medio + ", " + fechaCorta(p.fecha) + "). Motivo: " + (motivo || "sin motivo") + "." });
+        recalcular(d);
+        guardarMovs(c);
+        if (window.CREDI_DB.avisarCliente) window.CREDI_DB.avisarCliente(c.id, NEGOCIO.nombre + " anuló el abono " + p.id + " de " + pesos(p.monto) + " porque " + (motivo || "se registró por error").toLowerCase() + ". Tu deuda es " + pesos(d.deuda) + ".", "pago");
+        dibujar(secActual || "pagos");
+      } });
+  });
 
   // ===================== Anular una venta =====================
   // (20-nov-2026) Anular es borrar con goma: la venta deja de existir como venta en todo el sistema. Sale del
@@ -12092,7 +12121,11 @@
           if (estado === "listo" && faltan && !confirm("Faltan " + faltan + " producto" + (faltan === 1 ? "" : "s") + " por marcar como recolectado" + (faltan === 1 ? "" : "s") + ". ¿Marcar el pedido listo para retiro de todas formas?")) return;
           if (estado === "retirado") {
             if (!confirm("¿El cliente retiró el pedido " + id + " y pagó " + pesos(p.total) + " en efectivo?")) return;
-            extra.ventaId = entregarPedido(p).id;
+            // (20-nov-2026) Antes de registrar la venta se mira el pedido tal como está ahora en la base: si mientras tanto
+            // se anuló (plazo de retiro vencido) o ya se entregó en otro equipo, no se crea una venta suelta ni se descuenta stock
+            var fresco = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id).filter(function (x) { return x.id === id; })[0];
+            if (!fresco || fresco.estado !== "listo") { redibujarPedidos(); throw new Error("El pedido " + id + (fresco && fresco.estado === "cancelado" ? " se anuló (" + (fresco.motivo || "cancelado") + ")" : fresco && fresco.estado === "retirado" ? " ya fue entregado" : " ya no está disponible") + ". No se registró ninguna venta."); }
+            extra.ventaId = entregarPedido(fresco).id;
           }
           window.CREDI_DB.cambiarEstadoPedido(NEGOCIO.id, id, estado, quienNegocio(), extra);
         }
