@@ -3161,3 +3161,12 @@ html body .cx-barra:not(#_) { flex-wrap: wrap; gap: 8px 12px; align-items: cente
 html body .cx-marca:not(#_) { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; overflow: visible; }
 .cx-marca-neg { font-size: .9rem; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-marca-sub { font-size: .66rem; opacity: .8; white-space: nowrap; font-weight: 500; }
+
+/* --- El cliente ve el estado de retiro de su canasta de hoy --- */
+#perfil-contenido .cn-lista-retiro { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; padding: 9px 12px;
+  border-radius: 12px; background: rgba(14, 159, 110, .10); border: 1px solid rgba(14, 159, 110, .32); }
+#perfil-contenido .cn-lista-retiro b { font-size: .88rem; color: #0B7A55; }
+#perfil-contenido .cn-lista-retiro span { font-size: .76rem; color: var(--suave); line-height: 1.35; }
+#perfil-contenido .cn-prog-retiro { margin: 6px 0; font-size: .76rem; color: var(--suave); }
+#perfil-contenido .cn-vencio-retiro { margin: 8px 0; padding: 9px 12px; border-radius: 12px; font-size: .78rem; line-height: 1.35;
+  background: rgba(217, 119, 6, .10); border: 1px solid rgba(217, 119, 6, .32); color: #92400E; }

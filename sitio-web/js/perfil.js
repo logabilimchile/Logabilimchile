@@ -13041,6 +13041,18 @@
       return '<section class="pts-card" data-fc-neg="' + esc(n.id) + '"><div class="pts-card-cab"><h3>🧺 ' + esc(n.nombre) + '</h3></div>' +
         (k ? '<p class="cn-res">' + canastaTexto(k) + '</p>' +
           (k.hora ? '<p class="cn-hora-cli">🕒 <b>Retiro a las ' + esc(k.hora) + ' h</b>' + (k.hasta ? ' · hasta el ' + esc(k.hasta.split("-").reverse().join("/")) : '') + '</p>' : '') +
+          // (19-nov-2026) El cliente ve si su canasta de hoy ya está preparada para retiro, hasta qué hora la
+          // guardan y si se le pasó la hora
+          (function () {
+            var er = k.estado === "activa" ? estadoRetiroCanasta(k) : null;
+            if (!er) return '';
+            var hoyK = (k.entregas || []).filter(function (x) { return x.dia === hoyClave(); })[0];
+            if (er.estado === "lista") return '<p class="cn-lista-retiro"><b>✓ Tu canasta está preparada para retiro</b>' +
+              '<span>Pasa a buscarla antes de las ' + horaCorta(er.hasta) + ' h' + (hoyK && hoyK.total ? ' · ' + pesos(hoyK.total) : '') + '. Después de esa hora se disuelve.</span></p>';
+            if (er.estado === "programada") return '<p class="cn-prog-retiro">La dejan preparada desde las ' + horaCorta(er.desde) + ' h y la guardan hasta las ' + horaCorta(er.hasta) + ' h.</p>';
+            if (hoyK && !hoyK.entregada) return '<p class="cn-vencio-retiro">⚠ Hoy no la retiraste antes de las ' + horaCorta(er.hasta) + ' h: se disolvió. Dinos si la conservas, la modificas o la eliminas.</p>';
+            return '';
+          })() +
           '<small class="cn-pago">Se paga ' + (n.diaPago ? esc(window.CREDI_DB.textoDiaPago(n.diaPago).toLowerCase()) : 'a fin de mes (indica tu día de pago en «Mi estado de deuda»)') + '.</small>' +
           (k.estado === "activa" ? '<div class="cn-qr-mini"><div class="cn-qr" data-cn-qr-cli="' + esc(CLIENTE.id) + '"></div>' +
             '<p class="campo-ayuda">Muestra este código en la caja y di tu nombre: el cajero ve tu canasta y su valor, y genera la venta.</p></div>' : '') +
@@ -17866,19 +17878,6 @@
     if (ahora < desde) return { estado: "programada", hora: f, desde: desde, hasta: hasta, txt: "Programada para las " + horaCorta(f) + " h" };
     if (ahora <= hasta) return { estado: "lista", hora: f, desde: desde, hasta: hasta, txt: "Preparada para retiro hasta las " + horaCorta(hasta) + " h" };
     return { estado: "vencida", hora: f, desde: desde, hasta: hasta, txt: "No se retiró: venció a las " + horaCorta(hasta) + " h" };
-  }
-  // Panel del QR de la canasta (se muestra al cliente y al negocio)
-  function qrCanastaHtml(clienteId, k, paraCliente) {
-    var er = estadoRetiroCanasta(k);
-    return '<section class="db-card cn-qr-card"><div class="cn-qr-cuerpo">' +
-      '<div class="cn-qr" data-cn-qr="' + esc(clienteId) + '"></div>' +
-      '<div class="cn-qr-txt"><h2>🧺 Código de tu canasta</h2>' +
-        '<p class="db-sub">' + (paraCliente ? 'Muéstralo en la caja al llegar y di tu nombre: el cajero ve al tiro el listado de productos y su valor, y se genera la venta.'
-          : 'El cliente presenta este código en la caja. Imprímelo o compártelo con él.') + '</p>' +
-        (k && k.hora ? '<p class="cn-qr-hora"><b>Hora de retiro:</b> ' + esc(k.hora) + ' h' +
-          (er ? ' · <span class="estado-chip ' + (er.estado === "lista" ? "aldia" : er.estado === "vencida" ? "vencido" : "neutro") + '">' + esc(er.txt) + '</span>' : '') + '</p>'
-          : '<p class="campo-ayuda">Sin hora de retiro: agrégale una para que el negocio la deje preparada.</p>') +
-      '</div></div></section>';
   }
   // La caja reconoce los códigos de canasta y de pedido
   function cargarCanastaEnCaja(clienteId) {
