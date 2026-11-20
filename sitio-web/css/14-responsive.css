@@ -134,8 +134,8 @@ td, th, dd, dt, label, button, .tb-num, .tb-col .et, .gm-et, .gm-sub { word-brea
 @media (orientation: landscape) and (max-height: 540px) {
   .cx-ayuda-t { display: none !important; }
   .cx-envoltura.completa { padding: 6px 10px !important; height: 100dvh !important; display: flex !important; flex-direction: column; overflow: hidden !important; }
-  .cx-envoltura.completa .cx { flex: 1 1 auto; min-height: 0; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; gap: 10px !important; height: auto !important; }
-  .cx-envoltura.completa .cx-izq, .cx-envoltura.completa .cx-der { height: auto !important; min-height: 0; max-height: none !important; overflow-y: auto !important; padding: 10px !important; }
+  .cx-envoltura.completa .cx { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; gap: 10px !important; }
+  .cx-envoltura.completa .cx-izq, .cx-envoltura.completa .cx-der { height: auto !important; min-height: 0; overflow-y: auto !important; padding: 10px !important; }
   .cx-envoltura.completa .cx-teclado button { min-height: 36px !important; padding: 4px !important; }
   .cx-envoltura.completa .cx-visor b { font-size: 1.4rem !important; }
   .cx-escanear span { display: none; }
@@ -195,10 +195,10 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
 @media (max-width: 899px) {
   .inicio .in-escena { display: block !important; }
   .inicio .in-ilustra { position: relative !important; display: block !important; width: min(100%, 380px) !important; margin: 4px auto 0 !important; padding: 18px 0 22px !important; min-height: 0 !important; }
-  .inicio .in-ilustra .in-panel { zoom: .66; width: 320px !important; max-width: none !important; margin: 0 0 0 4% !important; }
+  .inicio .in-ilustra .in-panel { zoom: .66; width: 320px !important; max-width: none !important; }
   .inicio .in-ilustra .in-chip { display: grid !important; zoom: .82; z-index: 2; animation-duration: 16s; }
   .inicio .in-ilustra .in-chip.c2 { top: 6% !important; right: 0 !important; left: auto !important; bottom: auto !important; }
-  .inicio .in-ilustra .in-chip.c1 { top: 40% !important; right: 2% !important; left: auto !important; bottom: auto !important; }
+  .inicio .in-ilustra .in-chip.c1 { top: 40% !important; left: auto !important; bottom: auto !important; }
   .inicio .in-ilustra .in-chip.c3 { display: none !important; }
   .inicio .in-ilustra .in-sello-movil { display: block !important; position: absolute; right: 9%; bottom: 2%; width: 74px; height: 74px; z-index: 1; opacity: .9; }
 }

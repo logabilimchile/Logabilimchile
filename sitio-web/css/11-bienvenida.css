@@ -5,7 +5,6 @@
 .bienvenida {
   position: fixed; inset: 0; z-index: 2147483000; overflow: hidden;
   display: grid; place-items: center; pointer-events: all;
-  background: #111184;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   opacity: 1; transition: opacity .35s ease;
 }

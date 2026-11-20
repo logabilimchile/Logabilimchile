@@ -123,7 +123,7 @@
 .gm-pista { display: flex; align-items: flex-end; width: 100%; height: 120px; background: var(--campo-fondo); border-radius: 8px; overflow: hidden; }
 .gm-bar { width: 100%; background: currentColor; border-radius: 6px 6px 0 0; transform-origin: bottom; animation: dbSube 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .gm-val { font-size: 0.8rem; font-weight: 800; }
-.gm-et { font-size: 0.68rem; font-weight: 500; }
+.gm-et { font-weight: 500; }
 .gm-sub { font-size: 0.62rem; color: var(--suave); }
 .gm-ca { color: var(--m-ca); } .gm-cf { color: var(--m-cf); } .gm-deb { color: var(--m-deb); }
 .gm-efe { color: var(--m-efe); } .gm-tra { color: var(--m-tra); }
@@ -290,7 +290,7 @@
   .perfil.contraido .perfil-rol,
   .perfil.contraido .perfil-nombre { display: none; }
   .perfil.contraido #perfil-menu { margin-top: 4px; }
-  .perfil.contraido .perfil-lateral #perfil-menu a { justify-content: center; gap: 0; padding: 11px 0; border-left: 0; }
+  .perfil.contraido .perfil-lateral #perfil-menu a { justify-content: center; gap: 0; border-left: 0; }
   .perfil.contraido .perfil-lateral #perfil-menu a span { display: none; }
   /* Contraído: la sección actual se marca con su icono dentro de un cuadrado redondeado semitransparente */
   .perfil.contraido .perfil-lateral #perfil-menu a { width: 40px; height: 36px; min-height: 36px; margin: 0 auto; padding: 0; border-radius: 12px; border: 1px solid transparent;

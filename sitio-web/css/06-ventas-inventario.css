@@ -103,8 +103,8 @@
 
 .tb-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .tb-t { font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--suave); }
-.tb-cuerpo { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.tb-num { font-size: clamp(1.3rem, 2.3vw, 1.9rem); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; }
+.tb-cuerpo { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.tb-num { font-size: clamp(1.3rem, 2.3vw, 1.9rem); font-weight: 800; line-height: 1.1; }
 .tb-sub { margin-top: 6px; font-size: 0.72rem; line-height: 1.5; color: var(--suave); }
 .tb-pie { display: flex; flex-wrap: wrap; gap: 6px; }
 .tb-ver { padding: 5px 10px; font-size: 0.7rem; color: var(--suave); background: transparent; border: 1px solid var(--linea); border-radius: 999px; box-shadow: none; }
@@ -156,10 +156,10 @@
 /* Columnas verticales y comparaciones */
 .tb-cols { display: flex; align-items: flex-end; justify-content: center; gap: clamp(10px, 4%, 28px); height: 150px; margin-top: 8px; }
 .mdl .tb-cols { height: 210px; }
-.tb-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; flex: 1 1 0; min-width: 0; max-width: 140px; height: 100%; }
+.tb-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; flex: 1 1 0; max-width: 140px; height: 100%; }
 .tb-col .v { font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
 .tb-col .barra { width: 100%; background: currentColor; border-radius: 8px 8px 3px 3px; transform-origin: bottom; animation: dbSube 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.tb-col .et { font-size: 0.68rem; color: var(--suave); text-align: center; overflow-wrap: anywhere; }
+.tb-col .et { font-size: 0.68rem; color: var(--suave); text-align: center; }
 .tb-dif { margin-top: 12px; padding: 8px 12px; font-size: 0.76rem; line-height: 1.5; color: var(--suave); background: var(--campo-fondo); border-radius: 10px; }
 .tb-dif b { color: var(--tinta); }
 

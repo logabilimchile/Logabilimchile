@@ -74,16 +74,15 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 @keyframes inFlota { 50% { transform: translateY(-14px) translateX(10px); } }
 
 .inicio .barra-inicio {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+  display: grid; align-items: center; gap: 16px;
   padding: 18px clamp(18px, 5vw, 72px); background: transparent; border: 0;
 }
 .in-logo { justify-self: start; display: inline-flex; }
 .in-logo-marca { display: block; height: 22px; aspect-ratio: 1001 / 161; background: var(--tinta);
   -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; }
-.in-menu { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: var(--vidrio); border: 1px solid rgba(11, 42, 60, .08);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--sombra-chica); }
-.in-menu .barra-link { font-size: .84rem; padding: 7px 14px; }
-.in-menu .barra-link:hover { background: #fff; }
+.in-menu { display: flex; border-radius: 999px; }
+.in-menu .barra-link { font-size: .84rem; }
+
 .inicio .barra-der { justify-self: end; display: flex; align-items: center; gap: 8px; margin: 0; }
 .in-ingresar { padding: 8px 16px; font-size: .86rem; font-weight: 600; color: var(--tinta); text-decoration: none; border-radius: 999px; background: #fff; border: 1px solid rgba(11, 42, 60, .1); box-shadow: var(--sombra-chica); }
 .in-ingresar:hover { border-color: var(--marca); color: var(--marca-oscura); }
@@ -92,7 +91,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 
 .inicio .in-hero { position: relative; margin: clamp(4px, 2vh, 22px) auto 0 !important; padding: 0 20px !important; max-width: 980px;
   display: flex; flex-direction: column; align-items: center !important; text-align: center !important; gap: 12px; }
-.inicio .saludo { min-height: 0; margin: 0; padding: 6px 14px; font-size: .72rem; letter-spacing: .08em; border-radius: 999px;
+.inicio .saludo { min-height: 0; margin: 0; padding: 6px 14px; font-size: .72rem; letter-spacing: .08em;
   background: var(--vidrio); border: 1px solid rgba(11, 42, 60, .07); color: var(--suave); }
 /* (12-nov-2026) El saludo ya no se sale de su recuadro: el texto visible iba «flotando» encima (position: absolute) y, al
    no caber en una línea, la segunda quedaba afuera. Ahora el texto va dentro del recuadro, que crece con él. */
@@ -112,7 +111,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 .in-btn.principal:hover { background: var(--marca-oscura); }
 .in-play { display: inline-grid; place-items: center; width: 22px; height: 22px; font-size: .6rem; color: #fff; background: var(--tinta); border-radius: 50%; }
 .in-sello { position: absolute; right: -150px; top: 6px; width: 104px; height: 104px; fill: var(--tinta); animation: inGira 26s linear infinite; }
-.in-sello text { font-family: "Montserrat", sans-serif; font-weight: 600; }
+.in-sello text { font-family: "Montserrat", sans-serif; }
 @keyframes inGira { to { transform: rotate(360deg); } }
 
 .in-escena { position: relative; display: grid; grid-template-columns: minmax(210px, 280px) minmax(0, 1fr) minmax(320px, 370px); gap: clamp(14px, 2.5vw, 36px);
@@ -130,7 +129,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 .in-avatares span { display: grid; place-items: center; width: 34px; height: 34px; margin-left: -8px; font-size: 1rem; border-radius: 50%; background: #fff; border: 2px solid var(--fondo); box-shadow: var(--sombra-chica); }
 .in-avatares span:first-child { margin-left: 0; } .in-avatares .mas { font-weight: 700; color: var(--tinta); }
 
-.in-ilustra { position: relative; margin: 0; display: grid; place-items: center; min-height: 300px; }
+.in-ilustra { position: relative; margin: 0; display: grid; place-items: center; }
 .in-ilustra img { width: 100%; max-width: 520px; max-height: min(46vh, 420px); object-fit: contain; filter: drop-shadow(0 26px 40px rgba(11, 42, 60, .18)); animation: inRespira 9s ease-in-out infinite; }
 @keyframes inRespira { 50% { transform: translateY(-6px); } }
 .in-chip { position: absolute; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
@@ -138,9 +137,9 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--sombra-suave); animation: inFlota 10s ease-in-out infinite; }
 .in-chip i { grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; font-style: normal; border-radius: 10px; background: color-mix(in srgb, var(--c) 18%, #fff); }
 .in-chip b { font-size: .82rem; font-weight: 600; } .in-chip small { font-size: .7rem; color: var(--suave); }
-.in-chip.c1 { left: 2%; top: 18%; transform: rotate(-5deg); }
-.in-chip.c2 { right: 0; top: 6%; transform: rotate(4deg); animation-delay: -3s; }
-.in-chip.c3 { right: 6%; bottom: 10%; transform: rotate(-3deg); animation-delay: -6s; }
+.in-chip.c1 { transform: rotate(-5deg); }
+.in-chip.c2 { transform: rotate(4deg); animation-delay: -3s; }
+.in-chip.c3 { transform: rotate(-3deg); animation-delay: -6s; }
 
 /* Ingreso: tarjeta de vidrio */
 .inicio .acceso { width: 100% !important; margin: 0 !important; padding: 20px 20px 16px; border-radius: 28px; background: rgba(255, 255, 255, .78);
@@ -202,20 +201,16 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 .reg-estas strong { font-family: var(--serif); font-style: normal; font-weight: 700; color: var(--marca-oscura); }
 @media (max-width: 899px) { .registro.eligio .pie { --fondo: transparent; --tinta: var(--L-tinta); --suave: var(--L-suave); color: var(--suave); background: transparent; } }
 
-/* ---------- PERFIL: lateral claro de vidrio y fondo con cielo ---------- */
-.perfil { background:
-  radial-gradient(45% 35% at 70% -10%, rgba(var(--marca-rgb), .14), transparent 70%),
-  radial-gradient(30% 30% at 100% 60%, rgba(255, 190, 160, .12), transparent 70%), var(--fondo) !important; }
+
 .perfil-lateral {
   --fondo: rgba(255, 255, 255, .82); --tinta: var(--L-tinta); --suave: var(--L-suave); --linea: var(--L-linea); --papel: #FFFFFF;
   --campo-fondo: #F1F6F8; --campo-borde: #DCE6EB; --campo-hint: var(--L-hint); --acento: var(--L-acento); --acento-oscuro: #FFFFFF;
   --boton-fondo: var(--marca); --boton-texto: #FFFFFF; --activo-fondo: var(--L-tinta); --activo-texto: #FFFFFF; --error: #A32D2D;
   color-scheme: light;
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-right: 1px solid rgba(11, 42, 60, .06);
 }
 .perfil-lateral #perfil-menu a { border-radius: 999px; }
 .perfil-lateral #perfil-menu a[aria-current="page"] { color: #FFFFFF !important; background: var(--marca) !important; border-color: transparent !important; box-shadow: 0 10px 22px -12px rgba(var(--marca-rgb), .75) !important; font-weight: 600; }
-.perfil-cab { background: rgba(246, 247, 245, .72) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(11, 42, 60, .06) !important; }
+.perfil-cab { border-bottom: 1px solid rgba(11, 42, 60, .06) !important; }
 .cuenta-btn { background: #fff !important; }
 .perfil-tarjeta .val { font-family: var(--serif); font-weight: 700; font-size: 1.9rem; letter-spacing: -0.01em; }
 .estado-chip { border-radius: 999px !important; }
@@ -239,7 +234,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 .in-panel-filas span { display: flex; flex-direction: column; padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .75); border: 1px solid rgba(11, 42, 60, .05); }
 .in-panel-filas small { font-size: .66rem; color: var(--suave); } .in-panel-filas b { font-size: .95rem; font-weight: 700; }
 .in-ilustra { min-height: 0; }
-.in-chip.c1 { left: -4%; top: 10%; } .in-chip.c2 { right: -6%; top: -2%; } .in-chip.c3 { right: -8%; bottom: 4%; }
+.in-chip.c2 { } .in-chip.c3 { }
 /* Más compacto en pantallas bajas para que el ingreso quede a la vista */
 @media (min-width: 900px) and (max-height: 820px) {
   .in-titulo { font-size: clamp(2.4rem, 5vw, 4.2rem) !important; }
@@ -251,18 +246,18 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 /* Tarjetas flotantes alrededor del panel (sin taparlo) */
 .in-panel { width: min(330px, 100%); }
 .in-chip { z-index: 2; }
-.in-chip.c1 { left: 0; right: auto; top: 2%; bottom: auto; }
-.in-chip.c2 { right: 0; left: auto; top: 34%; bottom: auto; }
-.in-chip.c3 { left: 2%; right: auto; bottom: 4%; top: auto; }
-@media (max-width: 1100px) { .in-chip.c1 { left: -2%; } .in-chip.c2 { right: -2%; } }
+.in-chip.c1 { right: auto; bottom: auto; }
+.in-chip.c2 { bottom: auto; }
+.in-chip.c3 { right: auto; top: auto; }
+@media (max-width: 1100px) { .in-chip.c1 { } .in-chip.c2 { } }
 
 /* La portada empieza arriba (no se centra verticalmente) y las tarjetas sobresalen del panel */
 .inicio { align-self: start; }
 .in-ilustra { justify-self: center; width: min(100%, 330px); }
-.in-chip.c1 { left: -78px; top: -14px; }
-.in-chip.c2 { right: -96px; left: auto; top: 38%; }
+
+.in-chip.c2 { left: auto; }
 .in-chip.c3 { left: -70px; bottom: -10px; }
-@media (max-width: 1100px) { .in-chip.c1 { left: -40px; } .in-chip.c2 { right: -50px; } .in-chip.c3 { left: -36px; } }
+@media (max-width: 1100px) { .in-chip.c1 { } .in-chip.c2 { } .in-chip.c3 { left: -36px; } }
 @media (max-width: 899px) { .in-chip.c1 { left: -10px; } .in-chip.c3 { left: -6px; } }
 .in-chip.c2 { right: -18px; top: -26px; }
 @media (max-width: 1100px) { .in-chip.c2 { right: -10px; } }
@@ -286,10 +281,8 @@ body:has(#bd-kpis) h1, body:has(#bd-kpis) h2 { font-family: var(--serif); font-w
   .in-panel { transform: none; }
 }
 
-/* ===================== Inicio en una sola pantalla (computador) =====================
-   Izquierda: saludo, título, texto, tarjetas flotantes y panel. Derecha: solo el ingreso, centrado. */
-.in-titulo { letter-spacing: -0.015em; }
-.in-titulo em { font-weight: 600; }
+
+
 @media (min-width: 900px) {
   body:not(.ver-pagina):not(.ver-registro):not(.ver-perfil) { height: 100dvh; overflow: hidden; }
   .inicio { height: 100dvh; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; }
@@ -297,7 +290,7 @@ body:has(#bd-kpis) h1, body:has(#bd-kpis) h2 { font-family: var(--serif); font-w
     min-height: 0; padding: 0 clamp(24px, 5vw, 80px); }
   .in-izq { position: relative; display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 3vh, 34px); min-height: 0; height: 100%; }
   .inicio .in-hero { margin: 0 !important; padding: 0 !important; max-width: 640px; align-items: flex-start !important; text-align: left !important; gap: clamp(6px, 1.4vh, 14px); }
-  .in-titulo { font-size: clamp(2.4rem, min(5.4vw, 9vh), 5rem) !important; line-height: .95 !important; }
+  .in-titulo { font-size: clamp(2.4rem, min(5.4vw, 9vh), 5rem) !important; }
   .in-sub { max-width: 540px; font-size: clamp(.86rem, 1.9vh, 1.02rem); }
   .in-sello { display: block; right: 0; top: 2%; width: clamp(70px, 11vh, 100px); height: auto; aspect-ratio: 1; }
   .in-escena { display: grid; grid-template-columns: minmax(170px, 230px) minmax(0, 1fr); gap: clamp(16px, 3vw, 48px); align-items: center;
@@ -336,7 +329,7 @@ body:has(#bd-kpis) h1, body:has(#bd-kpis) h2 { font-family: var(--serif); font-w
 }
 @media (min-width: 900px) {
   .inicio .in-titulo, .inicio .in-sub { text-align: left !important; }
-  .in-chip.c1 { left: -86px; top: 34%; }
+
   .in-chip.c2 { right: -24px; top: -18px; }
 }
 @media (min-width: 900px) { .in-chip.c1 { left: auto; right: -92px; top: auto; bottom: 30%; } }
@@ -356,7 +349,7 @@ em, i:not(.in-chip i), cite, .in-titulo em { font-style: normal !important; }
 /* Pie de página con letras un poco más grandes y legibles */
 .pie { font-size: .85rem !important; opacity: .75; }
 .inicio .pie { font-size: .82rem !important; }
-.in-sello text { font-size: 8.4px; letter-spacing: 1.5px; font-weight: 700; }
+.in-sello text { font-size: 8.4px; font-weight: 700; }
 .in-sello text { letter-spacing: 2.3px; }
 
 /* Header del inicio: logo a la izquierda; menú de texto y Registrar juntos a la derecha */
@@ -376,10 +369,10 @@ em, i:not(.in-chip i), cite, .in-titulo em { font-style: normal !important; }
 
 /* ---------- Caja: teclado más chico y «Paga con» en la mitad derecha ---------- */
 .cx-visor-solo { grid-template-columns: 1fr !important; }
-.cx-teclado { gap: 5px !important; max-width: 360px; width: 100%; margin: 0 auto; }
+.cx-teclado { gap: 5px !important; }
 .cx-envoltura:not(.completa) .cx-teclado { grid-auto-rows: 42px !important; }
 .cx-envoltura:not(.completa) .cx-teclado button { font-size: 1.02rem !important; }
-.cx-envoltura.completa .cx-teclado { flex: 0 1 auto !important; grid-auto-rows: minmax(34px, 6.2vh) !important; max-width: 400px; }
+.cx-envoltura.completa .cx-teclado { grid-auto-rows: minmax(34px, 6.2vh) !important; max-width: 400px; }
 .cx-envoltura.completa .cx-teclado button { font-size: clamp(.95rem, 2.1vh, 1.2rem) !important; }
 .cx-teclado button { border-radius: 12px !important; }
 .cx-izq { justify-content: flex-start; }
@@ -474,10 +467,10 @@ em, i:not(.in-chip i), cite, .in-titulo em { font-style: normal !important; }
 .ia-sugerencias { display: flex; gap: 6px; overflow-x: auto; padding: 0 14px 8px; scrollbar-width: none; }
 .ia-sugerencias button { flex: none; padding: 7px 12px; font-size: .74rem; border-radius: 999px; border: 1px solid var(--linea); background: #fff; color: var(--tinta); box-shadow: none; }
 .ia-sugerencias button:hover { filter: none; border-color: var(--marca); color: var(--marca-oscura); }
-.ia-form { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid rgba(11, 42, 60, .06); }
-.ia-form input { flex: 1; min-width: 0; height: 42px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--campo-borde); background: #fff; font: inherit; font-size: .86rem; color: var(--tinta); }
+.ia-form { gap: 8px; padding: 10px 12px 12px; border-top: 1px solid rgba(11, 42, 60, .06); }
+.ia-form input { flex: 1; min-width: 0; padding: 0 16px; border-radius: 999px; border: 1px solid var(--campo-borde); background: #fff; font: inherit; font-size: .86rem; color: var(--tinta); }
 .ia-form input:focus { outline: none; border-color: var(--marca); box-shadow: 0 0 0 4px rgba(0, 150, 199, .14); }
-.ia-form button { width: 42px; height: 42px; padding: 0; display: grid; place-items: center; border-radius: 50% !important; }
+.ia-form button { padding: 0; display: grid; place-items: center; border-radius: 50% !important; }
 .ia-form button svg { width: 18px; height: 18px; fill: #fff; }
 @media (prefers-reduced-motion: reduce) { .ia-destello svg, .ia-panel { animation: none; } }
 .ia-form { display: flex !important; flex-direction: row !important; align-items: center; flex-wrap: nowrap !important; margin: 0 !important; width: auto !important; }
@@ -583,18 +576,17 @@ em, i:not(.in-chip i), cite, .in-titulo em { font-style: normal !important; }
 .pk-chat-form input:focus { outline: 2px solid rgba(var(--marca-rgb), .35); border-color: var(--marca); }
 .pk-chat-form .rc-btn { flex: 0 0 auto; width: auto !important; margin: 0; padding: 9px 20px; }
 @media (max-width: 640px) { .pk-msj { max-width: 92%; } .pk-pe-acc select { max-width: 100%; } }
-/* ===== Menú lateral en tarjetas: cabecera (logo, tipo de cuenta y negocio) y cada grupo de accesos en su contenedor ===== */
-.perfil-lateral { background: rgba(240, 245, 248, .78) !important; gap: 12px !important; padding: 16px 12px !important; }
+
 .perfil-lateral .perfil-cuenta,
-.perfil-lateral .menu-bloque { background: #FFFFFF; border: 1px solid rgba(11, 42, 60, .06); border-radius: 18px; box-shadow: 0 14px 30px -24px rgba(11, 42, 60, .45); }
-.perfil-lateral .perfil-cuenta { padding: 16px 14px 14px !important; gap: 10px !important; }
+.perfil-lateral .menu-bloque { background: #FFFFFF; border: 1px solid rgba(11, 42, 60, .06); }
+.perfil-lateral .perfil-cuenta { gap: 10px !important; }
 .perfil-lateral .perfil-rol { margin: 0 !important; padding: 0 !important; font-size: .62rem; font-weight: 700; letter-spacing: .12em; color: #8A9BA8; }
 .perfil-lateral button.perfil-nombre { width: 100%; margin: 0; padding: 9px 10px; border-radius: 14px; background: #F4F8FA; border-color: transparent; font-weight: 600; }
-#perfil-menu { gap: 12px !important; }
-.perfil-lateral .menu-bloque { padding: 8px; }
-.perfil-lateral .menu-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.perfil-lateral #perfil-menu p.menu-grupo { margin: 6px 10px 8px; font-size: .6rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8A9BA8; }
-.perfil .perfil-lateral #perfil-menu a { min-height: 40px; padding: 8px 12px; gap: 12px; font-size: .84rem; font-weight: 500; color: #4A5D6B; border-radius: 12px; border: 0; }
+
+
+.perfil-lateral .menu-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.perfil-lateral #perfil-menu p.menu-grupo { font-size: .6rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #8A9BA8; }
+.perfil .perfil-lateral #perfil-menu a { gap: 12px; font-size: .84rem; font-weight: 500; color: #4A5D6B; border-radius: 12px; border: 0; }
 .perfil .perfil-lateral #perfil-menu a svg { width: 19px; height: 19px; flex-shrink: 0; }
 .perfil .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { color: var(--marca-oscura); background: #F0F7FA; }
 .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg { stroke: currentColor; }
@@ -619,11 +611,10 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 .ia-form button, .pd-cant button, .cx-cant button, .pf-voz, .ia-cerrar { border-radius: 50% !important; }
 
 
-/* ===== Menú lateral: menos margen exterior para que las tarjetas respiren por dentro ===== */
-.perfil-lateral { gap: 8px !important; padding: 10px 8px !important; }
-#perfil-menu { gap: 8px !important; }
+
+
 .perfil-lateral .perfil-cuenta { padding: 14px 12px 12px !important; border-radius: 16px; }
-.perfil-lateral .menu-bloque { padding: 6px; border-radius: 16px; }
+.perfil-lateral .menu-bloque { border-radius: 16px; }
 .perfil-lateral .menu-lista { gap: 2px; }
 .perfil .perfil-lateral #perfil-menu a { min-height: 38px; padding: 8px 12px; }
 .perfil-lateral #perfil-menu p.menu-grupo { margin: 6px 10px 6px; }

@@ -111,7 +111,6 @@
 }
 
 .tema {
-  display: inline-flex;
   gap: 2px;
   padding: 3px;
   border: 1px solid var(--linea);

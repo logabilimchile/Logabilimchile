@@ -523,7 +523,7 @@ button.perfil-nombre.con-selector .perfil-nombre-flecha { display: block; }
 }
 .soporte-panel[hidden] { display: none; }
 .sp-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--linea); }
-.sp-cab small { display: block; font-size: 0.66rem; color: var(--suave); }
+.sp-cab small { font-size: 0.66rem; color: var(--suave); }
 .sp-cerrar { padding: 6px 10px; font: inherit; color: var(--tinta); background: transparent; border: 1px solid var(--linea); border-radius: 8px; box-shadow: none; }
 .sp-alerta { padding: 10px 14px; font-size: 0.74rem; line-height: 1.45; color: #fff; background: #DC2626; }
 .sp-hilo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--fondo); }
