@@ -2661,7 +2661,7 @@
     return c && c.avisos ? c.avisos.slice().reverse() : [];
   }
   // ===================== Pedidos para retiro en el local (pickup) =====================
-  // negocio.pedidos = [{ id, clienteId, cliente, items: [{ sku, nombre, cantidad, valor, emoji, medida }], total, pago: "Efectivo al retirar",
+  // negocio.pedidos = [{ id, clienteId, cliente, items: [{ sku, nombre, cantidad, valor, emoji, medida }], total, pago: "Se paga en el negocio al retirar",
   //   nota, estado: "solicitado"|"preparacion"|"listo"|"retirado"|"cancelado", historial: [{ estado, fecha, quien }], creadoEn, ventaId }]
   var ESTADOS_PEDIDO = ["solicitado", "preparacion", "listo", "retirado", "cancelado"];
   // Productos que el cliente puede pedir: activos y con stock (o todos si el negocio vende sin stock)
@@ -2884,13 +2884,13 @@
     if (minimo && totalP < minimo) throw new Error("El pedido mínimo en esta tienda es de " + pesosTxt0(minimo) + ".");
     var ahora = new Date().toISOString();
     var pedido = { id: "PK-" + Date.now().toString(36).toUpperCase().slice(-6), clienteId: c.id, cliente: (c.nombre + " " + (c.apellido || "")).trim(),
-      telefono: c.telefono || "", items: lineas, total: totalP, pago: "Efectivo al retirar",
+      telefono: c.telefono || "", items: lineas, total: totalP, pago: "Se paga en el negocio al retirar",
       retiro: horaRetiro.toISOString(), retiroHasta: new Date(horaRetiro.getTime() + PLAZO_RETIRO_MS).toISOString(),
       nota: String(nota || "").trim().slice(0, 300), estado: "solicitado", historial: [{ estado: "solicitado", fecha: ahora, quien: "Cliente" }], creadoEn: ahora };
     n.pedidos = (n.pedidos || []).concat([pedido]).slice(-300);
     var hr = ("0" + horaRetiro.getHours()).slice(-2) + ":" + ("0" + horaRetiro.getMinutes()).slice(-2);
     agregarAviso(n, { tipo: "pedido", pedidoId: pedido.id, texto: "Nuevo pedido " + pedido.id + " de " + pedido.cliente + " por " + pesosTxt0(pedido.total) + " para retiro el " +
-      horaRetiro.getDate() + "/" + (horaRetiro.getMonth() + 1) + " a las " + hr + " h (pago en efectivo)." });
+      horaRetiro.getDate() + "/" + (horaRetiro.getMonth() + 1) + " a las " + hr + " h (se paga en el negocio al retirar)." });
     guardarBD(bd);
     return copia(pedido);
   }

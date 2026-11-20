@@ -1,7 +1,7 @@
 /* ===== Registro de usuarios ===== */
 #vista-registro, #vista-perfil { display: none; }
 body.ver-registro > :not(#vista-registro):not(#ia-widget):not(#ajustes-pop):not(#bienvenida):not(#publicidad) { display: none !important; }
-body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo) { display: none !important; }
+body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo):not(.flotante) { display: none !important; }
 body.ver-registro, body.ver-perfil { display: block; gap: 0; padding: 0; }
 body.ver-registro > #vista-registro { display: block; width: 100%; }
 body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dvh; background: var(--fondo); }

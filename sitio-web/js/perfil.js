@@ -7809,19 +7809,41 @@
     // Sin título ni descripción: la barra de la caja ya dice el negocio y el cajero, y así sobra espacio para vender
     // (19-nov-2026) Si el turno tiene puestos asignados, la caja muestra el puesto desde el que se está vendiendo
     var mp = miPuesto(), lp = puestos();
-    var marcaCaja = esc(NEGOCIO.nombre) + ' · Caja' + (mp ? ' <b class="cx-puesto">Puesto ' + numPuesto(mp.n) + '</b> · ' + esc(mp.cajero) : ' · ' + esc(turno)) +
-      (NEGOCIO.turno.fondo != null ? ' · Apertura ' + pesos(NEGOCIO.turno.fondo) : '');
+    // El nombre del negocio y el monto con que partió la caja, siempre a la vista
+    var marcaCaja = '<b class="cx-marca-neg">' + esc(NEGOCIO.nombre) + '</b><small class="cx-marca-sub">Caja' +
+      (NEGOCIO.turno.fondo != null ? ' · apertura ' + pesos(NEGOCIO.turno.fondo) : '') + '</small>';
+    // (19-nov-2026) La barra de la caja deja a la vista solo lo que se usa vendiendo: el negocio con su apertura,
+    // desde qué puesto se está vendiendo, las ventas activas y la pantalla completa. El resto (cierre de caja,
+    // traspaso de turno, recordatorio y atajos del teclado) se agrupa en el menú «Opciones».
+    var soyTrabajador = !!trabajadorActual();
+    var puestosHdr = lp.length
+      ? '<div class="cx-puestos" role="group" aria-label="Puesto de venta"><span>Estás vendiendo desde:</span>' +
+        lp.map(function (p) {
+          var yo = mp && mp.n === p.n;
+          return soyTrabajador
+            ? '<b class="cx-puesto-fijo' + (yo ? ' activo' : '') + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + '</b>'
+            : '<button type="button" data-pv-usar="' + p.n + '" aria-pressed="' + yo + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + '</button>';
+        }).join("") + '</div>'
+      : '<div class="cx-puestos sin-puestos"><span>Cajero de turno:</span><b class="cx-puesto-fijo activo">' + esc(turno) + '</b>' +
+        '<a class="cx-puestos-mas" href="#perfil-turno" data-perfil="turno" title="Asignar más vendedores a este turno">+ puestos</a></div>';
     return '<h1 class="solo-lector">Caja</h1><div class="cx-envoltura">' +
-      (lp.length > 1 && !trabajadorActual() ? '<div class="cx-puestos" role="group" aria-label="Puesto de venta"><span>Estás vendiendo desde:</span>' +
-        lp.map(function (p) { return '<button type="button" data-pv-usar="' + p.n + '" aria-pressed="' + (mp && mp.n === p.n) + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + '</button>'; }).join("") + '</div>' : '') +
       '<div class="cx-barra"><span class="cx-marca">' + marcaCaja + '</span>' +
-      '<span class="cx-ayuda-t" title="Teclado: números, ⌫ borrar, Esc limpiar, Enter aplicar · * cantidad · + paga con · F9 cobrar. Con el cursor en el código, el teclado numérico lateral sigue escribiendo en la calculadora.">⌨ Atajos: <kbd>*</kbd> cantidad <kbd>+</kbd> paga con <kbd>F9</kbd> cobrar</span>' +
+      puestosHdr +
       '<span class="cx-reloj" id="cx-reloj"></span>' +
       '<button type="button" class="rc-sec permitir cx-activas-btn" id="cx-activas" title="Compras que tus clientes están armando desde su teléfono (autoservicio)">🛒<span class="cx-activas-t"> Ventas activas</span><b class="cx-va-n" id="cx-va-n" hidden>0</b></button>' +
-      '<button type="button" class="rc-sec permitir" id="cx-cierre" title="Resumen del turno por medio de pago">🧾 Cierre de caja</button>' +
-      // (19-nov-2026) Recordatorio de cierre: avisa en el centro de la pantalla antes de que cierre el local
-      '<button type="button" class="rc-sec permitir cx-rec-btn" id="cx-rec" title="Recordatorio de cierre de caja">' + textoBotonRecCierre() + '</button>' +
-      '<button type="button" class="rc-sec permitir cx-full-btn" id="cx-full" title="Pantalla completa" aria-label="Pantalla completa">' + ICO_PANTALLA.abrir + '<span class="cx-full-t">Pantalla completa</span></button></div><div class="cx">' +
+      '<button type="button" class="rc-sec permitir cx-full-btn" id="cx-full" title="Pantalla completa" aria-label="Pantalla completa">' + ICO_PANTALLA.abrir + '<span class="cx-full-t">Pantalla completa</span></button>' +
+      // Menú «Opciones» de la caja: el botón muestra cómo va el turno y cada opción, su estado al día
+      '<div class="cx-menu" id="cx-menu"><button type="button" class="rc-sec permitir cx-menu-btn" id="cx-menu-btn" aria-haspopup="true" aria-expanded="false" title="Opciones de la caja">' +
+        '<span class="cx-menu-t">Opciones</span><span class="cx-menu-info" id="cx-menu-info"></span><b class="cx-menu-punto" id="cx-menu-punto" hidden aria-hidden="true"></b></button>' +
+        '<div class="cx-menu-op" role="menu" hidden>' +
+          '<p class="cx-menu-cab" id="cx-menu-cab"></p>' +
+          '<button type="button" role="menuitem" class="permitir" id="cx-cierre"><span aria-hidden="true">🧾</span><span><b>Cierre de caja</b><small id="cx-op-cierre">Cuadra el efectivo y termina el turno</small></span></button>' +
+          '<button type="button" role="menuitem" class="permitir" id="cx-pasar"><span aria-hidden="true">🔁</span><span><b>Pasar el turno</b><small id="cx-op-pasar">Otro cajero abre su caja con su fondo</small></span></button>' +
+          '<button type="button" role="menuitem" class="permitir" id="cx-rec"><span aria-hidden="true" id="cx-rec-ico">' + (recCierre().activo ? "🔔" : "🔕") + '</span><span><b>Recordatorio de cierre</b><small id="cx-rec-txt"></small></span></button>' +
+          '<button type="button" role="menuitem" class="permitir" id="cx-puestos-ir"><span aria-hidden="true">🧑‍💼</span><span><b>Puestos de venta</b><small id="cx-op-puestos"></small></span></button>' +
+          '<button type="button" role="menuitem" class="permitir" id="cx-atajos"><span aria-hidden="true">⌨</span><span><b>Atajos del teclado</b><small>* cantidad · + paga con · F9 cobrar</small></span></button>' +
+        '</div></div>' +
+      '</div><div class="cx">' +
       // Mitad izquierda: código, más vendidos, calculadora y billetes
       '<section class="db-card cx-izq">' +
         '<div class="cx-cod-fila"><input id="cx-cod" autocomplete="off" placeholder="🔎 Escanea o digita código, SKU o nombre y presiona Enter" aria-label="Código de barra, SKU o nombre">' +
@@ -8784,7 +8806,46 @@
       pintar();
     }); });
     $("cx-vaciar").addEventListener("click", function () { clearTimeout(vaTimer); descartarVACaja(); cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 }; try { liberarPuesto(); } catch (ePv) {} dibujar("caja"); });
+    // (19-nov-2026) Menú «Opciones» de la caja: el botón muestra cómo va el turno y avisa cuando se acerca el
+    // cierre; al abrirlo, cada opción trae su información al día. Se refresca solo cada 20 segundos.
+    (function () {
+      var caja = $("cx-menu"), btn = $("cx-menu-btn"), op = caja ? caja.querySelector(".cx-menu-op") : null;
+      if (!caja || !btn || !op) return;
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        op.hidden = !op.hidden;
+        btn.setAttribute("aria-expanded", String(!op.hidden));
+        if (!op.hidden) { refrescarMenuCaja(); flotar(op, btn); }
+      });
+      op.addEventListener("click", function (e) {
+        if (e.target.closest("[role='menuitem']")) { op.hidden = true; btn.setAttribute("aria-expanded", "false"); devolverFlotante(op); }
+      });
+      refrescarMenuCaja();
+      var t = setInterval(function () {
+        if (!document.getElementById("cx-menu-btn")) { clearInterval(t); return; }
+        refrescarMenuCaja();
+      }, 20000);
+    })();
     $("cx-cierre").addEventListener("click", abrirCierreCaja);
+    $("cx-pasar").addEventListener("click", function () {
+      modalAperturaTurno({}, function (txt) { dibujar("caja"); var b = document.getElementById("cx-busca"); if (b) { b.className = "vt-busca ok"; b.textContent = txt; } });
+    });
+    $("cx-puestos-ir").addEventListener("click", function () { window.CREDI_IR("perfil-turno"); });
+    $("cx-atajos").addEventListener("click", function () {
+      abrirModal('<h2>⌨ Atajos del teclado en la caja</h2>' +
+        '<p class="mdl-p">Para vender sin soltar el teclado ni la pistola lectora.</p>' +
+        '<table class="rc-tabla cx-atajos-tabla"><tbody>' +
+          [["Números", "Escriben en el visor (cantidad o «paga con»)"],
+           ["<kbd>*</kbd>", "Cambia el visor a <b>cantidad del próximo producto</b>"],
+           ["<kbd>+</kbd>", "Cambia el visor a <b>paga con</b> (para el vuelto)"],
+           ["<kbd>Enter</kbd>", "Aplica lo del visor · en el campo del código, busca el producto"],
+           ["<kbd>⌫</kbd>", "Borra el último número del visor"],
+           ["<kbd>Esc</kbd> o <kbd>Supr</kbd>", "Limpia el visor"],
+           ["<kbd>F9</kbd>", "Cobra la venta"]].map(function (x) { return '<tr><td class="cx-atajo-k">' + x[0] + '</td><td>' + x[1] + '</td></tr>'; }).join("") +
+        '</tbody></table>' +
+        '<p class="campo-ayuda">Con el cursor en el campo del código, el teclado numérico lateral sigue escribiendo en el visor, así que puedes escanear y teclear cantidades sin cambiar de campo.</p>' +
+        '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>', "mdl-chica");
+    });
     $("cx-activas").addEventListener("click", abrirVentasActivas);
     $("cx-qr").addEventListener("click", verQRCaja);
     // Tarjeta del cliente: botón visible junto al campo del cliente (con pistola basta escanear con el cursor en el campo)
@@ -18367,7 +18428,36 @@
   // de la pantalla para terminar las ventas del día y hacer el cierre de caja.
   // =====================================================================================================
   function recCierre() { var a = NEGOCIO.avisoCierre || {}; return { activo: a.activo !== false, minutos: Number(a.minutos) > 0 ? Number(a.minutos) : 60 }; }
-  function textoBotonRecCierre() { var r = recCierre(); return (r.activo ? "🔔" : "🔕") + ' Recordatorio ' + (r.activo ? r.minutos + " min antes" : "apagado"); }
+  // (19-nov-2026) Lo que muestra el botón «Opciones» de la caja y cada una de sus opciones, siempre al día
+  function refrescarMenuCaja() {
+    var btnInfo = document.getElementById("cx-menu-info");
+    if (!btnInfo || rol !== "negocio" || !NEGOCIO.turno) return;
+    var t = NEGOCIO.turno, desde = new Date(t.inicio);
+    var v = todasLasVentas().filter(function (o) { return o.x.fecha >= desde; });
+    var total = v.reduce(function (s, o) { return s + o.x.total; }, 0);
+    var ef = v.reduce(function (s, o) { return s + (o.x.efectivo ? o.x.efectivo.monto : (o.x.medio === "Efectivo" ? o.x.total : 0)); }, 0);
+    var cierra = cierreDeHoy(), faltan = cierra ? Math.round((cierra.getTime() - Date.now()) / 60000) : null;
+    var r = recCierre(), cerca = faltan != null && faltan > 0 && faltan <= r.minutos;
+    // El botón: cuánto se lleva vendido en el turno y, si ya está por cerrar, cuánto falta
+    btnInfo.textContent = cerca ? "cierra en " + (faltan >= 60 ? Math.round(faltan / 60) + " h" : faltan + " min") : pesos(total);
+    btnInfo.className = "cx-menu-info" + (cerca ? " urgente" : "");
+    var punto = document.getElementById("cx-menu-punto");
+    if (punto) { punto.hidden = !cerca; }
+    var btn = document.getElementById("cx-menu-btn");
+    if (btn) btn.title = "Opciones de la caja · " + v.length + (v.length === 1 ? " venta" : " ventas") + " por " + pesos(total) + " en este turno" +
+      (cierra ? " · el local cierra a las " + horaCorta(cierra) + " h" : "");
+    // La cabecera del menú y el detalle de cada opción
+    function pon(id, txt) { var e = document.getElementById(id); if (e) e.textContent = txt; }
+    var cab = document.getElementById("cx-menu-cab");
+    if (cab) cab.innerHTML = '<b>' + esc(t.cajero) + '</b> desde las ' + horaCorta(desde) + ' h · <b>' + v.length + '</b> ' +
+      (v.length === 1 ? "venta" : "ventas") + ' por <b>' + pesos(total) + '</b>';
+    pon("cx-op-cierre", v.length ? "Esperado en efectivo: " + pesos((Number(t.fondo) || 0) + ef) : "Todavía sin ventas en este turno");
+    pon("cx-op-pasar", "Ahora atiende " + t.cajero + (t.fondo != null ? " · apertura " + pesos(t.fondo) : ""));
+    pon("cx-rec-txt", (r.activo ? r.minutos + " minutos antes de cerrar" : "Apagado") +
+      (cierra ? " · hoy cierra a las " + horaCorta(cierra) + " h" : " · hoy sin horario de cierre"));
+    var lp = puestos();
+    pon("cx-op-puestos", lp.length ? lp.map(function (p) { return numPuesto(p.n) + " " + p.cajero; }).join(" · ") : "Sin puestos: asigna más vendedores al turno");
+  }
   function guardarRecCierre(r) {
     try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "avisoCierre", r); NEGOCIO.avisoCierre = r; } catch (e) { alert(e.message); return false; }
     return true;
@@ -18468,8 +18558,10 @@
       try { localStorage.removeItem(claveAvisoCierre()); } catch (ex) {}
       recCierrePospuesto = 0;
       m.cerrar();
-      var btn = document.getElementById("cx-rec");
-      if (btn) btn.innerHTML = textoBotonRecCierre();
+      // Se refresca el menú de la caja con lo que quedó elegido
+      var ico = document.getElementById("cx-rec-ico");
+      if (ico) ico.textContent = nuevo.activo ? "🔔" : "🔕";
+      try { refrescarMenuCaja(); } catch (ex2) {}
     });
   });
 
