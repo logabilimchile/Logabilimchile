@@ -3863,6 +3863,26 @@
     delete n.turno;
     guardarBD(bd);
   }
+  // (21-nov-2026) TURNO = registro de quién está trabajando (asistencia). No abre la caja ni autoriza a vender: para vender
+  // hay que asignar al trabajador a un punto de venta (con su fondo). «responsable»: quien inició el turno.
+  function limpiarActivos(l) {
+    var t = function (v, m) { return String(v || "").trim().slice(0, m); };
+    return (l || []).slice(0, 60).map(function (a) { return { id: t(a.id, 12), nombre: t(a.nombre, 60), rut: t(a.rut, 12), desde: t(a.desde, 30) || new Date().toISOString() }; }).filter(function (a) { return a.nombre; });
+  }
+  function abrirTurnoTrabajo(negocioId, responsable, activos) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    if (n.turno) throw new Error("Ya hay un turno abierto.");
+    n.turno = { cajero: String(responsable || "Administrador").trim().slice(0, 60), rut: "", inicio: new Date().toISOString(), activos: limpiarActivos(activos), trabajo: true };
+    guardarBD(bd);
+    return n.turno;
+  }
+  function activosDelTurno(negocioId, activos) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    if (!n.turno) throw new Error("No hay un turno abierto.");
+    n.turno.activos = limpiarActivos(activos);
+    guardarBD(bd);
+    return n.turno;
+  }
   // (21-nov-2026) Con varios cajeros en el turno, si se va el que abrió la caja, el turno sigue a nombre de otro de ellos
   function cajeroDelTurno(negocioId, cajero, rut) {
     var bd = leerBD(), n = duenoDe(bd, negocioId);
@@ -5181,6 +5201,8 @@
     guardarMostrador: guardarMostrador,
     terminarTurno: terminarTurno,
     cajeroDelTurno: cajeroDelTurno,
+    abrirTurnoTrabajo: abrirTurnoTrabajo,
+    activosDelTurno: activosDelTurno,
     reservarIdTrabajador: function () { return nuevoIdTrabajador(leerBD()); },
     quitarCajero: quitarCajero,
     guardarFichaCajero: guardarFichaCajero,

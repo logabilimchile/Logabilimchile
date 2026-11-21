@@ -2541,9 +2541,12 @@
     function d2(et, v) { return '<div><dt>' + et + '</dt><dd>' + v + '</dd></div>'; }
     return '<div class="db-des"><div class="db-des-cab"><strong>Desglose de la venta ' + esc(x.id) + '</strong>' + (x.antigua ? ' <span class="rc-ejemplo">Venta antigua</span>' : '') +
       (rol === "negocio" ? ' <button type="button" class="rc-sec permitir db-reimp" data-reimprimir="' + esc(x.id) + '">🖨 Comprobante</button>' : '') +
-      (rol === "negocio" && devolvibles(x).length ? ' <button type="button" class="rc-sec db-reimp" data-devolver="' + esc(x.id) + '" title="Devolver productos de esta venta">↩ Devolver</button>' : '') +
+      (rol === "negocio" && !x.anuladaInfo && devolvibles(x).length ? ' <button type="button" class="rc-sec db-reimp" data-devolver="' + esc(x.id) + '" title="Devolver productos de esta venta">↩ Devolver</button>' : '') +
       // (20-nov-2026) Anular: la venta deja de existir en todo el sistema (deuda, stock, caja, reportes)
-      (rol === "negocio" ? ' <button type="button" class="rc-sec db-reimp db-anular" data-anular-venta="' + esc(x.id) + '" title="Anular esta venta: deja de contar como venta y, si fue fiada, se borra su deuda">⊘ Anular</button>' : '') + '</div>' +
+      (rol === "negocio" && !x.anuladaInfo ? ' <button type="button" class="rc-sec db-reimp db-anular" data-anular-venta="' + esc(x.id) + '" title="Anular esta venta: deja de contar como venta y, si fue fiada, se borra su deuda">⊘ Anular</button>' : '') + '</div>' +
+      (x.anuladaInfo ? '<div class="dv-lista hv-anu-nota"><p>⊘ <b>Venta anulada</b> el ' + (x.anuladaInfo.fecha ? fechaCorta(new Date(x.anuladaInfo.fecha)) + ', ' + horaDe(new Date(x.anuladaInfo.fecha)) + ' h' : '—') +
+        (x.anuladaInfo.por ? ' por ' + esc(x.anuladaInfo.por) : '') + (x.anuladaInfo.motivo ? ' · ' + esc(x.anuladaInfo.motivo) : '') +
+        (x.anuladaInfo.devolver ? ' · se devolvieron ' + pesos(x.anuladaInfo.devolver) : '') + (x.anuladaInfo.repuesto ? ' · los productos volvieron al stock' : '') + '. No suma en las ventas, pero queda en el registro.</p></div>' : '') +
       (x.devoluciones && x.devoluciones.length ? '<div class="dv-lista">' + x.devoluciones.map(function (dv) {
         return '<p>↩ <b>Devolución ' + esc(dv.id) + '</b> · ' + fechaCorta(new Date(dv.fecha)) + ' · ' + esc(dv.items.map(function (z) { return z.cantidad + " × " + z.nombre; }).join(", ")) + ' · <b>' + pesos(dv.monto) + '</b> ' +
           (dv.reembolso === "deuda" ? "descontado de la deuda" : "devuelto en " + esc(dv.reembolso)) + (dv.motivo ? ' · ' + esc(dv.motivo) : '') + '</p>'; }).join("") + '</div>' : '') +
@@ -7375,25 +7378,27 @@
     return { n: p.n, total: p.neto };
   }
   function vistaTurno(sec) {
+    // (21-nov-2026) TURNO = quién está trabajando (asistencia). La CAJA se abre al asignar un cajero a un punto de venta.
     var t = NEGOCIO.turno, h = cabSec(sec) + '<p class="vt-msg ok" id="tu-ok" role="status" hidden></p>';
     if (t) {
-      var v = ventasEntre(t.cajero, new Date(t.inicio));
-      h += '<section class="db-card tu-actual"><div class="au-cab"><div><span class="pg-ent">Turno abierto</span><h2>' + esc(t.cajero) + '</h2><p class="db-sub">Desde el ' + fechaHora(new Date(t.inicio)) + (t.rut ? ' · RUT ' + esc(t.rut) : '') + '</p></div>' +
-        '<span class="estado-chip aldia">En turno</span></div><div class="au-cifras"><div><span>Ventas del turno</span><b>' + v.n + '</b></div><div><span>Total vendido</span><b>' + pesos(v.total) + '</b></div></div>' +
-        '<p class="db-sub">Mientras el turno esté abierto, cada venta y cada abono quedan a nombre de <b>' + esc(t.cajero) + '</b> (no hay que elegir el asistente).</p>' +
-        '<div class="mdl-acc"><button type="button" class="rc-sec" id="tu-terminar">' + (variosCajeros() ? 'Arqueo de ' + esc(cajeroActivo().nombre) + ' y cerrar su sesión' : 'Arqueo y cerrar el turno') + '</button></div></section>';
+      var per = periodoEntre(new Date(t.inicio), new Date(Date.now() + 60000)), act = activosTurno(), lp = puestos();
+      h += '<section class="db-card tu-actual"><div class="au-cab"><div><span class="pg-ent">Turno abierto</span><h2>Desde las ' + horaCorta(new Date(t.inicio)) + ' h</h2>' +
+          '<p class="db-sub">Iniciado por ' + esc(t.cajero) + ' el ' + fechaHora(new Date(t.inicio)) + '</p></div>' +
+          '<span class="estado-chip ' + (lp.length ? 'aldia">Caja abierta' : 'pronto">Caja cerrada') + '</span></div>' +
+        '<div class="au-cifras"><div><span>Trabajadores en el turno</span><b>' + act.length + '</b></div><div><span>Cajeros vendiendo</span><b>' + lp.length + '</b></div>' +
+          '<div><span>Ventas del turno</span><b>' + per.ventas.length + '</b></div><div><span>Total vendido</span><b>' + pesos(per.neto) + '</b></div></div>' +
+        '<p class="db-sub">Estar en el turno no autoriza a vender: a quien vaya a vender, asígnale un <b>punto de venta</b> con su fondo de caja. La caja se abre con el primer cajero asignado y se cierra cuando sale el último.</p>' +
+        '<div class="mdl-acc" style="justify-content:flex-start"><button type="button" class="rc-sec" id="tu-cerrar"' + (lp.length ? ' disabled title="Primero cada cajero en sesión hace su arqueo"' : '') + '>Cerrar el turno</button></div>' +
+        (lp.length ? '<p class="campo-ayuda">Para cerrar el turno, primero cada cajero en sesión hace su arqueo (en Caja › Opciones, o con «Arqueo y cerrar sesión» aquí abajo).</p>' : '') + '</section>';
+    } else {
+      h += '<section class="db-card tu-actual"><h2>Iniciar el turno</h2><p class="db-sub">Registra quién está trabajando hoy. Después, a quien vaya a vender se le asigna un punto de venta con su fondo de caja: así se abre la caja.</p>' +
+        '<div class="mdl-acc" style="justify-content:flex-start"><button type="button" class="rc-btn" id="tu-abrir">Iniciar turno</button></div></section>';
     }
-    // (19-nov-2026) Los puestos de venta del turno: varios vendedores a la vez, cada uno con su número
-    // (21-nov-2026) Antes, los trabajadores que están en su horario laboral, cada uno con «Asignar punto de venta»
     h += trabajadoresTurnoHtml();
     h += puestosHtml();
-    h += '<section class="db-card"><h2>' + (t ? "Pasar el turno a otro cajero" : "Iniciar turno") + '</h2>' +
-      '<p class="db-sub">Se pide el RUT del cajero, el dinero con que parte la caja (contando monedas y billetes) y la clave del administrador.</p>' +
-      (ASISTENTES.length ? '<div class="vt-chips" id="tu-chips">' + ASISTENTES.map(function (a) { return '<button type="button" data-cajero="' + esc(a) + '">' + esc(a) + '</button>'; }).join("") + '</div>' : '') +
-      '<div class="mdl-acc" style="justify-content:flex-start"><button type="button" class="rc-btn" id="tu-abrir">' + (t ? "Pasar el turno" : "Iniciar turno") + '</button></div></section>';
     var hist = (NEGOCIO.turnos || []).slice().reverse().slice(0, 30);
-    h += '<section class="db-card"><h2>Turnos anteriores</h2>' + (hist.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Cajero</th><th>Inicio</th><th>Fin</th><th class="num">Ventas</th><th class="num">Total</th></tr></thead><tbody>' +
-      hist.map(function (x) { var v2 = ventasEntre(x.cajero, new Date(x.inicio), new Date(x.fin)); return '<tr><td>' + esc(x.cajero) + '</td><td>' + fechaHora(new Date(x.inicio)) + '</td><td>' + fechaHora(new Date(x.fin)) + '</td><td class="num">' + v2.n + '</td><td class="num">' + pesos(v2.total) + '</td></tr>'; }).join("") +
+    h += '<section class="db-card"><h2>Turnos anteriores</h2>' + (hist.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Iniciado por</th><th>Inicio</th><th>Fin</th><th class="num">Ventas</th><th class="num">Total</th></tr></thead><tbody>' +
+      hist.map(function (x) { var pe2 = periodoEntre(new Date(x.inicio), new Date(x.fin)), v2 = { n: pe2.ventas.length, total: pe2.neto }; return '<tr><td>' + esc(x.cajero) + '</td><td>' + fechaHora(new Date(x.inicio)) + '</td><td>' + fechaHora(new Date(x.fin)) + '</td><td class="num">' + v2.n + '</td><td class="num">' + pesos(v2.total) + '</td></tr>'; }).join("") +
       '</tbody></table></div>' : '<div class="perfil-vacio">Aún no hay turnos terminados.</div>') + '</section>';
     if (ASISTENTES.length) h += '<section class="db-card"><div class="dc-cab"><h2>Cajeros guardados</h2><a class="rc-sec" href="#perfil-cajeros" data-perfil="cajeros">Ver fichas</a></div><div class="tu-cajeros">' + ASISTENTES.map(function (a) {
       return '<span class="tu-chip">' + esc(a) + '<button type="button" class="tu-quitar" data-quitar-cajero="' + esc(a) + '" aria-label="Quitar a ' + esc(a) + '" title="Quitar">×</button></span>';
@@ -7439,7 +7444,9 @@
     // (21-nov-2026) pre.puesto: el cajero que atiende ese puesto (pre.sale) se lo entrega a un cajero nuevo; el turno sigue
     var enPuesto = !!(t && pre.puesto);
     var enSesionN = cajerosDelTurno().map(function (c) { return c.nombre.toLowerCase(); });
-    var elegibles = cuentasCajero().filter(function (c) { return enSesionN.indexOf(c.nombre.toLowerCase()) < 0; });
+    // El cajero nuevo tiene que estar en el turno y tener permiso para vender
+    var elegibles = trabajadoresNegocio().filter(function (w) { return w.puedeVender && activoEnTurno(w) && enSesionN.indexOf(w.nombre.toLowerCase()) < 0; })
+      .map(function (w) { return { id: w.trabajadorId, nombre: w.nombre, rut: w.rut }; });
     var m = abrirModal('<div class="fl-cab"><div><h2>' + (enPuesto ? "Entregar el puesto " + numPuesto(pre.puesto) + " a un cajero nuevo" : t ? "Pasar el turno" : "Iniciar turno y abrir la caja") + '</h2>' +
         '<p class="mdl-p">' + (enPuesto ? "<b>" + esc(pre.sale) + "</b> deja el puesto " + numPuesto(pre.puesto) + " y lo toma el cajero nuevo, con su propia apertura de caja. Los demás cajeros siguen vendiendo. El nuevo no puede ser uno que ya esté vendiendo en este turno."
           : t ? "El turno de <b>" + esc(t.cajero) + "</b> se cerrará y empezará el del nuevo cajero con su propia apertura de caja." : "Para usar la caja primero se inicia el turno del cajero con el dinero con que parte la caja.") + '</p></div>' +
@@ -7450,7 +7457,7 @@
         '<div class="campo cfg-ancho"><label for="ap-cuenta">Cajero (cuenta de trabajador)</label><select id="ap-cuenta"><option value="">' + (elegibles.length ? 'Elige al cajero…' : 'No hay cajeros con cuenta disponibles') + '</option>' +
           elegibles.map(function (c) { return '<option value="' + esc(c.id) + '" data-nombre="' + esc(c.nombre) + '" data-rut="' + esc(c.rut || "") + '"' + (pre.nombre && pre.nombre === c.nombre ? ' selected' : '') + '>' + esc(c.nombre) + ' · ' + esc(c.id) + '</option>'; }).join("") + '</select>' +
           '<input type="hidden" id="ap-rut" value=""><input type="hidden" id="ap-nombre" value=""></div></div>' +
-        '<p class="campo-ayuda" id="ap-rut-ayuda">Solo cajeros con cuenta de trabajador' + (enSesionN.length ? ' que no estén ya en sesión' : '') + '. ¿No aparece? <button type="button" class="rc-link permitir" data-crear-cajero>Crear su cuenta</button></p>' +
+        '<p class="campo-ayuda" id="ap-rut-ayuda">Solo trabajadores del turno con permiso para vender' + (enSesionN.length ? ' que no estén ya en sesión' : '') + '. ¿No aparece? <button type="button" class="rc-link permitir" data-crear-cajero>Crear su cuenta</button></p>' +
         '<h3 class="cj-sub">2 · Autorización</h3><div class="campo"><label for="ap-clave">Clave del administrador del negocio</label><input type="password" id="ap-clave" autocomplete="current-password"></div>' +
       '</div><div>' +
         '<h3 class="cj-sub">3 · Apertura de caja (fondo inicial)</h3>' +
@@ -7504,7 +7511,6 @@
             var l = puestos().filter(function (p) { return p.n !== pre.puesto; }).concat([{ n: pre.puesto, cajero: nombre, rut: rut, trabajadorId: "", desde: new Date().toISOString(), fondo: ap.total, apertura: ap.detalle, reservas: {} }]);
             l.sort(function (a, b) { return a.n - b.n; });
             if (!guardarPuestos(l)) return;
-            if (t.cajero === pre.sale) window.CREDI_DB.cajeroDelTurno(NEGOCIO.id, nombre, rut);
             puestoElegido = pre.puesto;
           } else window.CREDI_DB.iniciarTurno(NEGOCIO.id, nombre, rut, { fondo: ap.total, detalle: ap.detalle });
         }
@@ -7520,15 +7526,43 @@
   }
   function iniciarTurno() {
     var $ = function (id) { return document.getElementById(id); };
-    function listo(txt) { clientesDe = null; cargarSesion(); dibujar("turno"); var ok = $("tu-ok"); ok.textContent = txt; ok.hidden = false; }
-    $("tu-abrir").addEventListener("click", function () { modalAperturaTurno({}, listo); });
-    var chips = $("tu-chips");
-    if (chips) chips.addEventListener("click", function (e) { var b = e.target.closest("[data-cajero]"); if (b) modalAperturaTurno({ nombre: b.getAttribute("data-cajero") }, listo); });
-    // (21-nov-2026) Una sesión de caja abierta se cierra siempre con su arqueo (aunque no tenga ventas). La caja se cierra
-    // sola cuando sale el último cajero en sesión.
-    if ($("tu-terminar")) $("tu-terminar").addEventListener("click", function () { abrirCierreCaja({ alCerrar: function () { dibujar("turno"); } }); });
+    function listo(txt) { clientesDe = null; cargarSesion(); dibujar("turno"); var ok = $("tu-ok"); if (ok) { ok.textContent = txt; ok.hidden = false; } }
+    if ($("tu-abrir")) $("tu-abrir").addEventListener("click", function () { modalIniciarTurno(listo); });
+    if ($("tu-cerrar")) $("tu-cerrar").addEventListener("click", function () {
+      if (puestos().length) { alert("Hay cajeros en sesión de caja: primero cada uno hace su arqueo."); return; }
+      pedirClave({ titulo: "Cerrar el turno", texto: "No quedan cajeros en sesión de caja. Se cierra el turno de todos los trabajadores.", boton: "Cerrar el turno",
+        alOk: function () { window.CREDI_DB.terminarTurno(NEGOCIO.id); listo("Turno cerrado."); } });
+    });
     contenido.querySelectorAll("[data-quitar-cajero]").forEach(function (b) {
       b.addEventListener("click", function () { window.CREDI_DB.quitarCajero(NEGOCIO.id, b.getAttribute("data-quitar-cajero")); listo("Cajero quitado de la lista."); });
+    });
+  }
+  // Ventana para iniciar el turno: se marca quién está trabajando (los que están en su horario vienen marcados)
+  function modalIniciarTurno(alListo) {
+    var l = trabajadoresNegocio().map(function (w) { var hl = horarioLaboralHoy(w.horarios); return { w: w, hl: hl, ahora: enHorarioAhora(hl) }; });
+    var m = abrirModal('<div class="fl-cab"><div><h2>Iniciar el turno</h2><p class="mdl-p">Marca quién está trabajando hoy. Los que están en su horario vienen marcados. Estar en el turno no autoriza a vender: eso se hace asignando un punto de venta.</p></div>' +
+        '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div><form class="mdl-form" novalidate>' +
+      (l.length ? '<div class="tt-marcar">' + l.map(function (o, i) {
+          return '<label class="tt-marca"><input type="checkbox" data-tt-i="' + i + '"' + (o.ahora ? ' checked' : '') + '><span><b>' + esc(o.w.nombre) + '</b><small>' + esc(o.w.cargo) + ' · ' + esc(o.w.trabajadorId) +
+            (o.hl ? ' · hoy ' + (o.hl.entrada || "—") + '–' + (o.hl.salida || "—") + ' h' : ' · sin horario hoy') + '</small></span></label>';
+        }).join("") + '</div>'
+        : '<div class="perfil-vacio">Aún no hay cuentas de trabajador. <button type="button" class="rc-link permitir" data-crear-cajero>Crear la cuenta de un trabajador</button></div>') +
+      '<div class="campo"><label for="ti-clave">Clave del administrador del negocio</label><input type="password" id="ti-clave" autocomplete="current-password"></div>' +
+      '<p class="mdl-error" id="ti-err" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Iniciar turno</button></div></form>', "mdl-chica");
+    var q = function (s) { return m.el.querySelector(s); };
+    huellaAdmin(q("#ti-clave"), q("#ti-err"));
+    q("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var sel = [].map.call(m.el.querySelectorAll("[data-tt-i]:checked"), function (x) { return l[+x.getAttribute("data-tt-i")].w; });
+      if (!sel.length) { q("#ti-err").textContent = "Marca al menos a un trabajador."; return; }
+      verificarAdmin(q("#ti-clave")).then(function (ok) {
+        if (!ok) { q("#ti-err").textContent = "La clave del administrador no es correcta."; return; }
+        var tr = trabajador(), resp = tr ? (tr.nombre || "Trabajador") : (NEGOCIO.admin || "Administrador");
+        try { window.CREDI_DB.abrirTurnoTrabajo(NEGOCIO.id, resp, sel.map(function (w) { return { id: w.trabajadorId, nombre: w.nombre, rut: w.rut }; })); }
+        catch (ex) { q("#ti-err").textContent = ex.message; return; }
+        m.cerrar(); clientesDe = null; cargarSesion();
+        alListo("Turno iniciado con " + sel.length + (sel.length === 1 ? " trabajador" : " trabajadores") + ". Para vender, asígnale un punto de venta a cada cajero.");
+      });
     });
   }
 
@@ -8485,7 +8519,7 @@
     if (!v || v.estado !== "cliente") { alert("Esta venta ya no está activa."); return; }
     if (cx.items.length && cx.va !== id && !confirm("La caja tiene una venta en curso con " + cx.items.length + (cx.items.length === 1 ? " producto" : " productos") + ". Se reemplazará por la venta " + v.numero + ". ¿Continuar?")) return;
     if (cx.va && cx.va !== id) descartarVACaja();
-    DB.actualizarVentaActiva(id, { estado: "caja", tomadaEn: new Date().toISOString(), cajero: NEGOCIO.turno ? NEGOCIO.turno.cajero : "" });
+    DB.actualizarVentaActiva(id, { estado: "caja", tomadaEn: new Date().toISOString(), cajero: cajeroDeVenta() });
     cx = { items: itemsVA(v.items), cupon: null, cli: -1, visor: "", modo: "cant", paga: 0, va: id, vaCli: v.clienteId, vaAut: "", vaFirma: "", cliTxt: v.clienteId };
     m.cerrar();
     dibujar("caja");
@@ -8510,9 +8544,11 @@
   function vistaCaja(sec) {
     var teclas = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "0", "00", "⌫"];
     var turno = NEGOCIO.turno ? NEGOCIO.turno.cajero : "";
-    if (!turno) return cabSec(sec) + '<section class="db-card cx-bloqueo"><span class="cx-bloqueo-ico" aria-hidden="true">🔒</span><h2>Para usar la caja, primero inicia un turno</h2>' +
-      '<p class="db-sub">Se pide el RUT del cajero, el dinero con que parte la caja (contando monedas y billetes) y la clave del administrador. Cada cambio de turno vuelve a pedir la apertura de caja.</p>' +
-      '<div class="mdl-acc" style="justify-content:center"><button type="button" class="rc-btn" id="cx-sin-turno">Iniciar turno y abrir caja</button></div></section>';
+    // (21-nov-2026) La caja se abre al asignar un cajero a un punto de venta: estar en el turno no autoriza a vender
+    if (!cajaAbierta()) return cabSec(sec) + '<section class="db-card cx-bloqueo"><span class="cx-bloqueo-ico" aria-hidden="true">🔒</span><h2>' + (turno ? 'Para vender, asigna un cajero a un punto de venta' : 'Para usar la caja, primero inicia el turno') + '</h2>' +
+      '<p class="db-sub">' + (turno ? 'El turno está abierto, pero nadie está autorizado a vender. Asígnale un punto de venta a un trabajador del turno, con su fondo de caja: así se abre la caja.'
+        : 'En el turno se registra quién está trabajando hoy. Después, a quien vaya a vender se le asigna un punto de venta con su fondo de caja.') + '</p>' +
+      '<div class="mdl-acc" style="justify-content:center"><button type="button" class="rc-btn" id="cx-sin-turno">' + (turno ? 'Asignar punto de venta' : 'Iniciar turno') + '</button></div></section>';
     // Sin título ni descripción: la barra de la caja ya dice el negocio y el cajero, y así sobra espacio para vender
     // (19-nov-2026) Si el turno tiene puestos asignados, la caja muestra el puesto desde el que se está vendiendo
     var mp = miPuesto(), lp = puestos();
@@ -8681,6 +8717,7 @@
     op = op && op.target ? {} : (op || {});
     var t = NEGOCIO.turno;
     if (!t) { alert("No hay un turno abierto: el cierre de caja se hace al terminar el turno de un cajero."); return; }
+    if (!variosCajeros()) { alert("No hay cajeros en sesión de caja."); return; }
     var multi = variosCajeros(), cj = (op.puesto && cajerosDelTurno().filter(function (c) { return c.n === op.puesto; })[0]) || cajeroActivo();
     var ini = new Date(multi ? cj.desde : t.inicio), nomC = multi ? cj.nombre : t.cajero, rutC = multi ? cj.rut : t.rut;
     var suyo = function (q) { return !multi || esDeCajero(cj, q); };
@@ -8802,18 +8839,16 @@
           // Deja su puesto; el turno sigue con los demás cajeros (si se va quien abrió la caja, sigue a nombre del siguiente)
           var quedan = puestos().filter(function (p) { return p.n !== cj.n; });
           guardarPuestos(quedan);
-          if (cj.apertura && quedan.length) window.CREDI_DB.cajeroDelTurno(NEGOCIO.id, quedan[0].cajero, quedan[0].rut || "");
           if (puestoElegido === cj.n) puestoElegido = quedan.length ? quedan[0].n : 0;
           delete carrosPuesto[cj.n];
-          // Era el último cajero en sesión: la caja se cierra
-          if (!quedan.length) window.CREDI_DB.terminarTurno(NEGOCIO.id, reg.id);
+          // Si era el último cajero en sesión, la caja queda cerrada (el turno sigue abierto hasta cerrarlo en Turno)
         } else window.CREDI_DB.terminarTurno(NEGOCIO.id, reg.id);
       }
       catch (ex) { q("#cc-err").textContent = ex.message; return; }
       q("#cc-err").textContent = "";
       q("#cc-cuerpo").querySelectorAll("input, textarea").forEach(function (x) { x.disabled = true; });
       q("#cc-cerrar").hidden = true; q("#cc-imprimir").hidden = true; q("#cc-fin").hidden = false;
-      q("#cc-ok").textContent = multi ? "Caja de " + nomC + " cerrada (" + reg.id + "). Dejó el puesto " + numPuesto(cj.n) + " y el arqueo quedó en «Arqueo de caja» y en su registro. " + (NEGOCIO.turno && puestos().length ? "Los demás cajeros siguen vendiendo." : "Era el último cajero en sesión: la caja quedó cerrada.")
+      q("#cc-ok").textContent = multi ? "Caja de " + nomC + " cerrada (" + reg.id + "). Dejó el puesto " + numPuesto(cj.n) + " y el arqueo quedó en «Arqueo de caja» y en su registro. " + (NEGOCIO.turno && puestos().length ? "Los demás cajeros siguen vendiendo." : "Era el último cajero en sesión: la caja quedó cerrada. El turno sigue abierto: ciérralo en Turno cuando terminen.")
         : "Caja cerrada (" + reg.id + "). El turno de " + t.cajero + " terminó y el cierre quedó en «Arqueo de caja» y en su registro de turnos.";
       avisarDueno((multi ? "Arqueo " : "Cierre de caja ") + reg.id + " de " + nomC + " por " + reg.cerradoPor + ": " + (reg.diferencia ? (reg.diferencia < 0 ? "faltan " : "sobran ") + pesos(Math.abs(reg.diferencia)) : "cuadrada en $0") + ".", "informe", { tipo: "cierre", id: reg.id });
       clientesDe = null; cargarSesion();
@@ -9322,9 +9357,9 @@
     document.querySelectorAll("body > .cx-envoltura").forEach(function (x) { x.remove(); });
     var $ = function (id) { return document.getElementById(id); };
     // Sin turno abierto la caja no se puede usar: se pide el cajero y la apertura de caja
-    if (!NEGOCIO.turno) {
+    if (!cajaAbierta()) {
       if (tecladoCajaActivo) { document.removeEventListener("keydown", tecladoCajaActivo); tecladoCajaActivo = null; }
-      var abrir = function () { if (!document.querySelector(".mdl-apertura")) modalAperturaTurno({}, function () { dibujar("caja"); }); };
+      var abrir = function () { if (document.querySelector(".mdl-velo")) return; if (!NEGOCIO.turno) modalIniciarTurno(function () { dibujar("caja"); }); else asignarPuesto(); };
       if ($("cx-sin-turno")) $("cx-sin-turno").addEventListener("click", abrir);
       abrir();
       return;
@@ -9339,7 +9374,8 @@
     if (DBV) {
       // Si la página se recargó a mitad de una venta, la caja la recupera (productos y cliente) desde la venta activa
       // (21-nov-2026) Una por cajero (puesto): al cambiar de cajero en la misma pantalla, cada uno recupera la suya
-      var claveVA = "credi_cx_va_" + NEGOCIO.id + (miPuesto() ? "_" + miPuesto().n : "");
+      // (y por sesión: el mismo número de puesto con otro cajero, o en otro turno, parte de cero)
+      var claveVA = "credi_cx_va_" + NEGOCIO.id + (miPuesto() ? "_" + miPuesto().n + "_" + String(miPuesto().desde || "").replace(/\D/g, "") : "");
       if (!cx.va && !cx.items.length) {
         var guardada = null; try { guardada = sessionStorage.getItem(claveVA); } catch (e) {}
         var vg = guardada ? DBV.ventaActiva(guardada) : null;
@@ -12874,7 +12910,7 @@
       '</section>';
   }
   function entregarPedido(p) {
-    var c = clientes.filter(function (x) { return x.id === p.clienteId; })[0], quien = NEGOCIO.turno ? NEGOCIO.turno.cajero : "Pedido pickup";
+    var c = clientes.filter(function (x) { return x.id === p.clienteId; })[0], quien = cajaAbierta() ? cajeroDeVenta() : "Pedido pickup";
     var venta = { id: nuevoFolio("V"), fecha: new Date(), total: p.total, medio: "Efectivo", asistente: quien, pickup: p.id,
       items: p.items.map(function (z) { return { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; }), efectivo: { monto: p.total, paga: p.total, vuelto: 0 } };
     if (c) { var d = generarDatos(c); d.compras.push(venta); d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); }); recalcular(d); guardarMovs(c); }
@@ -16092,8 +16128,7 @@
     // historial (con las ventas pasadas), la tienda online, los pedidos pickup, las devoluciones y cambios y los informes
     // de ventas. Caja y Tienda online dejan «Principal» (arriba solo queda el Resumen) y el grupo «Equipo» se une a Ventas.
     // «Devoluciones y cambios» e «Informes de ventas» por ahora son solo el botón y su página de presentación.
-    menuDespues("negocio", "pendientes", { id: "devoluciones", t: "Devoluciones y cambios", i: "devolucion", d: "Las devoluciones y los cambios de productos de todas tus ventas: qué se devolvió, cuánto, cómo se reembolsó y si el producto volvió al stock.",
-      vacio: "Muy pronto: aquí verás juntas todas las devoluciones y cambios. Por ahora se registran desde el Historial de ventas, en el detalle de cada venta." });
+    menuDespues("negocio", "pendientes", { id: "devoluciones", t: "Devoluciones y cambios", i: "devolucion", d: "Las devoluciones, los cambios de producto y las ventas anuladas, en orden: cuánto, de qué venta, cómo se reembolsó, si el producto volvió al stock y quién lo hizo. Registra aquí una devolución o un cambio." });
     menuDespues("negocio", "devoluciones", { id: "informes-ventas", t: "Reportes e informes de ventas", i: "informes", d: "Informes de tus ventas por periodo, medio de pago, cajero, producto y canal (caja, tienda online y pickup), para descargar en PDF o Excel.",
       vacio: "Muy pronto: aquí estarán los informes de ventas listos para descargar." });
     var VENTAS = ["caja", "cierres", "turno", "cajeros", "historial-neg", "compras", "tienda", "pedidos", "pendientes", "devoluciones", "informes-ventas", "cupones", "canastas", "libro"];
@@ -18554,7 +18589,17 @@
   // dentro del mismo registro. Conserva los filtros (periodo, cliente, medio de pago, orden y búsqueda),
   // tiene un listado de resumen por ID, fecha y valor que se expande, y descarga filtrada en CSV o PDF.
   // =====================================================================================================
-  var hvF = { q: "", ord: "", per: "todo", d1: "", d2: "", cli: "", med: "", hoja: 25, pagina: 1 };
+  var hvF = { q: "", ord: "", per: "todo", d1: "", d2: "", cli: "", med: "", est: "", hoja: 25, pagina: 1 };
+  // (21-nov-2026) Las ventas anuladas siguen en el historial (registro de movimientos): marcadas, con quién, cuándo y por qué
+  function ventasAnuladasHist() {
+    return (NEGOCIO.ventasAnuladas || []).filter(function (a) { return a && a.venta; }).map(function (a) {
+      var c = a.clienteId ? clientes.filter(function (z) { return z.id === a.clienteId; })[0] : null;
+      var x = Object.assign({}, a.venta, { fecha: new Date(a.venta.fecha), anuladaInfo: a.anulada || {} });
+      return { x: x, c: c || (a.clienteId ? { id: a.clienteId, nombre: a.cliente || "Cliente", apellido: "" } : CLIENTE_MOSTRADOR), anulada: true };
+    });
+  }
+  // Cualquier venta del registro (vigente o anulada) por su ID
+  function ventaDelRegistro(id) { return ventaConCliente(id) || ventasAnuladasHist().filter(function (v) { return v.x.id === id; })[0] || null; }
 
   function hvInicioDeHoy() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
   function hvRango() {
@@ -18579,7 +18624,9 @@
   }
   function hvLista() {
     var r = hvRango(), q = hvF.q.trim().toLowerCase();
-    var l = todasLasVentas().filter(function (v) {
+    var base = hvF.est === "anuladas" ? ventasAnuladasHist() : hvF.est === "vigentes" || hvF.est === "devueltas" ? todasLasVentas() : todasLasVentas().concat(ventasAnuladasHist());
+    var l = base.filter(function (v) {
+      if (hvF.est === "devueltas" && !(v.x.devoluciones || []).length) return false;
       if (hvF.cli !== "" && String(v.c.id) !== hvF.cli) return false;
       if (hvF.med !== "" && v.x.medio !== hvF.med) return false;
       if (r && (v.x.fecha < r[0] || v.x.fecha > r[1])) return false;
@@ -18588,25 +18635,30 @@
       return true;
     });
     // Lo más nuevo primero siempre que no se pida otro orden
+    l.sort(function (a, b) { return b.x.fecha - a.x.fecha; });
     if (hvF.ord === "antiguas") l.reverse();
     else if (hvF.ord === "mayor") l.sort(function (a, b) { return b.x.total - a.x.total; });
     else if (hvF.ord === "menor") l.sort(function (a, b) { return a.x.total - b.x.total; });
     return l;
   }
   function hvFilaVenta(v, deHoy) {
-    var x = v.x, c = v.c, cuo = textoCuotas(x);
-    return '<tr class="db-compra' + (deHoy ? " hv-hoy" : "") + '" data-hv-id="' + esc(x.id) + '">' +
+    var x = v.x, c = v.c, cuo = textoCuotas(x), an = v.anulada ? x.anuladaInfo || {} : null;
+    var dev = (x.devoluciones || []).reduce(function (s, d) { return s + (Number(d.monto) || 0); }, 0);
+    return '<tr class="db-compra' + (deHoy ? " hv-hoy" : "") + (an ? " hv-anulada" : "") + '" data-hv-id="' + esc(x.id) + '">' +
       '<td><button type="button" class="db-fila-btn" aria-expanded="false" aria-label="Ver el desglose de la venta ' + esc(x.id) + '">' + icono("chevron") +
         '<span class="db-id">' + esc(x.id) + '</span></button>' +
         (deHoy ? '<span class="hv-chip-hoy">Hoy</span>' : '') +
         (x.antigua ? '<span class="rc-ejemplo">Venta antigua</span>' : '') +
         (x.modificada ? '<span class="rc-ejemplo">Modificada</span>' : '') +
+        (an ? '<span class="estado-chip vencido" title="Anulada el ' + (an.fecha ? fechaCorta(new Date(an.fecha)) : '') + (an.por ? ' por ' + esc(an.por) : '') + (an.motivo ? ' · ' + esc(an.motivo) : '') + '">⊘ Anulada</span>' : '') +
+        (dev ? '<span class="estado-chip pronto" title="Devuelto: ' + pesos(dev) + '">↩ ' + (dev >= x.total ? 'Devuelta' : 'Devolución ' + pesos(dev)) + '</span>' : '') +
         (x.firma ? '<span class="ff-chip" title="Firmada por el cliente">✍ Firmada</span>' : x.firmaPendiente ? '<span class="ff-chip pend" title="El cliente aún no firma esta compra">⏳ Por firmar</span>' : '') + '</td>' +
       '<td>' + esc(c.nombre + " " + c.apellido) + '<span class="db-cuotas">ID de cliente ' + idCliente(c) + '</span></td>' +
       '<td>' + fechaCorta(x.fecha) + ', ' + horaDe(x.fecha) + ' h</td>' +
       '<td><span class="db-medio ' + claseMedio(x.medio) + '">' + esc(x.medio) + '</span>' + (cuo ? '<span class="db-cuotas">' + cuo + '</span>' : '') +
         (x.resto ? '<span class="db-cuotas">+ ' + pesos(x.resto.monto) + ' en ' + esc(x.resto.medio) + '</span>' : '') + '</td>' +
-      '<td>' + esc(x.asistente || "—") + '</td><td class="num db-monto">' + pesos(x.total) + '</td></tr>';
+      '<td>' + esc(x.asistente || "—") + '</td><td class="num db-monto">' + (an ? '<s>' + pesos(x.total) + '</s>' : pesos(x.total)) +
+        (dev && !an ? '<span class="db-cuotas">neto ' + pesos(x.total - dev) + '</span>' : '') + '</td></tr>';
   }
   function vistaHistorialNeg() {
     var h = '<section class="db-card hv-card">' +
@@ -18631,6 +18683,9 @@
           '<option value="MOSTRADOR"' + (hvF.cli === "MOSTRADOR" ? " selected" : "") + '>Ventas sin cliente (mostrador)</option></select></div>' +
         '<div class="campo"><label for="hv-med">Medio de pago</label><select id="hv-med"><option value="">Todos los medios</option>' +
           MEDIOS_COMPRA.map(function (m) { return '<option' + (hvF.med === m ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></div>' +
+        '<div class="campo"><label for="hv-est">Estado</label><select id="hv-est">' +
+          [["", "Todas (también anuladas)"], ["vigentes", "Solo vigentes"], ["devueltas", "Con devoluciones"], ["anuladas", "Anuladas"]]
+            .map(function (o) { return '<option value="' + o[0] + '"' + (hvF.est === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
         '<div class="campo"><label for="hv-hoja">Ventas por hoja</label><select id="hv-hoja">' +
           [10, 25, 50, 100].map(function (n) { return '<option value="' + n + '"' + (hvF.hoja === n ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></div>' +
       '</div>' +
@@ -18662,7 +18717,8 @@
       if (hvF.pagina > hojas) hvF.pagina = hojas;
       if (hvF.pagina < 1) hvF.pagina = 1;
       var vis = resto.slice((hvF.pagina - 1) * hvF.hoja, hvF.pagina * hvF.hoja);
-      var totalHoy = hoyL.reduce(function (s, v) { return s + v.x.total; }, 0);
+      var vigL = function (l) { return l.filter(function (v) { return !v.anulada; }); };
+      var totalHoy = netoDeVentas(vigL(hoyL)), nAnul = lista.filter(function (v) { return v.anulada; }).length;
 
       var filas = "";
       // Las ventas del día, resaltadas y con su propio encabezado separador
@@ -18685,8 +18741,8 @@
       $("hv-cuerpo").innerHTML = filas;
 
       $("hv-sub").innerHTML = lista.length
-        ? '<b>' + lista.length + '</b> ' + (lista.length === 1 ? "venta" : "ventas") + ' con estos filtros · hoy ' + hoyL.length + ' por ' + pesos(totalHoy) +
-          ' · total del periodo ' + pesos(lista.reduce(function (s, v) { return s + v.x.total; }, 0))
+        ? '<b>' + lista.length + '</b> ' + (lista.length === 1 ? "venta" : "ventas") + ' con estos filtros' + (nAnul ? ' (' + nAnul + (nAnul === 1 ? ' anulada' : ' anuladas') + ', no suman)' : '') + ' · hoy ' + pesos(totalHoy) +
+          ' · total del periodo ' + pesos(netoDeVentas(vigL(lista))) + ' (neto de devoluciones)'
         : "Sin ventas con estos filtros.";
       $("hv-pag-txt").innerHTML = 'Historial anterior: hoja <b>' + hvF.pagina + '</b> de <b>' + hojas + '</b> · ' + vis.length + ' de ' + resto.length;
       $("hv-prev").disabled = hvF.pagina <= 1;
@@ -18712,7 +18768,7 @@
     }
     cambio("hv-q", "q"); cambio("hv-ord", "ord"); cambio("hv-per", "per");
     cambio("hv-d1", "d1"); cambio("hv-d2", "d2"); cambio("hv-cli", "cli"); cambio("hv-med", "med");
-    cambio("hv-hoja", "hoja", true);
+    cambio("hv-hoja", "hoja", true); cambio("hv-est", "est");
     $("hv-prev").addEventListener("click", function () { hvF.pagina--; pintar(); });
     $("hv-next").addEventListener("click", function () { hvF.pagina++; pintar(); });
 
@@ -18722,7 +18778,7 @@
       if (!tr) return;
       var btn = tr.querySelector(".db-fila-btn"), sig = tr.nextElementSibling;
       if (sig && sig.classList.contains("db-des-fila")) { sig.remove(); btn.setAttribute("aria-expanded", "false"); tr.classList.remove("abierta"); return; }
-      var v = todasLasVentas().filter(function (z) { return z.x.id === tr.getAttribute("data-hv-id"); })[0];
+      var v = ventaDelRegistro(tr.getAttribute("data-hv-id"));
       if (!v) return;
       var fila = document.createElement("tr"), td = document.createElement("td");
       fila.className = "db-des-fila"; td.colSpan = 6; td.innerHTML = desgloseHtml(v.x, v.c);
@@ -18733,7 +18789,7 @@
     $("hv-res-cuerpo").addEventListener("click", function (e) {
       var b = e.target.closest("[data-hv-ver]");
       if (!b) return;
-      var v = todasLasVentas().filter(function (z) { return z.x.id === b.getAttribute("data-hv-ver"); })[0];
+      var v = ventaDelRegistro(b.getAttribute("data-hv-ver"));
       if (!v) return;
       abrirModal('<h2>Venta ' + esc(v.x.id) + '</h2><p class="mdl-p">' + esc(v.c.nombre + " " + v.c.apellido) + ' · ' + fechaCorta(v.x.fecha) + ', ' + horaDe(v.x.fecha) + ' h</p>' +
         desgloseHtml(v.x, v.c) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
@@ -18758,6 +18814,111 @@
     pintar();
   }
   VISTAS_EXTRA["negocio:historial-neg"] = { html: vistaHistorialNeg, ini: iniciarHistorialNeg };
+
+  // =====================================================================================================
+  // (21-nov-2026) DEVOLUCIONES Y CAMBIOS. Todo lo que se devolvió, se cambió o se anuló, en un solo lugar y en orden:
+  // cuánto, de qué venta, cómo se reembolsó (efectivo, otro medio, descontado de la deuda o saldo a favor), si el
+  // producto volvió al stock, el motivo y quién lo hizo. Desde aquí se registra una devolución o un cambio con las
+  // mismas acciones del Historial de ventas (todo queda conectado: stock, deuda, fiado, caja, arqueo e indicadores).
+  // Un cambio = devolver el producto dejando el monto como saldo a favor + cobrar el nuevo en la Caja con «Saldo a favor».
+  // =====================================================================================================
+  var dvcF = { per: "mes", pest: "dev" };
+  function dvcRango() {
+    var h = new Date(); h.setHours(0, 0, 0, 0);
+    var d0 = dvcF.per === "hoy" ? h : dvcF.per === "7" ? new Date(h.getTime() - 6 * 864e5) : dvcF.per === "mes" ? new Date(h.getFullYear(), h.getMonth(), 1) : new Date(0);
+    return [d0, new Date(Date.now() + 60000)];
+  }
+  function vistaDevoluciones(sec) {
+    return '<div id="dvc-raiz"></div>';   // el encabezado lo pone la sección
+  }
+  function iniciarDevoluciones() {
+    var raiz = document.getElementById("dvc-raiz");
+    if (!raiz) return;
+    function pintar() {
+      var r = dvcRango();
+      var devs = devolucionesEntre(r[0], r[1]).concat(ventasAnuladasHist().reduce(function (l, v) {
+        // las devoluciones de ventas que después se anularon también son movimientos del registro
+        (v.x.devoluciones || []).forEach(function (dv) { var f = new Date(dv.fecha); if (f >= r[0] && f < r[1]) l.push({ dv: dv, x: v.x, c: v.c }); });
+        return l;
+      }, [])).sort(function (a, b) { return new Date(b.dv.fecha) - new Date(a.dv.fecha); });
+      var anul = ventasAnuladasHist().filter(function (v) { var f = v.x.anuladaInfo && v.x.anuladaInfo.fecha ? new Date(v.x.anuladaInfo.fecha) : null; return f && f >= r[0] && f < r[1]; })
+        .sort(function (a, b) { return new Date(b.x.anuladaInfo.fecha) - new Date(a.x.anuladaInfo.fecha); });
+      var montoDev = devs.reduce(function (s, o) { return s + (Number(o.dv.monto) || 0); }, 0);
+      var unid = devs.reduce(function (s, o) { return s + (o.dv.repone ? o.dv.items.reduce(function (a, z) { return a + (Number(z.cantidad) || 0); }, 0) : 0); }, 0);
+      var cambios = devs.filter(function (o) { return /cambio/i.test(o.dv.motivo || ""); }).length;
+      var montoAnul = anul.reduce(function (s, v) { return s + (Number(v.x.total) || 0); }, 0);
+      var reemb = function (dv) {
+        var t = dv.reembolso === "deuda" ? "Descontado de su deuda" : dv.reembolso === "favor" ? "Saldo a favor" : "Devuelto en " + String(dv.reembolso || "").toLowerCase();
+        return t + (dv.resto ? " + " + pesos(dv.resto.monto) + " " + (dv.resto.medio === "favor" ? "a favor" : "en " + String(dv.resto.medio || "").toLowerCase()) : "");
+      };
+      var per = [["hoy", "Hoy"], ["7", "Últimos 7 días"], ["mes", "Este mes"], ["todo", "Todo"]];
+      var h = '<section class="db-card dvc-acc"><div class="dvc-reg"><div><h2>Registrar una devolución o un cambio</h2>' +
+          '<p class="db-sub">Escribe el ID de la venta (está en el comprobante) o búscala en el Historial de ventas.</p></div>' +
+          '<form class="dvc-form" id="dvc-form" novalidate><input id="dvc-id" placeholder="Ej.: V-10003" autocomplete="off" aria-label="ID de la venta">' +
+          '<button type="submit" class="rc-btn permitir">↩ Devolver o cambiar</button></form><p class="mdl-error" id="dvc-err" role="alert"></p></div>' +
+          '<div class="dvc-pasos"><b>¿Un cambio por otro producto?</b><ol><li>Registra la devolución con el motivo «Cambio por otro producto» y elige <b>«Dejar como saldo a favor»</b>.</li>' +
+          '<li>En la <a href="#perfil-caja" data-perfil="caja">Caja</a>, con el mismo cliente, cobra el producto nuevo con <b>«Saldo a favor»</b> (si cuesta más, paga la diferencia con otro medio).</li></ol></div></section>' +
+        '<div class="vt-chips dvc-per" role="group" aria-label="Periodo">' + per.map(function (p) { return '<button type="button" data-dvc-per="' + p[0] + '" aria-pressed="' + (dvcF.per === p[0]) + '">' + p[1] + '</button>'; }).join("") + '</div>' +
+        '<div class="au-cifras dvc-cifras"><div><span>Devoluciones</span><b>' + devs.length + '</b></div><div><span>Monto devuelto</span><b>' + pesos(montoDev) + '</b></div>' +
+          '<div><span>Cambios de producto</span><b>' + cambios + '</b></div><div><span>Unidades que volvieron al stock</span><b>' + unid + '</b></div>' +
+          '<div><span>Ventas anuladas</span><b>' + anul.length + (montoAnul ? ' · ' + pesos(montoAnul) : '') + '</b></div></div>' +
+        '<div class="vt-chips dvc-pest" role="tablist"><button type="button" role="tab" data-dvc-pest="dev" aria-selected="' + (dvcF.pest === "dev") + '" aria-pressed="' + (dvcF.pest === "dev") + '">↩ Devoluciones y cambios (' + devs.length + ')</button>' +
+          '<button type="button" role="tab" data-dvc-pest="anu" aria-selected="' + (dvcF.pest === "anu") + '" aria-pressed="' + (dvcF.pest === "anu") + '">⊘ Ventas anuladas (' + anul.length + ')</button></div>';
+      if (dvcF.pest === "dev") {
+        h += '<section class="db-card">' + (devs.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla dvc-tabla"><thead><tr><th>Fecha</th><th>Devolución</th><th>Venta</th><th>Cliente</th><th>Productos</th><th class="num">Monto</th><th>Reembolso</th><th>Stock</th><th>Motivo · quién</th></tr></thead><tbody>' +
+          devs.map(function (o) {
+            var dv = o.dv, f = new Date(dv.fecha);
+            return '<tr><td>' + fechaCorta(f) + '<small>' + horaDe(f) + ' h</small></td><td class="id-cli">' + esc(dv.id) + '</td>' +
+              '<td><button type="button" class="hv-res-btn" data-dvc-venta="' + esc(o.x.id) + '">' + esc(o.x.id) + '</button>' + (o.x.anuladaInfo ? '<small>anulada después</small>' : '') + '</td>' +
+              '<td>' + esc(o.c && !o.c.mostrador ? o.c.nombre + " " + (o.c.apellido || "") : "Mostrador") + '</td>' +
+              '<td>' + esc((dv.items || []).map(function (z) { return z.cantidad + " × " + z.nombre; }).join(", ")) + '</td>' +
+              '<td class="num"><b>' + pesos(dv.monto) + '</b></td><td>' + esc(reemb(dv)) + '</td>' +
+              '<td>' + (dv.repone ? '<span class="estado-chip aldia">Volvió</span>' : '<span class="estado-chip">No volvió</span>') + '</td>' +
+              '<td>' + esc(dv.motivo || "—") + '<small>' + esc(dv.quien || "") + '</small></td></tr>';
+          }).join("") + '</tbody></table></div>'
+          : '<div class="perfil-vacio">No hay devoluciones ni cambios en este periodo.</div>') + '</section>';
+      } else {
+        h += '<section class="db-card">' + (anul.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla dvc-tabla"><thead><tr><th>Anulada</th><th>Venta</th><th>Vendida</th><th>Cliente</th><th class="num">Total</th><th class="num">Devuelto</th><th>Stock</th><th>Motivo · quién</th></tr></thead><tbody>' +
+          anul.map(function (v) {
+            var a = v.x.anuladaInfo, fa = new Date(a.fecha);
+            return '<tr><td>' + fechaCorta(fa) + '<small>' + horaDe(fa) + ' h</small></td>' +
+              '<td><button type="button" class="hv-res-btn" data-dvc-venta="' + esc(v.x.id) + '">' + esc(v.x.id) + '</button></td>' +
+              '<td>' + fechaCorta(v.x.fecha) + '<small>' + esc(v.x.asistente || "") + '</small></td>' +
+              '<td>' + esc(v.c && !v.c.mostrador ? v.c.nombre + " " + (v.c.apellido || "") : "Mostrador") + '</td>' +
+              '<td class="num"><s>' + pesos(v.x.total) + '</s></td><td class="num">' + pesos(a.devolver || 0) + '</td>' +
+              '<td>' + (a.repuesto ? '<span class="estado-chip aldia">Volvió</span>' : '<span class="estado-chip">No volvió</span>') + '</td>' +
+              '<td>' + esc(a.motivo || "—") + '<small>' + esc(a.por || "") + '</small></td></tr>';
+          }).join("") + '</tbody></table></div>'
+          : '<div class="perfil-vacio">No hay ventas anuladas en este periodo.</div>') + '</section>';
+      }
+      h += '<p class="perfil-nota">Las ventas anuladas y las devueltas siguen en el <a href="#perfil-historial-neg" data-perfil="historial-neg">Historial de ventas</a>, marcadas: nada se borra del registro de movimientos.</p>';
+      raiz.innerHTML = h;
+    }
+    raiz.addEventListener("click", function (e) {
+      var p = e.target.closest("[data-dvc-per]");
+      if (p) { dvcF.per = p.getAttribute("data-dvc-per"); pintar(); return; }
+      var t = e.target.closest("[data-dvc-pest]");
+      if (t) { dvcF.pest = t.getAttribute("data-dvc-pest"); pintar(); return; }
+      var b = e.target.closest("[data-dvc-venta]");
+      if (b) {
+        var v = ventaDelRegistro(b.getAttribute("data-dvc-venta"));
+        if (v) abrirModal('<h2>Venta ' + esc(v.x.id) + '</h2><p class="mdl-p">' + esc(v.c.nombre + " " + (v.c.apellido || "")) + ' · ' + fechaCorta(v.x.fecha) + ', ' + horaDe(v.x.fecha) + ' h</p>' +
+          desgloseHtml(v.x, v.c) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
+      }
+    });
+    raiz.addEventListener("submit", function (e) {
+      if (e.target.id !== "dvc-form") return;
+      e.preventDefault();
+      var id = document.getElementById("dvc-id").value.trim().toUpperCase(), err = document.getElementById("dvc-err");
+      err.textContent = "";
+      var v = id ? ventaConCliente(id) : null;
+      if (!v) { err.textContent = ventasAnuladasHist().some(function (z) { return z.x.id === id; }) ? "La venta " + id + " está anulada: ya no se puede devolver." : "No encontramos la venta " + (id || "") + ". Revisa el ID en el comprobante."; return; }
+      if (!devolvibles(v.x).length) { err.textContent = "La venta " + id + " ya no tiene productos por devolver."; return; }
+      abrirDevolucion(v.x, v.c);
+    });
+    pintar();
+  }
+  VISTAS_EXTRA["negocio:devoluciones"] = { html: vistaDevoluciones, ini: iniciarDevoluciones };
 
   // =====================================================================================================
   // (19-nov-2026) PUESTOS DE VENTA: varios cajeros vendiendo a la vez en el mismo turno.
@@ -18789,7 +18950,7 @@
   function cajeroDeVenta() {
     var p = miPuesto();
     if (p) return p.cajero;
-    return NEGOCIO.turno ? NEGOCIO.turno.cajero : "Caja";
+    return "Caja";
   }
   // =====================================================================================================
   // (21-nov-2026) CADA CAJERO CON LO SUYO. Con dos o más cajeros en el turno, todo se hace a nombre del cajero que
@@ -18801,16 +18962,18 @@
   //   · Con un solo cajero, todo funciona como siempre: su arqueo es el del turno completo.
   // =====================================================================================================
   function cajerosDelTurno() {
-    var t = NEGOCIO.turno;
-    if (!t) return [];
-    var l = puestos();
-    if (!l.length) return [{ nombre: t.cajero, rut: t.rut || "", n: 0, desde: t.inicio, fondo: Number(t.fondo) || 0, apertura: true, trabajadorId: "" }];
+    var t = NEGOCIO.turno, l = puestos();
+    if (!t || !l.length) return [];
+    // El primer punto de venta abierto recibe lo que registró alguien que no es cajero (el administrador, una canasta fija)
+    var min = Math.min.apply(null, l.map(function (p) { return p.n; }));
     return l.map(function (p) {
-      var ap = p.cajero === t.cajero;
-      return { nombre: p.cajero, rut: p.rut || (ap ? t.rut || "" : ""), n: p.n, desde: p.desde || t.inicio, apertura: ap, trabajadorId: p.trabajadorId || "",
-        fondo: p.fondo != null ? Number(p.fondo) || 0 : (ap ? Number(t.fondo) || 0 : 0) };
+      return { nombre: p.cajero, rut: p.rut || "", n: p.n, desde: p.desde || t.inicio, apertura: p.n === min, trabajadorId: p.trabajadorId || "", fondo: Number(p.fondo) || 0 };
     });
   }
+  // (21-nov-2026) La caja está abierta cuando hay al menos un cajero asignado a un punto de venta
+  function cajaAbierta() { return !!NEGOCIO.turno && puestos().length > 0; }
+  function activosTurno() { return (NEGOCIO.turno && NEGOCIO.turno.activos) || []; }
+  function guardarActivos(l) { window.CREDI_DB.activosDelTurno(NEGOCIO.id, l); NEGOCIO.turno.activos = l; }
   // Con puestos asignados todo va por cajero (también cuando queda uno solo); sin puestos, el cajero del turno es la caja
   function variosCajeros() { return !!NEGOCIO.turno && puestos().length > 0; }
   // Las cuentas de trabajador que pueden ser cajeros: perfil Cajero o Administrador, o con permiso para registrar ventas
@@ -18926,16 +19089,11 @@
   // abrió la caja quede también en su propio puesto (el 01), para que cada venta quede a nombre de quien la hizo.
   // =====================================================================================================
   function trabajadoresNegocio() {
-    var l = [], ver = {};
-    var clave = function (nom, rut) { var r = String(rut || "").replace(/[^0-9kK]/g, "").toUpperCase(); return r || String(nom || "").toLowerCase(); };
-    // (21-nov-2026) Regla: solo quien tiene cuenta de trabajador (de cajero); el horario sale de su ficha en «Cajeros»
-    cuentasCajero().forEach(function (c) {
-      var k = clave(c.nombre, c.rut);
-      if (ver[k] != null) return;
+    var vende = cuentasCajero().map(function (c) { return c.id; });
+    return (NEGOCIO.cuentasEquipo || []).filter(function (c) { return c.estado !== "suspendida"; }).map(function (c) {
       var f = fichaCajero(c.nombre);
-      ver[k] = l.length; l.push({ nombre: c.nombre, rut: c.rut || "", cargo: (f && f.cargo) || "Cajero", horarios: (f && f.horarios) || [], trabajadorId: c.id });
+      return { nombre: c.nombre, rut: c.rut || "", cargo: (f && f.cargo) || c.departamento || "Trabajador", horarios: (f && f.horarios) || [], trabajadorId: c.id, puedeVender: vende.indexOf(c.id) >= 0 };
     });
-    return l;
   }
   // Horario laboral de hoy (entrada y salida) o null si hoy no trabaja · dias: 1 = lunes … 7 = domingo
   function horarioLaboralHoy(horarios) {
@@ -18954,50 +19112,55 @@
     var a = new Date(), hm = ("0" + a.getHours()).slice(-2) + ":" + ("0" + a.getMinutes()).slice(-2);
     return (!hl.entrada || hm >= hl.entrada) && (!hl.salida || hm <= hl.salida);
   }
+  function activoEnTurno(w) { return activosTurno().some(function (a) { return (a.id && a.id === w.trabajadorId) || a.nombre.toLowerCase() === w.nombre.toLowerCase(); }); }
   function trabajadoresTurnoHtml() {
-    var t = NEGOCIO.turno, l = trabajadoresNegocio().map(function (w, i) { var hl = horarioLaboralHoy(w.horarios); return { w: w, i: i, hl: hl, ahora: enHorarioAhora(hl) }; });
+    var t = NEGOCIO.turno, l = trabajadoresNegocio().map(function (w, i) { var hl = horarioLaboralHoy(w.horarios); return { w: w, i: i, hl: hl, ahora: enHorarioAhora(hl), enT: !!t && activoEnTurno(w) }; });
     var h = '<section class="db-card tt-card"><div class="dc-cab"><h2>Trabajadores en turno</h2></div>' +
-      '<p class="db-sub">Los trabajadores que están en su horario laboral ahora. Asígnale un punto de venta a quien vaya a vender: aparece en la Caja con su número y cada venta queda a su nombre.</p>';
-    if (!l.length) return h + '<div class="perfil-vacio">Aún no hay cajeros con cuenta de trabajador. <button type="button" class="rc-link permitir" data-crear-cajero>Crear la cuenta de un cajero</button>: queda al tiro en Cajeros, lista para trabajar.</div></section>';
+      '<p class="db-sub">' + (t ? 'Quién está trabajando en este turno. Estar en el turno no autoriza a vender: a quien vaya a vender, asígnale un punto de venta.' : 'Inicia el turno para registrar quién está trabajando hoy.') + '</p>';
+    if (!l.length) return h + '<div class="perfil-vacio">Aún no hay cuentas de trabajador. <button type="button" class="rc-link permitir" data-crear-cajero>Crear la cuenta de un trabajador</button>: queda al tiro lista para el turno.</div></section>';
     var fila = function (o) {
       var p = puestos().filter(function (x) { return x.cajero.toLowerCase() === o.w.nombre.toLowerCase(); })[0];
       var hor = o.hl ? (o.hl.entrada || "—") + "–" + (o.hl.salida || "—") + " h" : "";
-      return '<li class="tt-fila"><div class="tt-txt"><b>' + esc(o.w.nombre) + '</b><small>' + esc(o.w.cargo) + (o.w.trabajadorId ? ' · ' + esc(o.w.trabajadorId) : ' · sin cuenta de trabajador') + '</small>' +
-        '<small>' + (o.ahora ? '<span class="estado-chip aldia">En horario · ' + hor + '</span>' : o.hl ? '<span class="estado-chip pronto">Hoy ' + hor + '</span>' : '<span class="estado-chip">Sin horario hoy</span>') + '</small></div>' +
-        (p ? '<span class="tt-puesto">Punto de venta <b>' + numPuesto(p.n) + '</b></span><button type="button" class="rc-sec permitir" data-pv-quitar="' + p.n + '">Quitar</button>'
-          : '<button type="button" class="rc-btn permitir" data-tt-asignar="' + o.i + '"' + (t ? '' : ' disabled title="Primero abre el turno"') + '>Asignar punto de venta</button>') + '</li>';
+      var acc = !t ? '' : !o.enT ? '<button type="button" class="rc-sec permitir" data-tt-sumar="' + o.i + '">Sumar al turno</button>'
+        : p ? '<span class="tt-puesto">Punto de venta <b>' + numPuesto(p.n) + '</b></span><button type="button" class="rc-sec permitir" data-pv-quitar="' + p.n + '">Arqueo y cerrar sesión</button>'
+        : (o.w.puedeVender ? '<button type="button" class="rc-btn permitir" data-tt-asignar="' + o.i + '">Asignar punto de venta</button>' : '<span class="tt-puesto">Sin permiso para vender</span>') +
+          '<button type="button" class="rc-sec permitir" data-tt-sacar="' + o.i + '">Sacar del turno</button>';
+      return '<li class="tt-fila"><div class="tt-txt"><b>' + esc(o.w.nombre) + '</b><small>' + esc(o.w.cargo) + ' · ' + esc(o.w.trabajadorId) + '</small>' +
+        '<small>' + (o.enT ? '<span class="estado-chip aldia">En el turno</span> ' : '') + (o.ahora ? '<span class="estado-chip aldia">En horario · ' + hor + '</span>' : o.hl ? '<span class="estado-chip pronto">Hoy ' + hor + '</span>' : '<span class="estado-chip">Sin horario hoy</span>') + '</small></div>' + acc + '</li>';
     };
-    var en = l.filter(function (o) { return o.ahora; }), fuera = l.filter(function (o) { return !o.ahora; });
-    h += en.length ? '<ul class="tt-lista">' + en.map(fila).join("") + '</ul>' : '<div class="perfil-vacio">Nadie está en su horario laboral en este momento.</div>';
-    if (fuera.length) h += '<details class="tt-mas"' + (en.length ? '' : ' open') + '><summary>Fuera de su horario ahora (' + fuera.length + ')</summary><ul class="tt-lista">' + fuera.map(fila).join("") + '</ul></details>';
+    var en = l.filter(function (o) { return t ? o.enT : o.ahora; }), fuera = l.filter(function (o) { return t ? !o.enT : !o.ahora; });
+    h += en.length ? '<ul class="tt-lista">' + en.map(fila).join("") + '</ul>' : '<div class="perfil-vacio">' + (t ? 'Nadie en el turno todavía: súmalos aquí abajo.' : 'Nadie está en su horario laboral en este momento.') + '</div>';
+    if (fuera.length) h += '<details class="tt-mas"' + (en.length ? '' : ' open') + '><summary>' + (t ? 'No están en el turno' : 'Fuera de su horario ahora') + ' (' + fuera.length + ')</summary><ul class="tt-lista">' + fuera.map(fila).join("") + '</ul></details>';
     return h + '</section>';
   }
-  // Suma un trabajador a un punto de venta del turno. Si es el primero que se suma, quien abrió la caja queda en el 01.
+  // Suma un trabajador del turno a un punto de venta, con su fondo de caja: así queda autorizado a vender
   function asignarAPuesto(d) {
     var t = NEGOCIO.turno;
-    if (!t) throw new Error("Primero abre el turno.");
+    if (!t) throw new Error("Primero inicia el turno.");
     var nom = String(d.nombre || "").trim();
-    if (nom.length < 3) throw new Error("Escribe el nombre del vendedor.");
+    if (nom.length < 3) throw new Error("Elige al cajero.");
     var l = puestos().slice();
-    if (!l.length && t.cajero.toLowerCase() !== nom.toLowerCase()) l.push({ n: 1, cajero: t.cajero, rut: t.rut || "", trabajadorId: "", desde: t.inicio, fondo: Number(t.fondo) || 0, reservas: {} });
     if (l.some(function (p) { return p.cajero.toLowerCase() === nom.toLowerCase(); })) throw new Error(nom + " ya tiene un punto de venta en este turno.");
     var usados = l.map(function (p) { return p.n; }), n = 1;
     while (usados.indexOf(n) >= 0) n++;
-    l.push({ n: n, cajero: nom, rut: String(d.rut || "").trim(), trabajadorId: d.trabajadorId || "", desde: new Date().toISOString(), fondo: Math.max(0, Math.round(Number(d.fondo) || 0)), reservas: {} });
+    l.push({ n: n, cajero: nom, rut: String(d.rut || "").trim(), trabajadorId: d.trabajadorId || "", desde: new Date().toISOString(), fondo: Math.max(0, Math.round(Number(d.fondo) || 0)), apertura: d.apertura || {}, reservas: {} });
     l.sort(function (a, b) { return a.n - b.n; });
     if (!guardarPuestos(l)) throw new Error("No se pudo guardar el punto de venta.");
     if (ASISTENTES.indexOf(nom) < 0) { try { window.CREDI_DB.guardarFichaCajero(NEGOCIO.id, { nombre: nom, rut: d.rut || "" }); ASISTENTES.push(nom); } catch (e) {} }
     return n;
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-tt-asignar]");
-    if (!b || rol !== "negocio") return;
-    var w = trabajadoresNegocio()[+b.getAttribute("data-tt-asignar")];
+    if (rol !== "negocio" || !e.target.closest) return;
+    var b = e.target.closest("[data-tt-asignar], [data-tt-sumar], [data-tt-sacar]");
+    if (!b) return;
+    var w = trabajadoresNegocio()[+(b.getAttribute("data-tt-asignar") || b.getAttribute("data-tt-sumar") || b.getAttribute("data-tt-sacar"))];
     if (!w) return;
-    var n;
-    try { n = asignarAPuesto(w); } catch (ex) { alert(ex.message); return; }
+    if (b.hasAttribute("data-tt-asignar")) { asignarPuesto(w.trabajadorId); return; }
+    var l = activosTurno().slice();
+    if (b.hasAttribute("data-tt-sumar")) l.push({ id: w.trabajadorId, nombre: w.nombre, rut: w.rut, desde: new Date().toISOString() });
+    else l = l.filter(function (a) { return !((a.id && a.id === w.trabajadorId) || a.nombre.toLowerCase() === w.nombre.toLowerCase()); });
+    try { guardarActivos(l); } catch (ex) { alert(ex.message); return; }
     dibujar(secActual || "turno");
-    var ok = document.getElementById("tu-ok"); if (ok) { ok.textContent = w.nombre + " quedó en el punto de venta " + numPuesto(n) + ": ya aparece en la Caja."; ok.hidden = false; }
   });
   // =====================================================================================================
   // (21-nov-2026) VENTAS DEL TURNO, DENTRO DE LA CAJA. Desde «Opciones» se revisan las ventas del turno (de todos los
@@ -19048,36 +19211,43 @@
     });
   }
   // Ventana para asignar un vendedor a un puesto nuevo
-  function asignarPuesto() {
+  // (21-nov-2026) Asignar un punto de venta = autorizar a vender: un trabajador del turno, con su fondo de caja y la clave
+  // del administrador. Con el primero se abre la caja.
+  function asignarPuesto(preId) {
+    if (!NEGOCIO.turno) { alert("Primero inicia el turno (sección Turno)."); return; }
     var enS = cajerosDelTurno().map(function (c) { return c.nombre.toLowerCase(); });
-    var cuentas = cuentasCajero().filter(function (x) { return enS.indexOf(x.nombre.toLowerCase()) < 0; });
-    var usados = puestos().map(function (p) { return p.n; });
-    var siguiente = 1;
+    var cand = trabajadoresNegocio().filter(function (w) { return activoEnTurno(w) && w.puedeVender && enS.indexOf(w.nombre.toLowerCase()) < 0; });
+    var usados = puestos().map(function (p) { return p.n; }), siguiente = 1;
     while (usados.indexOf(siguiente) >= 0) siguiente++;
-    var m = abrirModal('<div class="fl-cab"><div><h2>🧑‍💼 Asignar vendedor al puesto ' + numPuesto(siguiente) + '</h2>' +
-      '<p class="mdl-p">Elige a quién vende en este puesto. Si tiene cuenta de trabajador, al entrar con ella verá que está activo en caja con este número.</p></div>' +
-      '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
-      '<div class="mdl-grid">' +
-      '<div class="campo"><label for="pv-cuenta">Cuenta de trabajador</label><select id="pv-cuenta"><option value="">' + (cuentas.length ? 'Elige al vendedor…' : 'No hay cuentas disponibles') + '</option>' +
-        cuentas.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.nombre) + ' · ' + esc(c.id) + '</option>'; }).join("") + '</select>' +
-        '<p class="campo-ayuda">Solo cajeros con cuenta de trabajador. ¿No aparece? <button type="button" class="rc-link permitir" data-crear-cajero>Crear su cuenta</button></p></div>' +
-      '<div class="campo"><label for="pv-nombre">Nombre del vendedor</label><input id="pv-nombre" maxlength="60" list="pv-lista" autocomplete="off" readonly>' +
-        '<datalist id="pv-lista">' + asistentesVenta().map(function (a) { return '<option value="' + esc(a) + '">'; }).join("") + '</datalist></div>' +
-      '<div class="campo"><label for="pv-rut">RUT</label><input id="pv-rut" maxlength="12" autocomplete="off" readonly></div>' +
-      '</div><p class="mdl-error" id="pv-err" role="alert"></p>' +
-      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="pv-ok">Asignar puesto ' + numPuesto(siguiente) + '</button></div>', "mdl-chica");
+    var m = abrirModal('<div class="fl-cab"><div><h2>🧑‍💼 Asignar el punto de venta ' + numPuesto(siguiente) + '</h2>' +
+      '<p class="mdl-p">Elige a quién del turno autorizas a vender y con qué dinero parte su caja.' + (puestos().length ? '' : ' Con este cajero se abre la caja.') + '</p></div>' +
+      '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div><form class="mdl-form" novalidate>' +
+      '<div class="campo"><label for="pv-cuenta">Cajero (trabajador del turno)</label><select id="pv-cuenta"><option value="">' + (cand.length ? 'Elige al cajero…' : 'No hay trabajadores del turno disponibles') + '</option>' +
+        cand.map(function (w) { return '<option value="' + esc(w.trabajadorId) + '"' + (preId === w.trabajadorId ? ' selected' : '') + '>' + esc(w.nombre) + ' · ' + esc(w.trabajadorId) + '</option>'; }).join("") + '</select>' +
+        '<p class="campo-ayuda">Solo trabajadores que están en el turno y con permiso para vender. ¿No aparece? Súmalo al turno en <a href="#perfil-turno" data-perfil="turno">Turno</a> o <button type="button" class="rc-link permitir" data-crear-cajero>crea su cuenta</button>.</p></div>' +
+      '<h3 class="cj-sub">Fondo de su caja</h3><div class="campo"><label for="pv-fondo">Dinero con que parte</label><span class="cmp-num cmp-pesos"><i>$</i><input id="pv-fondo" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></span>' +
+        '<div class="vt-chips" id="pv-rapidos">' + [0, 10000, 20000, 30000, 50000].map(function (v) { return '<button type="button" data-pv-v="' + v + '">' + pesos(v) + '</button>'; }).join("") + '</div></div>' +
+      '<details class="pv-contar"><summary>Contar monedas y billetes</summary>' + tablaDenom("pv") + '</details>' +
+      '<div class="campo"><label for="pv-clave">Clave del administrador del negocio</label><input type="password" id="pv-clave" autocomplete="current-password"></div>' +
+      '<p class="mdl-error" id="pv-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="submit" class="rc-btn">Asignar punto de venta ' + numPuesto(siguiente) + '</button></div></form>', "mdl-chica mdl-asignar");
     var q = function (s) { return m.el.querySelector(s); };
-    q("#pv-cuenta").addEventListener("change", function () {
-      var c = cuentas.filter(function (x) { return x.id === this.value; }.bind(this))[0];
-      if (c) { q("#pv-nombre").value = c.nombre; q("#pv-rut").value = c.rut || ""; }
-    });
-    q("#pv-ok").addEventListener("click", function () {
-      // (21-nov-2026) La misma suma que «Trabajadores en turno»; se queda en la sección donde se abrió (Turno o Caja)
-      if (!q("#pv-cuenta").value) { q("#pv-err").textContent = "Elige la cuenta de trabajador del vendedor."; return; }
-      try { asignarAPuesto({ nombre: q("#pv-nombre").value, rut: q("#pv-rut").value, trabajadorId: q("#pv-cuenta").value || "" }); }
-      catch (ex) { q("#pv-err").textContent = ex.message; return; }
-      m.cerrar();
-      dibujar(secActual || "turno");
+    huellaAdmin(q("#pv-clave"), q("#pv-err"));
+    q("#pv-rapidos").addEventListener("click", function (e) { var b = e.target.closest("[data-pv-v]"); if (b) q("#pv-fondo").value = b.getAttribute("data-pv-v"); });
+    q(".pv-contar").addEventListener("input", function () { q("#pv-fondo").value = leerDenom(q(".pv-contar"), "pv").total; });
+    q("form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var w = cand.filter(function (x) { return x.trabajadorId === q("#pv-cuenta").value; })[0];
+      if (!w) { q("#pv-err").textContent = "Elige al cajero."; return; }
+      if (q("#pv-fondo").value === "") { q("#pv-err").textContent = "Escribe el dinero con que parte su caja (puede ser $0)."; return; }
+      verificarAdmin(q("#pv-clave")).then(function (ok) {
+        if (!ok) { q("#pv-err").textContent = "La clave del administrador no es correcta."; return; }
+        var d = leerDenom(q(".pv-contar"), "pv"), n;
+        try { n = asignarAPuesto({ nombre: w.nombre, rut: w.rut, trabajadorId: w.trabajadorId, fondo: q("#pv-fondo").value, apertura: d.total ? d.detalle : {} }); }
+        catch (ex) { q("#pv-err").textContent = ex.message; return; }
+        m.cerrar();
+        puestoElegido = n;
+        dibujar(secActual || "turno");
+      });
     });
   }
   document.addEventListener("click", function (e) {
@@ -19411,7 +19581,7 @@
     var p = pedidoDelNegocio(pedidoId);
     if (!p) { alert("Ese pedido no es de este negocio o ya no existe."); return false; }
     if (p.estado === "retirado" || p.estado === "cancelado") { alert("El pedido " + p.id + " ya está cerrado (" + (PK_NOMBRE[p.estado] || p.estado) + ")."); return false; }
-    if (!NEGOCIO.turno) { alert("Para cobrar el pedido, primero abre la caja (inicia un turno)."); window.CREDI_IR("perfil-caja"); return false; }
+    if (!cajaAbierta()) { alert("Para cobrar el pedido, primero abre la caja: asigna un cajero a un punto de venta."); window.CREDI_IR("perfil-caja"); return false; }
     if (cx.items && cx.items.length && cx.pedido !== p.id && !confirm("La caja tiene otra venta en curso. ¿La reemplazas por el pedido " + p.id + "?")) return false;
     cx = { items: p.items.map(function (z) { var o = { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }),
       cupon: null, cli: -1, visor: "", modo: "cant", paga: 0, pedido: p.id };

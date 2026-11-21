@@ -3102,6 +3102,30 @@ html body .cx-alerta-fiado.grave:not(#_) { background: rgba(220, 38, 38, .09); b
 #perfil-contenido .tt-puesto b { color: var(--tinta); }
 #perfil-contenido .tt-mas { margin-top: 12px; }
 #perfil-contenido .tt-mas summary { cursor: pointer; font-weight: 600; color: var(--suave); }
+/* (21-nov-2026) Devoluciones y cambios: registrar arriba, cifras del periodo y la tabla de movimientos */
+#perfil-contenido .dvc-acc { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 860px) { #perfil-contenido .dvc-acc { grid-template-columns: 1fr; } }
+#perfil-contenido .dvc-reg h2 { margin: 0 0 4px; }
+#perfil-contenido .dvc-form { display: flex; flex-direction: row; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+#perfil-contenido .dvc-form input { flex: 1 1 auto; width: auto; min-width: 140px; height: auto; text-transform: uppercase; }
+#perfil-contenido .dvc-pasos { padding: 12px 14px; border-radius: 14px; background: var(--campo-fondo, rgba(0, 0, 0, .04)); font-size: .8125rem; color: var(--suave); }
+#perfil-contenido .dvc-pasos b { color: var(--tinta); }
+#perfil-contenido .dvc-pasos ol { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+#perfil-contenido .dvc-per, #perfil-contenido .dvc-pest { margin: 14px 0 10px; }
+#perfil-contenido .dvc-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+#perfil-contenido .dvc-tabla td small { display: block; color: var(--suave); font-size: .6875rem; }
+/* (21-nov-2026) Iniciar turno: lista para marcar quién trabaja · asignar punto de venta: contar monedas y billetes */
+.tt-marcar { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; margin-bottom: 12px; }
+.tt-marca { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border: 1px solid var(--linea, rgba(0, 0, 0, .08)); border-radius: 12px; cursor: pointer; }
+.tt-marca:has(input:checked) { border-color: rgba(var(--marca-rgb, 65, 82, 217), .45); background: rgba(var(--marca-rgb, 65, 82, 217), .06); }
+.tt-marca span { display: flex; flex-direction: column; gap: 2px; }
+.tt-marca small { color: var(--suave); font-size: .75rem; }
+.mdl-asignar .pv-contar { margin: 6px 0 12px; }
+.mdl-asignar .pv-contar summary { cursor: pointer; font-weight: 600; color: var(--suave); margin-bottom: 8px; }
+/* Historial: las ventas anuladas siguen en el registro, atenuadas */
+#perfil-contenido tr.hv-anulada > td { opacity: .62; }
+#perfil-contenido tr.hv-anulada .estado-chip { opacity: 1; }
+#perfil-contenido .hv-anu-nota p { color: #A32D2D; }
 #perfil-contenido .pv-puesto { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px 34px 12px 12px;
   border: 1px solid var(--linea); border-radius: 14px; }
 #perfil-contenido .pv-num { flex: 0 0 auto; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
