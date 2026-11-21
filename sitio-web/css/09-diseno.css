@@ -618,7 +618,7 @@ button.perfil-nombre { margin: 2px 0 0; padding: 7px 10px; gap: 8px; border: 1px
 .neg-resumen:hover .neg-res-btn { color: var(--tinta); border-color: var(--tinta); }
 .neg-ficha .neg-mas { margin: 0; padding: 4px 14px 14px; border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; display: flex; flex-direction: column; gap: 10px; }
 .neg-ficha .neg-mas .neg-etiquetas { margin-top: 10px; }
-@media (max-width: 640px) { .neg-resumen { grid-template-columns: auto minmax(0, 1fr) auto; } .neg-res-hora { display: none; } .neg-res-btn .ver-mas, .neg-res-btn .ver-menos { display: none !important; } }
+@media (max-width: 640px) { .neg-resumen { grid-template-columns: auto minmax(0, 1fr) auto; } .neg-res-hora { display: none; } .neg-res-btn .ver-mas, .neg-res-btn .ver-menos { display: none; } }
 #perfil-nombre-texto { overflow-wrap: anywhere; }
 
 /* --- Páginas de información (Ayuda, Cursos, Nosotros, Blog…): título compacto y menos margen arriba --- */
@@ -738,7 +738,7 @@ button.perfil-nombre { margin: 2px 0 0; padding: 7px 10px; gap: 8px; border: 1px
 @media (max-width: 640px) { .rec-pasos li { font-size: 0; gap: 0; justify-content: center; } .rec-pasos li span { font-size: .72rem; } .rec-fila { flex-direction: column; align-items: stretch; } }
 
 /* --- Perfil: menú «Mi cuenta» (Ajustes, Soporte, Ayuda y Cerrar sesión). Día/Noche/Auto queda dentro de Ajustes --- */
-.perfil-cab > .tema, .perfil-cab > .ajustes-btn { display: none !important; }
+.perfil-cab > .tema, .perfil-cab > .ajustes-btn { display: none; }
 .cuenta-menu { position: relative; margin-left: auto; flex-shrink: 0; }
 .cuenta-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--linea); border-radius: 999px; background: transparent; color: var(--tinta); font: inherit; font-size: .8rem; cursor: pointer; position: relative; }
 .cuenta-btn:hover, .cuenta-btn[aria-expanded="true"] { filter: none; border-color: var(--tinta); }
@@ -767,7 +767,7 @@ button.perfil-nombre { margin: 2px 0 0; padding: 7px 10px; gap: 8px; border: 1px
 /* --- Inventario: barra de herramientas en dos bloques proporcionados (acciones | ajustes del stock) --- */
 .inv-herr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 16px; background: var(--papel, transparent); }
 .inv-herr-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.inv-herr-acc > * { margin: 0 !important; }
+.inv-herr-acc > * { margin: 0; }
 .inv-ajustes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .inv-ajuste { display: inline-flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border: 1px solid var(--campo-borde); border-radius: 999px; font-size: .78rem; color: var(--suave); cursor: pointer; }
 .inv-num { display: inline-flex; align-items: center; border: 1px solid var(--campo-borde); border-radius: 999px; overflow: hidden; background: var(--campo-fondo); }
@@ -956,7 +956,7 @@ body > .cabecera .saludo { text-align: center; }
 .barra-link { padding: 8px 12px; font-size: .88rem; font-weight: 500; color: var(--tinta); text-decoration: none; border-radius: 999px; transition: background .15s ease, color .15s ease; }
 .barra-link:hover { background: var(--campo-fondo); color: var(--marca-oscura, #0077A3); }
 .barra-link:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
-.barra-inicio .registrar { padding: 8px 18px; font-weight: 600; color: #fff !important; background: var(--marca); border: 0 !important; border-radius: 999px; }
+.barra-inicio .registrar { padding: 8px 18px; font-weight: 600; color: #fff !important; background: var(--marca); border: 0; border-radius: 999px; }
 .barra-inicio .registrar:hover { background: var(--marca-oscura, #0077A3); color: #fff; }
 /* Inter: números alineados en tablas y montos */
 .rc-tabla, .num, .db-monto, .perfil-tarjeta .val { font-variant-numeric: tabular-nums; }

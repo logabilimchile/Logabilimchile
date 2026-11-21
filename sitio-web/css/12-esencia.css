@@ -46,7 +46,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 
 /* Títulos con serif: la «voz» del sitio */
 .sec-titulo span:last-child, #vista h1, .registro-titulo, .reg-estas, .mdl h2, .db-card > h2, .pg-card > h2, .in-titulo {
-  font-family: var(--serif) !important;
+  font-family: var(--serif);
   font-weight: 700 !important;
   letter-spacing: -0.01em;
   text-transform: none !important;
@@ -95,8 +95,8 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
   background: var(--vidrio); border: 1px solid rgba(11, 42, 60, .07); color: var(--suave); }
 /* (12-nov-2026) El saludo ya no se sale de su recuadro: el texto visible iba «flotando» encima (position: absolute) y, al
    no caber en una línea, la segunda quedaba afuera. Ahora el texto va dentro del recuadro, que crece con él. */
-.inicio .saludo { width: fit-content !important; max-width: 100%; height: auto !important; box-sizing: border-box; border-radius: 16px; line-height: 1.5; }
-.inicio .saludo > span[aria-hidden="true"] { position: static !important; display: inline !important; width: auto !important; }
+.inicio .saludo { width: fit-content; max-width: 100%; height: auto; box-sizing: border-box; border-radius: 16px; line-height: 1.5; }
+.inicio .saludo > span[aria-hidden="true"] { position: static !important; display: inline !important; width: auto; }
 /* (14-nov-2026) El «molde» invisible (que reserva el ancho de la frase completa) se sumaba al texto que se va escribiendo y el
    recuadro quedaba con un espacio de más. En la portada el recuadro mide justo lo que el texto: crece letra a letra. */
 .inicio .saludo > span.saludo-molde[aria-hidden="true"] { display: none !important; }
@@ -145,9 +145,9 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 .inicio .acceso { width: 100% !important; margin: 0 !important; padding: 20px 20px 16px; border-radius: 28px; background: rgba(255, 255, 255, .78);
   border: 1px solid var(--vidrio-borde); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 30px 70px -34px rgba(11, 42, 60, .45); }
 .inicio .acceso h2 { font-family: var(--serif); font-weight: 700; font-size: 1.7rem; text-transform: none; letter-spacing: 0; }
-.inicio .selector { padding: 4px !important; border-radius: 999px !important; background: #EEF3F5 !important; border: 0 !important; }
-.inicio .selector label { border-bottom: 0 !important; margin: 0 !important; border-radius: 999px !important; font-size: .78rem; text-transform: none; letter-spacing: 0; }
-.inicio #rol-negocio:checked ~ .selector label[for="rol-negocio"], .inicio #rol-cliente:checked ~ .selector label[for="rol-cliente"] { background: #fff !important; color: var(--tinta) !important; box-shadow: var(--sombra-chica); }
+.inicio .selector { padding: 4px; border-radius: 999px !important; background: #EEF3F5 !important; border: 0 !important; }
+.inicio .selector label { border-bottom: 0 !important; margin: 0; border-radius: 999px !important; font-size: .78rem; text-transform: none; letter-spacing: 0; }
+.inicio #rol-negocio:checked ~ .selector label[for="rol-negocio"], .inicio #rol-cliente:checked ~ .selector label[for="rol-cliente"] { background: #fff; color: var(--tinta); box-shadow: var(--sombra-chica); }
 .inicio .acceso .campo-ayuda { font-size: .7rem; }
 
 .in-claridad { position: absolute; right: clamp(18px, 4vw, 56px); bottom: 104px; display: none; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
@@ -177,7 +177,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 #vista { background:
   radial-gradient(50% 40% at 50% -10%, rgba(var(--marca-rgb), .16), transparent 70%),
   radial-gradient(30% 30% at 100% 10%, rgba(255, 190, 160, .18), transparent 70%), var(--fondo); }
-.pg-header { background: rgba(246, 247, 245, .75) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(11, 42, 60, .06) !important; }
+.pg-header { background: rgba(246, 247, 245, .75); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(11, 42, 60, .06); }
 .pg-header-centro input { border-radius: 999px !important; background: #fff !important; }
 .pg-hbtn { border-radius: 999px !important; }
 .pg-titulo-caja { text-align: center; }
@@ -191,10 +191,10 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
   --campo-fondo: #FFFFFF; --campo-borde: #DCE6EB; --campo-hint: var(--L-hint); --acento: var(--L-acento); --acento-oscuro: #FFFFFF;
   --boton-fondo: var(--marca); --boton-texto: #FFFFFF; --activo-fondo: var(--L-tinta); --activo-texto: #FFFFFF; --error: #A32D2D;
   color-scheme: light;
-  background: rgba(255, 255, 255, .72) !important; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+  background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
   border-left: 1px solid rgba(11, 42, 60, .06);
 }
-.reg-boton { border-radius: 999px !important; text-transform: none !important; letter-spacing: 0 !important; font-weight: 600; }
+.reg-boton { border-radius: 999px !important; text-transform: none; letter-spacing: 0; font-weight: 600; }
 .reg-boton[aria-pressed="true"] { background: var(--marca) !important; }
 .registro-cuerpo:not(.eligio) .registro-titulo { font-size: clamp(2.2rem, 4.6vw, 3.6rem) !important; line-height: 1; }
 .reg-estas { font-size: clamp(1.8rem, 3vw, 2.6rem) !important; line-height: 1.05; }
@@ -305,7 +305,7 @@ body:has(#bd-kpis) h1, body:has(#bd-kpis) h2 { font-family: var(--serif); font-w
   .in-panel-filas { margin-top: 1.2vh; } .in-panel-filas span { padding: clamp(6px, 1vh, 10px); }
   .in-lado.der { display: flex; align-items: center; justify-content: center; height: 100%; min-height: 0; padding: 0; }
   .inicio .acceso { width: min(100%, 390px) !important; max-height: 100%; overflow: auto; }
-  .in-claridad { display: none !important; }
+  .in-claridad { display: none; }
   .inicio .indicadores { margin: 0 !important; }
   .inicio .pie { padding-top: 8px; padding-bottom: 10px; line-height: 1.6; }
 }
@@ -328,7 +328,7 @@ body:has(#bd-kpis) h1, body:has(#bd-kpis) h2 { font-family: var(--serif); font-w
   .in-lado:not(.der) { display: none !important; }
 }
 @media (min-width: 900px) {
-  .inicio .in-titulo, .inicio .in-sub { text-align: left !important; }
+  .inicio .in-titulo, .inicio .in-sub { text-align: left; }
 
   .in-chip.c2 { right: -24px; top: -18px; }
 }
@@ -342,7 +342,7 @@ em, i:not(.in-chip i), cite, .in-titulo em { font-style: normal !important; }
 @media (min-width: 900px) { .in-titulo { font-size: clamp(2.1rem, min(4.6vw, 7.8vh), 4.3rem) !important; line-height: 1 !important; } }
 
 /* Menú superior del inicio: solo texto (sin fondo de botón) */
-.in-menu { background: transparent !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0; gap: 6px; }
+.in-menu { background: transparent !important; border: 0 !important; box-shadow: none; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0; gap: 6px; }
 .in-menu .barra-link { padding: 6px 10px; background: transparent !important; border-radius: 0; font-weight: 600; }
 .in-menu .barra-link:hover { background: transparent !important; color: var(--marca-oscura); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 
@@ -473,9 +473,9 @@ em, i:not(.in-chip i), cite, .in-titulo em { font-style: normal !important; }
 .ia-form button { padding: 0; display: grid; place-items: center; border-radius: 50% !important; }
 .ia-form button svg { width: 18px; height: 18px; fill: #fff; }
 @media (prefers-reduced-motion: reduce) { .ia-destello svg, .ia-panel { animation: none; } }
-.ia-form { display: flex !important; flex-direction: row !important; align-items: center; flex-wrap: nowrap !important; margin: 0 !important; width: auto !important; }
-.ia-form input { height: 42px !important; }
-.ia-form button { flex: none !important; width: 42px !important; min-width: 42px; height: 42px !important; margin: 0 !important; }
+.ia-form { display: flex; flex-direction: row; align-items: center; flex-wrap: nowrap; margin: 0; width: auto; }
+.ia-form input { height: 42px; }
+.ia-form button { flex: none; width: 42px; min-width: 42px; height: 42px; margin: 0; }
 
 /* ===================== Pedidos para retiro (pickup) ===================== */
 .pk-kpis .pk-kpi .val { font-size: 1.6rem; }

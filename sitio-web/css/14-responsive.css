@@ -8,7 +8,7 @@
 .in-mas { position: relative; display: none; }
 .in-mas-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 12px; border: 1px solid rgba(11, 42, 60, .1);
   background: rgba(255, 255, 255, .7); color: #1F2633; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.in-mas-btn svg { width: 20px !important; height: 20px !important; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.in-mas-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .in-mas-btn[aria-expanded="true"] { background: #1F2633; color: #FFFFFF; border-color: #1F2633; }
 .in-mas-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; display: flex; flex-direction: column; min-width: 220px; padding: 6px;
   border-radius: 16px; background: #FFFFFF; border: 1px solid #E3E7EE; box-shadow: 0 20px 44px -18px rgba(17, 24, 39, .4); }
@@ -19,9 +19,9 @@
 @media (max-width: 899px) {
   /* La portada crece con su contenido y se puede desplazar (antes quedaba cortada a la altura de la pantalla) */
   body:not(.ver-pagina):not(.ver-registro):not(.ver-perfil) { height: auto !important; min-height: 100dvh; overflow-x: hidden !important; overflow-y: auto !important; }
-  .inicio { height: auto !important; min-height: 100dvh; overflow: visible !important; overflow-x: clip !important; }
-  .inicio .barra-inicio { position: sticky; top: 0; z-index: 50; grid-template-columns: auto 1fr !important; padding: 12px 16px !important;
-    background: rgba(246, 247, 245, .82) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .inicio { height: auto; min-height: 100dvh; overflow: visible; overflow-x: clip; }
+  .inicio .barra-inicio { position: sticky; top: 0; z-index: 50; grid-template-columns: auto 1fr !important; padding: 12px 16px;
+    background: rgba(246, 247, 245, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
   .inicio .barra-der { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
   .inicio .barra-der .registrar { display: inline-flex; align-items: center; height: 40px; }
   .in-mas { display: block; }
@@ -29,7 +29,7 @@
   .in-chip, .in-sello { display: none !important; }
   .in-cuerpo { padding: 0 16px; }
   .inicio .in-hero { padding-left: 0 !important; padding-right: 0 !important; }
-  .in-escena { padding: 0 !important; }
+  .in-escena { padding: 0; }
   .inicio .acceso { width: 100% !important; max-width: 480px; margin-left: auto !important; margin-right: auto !important; }
   .inicio .pie { padding: 18px 16px 22px !important; text-align: center; line-height: 1.9; }
 }
@@ -40,8 +40,8 @@
 /* ---------- PIE DE PÁGINA: separación uniforme del contenido en todo el sitio ---------- */
 .pie { margin-top: clamp(32px, 6vh, 56px) !important; padding-top: 18px !important; border-top: 1px solid rgba(11, 42, 60, .08); }
 .inicio .pie { margin-top: 0 !important; border-top: 0; }
-.vista-scroll { padding-bottom: 0 !important; }
-.pagina-centro { padding-bottom: 0 !important; margin-bottom: 0 !important; }
+.vista-scroll { padding-bottom: 0; }
+.pagina-centro { padding-bottom: 0; margin-bottom: 0; }
 /* ---------- PERFIL: cabecera alineada (celular y tablet) ---------- */
 .perfil-cab { align-items: center !important; }
 .perfil-cab > * { margin-top: 0 !important; margin-bottom: 0 !important; align-self: center !important; }
@@ -60,11 +60,11 @@
   /* La cabecera usa desenfoque de fondo: lo «fixed» de adentro se ubica respecto de la cabecera (todo su ancho) */
   .perfil-cab .pf-resultados, .perfil-cab .cuenta-lista {
     position: fixed !important; left: 0 !important; right: 0 !important; top: calc(100% + 8px) !important; bottom: auto !important;
-    width: auto !important; min-width: 0 !important; max-width: none !important; transform: none !important;
+    width: auto !important; min-width: 0 !important; max-width: none; transform: none;
     max-height: calc(100dvh - 110px) !important; overflow-y: auto !important; overscroll-behavior: contain;
     border-radius: 16px !important; box-shadow: 0 24px 50px -20px rgba(17, 24, 39, .45) !important; z-index: 80 !important; }
   .perfil-cab .cuenta-lista a, .perfil-cab .cuenta-lista button { min-height: 46px; font-size: .95rem; }
-  .perfil-cab .pf-resultados { padding: 8px !important; }
+  .perfil-cab .pf-resultados { padding: 8px; }
 }@media (max-width: 760px) {
   /* Al tocar el buscador, ocupa toda la fila de la cabecera para poder leer lo que se escribe */
   .perfil-cab .pf-buscar:focus-within { position: absolute !important; left: 12px !important; right: 12px !important; top: 0 !important; bottom: 0 !important;
@@ -85,19 +85,19 @@
 /* ---------- TEXTOS EN VERTICAL (letra bajo letra): nunca partir palabras para achicar una columna ---------- */
 /* «anywhere» deja que el navegador encoja una columna partiendo cada palabra; «break-word» solo parte si de verdad no cabe */
 *, *::before, *::after { overflow-wrap: break-word !important; }
-td, th, dd, dt, label, button, .tb-num, .tb-col .et, .gm-et, .gm-sub { word-break: normal !important; hyphens: manual !important; }
+td, th, dd, dt, label, button, .tb-num, .tb-col .et, .gm-et, .gm-sub { word-break: normal; hyphens: manual; }
 
 /* ---------- CAJA: tabla de monedas y billetes en celular (antes se volvía tarjetas apretadas) ---------- */
 @media (max-width: 760px) {
-  .den-tabla { display: table !important; width: 100% !important; table-layout: auto; }
-  .den-tabla thead { display: table-header-group !important; }
-  .den-tabla tbody { display: table-row-group !important; }
-  .den-tabla tr { display: table-row !important; }
+  .den-tabla { display: table; width: 100%; table-layout: auto; }
+  .den-tabla thead { display: table-header-group; }
+  .den-tabla tbody { display: table-row-group; }
+  .den-tabla tr { display: table-row; }
   .den-tabla th, .den-tabla td { display: table-cell !important; padding: 6px 6px !important; vertical-align: middle; white-space: nowrap; }
   .den-tabla td::before { content: none !important; display: none !important; }
   .den-tabla td:first-child { white-space: nowrap; font-size: .86rem; }
   .den-tabla td:first-child small { display: block; font-size: .68rem; color: #6E7785; margin-left: 22px; margin-top: -2px; }
-  .den-tabla .cmp-num input { width: 64px !important; min-width: 0 !important; }
+  .den-tabla .cmp-num input { width: 64px; min-width: 0; }
   .den-tabla .den-tot { font-size: .84rem; }
   .mdl.mdl-apertura, .mdl-apertura { padding: 18px 14px !important; }
 }
@@ -181,26 +181,26 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
 #saludo.escribiendo::after { content: none !important; display: none !important; }
 #saludo > span[aria-hidden="true"]:not(.saludo-molde)::after {
   content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 3px; background: var(--acento);
-  vertical-align: -0.15em; animation: parpadeo 0.8s steps(1) infinite; }@media (max-width: 480px) { .inicio #saludo { font-size: .68rem !important; letter-spacing: .035em !important; padding-left: 12px !important; padding-right: 12px !important; } }
+  vertical-align: -0.15em; animation: parpadeo 0.8s steps(1) infinite; }@media (max-width: 480px) { .inicio #saludo { font-size: .68rem; letter-spacing: .035em; padding-left: 12px; padding-right: 12px; } }
 /* ---------- Menú de Soporte: en celular, a todo el ancho de la cabecera como los demás emergentes ---------- */
 @media (max-width: 760px) {
-  .perfil-cab #soporte-menu { position: fixed !important; left: 0 !important; right: 0 !important; top: calc(100% + 8px) !important; width: auto !important; max-width: none !important;
-    max-height: calc(100dvh - 110px) !important; overflow-y: auto !important; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-    border: 1px solid #E3E7EE !important; border-radius: 16px !important; box-shadow: 0 24px 50px -20px rgba(17, 24, 39, .45) !important; z-index: 80 !important; }
+  .perfil-cab #soporte-menu { position: fixed; left: 0; right: 0; top: calc(100% + 8px); width: auto; max-width: none;
+    max-height: calc(100dvh - 110px); overflow-y: auto; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    border: 1px solid #E3E7EE !important; border-radius: 16px !important; box-shadow: 0 24px 50px -20px rgba(17, 24, 39, .45) !important; z-index: 80; }
   :root[data-credi-tema="dark"] .perfil-cab #soporte-menu { background: #1B2130 !important; border-color: #2A3242 !important; }
 }
 /* ---------- PORTADA en celular y tablet: el panel «Hoy en tu negocio» es decoración, no información ---------- */
 /* Más chico que el formulario de ingreso, a la izquierda, con las tarjetas «Inventario» y «Caja» y el sello a su lado */
 .in-sello-movil { display: none; }
 @media (max-width: 899px) {
-  .inicio .in-escena { display: block !important; }
-  .inicio .in-ilustra { position: relative !important; display: block !important; width: min(100%, 380px) !important; margin: 4px auto 0 !important; padding: 18px 0 22px !important; min-height: 0 !important; }
-  .inicio .in-ilustra .in-panel { zoom: .66; width: 320px !important; max-width: none !important; }
+  .inicio .in-escena { display: block; }
+  .inicio .in-ilustra { position: relative; display: block; width: min(100%, 380px) !important; margin: 4px auto 0; padding: 18px 0 22px; min-height: 0; }
+  .inicio .in-ilustra .in-panel { zoom: .66; width: 320px; max-width: none; }
   .inicio .in-ilustra .in-chip { display: grid !important; zoom: .82; z-index: 2; animation-duration: 16s; }
-  .inicio .in-ilustra .in-chip.c2 { top: 6% !important; right: 0 !important; left: auto !important; bottom: auto !important; }
-  .inicio .in-ilustra .in-chip.c1 { top: 40% !important; left: auto !important; bottom: auto !important; }
+  .inicio .in-ilustra .in-chip.c2 { top: 6% !important; right: 0 !important; left: auto; bottom: auto; }
+  .inicio .in-ilustra .in-chip.c1 { top: 40%; left: auto; bottom: auto; }
   .inicio .in-ilustra .in-chip.c3 { display: none !important; }
-  .inicio .in-ilustra .in-sello-movil { display: block !important; position: absolute; right: 9%; bottom: 2%; width: 74px; height: 74px; z-index: 1; opacity: .9; }
+  .inicio .in-ilustra .in-sello-movil { display: block; position: absolute; right: 9%; bottom: 2%; width: 74px; height: 74px; z-index: 1; opacity: .9; }
 }
 @media (min-width: 600px) and (max-width: 899px) {
   .inicio .in-ilustra { width: min(100%, 460px) !important; }
@@ -208,8 +208,8 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   .inicio .in-ilustra .in-chip { zoom: .92; }
   .inicio .in-ilustra .in-sello-movil { width: 86px; height: 86px; right: 12%; }
 }@media (max-width: 899px) {
-  .inicio .in-ilustra .in-panel { margin: 0 !important; justify-self: start; }
-  .inicio .in-ilustra .in-chip.c1 { right: 0 !important; }
+  .inicio .in-ilustra .in-panel { margin: 0; justify-self: start; }
+  .inicio .in-ilustra .in-chip.c1 { right: 0; }
 }@media (max-width: 370px) {
   .inicio .in-ilustra .in-panel { zoom: .54; }
   .inicio .in-ilustra .in-chip { zoom: .7; }
@@ -265,16 +265,16 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   .rc-tabla:not(.den-tabla) td:has(> .db-acc) { display: flex !important; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .rc-tabla:not(.den-tabla) td:has(> .db-acc)::before { flex: 1 1 auto; }
 }@media (max-width: 640px) {
-  .rc2-agregar { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }
-  .rc2-agregar > .esc-fila { flex: 1 1 100% !important; }
+  .rc2-agregar { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rc2-agregar > .esc-fila { flex: 1 1 100%; }
   .rc2-agregar > a.rc-sec { flex: 1 1 100%; display: inline-flex; justify-content: center; align-items: center; min-height: 42px; }
 }
 /* Documentos: buscador y «+ Subir documento» sin salirse en celulares angostos */
 .dl-der { min-width: 0; max-width: 100%; }
-.dl-der > input { min-width: 0 !important; flex: 1 1 140px; width: auto !important; }
+.dl-der > input { min-width: 0; flex: 1 1 140px; width: auto; }
 @media (max-width: 420px) {
-  .dl-der { flex-wrap: wrap !important; width: 100%; }
-  .dl-der > input, .dl-der > .rc-btn, .dl-der > .rc-sec { flex: 1 1 100% !important; justify-content: center; }
+  .dl-der { flex-wrap: wrap; width: 100%; }
+  .dl-der > input, .dl-der > .rc-btn, .dl-der > .rc-sec { flex: 1 1 100%; justify-content: center; }
 }
 @media (max-width: 640px) {
   .rc-tabla:not(.den-tabla) td.rc-col-cfg, .rc-tabla:not(.den-tabla) td.db-acc-col { width: 100% !important; min-width: 0 !important; }
@@ -292,7 +292,7 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   .db-volver-acc > .rc-sec, .db-volver-acc > .rc-btn { white-space: normal !important; line-height: 1.25; overflow: visible !important; gap: 6px; }
 }
 /* Casillas con texto largo: el texto baja de línea en vez de salirse */
-.cd-chk { white-space: normal !important; align-items: flex-start !important; min-width: 0; max-width: 100%; line-height: 1.4; }
+.cd-chk { white-space: normal; align-items: flex-start; min-width: 0; max-width: 100%; line-height: 1.4; }
 .cd-chk > input { flex: none; margin-top: 2px; }
 /* Tablas de datos (ficha del cliente, Mi negocio, Mi cuenta, Resumen) entre 641 y 760 px: la etiqueta tenía
    «width: 1 %» (pensado para tabla normal) y, al volverse grilla, quedaba de pocos píxeles con el texto en vertical */
@@ -440,7 +440,7 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
 .pts-hero.nv-confianza { background: radial-gradient(120% 140% at 100% 0%, #35C28E 0%, rgba(53,194,142,0) 55%), linear-gradient(135deg, #0D4A3A 0%, #072B22 65%, #041A14 100%); }
 .pts-hero.apagado { background: linear-gradient(135deg, #4B5565, #2A303B); }
 /* Los textos del sitio tienen color propio: dentro de las tarjetas oscuras se fuerzan en blanco */
-.pts-hero p, .pts-hero span, .pts-hero b, .pts-hero small, .vit-cab b, .vit-cab span:not(.nv-chip) { color: #fff !important; }
+.pts-hero p, .pts-hero span, .pts-hero b, .pts-hero small, .vit-cab b, .vit-cab span:not(.nv-chip) { color: #fff; }
 .pts-hero-top { display: flex; justify-content: space-between; gap: 10px; font-size: .82rem; opacity: .85; position: relative; z-index: 1; }
 .pts-marca { font-weight: 800; letter-spacing: .02em; }
 .pts-hero-et { margin: 18px 0 0; font-size: .82rem; opacity: .75; text-transform: uppercase; letter-spacing: .08em; position: relative; z-index: 1; }
@@ -872,7 +872,7 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
 .co-buscar { width: 100%; }
 /* Panel de fidelización: misma tarjeta oscura de Puntos (estilo de la portada) */
 .fz-hero { position: relative; overflow: hidden; border-radius: 20px; padding: 22px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #7B86F0 0%, rgba(76,141,255,0) 55%), linear-gradient(135deg, #3443C4 0%, #2A2F8F 55%, #1B1F5E 100%); box-shadow: 0 18px 40px -22px rgba(15,36,87,.6); }
-.fz-hero p, .fz-hero span, .fz-hero b, .fz-hero a { color: #fff !important; }
+.fz-hero p, .fz-hero span, .fz-hero b, .fz-hero a { color: #fff; }
 .fz-eti { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; opacity: .8; }
 .fz-frase { margin: 8px 0 0; font-size: clamp(1.05rem, 2.6vw, 1.35rem); line-height: 1.45; font-weight: 600; max-width: 760px; }
 .fz-frase b { font-weight: 800; white-space: nowrap; }

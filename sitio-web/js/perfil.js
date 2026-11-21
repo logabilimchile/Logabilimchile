@@ -48,11 +48,11 @@
       { id: "tarjetas", t: "Tarjetas de clientes", i: "tarjeta", d: "Las tarjetas CREDIBARRIO de tus clientes (QR y código de barra): emítelas, imprímelas, bloquéalas o reemplázalas, y atiende las solicitudes de impresión. Se escanean en la caja y la venta queda a su nombre." },
       { id: "nuevo-cliente", t: "Registrar cliente", i: "agregar", d: "Completa los datos del cliente. Al terminar, revisarás el contrato y lo firmarás para finalizar el registro." },
       { id: "caja", t: "Caja", i: "caja", d: "Vende rápido: escanea o digita el producto, ajusta la cantidad con el teclado, aplica un cupón, elige el medio de pago y calcula el vuelto." },
-      { id: "cierres", t: "Cierres de caja", i: "reportes", padre: "caja", d: "Historial de cuadraturas de caja: lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó. Descárgalo como informe en PDF o Excel." },
+      { id: "cierres", t: "Arqueo de caja", i: "reportes", padre: "caja", d: "Historial de cuadraturas de caja: lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó. Descárgalo como informe en PDF o Excel." },
       { id: "pedidos", t: "Pedidos (pickup)", i: "pedidos", d: "Los pedidos que tus clientes hacen desde su cuenta para retirar en el local: recíbelos, prepáralos, avisa cuando estén listos y entrégalos cobrando en efectivo." },
       { id: "historial-neg", t: "Historial de ventas", i: "historial", d: "Todas las ventas de tu negocio: primero las de hoy y después el resto del historial, con filtros por periodo, cliente, medio de pago y orden, y descarga por filtros.",
         vacio: "" },
-      { id: "compras", t: "Registrar ventas antiguas", i: "compras", padre: "historial-neg", d: "Para las ventas que no se pudieron registrar en su momento (un corte de luz, se cayó internet, se olvidó). Las del día se registran en la Caja.",
+      { id: "compras", t: "Registro de ventas pasadas", i: "compras", padre: "historial-neg", d: "Para las ventas que no se pudieron registrar en su momento (un corte de luz, se cayó internet, se olvidó). Las del día se registran en la Caja.",
         vacio: "" },
       { id: "libro", t: "Libro diario", i: "libro", d: "El registro contable de tu negocio, día por día y en orden cronológico, con asientos de partida doble según el Código de Comercio. Incluye el informe de ventas del día o del periodo." },
       { id: "inventario", t: "Inventario", i: "inventario", d: "Tu lista de productos con su SKU, su código de barra y su valor. Desde aquí agregas, modificas o eliminas productos: en el registro de venta los datos no se pueden cambiar.",
@@ -8748,7 +8748,7 @@
       q("#cc-err").textContent = "";
       q("#cc-cuerpo").querySelectorAll("input, textarea").forEach(function (x) { x.disabled = true; });
       q("#cc-cerrar").hidden = true; q("#cc-imprimir").hidden = true; q("#cc-fin").hidden = false;
-      q("#cc-ok").textContent = "Caja cerrada (" + reg.id + "). El turno de " + t.cajero + " terminó y el cierre quedó en «Cierres de caja» y en su registro de turnos.";
+      q("#cc-ok").textContent = "Caja cerrada (" + reg.id + "). El turno de " + t.cajero + " terminó y el cierre quedó en «Arqueo de caja» y en su registro de turnos.";
       avisarDueno("Cierre de caja " + reg.id + " de " + t.cajero + " por " + reg.cerradoPor + ": " + (reg.diferencia ? (reg.diferencia < 0 ? "faltan " : "sobran ") + pesos(Math.abs(reg.diferencia)) : "cuadrada en $0") + ".", "informe", { tipo: "cierre", id: reg.id });
       clientesDe = null; cargarSesion();
       // Al cerrar esta ventana, la caja queda bloqueada hasta que se inicie el próximo turno
@@ -11313,7 +11313,7 @@
     ["Lo que se mira todos los días", [
       ["Informe de ventas del día o del periodo", "N.º de ventas, clientes atendidos, medios de pago, ventas fiadas, cajeros, productos vendidos y cuadre de caja.", "libro", "Libro diario › Informe de ventas"],
       ["Historial de ventas", "Todas las ventas con sus filtros por periodo, cliente, medio de pago y cajero, y su descarga.", "historial-neg", "Ventas › Historial de ventas"],
-      ["Cierres y cuadratura de caja", "Lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó, por turno.", "cierres", "Caja › Cierres de caja"],
+      ["Cierres y cuadratura de caja", "Lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó, por turno.", "cierres", "Ventas › Caja › Arqueo de caja"],
       ["Arqueo de caja", "Conteo de billetes y monedas contra lo vendido en efectivo.", "herramientas", "Herramientas › Arqueo de caja"]
     ]],
     ["Cobranza y fiado", [
@@ -11344,7 +11344,7 @@
       ["Clientes nuevos y cumpleaños", "Quiénes se sumaron y a quiénes saludar este mes.", "clientes", "Clientes"]
     ]],
     ["Canales de venta y beneficios", [
-      ["Pedidos para retiro (pickup)", "Pedidos recibidos, preparados, entregados y cancelados, con lo cobrado.", "pedidos", "Ventas › Compra a pedido"],
+      ["Pedidos para retiro (pickup)", "Pedidos recibidos, preparados, entregados y cancelados, con lo cobrado.", "pedidos", "Ventas › Pedidos pickup"],
       ["Canastas fijas", "Qué canasta tiene cada cliente, su horario de retiro y sus entregas.", "canastas", "Ventas › Canastas fijas"],
       ["Cupones y promociones", "Cupones creados, usados y el descuento que costaron.", "cupones", "Ventas › Cupones y promociones"],
       ["Puntos y canjes", "Puntos entregados, canjeados y el nivel de cada cliente.", "puntos", "Puntos › Puntos CrediBarrio"],
@@ -11700,7 +11700,9 @@
     autorizaciones: "Firmas", documentos: "Firmas", cuenta: "Cuenta" };
   var ORDEN_CLI = ["Inicio", "Compras", "Pagos y cupo", "Puntos", "Mis negocios", "Firmas", "Cuenta"];
   // Orden de los grupos del menú lateral: lo elige cada persona con «Ordenar menú» y queda guardado en este navegador
-  var ORDEN_BASE = ["Inicio", "Ventas", "Cobranza", "Clientes", "Productos", "Puntos", "Equipo", "Gestión", "Cuenta"], menuOrdenando = false;
+  // (20-nov-2026) Orden predeterminado: Resumen, Ventas, Inventario, Clientes, Equipo, Gestión, Cobranza, Puntos y Red
+  // («Red» se agrega después de «Puntos» más abajo; «Productos» pasa a llamarse «Inventario»)
+  var ORDEN_BASE = ["Inicio", "Ventas", "Productos", "Clientes", "Equipo", "Gestión", "Cobranza", "Puntos", "Cuenta"], menuOrdenando = false;
   function ordenMenu() {
     var g = [];
     try { g = JSON.parse(localStorage.getItem("credi_menu_orden") || "[]"); } catch (e) {}
@@ -12048,7 +12050,9 @@
     // (el del cliente usa los mismos contenedores, con sus propias áreas en orden fijo)
     var ORDEN_G = rol === "negocio" ? ordenMenu() : ORDEN_CLI, grupoAnt = null, html = "";
     // (12-nov-2026) «Mi negocio» y «Mi cuenta» ya no van en el menú: están dentro de Configuración (enConfig)
-    var items = MENU[rol].filter(function (m) { return !m.enConfig && menuSegunTipo(m.id) && !seccionOculta(m.id); }).map(function (m, i) { return { m: m, i: i, g: rol === "negocio" ? (GRUPO_MENU[m.id] || "Gestión") : (GRUPO_MENU_CLI[m.id] || "Cuenta") }; });
+    // Modo básico: solo lo del día a día (y la sección abierta, si se llegó a otra por el buscador)
+    var basico = modoBasico();
+    var items = MENU[rol].filter(function (m) { return !m.enConfig && menuSegunTipo(m.id) && !seccionOculta(m.id) && (!basico || MENU_BASICO.indexOf(m.id) >= 0 || m.id === sec.id); }).map(function (m, i) { return { m: m, i: i, g: rol === "negocio" ? (GRUPO_MENU[m.id] || "Gestión") : (GRUPO_MENU_CLI[m.id] || "Cuenta") }; });
     // «Principal» (Caja y Tienda online) va siempre arriba, justo bajo el logo; no se puede mover
     var rangoG = function (g) { return g === "Principal" ? -1 : ORDEN_G.indexOf(g); };
     items.sort(function (a, b) { return rangoG(a.g) - rangoG(b.g) || a.i - b.i; });
@@ -12076,7 +12080,8 @@
       // Al final del menú: Configuración (se abre como ventana en el centro de la pantalla) y, debajo, «Ordenar menú»
       '<div class="menu-bloque menu-bloque-config"><ul class="menu-lista"><li><button type="button" class="menu-config" data-config-abrir="cuenta" title="Configuración">' +
         icono("config") + '<span>Configuración</span></button></li></ul></div>' +
-      (rol === "negocio" ? '<div class="menu-orden">' + (menuOrdenando
+      (basico ? '<div class="menu-orden"><button type="button" data-modo-uso="completo" title="Vuelve al modo completo: todas las secciones en el menú">Modo básico · Ver todas las secciones</button></div>' : '') +
+      (rol === "negocio" && !basico ? '<div class="menu-orden">' + (menuOrdenando
       ? '<button type="button" data-menu-orden="listo" class="menu-orden-listo">✓ Listo</button><button type="button" data-menu-orden="restablecer">Restablecer</button>'
       : '<button type="button" data-menu-orden="editar" title="Cambiar el orden de los grupos del menú">⇅ Ordenar menú</button>') + '</div>' : '');
     medirBarra();
@@ -12730,7 +12735,7 @@
           return '<section class="pk-col pk-col-' + c[0] + '" aria-label="' + c[1] + '"><header><div><h2>' + c[1] + '</h2><small>' + c[2] + '</small></div><b>' + lc.length + '</b></header>' +
             (lc.length ? '<div class="pk-lista">' + lc.map(function (p) { return tarjetaPedido(p, true); }).join("") + '</div>' : '<p class="pk-col-vacio">Sin pedidos en este estado.</p>') + '</section>';
         }).join("") + '</div>' : '<div class="perfil-vacio">No hay pedidos pendientes. Cuando un cliente pida desde su cuenta o desde tu tienda online, aparecerá aquí con un sonido de caja.</div>') +
-        '<p class="perfil-nota">Aquí solo está lo que falta por preparar o entregar. Los pedidos ya entregados o cancelados y los totales están en <a href="#perfil-pedidos" data-perfil="pedidos">Compra a pedido</a>.</p></section>';
+        '<p class="perfil-nota">Aquí solo está lo que falta por preparar o entregar. Los pedidos ya entregados o cancelados y los totales están en <a href="#perfil-pedidos" data-perfil="pedidos">Pedidos pickup</a>.</p></section>';
     }
     var cuenta = function (e) { return l.filter(function (p) { return p.estado === e; }).length; };
     // (20-nov-2026) Un pedido cuya venta se anuló ya no cuenta como «entregado y cobrado»
@@ -15631,7 +15636,7 @@
     negocio: [
       ["resumen", "Resumen", "Tu tablero: ventas del día, fiados, cupos y gráficos. Puedes personalizar qué indicadores ves y en qué orden."],
       ["caja", "Caja", "Aquí registras y atiendes las ventas del día. Se abre en pantalla completa y queda abierta durante todo el turno, con lector de código de barras, medios de pago y cierre de caja."],
-      ["cierres", "Cierres de caja", "El historial de tus cuadraturas: lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó."],
+      ["cierres", "Arqueo de caja", "El historial de tus cuadraturas: lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó."],
       ["pedidos", "Pedidos (pickup)", "Tus clientes piden desde su cuenta y retiran en el local. Los recibes con sonido, los preparas con la lista de recolección y conversas por chat."],
       ["compras", "Registrar ventas", "Registra ventas a tus clientes (también las antiguas) y revisa el historial completo."],
       ["libro", "Libro diario", "Anota cada venta del día durante el turno, como en tu cuaderno, y descárgalo al cerrar."],
@@ -15977,7 +15982,7 @@
   (function () {
     function m(id) { return MENU.negocio.filter(function (x) { return x.id === id; })[0]; }
     if (m("pedidos")) {
-      m("pedidos").t = "Compra a pedido";
+      m("pedidos").t = "Pedidos pickup";
       m("pedidos").d = "Los pedidos que tus clientes hacen desde su cuenta o desde tu tienda online para retirar en el local: recíbelos, prepáralos, avisa cuando estén listos y entrégalos cobrando en efectivo.";
     }
     if (m("inventario")) m("inventario").t = "Productos";
@@ -15999,7 +16004,23 @@
     ["inventario", "precios", "categorias", "stock", "recepcion", "proveedores", "informes-inv"].forEach(function (k) { GRUPO_MENU[k] = "Inventario"; });
     var ip = ORDEN_BASE.indexOf("Productos");
     if (ip >= 0) ORDEN_BASE[ip] = "Inventario";
+
+    // (20-nov-2026) Grupo «Ventas» ordenado como el día del negocio: la caja y su arqueo, el turno y sus cajeros, el
+    // historial (con las ventas pasadas), la tienda online, los pedidos pickup, las devoluciones y cambios y los informes
+    // de ventas. Caja y Tienda online dejan «Principal» (arriba solo queda el Resumen) y el grupo «Equipo» se une a Ventas.
+    // «Devoluciones y cambios» e «Informes de ventas» por ahora son solo el botón y su página de presentación.
+    menuDespues("negocio", "pendientes", { id: "devoluciones", t: "Devoluciones y cambios", i: "devolucion", d: "Las devoluciones y los cambios de productos de todas tus ventas: qué se devolvió, cuánto, cómo se reembolsó y si el producto volvió al stock.",
+      vacio: "Muy pronto: aquí verás juntas todas las devoluciones y cambios. Por ahora se registran desde el Historial de ventas, en el detalle de cada venta." });
+    menuDespues("negocio", "devoluciones", { id: "informes-ventas", t: "Reportes e informes de ventas", i: "informes", d: "Informes de tus ventas por periodo, medio de pago, cajero, producto y canal (caja, tienda online y pickup), para descargar en PDF o Excel.",
+      vacio: "Muy pronto: aquí estarán los informes de ventas listos para descargar." });
+    var VENTAS = ["caja", "cierres", "turno", "cajeros", "historial-neg", "compras", "tienda", "pedidos", "pendientes", "devoluciones", "informes-ventas", "cupones", "canastas", "libro"];
+    var lv = VENTAS.map(m).filter(Boolean), resto = MENU.negocio.filter(function (x) { return VENTAS.indexOf(x.id) < 0; });
+    var ir = resto.map(function (x) { return x.id; }).indexOf("resumen") + 1;
+    MENU.negocio.length = 0;
+    resto.slice(0, ir).concat(lv, resto.slice(ir)).forEach(function (x) { MENU.negocio.push(x); });
+    VENTAS.forEach(function (k) { GRUPO_MENU[k] = "Ventas"; });
   })();
+  ICONOS.devolucion = '<path d="M9 5L4.5 9.5 9 14"/><path d="M4.5 9.5H15a4.5 4.5 0 0 1 0 9H9"/>';
 
   // ===================== Finanzas (13-nov-2026) =====================
   // Una sección con cinco pestañas: el mes (ganancia real), Gastos, Meta de ventas, Balance (lo que el negocio declara:
@@ -16869,7 +16890,7 @@
   menuDespues("negocio", "tienda", { id: "tienda-ver", t: "Ver mi tienda", i: "vitrina", padre: "tienda", d: "Tu tienda online tal como la ven tus clientes: portada, banners, ofertas, categorías, buscador y canasta. Puedes probarla sin enviar pedidos." });
   menuDespues("negocio", "tienda-ver", { id: "tienda-diseno", t: "Diseño de la tienda", i: "editar", padre: "tienda", d: "Arma tu tienda: el color, qué secciones se ven y en qué orden, el buscador y los banners de portada con tus promociones." });
   menuDespues("negocio", "tienda-diseno", { id: "tienda-ofertas", t: "Ofertas y destacados", i: "cupon", padre: "tienda", d: "Pon precio de oferta a tus productos, con fecha de término, y elige los destacados que salen primero en tu tienda." });
-  GRUPO_MENU["tienda-ver"] = GRUPO_MENU["tienda-diseno"] = GRUPO_MENU["tienda-ofertas"] = "Principal";
+  GRUPO_MENU["tienda-ver"] = GRUPO_MENU["tienda-diseno"] = GRUPO_MENU["tienda-ofertas"] = "Ventas";
   function guardarTienda(cambios) { var t = Object.assign(datosTienda(), cambios); window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "tienda", t); return t; }
   function tnAccesos(actual) {
     return '<div class="barra-herr tn-accesos"><a class="' + (actual === "tienda-ver" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda-ver" data-perfil="tienda-ver">👀 Ver mi tienda</a>' +
@@ -17414,6 +17435,31 @@
     var modo = "completo"; try { modo = localStorage.getItem("credi_notif_modo") || "completo"; } catch (e) {}
     document.documentElement.classList.toggle("notif-basico", modo === "basico");
   }
+  // (21-nov-2026) Modo de uso del negocio: «Básico» o «Completo». El básico es para el almacén que parte: el menú muestra
+  // solo lo del día a día (vender, cuadrar la caja, los pedidos, los productos, los clientes y el fiado). No quita nada:
+  // las demás secciones siguen funcionando y se abren desde el buscador, desde «Ver todas las secciones» al final del menú
+  // o volviendo al modo completo en Configuración › Personalización. Queda en este equipo y en la cuenta.
+  var MENU_BASICO = ["resumen", "caja", "cierres", "historial-neg", "pedidos", "pendientes", "inventario", "stock", "recepcion",
+    "clientes", "deudas", "pagos", "autorizaciones", "reportes", "agenda", "servicios"];
+  function modoBasico() {
+    if (rol !== "negocio") return false;
+    try { return localStorage.getItem("credi_modo_uso") === "basico"; } catch (e) { return false; }
+  }
+  function aplicarModoUso(modo) {
+    if (modo) { try { localStorage.setItem("credi_modo_uso", modo); } catch (e) {} }
+    document.documentElement.classList.toggle("modo-basico", modoBasico());
+  }
+  function cambiarModoUso(modo) {
+    aplicarModoUso(modo);
+    if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ modoUso: modo }); } catch (e) {}
+    try { dibujar(secActual || "resumen"); } catch (e) {}
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-modo-uso]");
+    if (!b) return;
+    e.preventDefault();
+    cambiarModoUso(b.getAttribute("data-modo-uso"));
+  });
   // Al iniciar sesión se toman los ajustes guardados en la cuenta (si este navegador aún no tiene los suyos)
   function sincronizarAjustesCuenta() {
     var c = window.CREDI_DB && window.CREDI_DB.miCuenta && window.CREDI_DB.miCuenta();
@@ -17426,8 +17472,9 @@
         if (a.notif.alertas && !localStorage.getItem("credi_tono_alertas")) localStorage.setItem("credi_tono_alertas", a.notif.alertas);
         if (a.notif.mensajes && !localStorage.getItem("credi_tono_mensajes")) localStorage.setItem("credi_tono_mensajes", a.notif.mensajes);
       }
+      if (a.modoUso && !localStorage.getItem("credi_modo_uso")) localStorage.setItem("credi_modo_uso", a.modoUso);
     } catch (e) {}
-    aplicarApariencia(); aplicarNotif(); pintarAvatar();
+    aplicarApariencia(); aplicarNotif(); aplicarModoUso(); pintarAvatar();
   }
 
   // ---------- Foto de la persona en el encabezado (acceso a Configuración › Mi cuenta) ----------
@@ -17616,6 +17663,8 @@
     h += '<section class="cfg-bloque" id="cf-personal"><h4>Personalización</h4>' +
       '<div class="cfg-fila"><div><b>Apariencia</b><small>Claro, oscuro o según el equipo (automático).</small></div>' + segmentado("cf-tema", [["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "auto"]], modo) + '</div>' +
       '<div class="cfg-fila"><div><b>Ubicación del menú</b><small>A la izquierda (predeterminado) o a la derecha.</small></div>' + segmentado("cf-lado", [["izquierda", "Izquierda", "ladoIzq"], ["derecha", "Derecha", "ladoDer"]], lado) + '</div>' +
+      (rol === "negocio" ? '<div class="cfg-fila"><div><b>Modo de uso</b><small>Básico: el menú muestra solo lo del día a día (caja, pedidos, productos, clientes y fiado). No se pierde nada: lo demás se abre desde el buscador o con «Ver todas las secciones».</small></div>' +
+        segmentado("cf-uso", [["basico", "Básico"], ["completo", "Completo"]], modoBasico() ? "basico" : "completo") + '</div>' : '') +
       '<div class="mdl-grid cfg-grid">' +
         campo("cf-idioma", "Idioma", '<select id="cf-idioma" data-cfg-ajuste="idioma">' + opciones(IDIOMAS, a.idioma || "es-CL") + '</select>') +
         campo("cf-zona", "Zona horaria", '<select id="cf-zona" data-cfg-ajuste="zona">' + opciones(ZONAS, a.zona || "America/Santiago") + '</select>') +
@@ -17982,6 +18031,10 @@
       if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ tema: tema, menuLado: lado }); } catch (ex) {}
       cfgAviso("✓ Apariencia guardada"); return;
     }
+    if (t.name === "cf-uso") {
+      cambiarModoUso(t.value);
+      cfgAviso(t.value === "basico" ? "✓ Modo básico: el menú muestra solo lo del día a día" : "✓ Modo completo: todas las secciones en el menú"); return;
+    }
     if (t.name === "cf-nmodo") {
       try { localStorage.setItem("credi_notif_modo", t.value); } catch (ex) {}
       aplicarNotif(); guardarNotif(); cfgAviso(t.value === "basico" ? "✓ Notificaciones en modo básico" : "✓ Notificaciones en modo completo"); return;
@@ -18279,7 +18332,7 @@
   // Al mostrar el perfil: ajustes de la cuenta, foto del encabezado y apariencia
   var irPerfilOrig = window.CREDI_PERFIL_IR;
   if (irPerfilOrig) window.CREDI_PERFIL_IR = function (n) { var r = irPerfilOrig.apply(this, arguments); try { sincronizarAjustesCuenta(); sincronizarCategorias(); } catch (e) {} try { pintarTrabajador(); } catch (e) {} return r; };
-  aplicarApariencia(); aplicarNotif();
+  aplicarApariencia(); aplicarNotif(); aplicarModoUso();
 
   // =====================================================================================================
   // Íconos propios en lugar de emojis: los textos de botones, estados e indicadores (listo, recolectado,
@@ -18505,7 +18558,7 @@
       ventasAnuladasHtml() +
     '</section>';
     h += '<p class="perfil-nota">¿Falta una venta de otro día? Regístrala en ' +
-      '<a href="#perfil-compras" data-perfil="compras">Registrar ventas antiguas</a>.</p>';
+      '<a href="#perfil-compras" data-perfil="compras">Registro de ventas pasadas</a>.</p>';
     return h;
   }
   function iniciarHistorialNeg() {

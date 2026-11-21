@@ -62,7 +62,7 @@
 /* Contadores y avisos: rosado */
 .pk-badge, .menu-marca, #perfil-aviso-n { background: var(--rosa) !important; color: #FFFFFF !important; }
 /* Barras de progreso y gráficos con el índigo */
-.pts-barra i, .fz-barra i, .db-uso > span { background: linear-gradient(90deg, var(--marca), #8C7BEA) !important; }
+.pts-barra i, .fz-barra i, .db-uso > span { background: linear-gradient(90deg, var(--marca), #8C7BEA); }
 
 /* ===================== Menú lateral (expandido): sin panel, ícono + texto ===================== */
 
@@ -85,7 +85,7 @@
 
 
 /* ---------- Títulos: navy, peso medio ---------- */
-:root:not([data-credi-tema="dark"]) :is(.perfil-contenido h1, .sec-cab h1, .sec-titulo, .db-card h2, .pg-card h2, .pts-card h3) { color: #1E2A4A !important; }
+:root:not([data-credi-tema="dark"]) :is(.perfil-contenido h1, .sec-cab h1, .sec-titulo, .db-card h2, .pg-card h2, .pts-card h3) { color: #1E2A4A; }
 
 /* ===================== Diseño en columnas =====================
    La página tiene 3 columnas en pantallas anchas: el menú y, en el contenido, una columna principal y una lateral
@@ -95,7 +95,7 @@
 @media (min-width: 1280px) {
   .db-dos { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr); gap: 18px; align-items: start; }
   .db-col-main .db-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)) !important; }
-  .fx-raiz { display: block !important; columns: 2; column-gap: 18px; }
+  .fx-raiz { display: block; columns: 2; column-gap: 18px; }
   .fx-raiz > * { break-inside: avoid; margin: 0 0 18px !important; }
   .fx-raiz > :is(.barra-herr, .perfil-nota, .perfil-vacio, .co-grid, .fz-hero, .perfil-tarjetas, .mdl-error, .vt-msg) { column-span: all; }
   .fx-raiz > :has(.rc-tabla-wrap, .co-grid) { column-span: all; }
@@ -122,7 +122,7 @@
 /* «Ver detalle» y similares: contorno índigo, más chico */
 .tb-ver { min-height: 34px; padding: 0 14px !important; font-size: .8rem !important; background: rgba(255, 255, 255, .7) !important; border: 1px solid rgba(var(--marca-rgb), .32) !important; color: var(--marca) !important; box-shadow: none !important; }
 .tb-ver:hover { background: var(--marca) !important; color: #FFFFFF !important; border-color: var(--marca) !important; }
-.tb-ver svg, .tb-ver i { color: currentColor !important; }
+.tb-ver svg, .tb-ver i { color: currentColor; }
 /* Filtros (pestañas): el activo en índigo */
 #perfil-contenido :is(.cli-filtros, .vt-filtros, #dc-filtros, .db-filtros, #pg-filtros, .gm-tabs, [role="group"]) > button[aria-pressed],
 #perfil-contenido button.db-chip, #perfil-contenido button.cli-f, #perfil-contenido button.tb-chip {
@@ -133,7 +133,7 @@
 #perfil-contenido :is(.cli-filtros, .vt-filtros, #dc-filtros, .db-filtros, #pg-filtros, .gm-tabs, [role="group"]) > button[aria-pressed="true"] {
   background: var(--marca) !important; border-color: var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 8px 18px -10px rgba(var(--marca-rgb), .9) !important;
 }
-#perfil-contenido button[aria-pressed="true"] span { color: inherit !important; }
+#perfil-contenido button[aria-pressed="true"] span { color: inherit; }
 /* Botones del encabezado del perfil: píldoras de vidrio */
 :root:not([data-credi-tema="dark"]) .perfil-cab :is(.ia-btn, .cuenta-btn, .ajustes-btn, .perfil-mas) { border-radius: 999px !important; background: rgba(255, 255, 255, .72) !important; border: 1px solid rgba(255, 255, 255, .95) !important; }
 /* Modo oscuro: secundarios translúcidos */
@@ -226,7 +226,7 @@ html body :is(.rc-btn, .pr-btn, .rec-btn, .rc-sec, .db-acc, .tb-sug, .tb-ver, .c
 /* Peligro (eliminar o desactivar): mismo formato que el principal, en rojo */
 html body .mc-rojo:not(#_) { background: #DC2626 !important; border: 1px solid #DC2626 !important; color: #FFFFFF !important; border-radius: 999px !important; box-shadow: 0 10px 22px -12px rgba(220, 38, 38, .8) !important; }
 /* Los grupos de pestañas quedan sin caja de fondo y con espacio entre botones */
-html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .vt-pag):not(#_) { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: 8px !important; display: flex; flex-wrap: wrap; }
+html body :is(.pg-tabs, .vt-chips, .dl-pestanas, .gm-tabs, .vt-pag):not(#_) { background: transparent !important; border: 0 !important; box-shadow: none; padding: 0 !important; gap: 8px !important; display: flex; flex-wrap: wrap; }
 @media (max-width: 560px) {
   html body :is(.rc-btn, .pr-btn, .rec-btn, .rc-sec, .db-acc, .tb-sug, .dl-btn, .mc-rojo):not(#_) { border-radius: 14px !important; min-height: 44px; padding: 8px 14px !important; text-align: center; }
 }
@@ -237,8 +237,8 @@ html body .sec-cab:not(#_) { border-radius: 18px !important; padding: 18px 24px 
 @media (max-width: 560px) { html body .sec-cab:not(#_) { padding: 14px 16px !important; border-radius: 16px !important; } }
 html body .sec-cab:not(#_) { background: #FFFFFF !important; background-image: none !important; border: 1px solid rgba(30, 42, 74, .07) !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 /* Los títulos que van solos, sin descripción (por ejemplo «Resumen»), usan la misma caja */
-html body #perfil-contenido > .sec-titulo:not(#_) { background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .07) !important; border-radius: 18px !important; padding: 16px 24px !important;
-  box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28) !important; }
+html body #perfil-contenido > .sec-titulo:not(#_) { background: #FFFFFF; border: 1px solid rgba(30, 42, 74, .07); border-radius: 18px !important; padding: 16px 24px !important;
+  box-shadow: 0 1px 2px rgba(30, 42, 74, .05), 0 14px 34px -22px rgba(56, 66, 150, .28); }
 @media (max-width: 560px) { html body #perfil-contenido > .sec-titulo:not(#_) { padding: 14px 16px !important; border-radius: 16px !important; } }
 
 /* ===================== Título de página unido a su primer contenedor (13 de noviembre de 2026) =====================
@@ -297,8 +297,8 @@ html body td.db-acc-col .db-acc svg:not(#_) { width: 16px; height: 16px; }html b
 @media (min-width: 1280px) { html body :is(td, th).db-acc-col:not(#_) { width: 166px; min-width: 166px; } }/* Botones sobre tarjetas oscuras (Puntos, Fidelización, tarjeta del cliente): blancos con texto índigo */
 html body :is(.pts-hero, .fz-hero, .lb-hero, .vit-cab) :is(.rc-btn, .pts-hero-btn):not(#_) { background: #FFFFFF !important; border-color: #FFFFFF !important; color: #2E3BB0 !important; box-shadow: 0 10px 22px -12px rgba(0, 0, 0, .5) !important; }
 html body :is(.pts-hero, .fz-hero, .lb-hero, .vit-cab) .rc-sec:not(#_) { background: rgba(255, 255, 255, .14) !important; border-color: rgba(255, 255, 255, .45) !important; color: #FFFFFF !important; }/* Selectores hechos con opciones (ej. «Contar monedas / Escribir el monto»): mismas pestañas del sitio */
-html body .ap-modo:not(#_) { display: flex; gap: 8px; flex-wrap: wrap; background: transparent !important; border: 0 !important; padding: 0 !important; }
-html body .ap-modo > label:not(#_) { min-height: 36px; padding: 0 16px !important; border-radius: 999px !important; display: inline-flex; align-items: center; font-weight: 600; font-size: .82rem;
+html body .ap-modo:not(#_) { display: flex; gap: 8px; flex-wrap: wrap; background: transparent; border: 0; padding: 0; }
+html body .ap-modo > label:not(#_) { min-height: 36px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; font-weight: 600; font-size: .82rem;
   background: #FFFFFF !important; border: 1px solid rgba(30, 42, 74, .12) !important; color: #1E2A4A !important; box-shadow: 0 1px 2px rgba(30, 42, 74, .05) !important; cursor: pointer; }
 html body .ap-modo > label:has(input:checked):not(#_) { background: #4152D9 !important; border-color: #4152D9 !important; color: #FFFFFF !important; box-shadow: 0 10px 22px -12px rgba(65, 82, 217, .85) !important; }
 /* =====================================================================================
@@ -306,10 +306,10 @@ html body .ap-modo > label:has(input:checked):not(#_) { background: #4152D9 !imp
    a la altura de la ventana; en pantallas bajas la tarjeta se compacta y, si aun así no cabe, se oculta.
    ===================================================================================== */
 @media (min-width: 900px) {
-  html body .registro .reg-izq:not(#_) { overflow: hidden !important; justify-content: center !important; scrollbar-width: none; min-height: 0; }
+  html body .registro .reg-izq:not(#_) { overflow: hidden; justify-content: center; scrollbar-width: none; min-height: 0; }
   html body .registro .reg-izq::-webkit-scrollbar { width: 0; height: 0; }
   html body .registro .reg-izq .reg-estas:not(#_) { font-size: clamp(1.5rem, 4.4vh, 2.5rem) !important; line-height: 1.12 !important; margin-top: 0 !important; margin-bottom: clamp(8px, 2vh, 18px) !important; }
-  html body .registro .reg-izq .reg-sub:not(#_) { font-size: clamp(.84rem, 1.9vh, 1rem) !important; margin-bottom: clamp(10px, 2.4vh, 26px) !important; }
+  html body .registro .reg-izq .reg-sub:not(#_) { font-size: clamp(.84rem, 1.9vh, 1rem); margin-bottom: clamp(10px, 2.4vh, 26px); }
   html body .registro .reg-izq .reg-opciones:not(#_) { margin-top: 0 !important; }
   html body .registro .reg-izq .reg-opciones :is(p, .reg-op-desc):not(#_) { font-size: clamp(.78rem, 1.75vh, .95rem) !important; line-height: 1.5 !important; }
 }
@@ -350,12 +350,12 @@ html body .ap-modo > label:has(input:checked):not(#_) { background: #4152D9 !imp
 /* ===================== Pie de página azul (el de «barrio fuerte»), solo en la página principal; en el resto el pie es transparente =====================
    El fondo no cambia al pasar el cursor: solo se aclara y subraya la palabra que se apunta. */
 html body .inicio footer.pie:not(#_), html body .inicio footer.pie:hover:not(#_), html body .inicio footer.pie:focus-within:not(#_) { background: #2E3BB0 !important; background-image: none !important; color: #DDE1FA !important; border: 0 !important; opacity: 1 !important; transition: none !important; filter: none !important; }
-html body .inicio footer.pie :is(a, span, p, small, button):not(#_) { color: #DDE1FA !important; opacity: 1 !important; transition: color .15s; }
+html body .inicio footer.pie :is(a, span, p, small, button):not(#_) { color: #DDE1FA !important; opacity: 1; transition: color .15s; }
 html body .inicio footer.pie a:is(:hover, :focus-visible):not(#_) { color: #FFFFFF !important; text-decoration: underline !important; text-underline-offset: 3px; }
 /* Pie centrado: todas las palabras en una franja pareja, centradas a lo ancho y a lo alto */
 html body footer.pie:not(#_) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: center !important; text-align: center !important; gap: 4px 22px !important; padding: 12px clamp(16px, 4vw, 54px) !important; }
-html body footer.pie nav:not(#_) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: center !important; gap: 4px 22px !important; margin: 0 !important; padding: 0 !important; width: auto !important; flex: 0 1 auto !important; }
-html body footer.pie nav a:not(#_) { margin: 0 !important; padding: 2px 0 !important; line-height: 1.4 !important; }
+html body footer.pie nav:not(#_) { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: center !important; gap: 4px 22px !important; margin: 0; padding: 0 !important; width: auto !important; flex: 0 1 auto; }
+html body footer.pie nav a:not(#_) { margin: 0; padding: 2px 0 !important; line-height: 1.4 !important; }
 
 /* ===================== Registro con opción elegida (computador): panel blanco a la derecha =====================
    El formulario ya no va en una tarjeta flotante: toda la franja derecha es blanca, de borde superior a inferior
@@ -388,7 +388,7 @@ html body footer.pie nav a:not(#_) { margin: 0 !important; padding: 2px 0 !impor
 }
 /* Títulos principales de cada vista */
 html body :is(#vista h1, .registro-titulo, .reg-estas, .sec-titulo, .sec-titulo span:last-child, .registro-exito p):not(#_) { font-weight: 800 !important; letter-spacing: -0.03em !important; }
-html body #vista-registro .reg-estas strong:not(#_) { font-weight: 800 !important; color: var(--marca-oscura) !important; }
+html body #vista-registro .reg-estas strong:not(#_) { font-weight: 800; color: var(--marca-oscura) !important; }
 /* Títulos de tarjetas y ventanas: mismo trazo que «Acceso para negocios» */
 html body :is(.db-card > h2, .pg-card > h2, .mdl h2, .reg-panel h2):not(#_) { letter-spacing: -0.02em !important; }
 /* Botones y filtros con la forma de los de la portada */
@@ -398,7 +398,7 @@ html body #perfil-contenido :is(button.db-chip, button.cli-f, button.tb-chip):no
 html body :is(.pg-chips button, .pg-tabs button, .pestanas button):not(#_),
 html body .perfil-cab :is(.ia-btn, .cuenta-btn, .ajustes-btn, .perfil-mas):not(#_) { border-radius: var(--radio-control, 10px) !important; }
 /* Gráfico de los últimos 7 días: el mismo degradado de las barras de la portada */
-html body .hoy-barra i:not(#_) { background: linear-gradient(180deg, #48CAE4 0%, var(--marca) 100%) !important; box-shadow: 0 8px 16px -10px rgba(var(--marca-rgb), .7) !important; }
+html body .hoy-barra i:not(#_) { background: linear-gradient(180deg, #48CAE4 0%, var(--marca) 100%) !important; box-shadow: 0 8px 16px -10px rgba(var(--marca-rgb), .7); }
 
 /* ===================== Pulido visual general (11 de noviembre de 2026) =====================
    Detalles finos que se aplican a todo el sitio, sin cambiar contenido ni estructura. */
@@ -818,7 +818,7 @@ html body.ver-pagina #vista-scroll > .pie:not(#_) { flex: none; margin: 0 !impor
   
   
   html body .perfil .perfil-lateral:not(#_) {
-    position: sticky !important; top: 0 !important; align-self: flex-start !important; margin: 0 !important;
+    position: sticky !important; top: 0 !important; align-self: flex-start; margin: 0;
     width: var(--lat-w) !important; height: 100dvh !important; max-height: none !important;
     padding: 20px 16px 16px !important; border: 0 !important; border-right: 1px solid rgba(30, 42, 74, .08) !important; border-radius: 0 !important;
     background: #FFFFFF !important; box-shadow: 14px 0 40px -34px rgba(46, 59, 176, .55) !important;
@@ -837,16 +837,16 @@ html body.ver-pagina #vista-scroll > .pie:not(#_) { flex: none; margin: 0 !impor
    ===================================================================================== */
 /* Texto mínimo legible (había rótulos de 9,6 a 10,2 px) */
 html body :is(.hoy-t > span, .hoy-barra > span, .perfil-tarjeta .et, .ld-totales small, .rd-solo, .tb-card .et):not(#_) { font-size: max(.69rem, 10.500px) !important; }
-html body :is(kbd, .cx-cobrar small, .cx-qr small):not(#_) { font-size: max(.66rem, 10.500px) !important; }
+html body :is(kbd, .cx-cobrar small, .cx-qr small):not(#_) { font-size: max(.66rem, 10.500px); }
 /* Botones de acción dentro de las tablas: ya no quedan pegados entre sí */
 html body td.dc-acc > :is(a, button):not(#_) { margin: 3px 6px 3px 0 !important; }
 html body td:has(> .cli-sin-contrato) > span:not(#_) { margin: 2px 4px 2px 0; }
 /* Zonas táctiles cómodas en pantallas táctiles (mínimo ~40 px de alto) */
 @media (pointer: coarse) {
   html body footer.pie a:not(#_) { display: inline-flex !important; align-items: center; min-height: 40px; }
-  html body :is(.olvido, .rec-link):not(#_) { display: inline-block; padding-block: 10px !important; }
+  html body :is(.olvido, .rec-link):not(#_) { display: inline-block; padding-block: 10px; }
   html body label.terminos a:not(#_) { display: inline-block; padding-block: 4px; }
-  html body :is(.cd-chk, .cg-sw, label.terminos) input:is([type="checkbox"], [type="radio"]):not(#_) { width: 22px !important; height: 22px !important; min-width: 22px; }
+  html body :is(.cd-chk, .cg-sw, label.terminos) input:is([type="checkbox"], [type="radio"]):not(#_) { width: 22px; height: 22px; min-width: 22px; }
   html body #perfil-contenido :is(td, .db-sub, .fam-lista li) > a:not([class]):not(#_) { display: inline-block; padding-block: 8px; }
   html body .db-fila-btn:not(#_) { min-height: 38px; }
 }
@@ -908,7 +908,7 @@ html body #perfil-contenido form.rd-busca > button:not(#_) { flex: 0 0 auto; min
        como una caja con borde y 24 px de relleno dentro de la tarjeta (los campos quedaban apretados).
        Va con especificidad mínima (:where) para que las reglas propias de cada formulario sigan mandando. */
 :where(#perfil-contenido) form { padding: 0; background: transparent; border: 0; border-radius: 0; }
-html body #perfil-contenido .db-card > form.mdl-form:first-child:not(#_) { margin-top: 0 !important; }
+html body #perfil-contenido .db-card > form.mdl-form:first-child:not(#_) { margin-top: 0; }
 /* 1c. Los avisos de error y las zonas de ayuda vacías ya no reservan espacio entre los campos y el botón */
 html body #perfil-contenido form > :is(.mdl-error, .vt-chips, div[id], p[id]):empty:not(#_) { display: none !important; }
 
@@ -917,14 +917,14 @@ html body .rp-grid > .db-card:not(#_) { margin: 0 !important; }
 
 /* 3. Clientes: la luz de conexión va en línea con el nombre (la clase .cx de la Caja la convertía en un bloque aparte)
       y el RUT ya no se parte en dos líneas */
-html body span.cx:has(> .cx-luz):not(#_) { display: inline-block !important; flex: none !important; min-height: 0 !important; margin-right: 8px; vertical-align: 1px; }
+html body span.cx:has(> .cx-luz):not(#_) { display: inline-block; flex: none; min-height: 0; margin-right: 8px; vertical-align: 1px; }
 html body .rc-tabla td.rc-col-rut:not(#_) { white-space: nowrap !important; overflow-wrap: normal; }
 
 /* 4. Recepción: «+ Producto nuevo» en una sola línea y los seis datos en dos filas parejas */
 html body .rc2-agregar > a.rc-sec:not(#_) { white-space: nowrap; }
 @media (min-width: 900px) {
   html body .rc2-agregar > a.rc-sec:not(#_) { flex: none; display: inline-flex; align-items: center; justify-content: center; }
-  html body #rc2-form .mdl-grid:not(#_) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  html body #rc2-form .mdl-grid:not(#_) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* 5. Rótulos de indicadores y encabezados de tabla: tamaño mínimo legible y un gris con contraste suficiente
@@ -934,8 +934,8 @@ html body :is(.tb-t, .perfil-tarjeta .et, .hoy-t > span, .rc-tabla th, .vt-datos
 
 /* 6. Gráficos del tablero: el nombre y el valor de cada serie van en tinta (en celeste o amarillo no se leían);
       el color de la serie queda en la barra y en el punto de la leyenda */
-html body .tb-fila > .top > span:not(#_), html body .tb-leyenda li > span:not(#_) { color: #4A5573 !important; }
-html body .tb-fila > .top > b:not(#_), html body .tb-leyenda li > b:not(#_) { color: #1E2A4A !important; }
+html body .tb-fila > .top > span:not(#_), html body .tb-leyenda li > span:not(#_) { color: #4A5573; }
+html body .tb-fila > .top > b:not(#_), html body .tb-leyenda li > b:not(#_) { color: #1E2A4A; }
 
 /* 7. Indicadores de «hoy» en computador: los cinco casilleros llenan dos filas (3 + 2) en vez de dejar uno suelto */
 @media (min-width: 900px) {
@@ -950,7 +950,7 @@ html body .aviso.leido > p:not(#_) { color: #56607C !important; }
 
 /* 9. Horario de atención: los campos de hora con el mismo aspecto que el resto de los campos */
 html body .hz-dia input:not([type="checkbox"]):not(#_) { height: 38px; padding: 0 10px !important; font: inherit; font-variant-numeric: tabular-nums; border-radius: 10px; }
-@media (min-width: 641px) { html body .hz-dia:not(#_) { grid-template-columns: 110px 110px minmax(0, 170px) auto minmax(0, 170px) !important; justify-content: start; gap: 8px 12px; } }
+@media (min-width: 641px) { html body .hz-dia:not(#_) { grid-template-columns: 110px 110px minmax(0, 170px) auto minmax(0, 170px); justify-content: start; gap: 8px 12px; } }
 
 /* 10. Herramientas: íconos en la paleta del sitio (venían en verde, rojo, morado, naranjo y turquesa) */
 html body [style*="--hr-color"]:not(#_) { --hr-color: #4152D9 !important; }
@@ -1009,7 +1009,7 @@ html body .aviso .rc-ejemplo:not(#_) { font-size: max(.66rem, 10.5px) !important
 
 /* 16. Tablas en celular (modo ficha): la celda del ID conservaba un ancho de 1 % y su rótulo quedaba montado sobre el valor
        («ID del negocio» encima de «RNEG000001») */
-@media (max-width: 640px) { html body .perfil .rc-tabla td.id-cli:not(#_) { width: auto !important; } }
+@media (max-width: 640px) { html body .perfil .rc-tabla td.id-cli:not(#_) { width: auto; } }
 
 /* 17. Puntos en celular: los cuatro accesos con un poco de aire para que «Movimientos» no toque los bordes */
 @media (max-width: 420px) { html body .pts-acc a:not(#_) { padding-inline: 2px; letter-spacing: -.015em; } }
@@ -1034,12 +1034,12 @@ html body .hc-extra > button:not(#_) { white-space: nowrap; }
    ===================================================================================== */
 
 /* ---------- 1. Menú lateral: botón delgado para contraer arriba, logo fijo y centrado, la lista se desplaza ---------- */
-html body .perfil .perfil-lateral:not(#_) { overflow: hidden !important; display: flex !important; flex-direction: column !important; }
+html body .perfil .perfil-lateral:not(#_) { overflow: hidden; display: flex; flex-direction: column; }
 html body .perfil .perfil-lateral > .perfil-cuenta:not(#_) { flex: none; }
 html body .perfil #perfil-menu:not(#_) { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(30, 42, 74, .18) transparent; padding-right: 2px; margin-right: -2px; }
 html body .perfil .perfil-lateral .perfil-asa:not(#_) {
-  position: static !important; left: auto !important; top: auto !important; transform: none !important; flex: none;
-  width: 100% !important; padding: 0 !important;
+  position: static; left: auto !important; top: auto; transform: none; flex: none;
+  width: 100% !important; padding: 0;
   display: flex !important; align-items: center; justify-content: flex-end;
   border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
   color: #8A93AD !important; cursor: pointer; -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -1278,7 +1278,7 @@ html body .tn-lista .tn-mini:not(#_) { width: 36px !important; height: 36px !imp
 
 /* ---------- 5. Íconos propios (reemplazan a los emojis en botones, estados e indicadores) ---------- */
 html body .ico-e:not(#_) { display: inline-flex; align-items: center; justify-content: center; width: 1.15em; height: 1.15em; margin: 0 .12em; vertical-align: -.2em; flex: none; }
-html body .ico-e svg:not(#_) { width: 100% !important; height: 100% !important; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+html body .ico-e svg:not(#_) { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 html body .ico-punto:not(#_) { display: inline-block; width: .62em; height: .62em; margin: 0 .2em; border-radius: 50%; background: var(--c); vertical-align: .05em; box-shadow: 0 0 0 2px color-mix(in srgb, var(--c) 22%, transparent); }
 
 /* ---------- 6. Notificaciones en modo básico: solo el título (la primera línea) ---------- */
@@ -1366,12 +1366,12 @@ html body .perfil .perfil-lateral .menu-bloque-config + .menu-orden button:not(#
 
 /* ---------- B. Encabezado: los íconos van a la derecha; la foto abre el menú Cuenta · Soporte · Ayuda · Configuración ---------- */
 /* Orden en todos los tamaños: menú (celular) · buscador · y a la derecha notificaciones, Extras, IA, más opciones y la foto */
-html body .perfil-cab .perfil-hamb:not(#_) { order: 0 !important; }
-html body .perfil-cab #pf-buscar:not(#_) { order: 1 !important; margin-right: auto !important; }
-html body .perfil-cab > :is(.perfil-nav, #perfil-extras, .ia-btn, .perfil-mas, .soporte-btn):not(#_) { order: 6 !important; }
-html body .perfil-cab #perfil-cuenta:not(#_) { order: 99 !important; }
+html body .perfil-cab .perfil-hamb:not(#_) { order: 0; }
+html body .perfil-cab #pf-buscar:not(#_) { order: 1; margin-right: auto; }
+html body .perfil-cab > :is(.perfil-nav, #perfil-extras, .ia-btn, .perfil-mas, .soporte-btn):not(#_) { order: 6; }
+html body .perfil-cab #perfil-cuenta:not(#_) { order: 99; }
 html body .perfil-cab > :is(.perfil-nav, #perfil-extras, .ia-btn, #perfil-cuenta, .perfil-mas):not(#_) { margin-left: 0 !important; margin-right: 0 !important; }
-html body .perfil-cab .perfil-nav:not(#_) { gap: 0 !important; padding: 0 !important; }
+html body .perfil-cab .perfil-nav:not(#_) { gap: 0; padding: 0 !important; }
 html body .perfil-avatar[aria-expanded="true"]:not(#_) { box-shadow: 0 0 0 3px rgba(var(--marca-rgb), .45); }
 html body .cuenta-lista .cuenta-quien:not(#_) { display: grid; gap: 1px; padding: 8px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(30, 42, 74, .08); }
 html body .cuenta-lista .cuenta-quien b:not(#_) { font-size: .86rem; color: #1E2A4A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1379,7 +1379,7 @@ html body .cuenta-lista .cuenta-quien small:not(#_) { font-size: .72rem; color: 
 html body .cuenta-lista .cuenta-sep:not(#_) { display: block; height: 1px; margin: 4px 8px; background: rgba(30, 42, 74, .08); }
 
 /* Extras (cubo): mismo diseño que la ventana «Configuración» — cabecera con título, grupos y filas con ícono */
-html body .extras-lista:not(#_) { width: min(540px, calc(100vw - 24px)); min-width: 0; padding: 0 !important; border-radius: 22px !important; overflow: hidden auto; }
+html body .extras-lista:not(#_) { width: min(540px, calc(100vw - 24px)); min-width: 0; padding: 0; border-radius: 22px !important; overflow: hidden auto; }
 html body .extras-lista .extras-cab:not(#_) { margin: 0; padding: 16px 20px 12px; font-size: 1.05rem; font-weight: 700; color: #1E2A4A; background: #F6F7FC; border-bottom: 1px solid rgba(30, 42, 74, .08); }
 html body .extras-lista .extras-cols:not(#_) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; padding: 8px 12px 14px; }
 html body .extras-lista .extras-tit:not(#_) { margin: 10px 10px 4px; }
@@ -1404,7 +1404,7 @@ html body .extras-lista a:hover svg:not(#_), html body .extras-lista a:focus-vis
 
 /* ---------- D. Categorías: crear, abrir una (solo sus productos) y eliminar las vacías ---------- */
 /* (14-nov-2026) Crear categoría ocupa solo una línea: el campo y el botón, sin marco ni título */
-html body .cat2-nueva:not(#_) { display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; padding: 0; border: 0; }
+html body .cat2-nueva:not(#_) { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; padding: 0; border: 0; }
 html body .cat2-nueva .mdl-error:not(#_) { flex: 1 0 100%; margin: 0; }
 html body .cat2-nueva .mdl-error:empty:not(#_) { display: none; }
 html body .cat2-nueva input:not(#_) { flex: 1 1 200px; max-width: 320px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(30, 42, 74, .14); font: inherit; font-size: .84rem; }
@@ -1460,7 +1460,7 @@ html body .pv-productos .tn-mini:not(#_) { width: 34px !important; height: 34px 
 .dl-carpeta-ico .cp-linea { fill: none; stroke: #C9D3E6; stroke-width: 1.6; stroke-linecap: round; }
 .dl-carpeta-ico .cp-frente { fill: var(--marca, #0096C7); }
 .dl-carpeta-ico .cp-marca { fill: #FFFFFF; opacity: .7; }
-html body .dl-carpeta .dl-carpeta-ico:not(#_) { width: 54px !important; height: 44px !important; filter: none !important; transform: none !important; }
+html body .dl-carpeta .dl-carpeta-ico:not(#_) { width: 54px !important; height: 44px !important; filter: none; transform: none; }
 html body .dl-carpeta:not(#_) { align-items: stretch; text-align: left; gap: 2px; padding: 10px 10px 12px; border: 1px solid rgba(30, 42, 74, .08); border-radius: 16px !important; background: #FFFFFF; transition: border-color .15s, background .15s, box-shadow .15s; }
 html body .dl-carpeta .dl-carpeta-fondo:not(#_) { justify-items: start; aspect-ratio: auto; padding: 12px 14px; margin-bottom: 8px; border-radius: 12px; background: #F4F6FA; }
 html body .dl-carpeta b:not(#_), html body .dl-carpeta small:not(#_) { padding: 0 4px; }
@@ -1517,8 +1517,8 @@ html body .db-volver-fila:not(#_) { flex-wrap: wrap; gap: 8px; }
    el encabezado era su referencia; como son «fixed», quedaban bajo el borde inferior de la pantalla y no se veían.
    Ahora se anclan justo debajo del encabezado. Los tres puntitos se reemplazan por el ícono de notificaciones. */
 @media (max-width: 899px) {
-  html body .perfil-cab .perfil-mas:not(#_) { display: none !important; }
-  html body .perfil-cab .perfil-nav:not(#_) { display: flex !important; position: static !important; flex-direction: row !important; width: auto !important; min-width: 0; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; flex: none; }
+  html body .perfil-cab .perfil-mas:not(#_) { display: none; }
+  html body .perfil-cab .perfil-nav:not(#_) { display: flex !important; position: static; flex-direction: row; width: auto; min-width: 0; padding: 0 !important; background: transparent; border: 0; box-shadow: none; border-radius: 0; -webkit-backdrop-filter: none !important; backdrop-filter: none; flex: none; }
   html body .perfil-cab .perfil-nav a#perfil-notif:not(#_) { width: 36px; height: 36px; min-width: 36px; border-radius: 50%; }
 }
 @media (max-width: 760px) {
@@ -1531,21 +1531,21 @@ html body .db-volver-fila:not(#_) { flex-wrap: wrap; gap: 8px; }
   html body .perfil .perfil-velo:not(#_) { z-index: 9200 !important; }
   html body .perfil .perfil-lateral:not(#_) { z-index: 9300 !important; }
   /* Botones del encabezado alineados: misma caja de 36 px, centrados en la fila y con la misma separación */
-  html body .perfil-cab:not(#_) { display: flex !important; align-items: center !important; gap: 6px !important; }
+  html body .perfil-cab:not(#_) { display: flex; align-items: center !important; gap: 6px !important; }
   html body .perfil-cab > *:not(#_) { align-self: center !important; margin-top: 0 !important; margin-bottom: 0 !important; }
   html body .perfil-cab :is(.perfil-hamb, .ia-btn, #perfil-extras-btn, #perfil-notif, .perfil-avatar):not(#_) { display: inline-grid !important; place-items: center; width: 36px !important; height: 36px !important; min-width: 36px !important; min-height: 36px !important; padding: 0 !important; margin: 0 !important; flex: none !important; box-sizing: border-box; line-height: 1; }
   html body .perfil-cab :is(#perfil-extras, #perfil-cuenta, .perfil-nav):not(#_) { display: flex !important; align-items: center; height: 36px; }
-  html body .perfil-cab .ia-btn .ia-txt:not(#_) { display: none !important; }
+  html body .perfil-cab .ia-btn .ia-txt:not(#_) { display: none; }
   /* El menú a la derecha es igual al de la izquierda: sin esquinas redondeadas */
   html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_) { border-radius: 0 !important; }
 }
 /* Íconos del encabezado sin caja: la IA no va dentro de un cuadrado, ni el cubo ni la campana dentro de un círculo */
-html body .perfil-cab :is(.ia-btn, #perfil-extras-btn, #perfil-notif):not(#_) { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 10px !important; }
+html body .perfil-cab :is(.ia-btn, #perfil-extras-btn, #perfil-notif):not(#_) { background: transparent !important; background-image: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none; border-radius: 10px !important; }
 html body .perfil-cab :is(.ia-btn, #perfil-extras-btn, #perfil-notif):not(#_)::before, html body .perfil-cab :is(#perfil-extras-btn, #perfil-notif):not(#_)::after { display: none !important; }
 html body .perfil-cab :is(.ia-btn, #perfil-extras-btn, #perfil-notif):hover:not(#_) { background: rgba(30, 42, 74, .06) !important; }
 html body .perfil-cab #perfil-extras-btn[aria-expanded="true"]:not(#_) { background: rgba(var(--marca-rgb), .12) !important; color: var(--marca) !important; }
 /* La alerta de notificaciones: un punto pequeño con el número, no un círculo grande */
-html body .perfil-cab .perfil-nav a#perfil-notif .perfil-aviso-n:not(#_) { top: 3px; right: 2px; min-width: 14px; width: auto; height: 14px; padding: 0 3px; border-radius: 999px; border: 1.5px solid #FFFFFF; box-shadow: none !important; font-size: .56rem; font-weight: 700; line-height: 11px; display: grid; place-items: center; }
+html body .perfil-cab .perfil-nav a#perfil-notif .perfil-aviso-n:not(#_) { top: 3px; right: 2px; min-width: 14px; width: auto; height: 14px; padding: 0 3px; border-radius: 999px; border: 1.5px solid #FFFFFF; box-shadow: none; font-size: .56rem; font-weight: 700; line-height: 11px; display: grid; place-items: center; }
 html body .perfil-cab .perfil-nav a#perfil-notif .perfil-aviso-n[hidden]:not(#_) { display: none !important; }
 html body .perfil-cab .perfil-nav a#perfil-notif .perfil-aviso-n:not(#_)::before, html body .perfil-cab .perfil-nav a#perfil-notif .perfil-aviso-n:not(#_)::after { display: none !important; }
 
@@ -1620,10 +1620,10 @@ html:not(#_), body:not(#_), html body *:not(#_) { scrollbar-width: none !importa
   html:not([data-credi-modo="oscuro"]) body .perfil-cab:not(#_) {
     position: relative; z-index: 2; background: transparent !important; border: 0 !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-    padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: calc(8px + env(safe-area-inset-top, 0px));
   }
   html:not([data-credi-modo="oscuro"]) body .perfil-cab #pf-buscar:not(#_) {
-    background: rgba(255, 255, 255, .14) !important; border: 1px solid rgba(255, 255, 255, .22) !important; box-shadow: none !important; border-radius: 999px !important;
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); box-shadow: none; border-radius: 999px;
   }
   html:not([data-credi-modo="oscuro"]) body .perfil-cab #pf-buscar :is(input, svg, button):not(#_) { color: #FFFFFF !important; background: transparent !important; }
   html:not([data-credi-modo="oscuro"]) body .perfil-cab #pf-buscar input::placeholder { color: rgba(255, 255, 255, .7) !important; }
@@ -1642,8 +1642,8 @@ html:not(#_), body:not(#_), html body *:not(#_) { scrollbar-width: none !importa
   /* La hoja clara donde vive el contenido */
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido:not(#_) {
     position: relative; z-index: 1; margin-top: 16px; padding: 18px 14px calc(112px + env(safe-area-inset-bottom, 0px)) !important;
-    background: #F3F5FC !important; border-radius: 30px 30px 0 0 !important; min-height: calc(100vh - 120px);
-    box-shadow: none !important;   /* sin sombra hacia arriba: oscurecía el azul y parecían dos tonos */
+    background: #F3F5FC; border-radius: 30px 30px 0 0; min-height: calc(100vh - 120px);
+    box-shadow: none;   /* sin sombra hacia arriba: oscurecía el azul y parecían dos tonos */
   }
   /* Tarjetas de la hoja: más redondas, sin línea dura */
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(.db-card, .perfil-tarjeta, .hoy, .tb-card, .neg-ficha, .pk-card, .rc-tabla-wrap, .cont-caja, .cat2, .inf-card, .pts-card, .db-ficha, .au-item, .sec-cab):not(#_) {
@@ -1654,13 +1654,13 @@ html:not(#_), body:not(#_), html body *:not(#_) { scrollbar-width: none !importa
   /* Números grandes y etiquetas chicas, como en las apps de banco */
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido .perfil-tarjeta .val:not(#_), html:not([data-credi-modo="oscuro"]) body #perfil-contenido .db-kpi b:not(#_) { font-size: 1.55rem; font-weight: 800; letter-spacing: -.03em; }
   /* Las etiquetas se cortan entre palabras, nunca a mitad de una («COBRA DO» ya no pasa) */
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(.perfil-tarjeta .et, .db-kpi span, .tb-t, .hoy-t > span):not(#_) { font-size: .62rem; letter-spacing: .06em; overflow-wrap: normal !important; word-break: keep-all !important; hyphens: none !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(.perfil-tarjeta .et, .db-kpi span, .tb-t, .hoy-t > span):not(#_) { font-size: .62rem; letter-spacing: .06em; overflow-wrap: normal !important; word-break: keep-all; hyphens: none; }
   /* Barra de abajo flotando, con píldora en lo que estás mirando */
   /* La barra de abajo llega al borde de la pantalla: no queda ninguna franja azul bajo ella */
   html:not([data-credi-modo="oscuro"]) body .bm:not(#_) {
     left: 0; right: 0; bottom: 0; padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
-    border: 0 !important; border-top: 1px solid rgba(30, 42, 74, .06) !important; border-radius: 24px 24px 0 0 !important;
-    background: #FFFFFF !important; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -10px 30px -22px rgba(5, 10, 60, .4);
+    border: 0; border-top: 1px solid rgba(30, 42, 74, .06); border-radius: 24px 24px 0 0;
+    background: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 -10px 30px -22px rgba(5, 10, 60, .4);
   }
   html:not([data-credi-modo="oscuro"]) body .bm .bm-it[aria-current="page"]:not(#_) { background: rgba(65, 82, 217, .1); border-radius: 16px; }
   html:not([data-credi-modo="oscuro"]) body .bm .bm-it[aria-current="page"]:not(#_)::before { display: none; }
@@ -1668,9 +1668,9 @@ html:not(#_), body:not(#_), html body *:not(#_) { scrollbar-width: none !importa
 /* ---------- Segunda parte de la piel nueva: ventanas que suben, botones táctiles y tarjeta principal ---------- */
 @media (max-width: 760px) {
   /* Toda ventana del perfil entra como una hoja desde abajo, con su agarradera, al estilo de las apps */
-  html:not([data-credi-modo="oscuro"]) body .mdl-velo:not(:has(> .pn-mdl)):not(#_) { align-items: end !important; align-content: end !important; padding: 0 !important; }
+  html:not([data-credi-modo="oscuro"]) body .mdl-velo:not(:has(> .pn-mdl)):not(#_) { align-items: end; align-content: end; padding: 0 !important; }
   html:not([data-credi-modo="oscuro"]) body .mdl-velo:not(:has(> .pn-mdl)) > .mdl:not(#_) {
-    width: 100% !important; max-width: none !important; max-height: 90vh; overflow-y: auto;
+    width: 100%; max-width: none; max-height: 90vh; overflow-y: auto;
     border-radius: 28px 28px 0 0 !important; padding-top: 26px !important;
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important; animation: hoja-sube .26s cubic-bezier(.2, .9, .3, 1);
   }
@@ -1685,7 +1685,7 @@ html:not(#_), body:not(#_), html body *:not(#_) { scrollbar-width: none !importa
 }
 /* La tarjeta del saludo manda: más aire, número grande y acciones en píldora */
 @media (max-width: 1099px) {
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy:not(#_) { padding: 18px 14px !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy:not(#_) { padding: 18px 14px; }
   /* Los indicadores siguen de a dos por fila aunque el número sea grande */
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(.hoy-grid, .perfil-tarjetas):not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy h2:not(#_), html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy > h1:not(#_) { font-size: 1.35rem; letter-spacing: -.02em; }
@@ -1709,7 +1709,7 @@ html body .perfil-lateral .menu-bloque:not(#_) { border: 0 !important; backgroun
 
 /* Etiqueta con el nombre de la sección al pasar el mouse sobre el menú contraído */
 .menu-etiqueta {
-  display: block !important; position: fixed; z-index: 400; pointer-events: none; padding: 6px 10px; border-radius: 8px;
+  display: block; position: fixed; z-index: 400; pointer-events: none; padding: 6px 10px; border-radius: 8px;
   background: #1E2A4A; color: #FFFFFF; font-size: .74rem; font-weight: 600; white-space: nowrap;
   box-shadow: 0 8px 20px -10px rgba(16, 26, 110, .6); opacity: 0; transform: translate(-4px, -50%); transition: opacity .12s, transform .12s;
 }
@@ -1936,7 +1936,7 @@ input.dv-cant { width: 90px; text-align: right; }
   background: radial-gradient(120% 140% at 100% 0%, rgba(255, 255, 255, .22), transparent 55%), linear-gradient(135deg, var(--tn1), var(--tn2)); box-shadow: 0 18px 40px -26px var(--tn2); }
 .tn-logo { flex: none; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 20px; background: #FFFFFF center / cover no-repeat; color: var(--tn2); font-size: 2rem; font-weight: 800; border: 3px solid rgba(255, 255, 255, .7); }
 .tn-hero-txt { min-width: 0; }
-.tn-hero h2 { margin: 0; font-size: 1.45rem; color: #FFFFFF !important; }
+.tn-hero h2 { margin: 0; font-size: 1.45rem; color: #FFFFFF; }
 .tn-hero p { margin: 4px 0 10px; opacity: .92; }
 .tn-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .tn-chips span { padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: .74rem; font-weight: 600; }
@@ -2124,9 +2124,9 @@ html[data-credi-modo="oscuro"] :is(.tn-tipo, .rs-card, .tn-serv, .ag-dias button
 html[data-credi-modo="oscuro"] .cf-anillo text { fill: #E7EAF6; }html body svg.cf-anillo:not(#_) { width: 76px !important; height: 76px !important; min-width: 76px; flex: none; }
 html body svg.cf-anillo:not(#_) circle { fill: none !important; }
 /* ===== Botón central del lector: ícono centrado y panel de accesos directos (14-nov-2026) ===== */
-html body .bm .bm-qr:not(#_) { position: relative; display: grid !important; place-items: center !important; padding: 0 !important; line-height: 0 !important; touch-action: none; -webkit-user-select: none; user-select: none; transition: transform .18s ease, box-shadow .18s ease; }
+html body .bm .bm-qr:not(#_) { position: relative; display: grid; place-items: center; padding: 0; line-height: 0; touch-action: none; -webkit-user-select: none; user-select: none; transition: transform .18s ease, box-shadow .18s ease; }
 html body .bm .bm-qr:not(#_) > span { grid-area: 1 / 1; display: grid; place-items: center; width: 100%; height: 100%; transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), opacity .15s; }
-html body .bm .bm-qr:not(#_) svg { display: block; width: 26px; height: 26px; margin: 0 !important; }
+html body .bm .bm-qr:not(#_) svg { display: block; width: 26px; height: 26px; margin: 0; }
 .bm-qr-x { opacity: 0; transform: rotate(-90deg) scale(.6); color: #FFFFFF; font: 700 22px/1 system-ui, sans-serif; }
 .bm-qr.abierto .bm-qr-ico { opacity: 0; transform: rotate(90deg) scale(.6); }
 .bm-qr.abierto .bm-qr-x { opacity: 1; transform: none; }
@@ -2169,7 +2169,7 @@ html body .inicio footer.pie.pie-inicio:not(#_):not(#__) { position: relative; d
 html body .inicio footer.pie.pie-inicio:not(#_):not(#__)::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 140% at 85% 0%, rgba(125, 211, 252, .18), transparent 60%); }
 .pie-inicio .pie-marca { position: relative; display: flex; align-items: center; gap: 10px; }
 .pie-inicio .pie-marca img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); }
-.pie-inicio .pie-marca b { display: block; font: 800 .86rem/1.1 Montserrat, system-ui, sans-serif; letter-spacing: .06em; color: #FFFFFF !important; }
+.pie-inicio .pie-marca b { display: block; font: 800 .86rem/1.1 Montserrat, system-ui, sans-serif; letter-spacing: .06em; color: #FFFFFF; }
 .pie-inicio .pie-marca small { display: block; margin-top: 2px; font-size: .7rem; color: rgba(221, 225, 250, .75) !important; }
 html body .inicio footer.pie.pie-inicio nav:not(#_):not(#__) { position: relative; justify-content: center !important; gap: 2px 20px !important; }
 html body .inicio footer.pie.pie-inicio nav:not(.pie-redes) a:not(#_):not(#__) { position: relative; font-size: .78rem; color: rgba(221, 225, 250, .85) !important; text-decoration: none !important; }
@@ -2226,7 +2226,7 @@ html body .cs-cerrar:not(#_) { display: grid; place-items: center; flex: none; p
   html body .inicio footer.pie.pie-inicio nav:not(.pie-redes) a:not(#_):not(#__)::after { display: none; }
   html body .inicio footer.pie.pie-inicio .pie-redes:not(#_):not(#__) { padding-top: 16px !important; gap: 12px !important; }
   html body .inicio footer.pie.pie-inicio .pie-redes a:not(#_):not(#__) { width: 40px; height: 40px; }
-}html body .inicio footer.pie.pie-inicio .pie-marca span:not(#_) { text-align: left !important; }
+}html body .inicio footer.pie.pie-inicio .pie-marca span:not(#_) { text-align: left; }
 
 /* ====================================================================================================
    P. PIEL DE APP DE BANCO — versión 4 (15-nov-2026)
@@ -2313,7 +2313,7 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(.et-no, .est-no,
   }
   html:not([data-credi-modo="oscuro"]) body .perfil-cab:not(#_) {
     background: rgba(255, 255, 255, .72) !important; -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
-    border: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 18px !important; box-shadow: 0 10px 30px -24px rgba(16, 26, 110, .7) !important;
+    border: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 18px; box-shadow: 0 10px 30px -24px rgba(16, 26, 110, .7) !important;
   }
   html:not([data-credi-modo="oscuro"]) body .perfil-lateral:not(#_) { background: rgba(255, 255, 255, .82) !important; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 }
@@ -2338,7 +2338,7 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:f
   grid-column: 1 / -1; position: relative; overflow: hidden;
   padding: 20px !important; border: 0 !important; border-radius: 24px !important;
   background: linear-gradient(145deg, #1B2BA8 0%, #111184 55%, #0C0C63 100%) !important;
-  color: #FFFFFF !important; box-shadow: 0 20px 40px -26px rgba(17, 17, 132, .95) !important;
+  color: #FFFFFF; box-shadow: 0 20px 40px -26px rgba(17, 17, 132, .95);
 }
 /* Un brillo muy suave en la esquina, como el plástico de una tarjeta */
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child:not(#_)::after {
@@ -2351,18 +2351,18 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:f
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > b:not(#_) {
   display: block; margin: 6px 0 2px; color: #FFFFFF !important; font-size: 2.3rem !important; font-weight: 800; letter-spacing: -.045em; line-height: 1;
 }
-html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > small:not(#_) { color: rgba(255, 255, 255, .66) !important; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > small:not(#_) { color: rgba(255, 255, 255, .66); }
 /* (20-nov-2026) Las dos fichas de adentro —meta del día y diferencia con ayer— sobre el azul */
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > span.hoy-chips:not(#_) {
   display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
-  font-size: inherit !important; font-weight: 400 !important; text-transform: none !important; letter-spacing: 0 !important; color: #FFFFFF !important;
+  font-size: inherit !important; font-weight: 400 !important; text-transform: none; letter-spacing: 0 !important; color: #FFFFFF !important;
 }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip:not(#_) {
-  background: rgba(255, 255, 255, .13) !important; border-color: rgba(255, 255, 255, .22) !important;
+  background: rgba(255, 255, 255, .13); border-color: rgba(255, 255, 255, .22);
 }
-html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip i:not(#_) { color: rgba(255, 255, 255, .72) !important; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip i:not(#_) { color: rgba(255, 255, 255, .72); }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip b:not(#_) { color: #FFFFFF !important; font-size: 1rem !important; letter-spacing: -.02em; }
-html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip em:not(#_) { color: rgba(255, 255, 255, .7) !important; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip em:not(#_) { color: rgba(255, 255, 255, .7); }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip.sube b:not(#_) { color: #7BF0C4 !important; }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child .hoy-chip.baja b:not(#_) { color: #FFC2B4 !important; }
 @media (max-width: 560px) { html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child > b:not(#_) { font-size: 2rem !important; } }
@@ -2371,11 +2371,11 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:f
    otros cuatro indicadores pasan abajo en una fila pareja de lado a lado (antes el azul se llevaba dos
    tercios del ancho y el gráfico uno, y se veía demasiado largo). */
 @media (min-width: 1100px) {
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-cuerpo:not(#_) { grid-template-columns: repeat(12, minmax(0, 1fr)) !important; }
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:not(#_) { display: contents !important; }
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child:not(#_) { grid-column: 1 / 7 !important; grid-row: 1 !important; justify-content: center; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-cuerpo:not(#_) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:not(#_) { display: contents; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:first-child:not(#_) { grid-column: 1 / 7; grid-row: 1; justify-content: center; }
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:not(:first-child):not(#_) { grid-column: span 3 !important; }
-  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-graf:not(#_) { grid-column: 7 / 13 !important; grid-row: 1 !important; }
+  html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-graf:not(#_) { grid-column: 7 / 13; grid-row: 1; }
   /* Los indicadores van de a cuatro por fila; cuando el último no completa la fila, los que quedan sueltos
      se reparten el ancho entre ellos para no dejar huecos (uno solo: fila entera; dos: mitades; tres: tercios). */
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid:has(> .hoy-t:nth-child(4n+2):last-child) > .hoy-t:last-child:not(:first-child):not(#_) { grid-column: span 12 !important; }
@@ -2391,7 +2391,7 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-grid > .hoy-t:f
 
 /* --- 2. El gráfico de la semana: barras redondeadas, con el día de hoy marcado --- */
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-graf-cab > span:not(#_) {
-  font-size: .66rem !important; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; color: var(--bk-gris, #6B7593) !important;
+  font-size: .66rem; font-weight: 800; text-transform: uppercase; letter-spacing: .09em; color: var(--bk-gris, #6B7593);
 }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-graf-cab > b:not(#_) { font-size: 1.3rem; font-weight: 800; letter-spacing: -.035em; color: var(--bk-tinta, #121A33) !important; }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .hoy-barra:not(#_) { position: relative; }
@@ -2425,7 +2425,7 @@ html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg, .cx
   :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea):not(#_) {
   min-height: 48px; padding: 12px 14px !important; border-radius: 14px !important;
   border: 1px solid rgba(18, 26, 51, .09) !important; background: #FFFFFF !important;
-  color: var(--bk-tinta, #121A33) !important; font-size: 15px !important; font-weight: 600;
+  color: var(--bk-tinta, #121A33); font-size: 15px; font-weight: 600;
   box-shadow: inset 0 1px 2px rgba(18, 26, 51, .03) !important;
   transition: border-color .15s ease, box-shadow .18s ease, background .15s ease;
 }
@@ -2480,7 +2480,7 @@ html:not([data-credi-modo="oscuro"]) body .mdl .mdl-acc .rc-btn:not(#_) { box-sh
 html:not([data-credi-modo="oscuro"]) body .mdl-velo:not(#_) { background: rgba(10, 14, 60, .4) !important; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
 /* En el teléfono el botón principal ocupa todo el ancho: se alcanza con el pulgar */
 @media (max-width: 560px) {
-  html:not([data-credi-modo="oscuro"]) body .mdl .mdl-acc:not(#_) { flex-direction: column-reverse !important; align-items: stretch !important; }
+  html:not([data-credi-modo="oscuro"]) body .mdl .mdl-acc:not(#_) { flex-direction: column-reverse; align-items: stretch; }
   html:not([data-credi-modo="oscuro"]) body .mdl .mdl-acc :is(button, a):not(#_) { width: 100%; justify-content: center; }
 }
 
@@ -2516,15 +2516,15 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .db-ficha-tabla tr >
 
 /* --- Chips de estado: píldoras de color suave, nunca un borde duro --- */
 html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip:not(#_) {
-  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0 !important;
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 0;
   border-radius: 999px !important; font-size: .74rem; font-weight: 800; letter-spacing: -.005em;
 }
 html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip:not(#_)::before {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
 }
-html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip.aldia:not(#_) { background: rgba(5, 150, 105, .12) !important; color: #047857 !important; }
-html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip.pronto:not(#_) { background: rgba(217, 119, 6, .14) !important; color: #B45309 !important; }
-html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip:is(.vencido, .moroso):not(#_) { background: rgba(220, 38, 38, .11) !important; color: #B91C1C !important; }
+html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip.aldia:not(#_) { background: rgba(5, 150, 105, .12); color: #047857; }
+html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip.pronto:not(#_) { background: rgba(217, 119, 6, .14); color: #B45309; }
+html:not([data-credi-modo="oscuro"]) body :is(#perfil-contenido, .mdl, .cfg) .estado-chip:is(.vencido, .moroso):not(#_) { background: rgba(220, 38, 38, .11); color: #B91C1C; }
 
 /* --- El cupo, como la barra de gasto de una app de banco --- */
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .db-uso:not(#_) {
@@ -2576,9 +2576,9 @@ html:not([data-credi-modo="oscuro"]) body .tj:not(#_)::after {
 
 /* --- Ficha de producto de la tienda --- */
 html:not([data-credi-modo="oscuro"]) body .tn-prod:not(#_) {
-  display: flex; flex-direction: column; gap: 4px; padding: 10px !important;
-  border: 1px solid rgba(18, 26, 51, .06) !important; border-radius: 20px !important;
-  background: #FFFFFF !important; box-shadow: var(--bk-sombra, 0 1px 2px rgba(16, 26, 110, .05)) !important;
+  display: flex; flex-direction: column; gap: 4px; padding: 10px;
+  border: 1px solid rgba(18, 26, 51, .06); border-radius: 20px;
+  background: #FFFFFF; box-shadow: var(--bk-sombra, 0 1px 2px rgba(16, 26, 110, .05)) !important;
   transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease;
 }
 @media (hover: hover) { html:not([data-credi-modo="oscuro"]) body .tn-prod:hover:not(#_) { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(16, 26, 110, .06), 0 26px 44px -30px rgba(16, 26, 110, .75) !important; } }
@@ -2587,7 +2587,7 @@ html:not([data-credi-modo="oscuro"]) body .tn-prod.en-carro:not(#_) { border-col
 /* La foto: siempre cuadrada, así la grilla queda pareja aunque las fotos sean distintas */
 html:not([data-credi-modo="oscuro"]) body .tn-img:not(#_) {
   position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center; overflow: hidden;
-  border-radius: 15px !important; background: linear-gradient(160deg, #F7F8FD, #EDF0FA) !important; font-size: 2.6rem;
+  border-radius: 15px; background: linear-gradient(160deg, #F7F8FD, #EDF0FA); font-size: 2.6rem;
 }
 html:not([data-credi-modo="oscuro"]) body .tn-img img:not(#_) { width: 100%; height: 100%; object-fit: cover; display: block; }
 html:not([data-credi-modo="oscuro"]) body .tn-dcto:not(#_) {
@@ -2597,18 +2597,18 @@ html:not([data-credi-modo="oscuro"]) body .tn-dcto:not(#_) {
 }
 html:not([data-credi-modo="oscuro"]) body .tn-nom:not(#_) {
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  margin-top: 8px; font-size: .9rem; font-weight: 700; line-height: 1.3; color: var(--bk-tinta, #121A33) !important;
+  margin-top: 8px; font-size: .9rem; font-weight: 700; line-height: 1.3; color: var(--bk-tinta, #121A33);
 }
-html:not([data-credi-modo="oscuro"]) body .tn-cat:not(#_) { font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--bk-gris, #6B7593) !important; }
+html:not([data-credi-modo="oscuro"]) body .tn-cat:not(#_) { font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--bk-gris, #6B7593); }
 html:not([data-credi-modo="oscuro"]) body .tn-precio:not(#_) { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-html:not([data-credi-modo="oscuro"]) body .tn-precio > b:not(#_) { font-size: 1.15rem; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--bk-tinta, #121A33) !important; }
+html:not([data-credi-modo="oscuro"]) body .tn-precio > b:not(#_) { font-size: 1.15rem; font-weight: 800; letter-spacing: -.035em; font-variant-numeric: tabular-nums; color: var(--bk-tinta, #121A33); }
 html:not([data-credi-modo="oscuro"]) body .tn-precio > s:not(#_) { font-size: .78rem; color: #9AA3BF !important; }
-html:not([data-credi-modo="oscuro"]) body .tn-precio > small:not(#_) { font-size: .7rem; color: var(--bk-gris, #6B7593) !important; }
+html:not([data-credi-modo="oscuro"]) body .tn-precio > small:not(#_) { font-size: .7rem; color: var(--bk-gris, #6B7593); }
 /* Botón de agregar y contador, en píldora y con el pulgar en mente */
 html:not([data-credi-modo="oscuro"]) body .tn-acc:not(#_) { margin-top: 8px; }
 html:not([data-credi-modo="oscuro"]) body .tn-agregar:not(#_) {
-  width: 100%; min-height: 42px; border: 0 !important; border-radius: 999px !important;
-  background: var(--marca, #4152D9) !important; color: #FFFFFF !important; font-weight: 800; font-size: .86rem;
+  width: 100%; min-height: 42px; border: 0; border-radius: 999px !important;
+  background: var(--marca, #4152D9); color: #FFFFFF; font-weight: 800; font-size: .86rem;
   box-shadow: 0 10px 20px -14px rgba(65, 82, 217, .95); cursor: pointer;
 }
 html:not([data-credi-modo="oscuro"]) body .tn-agregar:hover:not(#_) { filter: brightness(1.06); }
@@ -2633,7 +2633,7 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .inv-emoji:not(#_) {
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .inv-emoji img:not(#_) { width: 100%; height: 100%; object-fit: cover; }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .inv-cat:not(#_) {
   display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(65, 82, 217, .09);
-  color: var(--marca, #4152D9) !important; font-size: .6rem; font-weight: 800; letter-spacing: .07em;
+  color: var(--marca, #4152D9); font-size: .6rem; font-weight: 800; letter-spacing: .07em;
 }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .inv-sku:not(#_) { color: var(--bk-gris, #6B7593) !important; font-variant-numeric: tabular-nums; font-size: .78rem; }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .db-monto:not(#_) { font-weight: 800; letter-spacing: -.025em; color: var(--bk-tinta, #121A33) !important; }
@@ -2641,7 +2641,7 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .db-monto:not(#_) { 
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .inv-stock.bajo:not(#_) { color: #B45309 !important; font-weight: 800; }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .inv-stock.bajo .db-cuotas:not(#_) {
   display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 999px;
-  background: rgba(217, 119, 6, .14); color: #B45309 !important; font-size: .6rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
+  background: rgba(217, 119, 6, .14); color: #B45309; font-size: .6rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em;
 }
 /* Botones de cada fila: redondos y discretos hasta que los tocas */
 /* Los botones de la fila se quedan en una sola línea: no empujan ni deforman la tabla */
@@ -2711,16 +2711,16 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido .pg-tabs > button[ar
 
 /* --- Avisos: franja de color al costado, como los mensajes de un banco --- */
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .vt-msg:not([hidden]):not(#_) {
-  display: block; padding: 13px 16px; border: 0 !important; border-left: 4px solid currentColor !important;
-  border-radius: 6px 16px 16px 6px !important; font-weight: 600;
+  display: block; padding: 13px 16px; border: 0; border-left: 4px solid currentColor;
+  border-radius: 6px 16px 16px 6px; font-weight: 600;
 }
-html:not([data-credi-modo="oscuro"]) body #perfil-contenido .vt-msg.ok:not(#_) { background: rgba(5, 150, 105, .09) !important; color: #047857 !important; }
+html:not([data-credi-modo="oscuro"]) body #perfil-contenido .vt-msg.ok:not(#_) { background: rgba(5, 150, 105, .09); color: #047857; }
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .vt-msg.malo:not(#_) { background: rgba(220, 38, 38, .08) !important; color: #B91C1C !important; }
 
 /* --- Pantallas vacías: un recuadro punteado, tranquilo, no un error --- */
 html:not([data-credi-modo="oscuro"]) body #perfil-contenido .perfil-vacio:not(#_) {
-  padding: 30px 20px !important; border: 1.5px dashed rgba(18, 26, 51, .13) !important; border-radius: 20px !important;
-  background: rgba(255, 255, 255, .6) !important; color: var(--bk-gris, #6B7593) !important; text-align: center; font-weight: 600;
+  padding: 30px 20px; border: 1.5px dashed rgba(18, 26, 51, .13) !important; border-radius: 20px !important;
+  background: rgba(255, 255, 255, .6); color: var(--bk-gris, #6B7593); text-align: center; font-weight: 600;
 }
 
 /* --- Caja: el dinero contado, en grande --- */
@@ -2736,7 +2736,7 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(.ld-faltante, .l
 @media (max-width: 1199px) {
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido .rc-tabla-wrap .rc-tabla tr > td:last-child:not([colspan]):not(#_),
   html:not([data-credi-modo="oscuro"]) body #perfil-contenido .rc-tabla-wrap .rc-tabla thead tr > th:last-child:not([colspan]):not(#_) {
-    background-color: #FFFFFF !important; box-shadow: -10px 0 12px -10px rgba(16, 26, 110, .25) !important;
+    background-color: #FFFFFF !important; box-shadow: -10px 0 12px -10px rgba(16, 26, 110, .25);
   }
 }
 /* Ningún título ni etiqueta se parte a mitad de palabra */
@@ -2756,7 +2756,7 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(h1, h2, h3, .sec
 @media (max-width: 1099px) {
   /* El fondo de atrás, oscuro y desenfocado, como en el panel de escanear */
   html body .perfil .perfil-velo:not(#_) {
-    display: block !important; background: rgba(10, 14, 60, .38) !important;
+    display: block !important; background: rgba(10, 14, 60, .38);
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 9200 !important;
   }
   html body .perfil .perfil-velo[hidden]:not(#_) { display: none !important; }
@@ -2765,9 +2765,9 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(h1, h2, h3, .sec
   /* Mismo margen por los cuatro lados: 10 px a la izquierda, a la derecha y abajo */
   html body .perfil .perfil-lateral:not(#_) {
     position: fixed !important; z-index: 9300 !important;
-    top: calc(58px + env(safe-area-inset-top, 0px)) !important; left: 10px !important; right: 10px !important;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
-    width: auto !important; max-width: none !important; min-width: 0 !important;
+    top: calc(58px + env(safe-area-inset-top, 0px)) !important; left: 10px; right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto !important; max-width: none; min-width: 0;
     height: auto !important; max-height: none !important;
     padding: 12px 10px !important; border: 1px solid rgba(18, 26, 51, .06) !important; border-right: 1px solid rgba(18, 26, 51, .06) !important;
     border-radius: 24px !important; background: #FFFFFF !important;
@@ -2807,17 +2807,17 @@ html:not([data-credi-modo="oscuro"]) body #perfil-contenido :is(h1, h2, h3, .sec
    redondeado. Y en el computador el menú pierde su fondo blanco: se funde con el resto del sitio.
    ==================================================================================================== */
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-cuenta:not(#_) {
-  padding: 12px 12px 12px !important; margin: 0 0 10px !important;
+  padding: 12px 12px 12px !important; margin: 0 0 10px;
   border: 1px solid rgba(18, 26, 51, .06) !important; border-radius: 20px !important;
   background: linear-gradient(170deg, #FFFFFF, #F4F6FD) !important;
   box-shadow: 0 1px 2px rgba(16, 26, 110, .04), 0 14px 26px -24px rgba(16, 26, 110, .6) !important;
 }
 /* El logo, arriba del bloque y más contenido */
-html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-cuenta .perfil-marca:not(#_) { padding: 0 0 8px !important; }
+html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-cuenta .perfil-marca:not(#_) { padding: 0 0 8px; }
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-cuenta .perfil-logo-marca:not(#_) { transform: scale(.88); transform-origin: left center; }
 /* «Cuenta de negocio», etiqueta chica justo debajo del logo */
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-cuenta .perfil-rol:not(#_) {
-  margin: 0 0 9px !important; padding: 0 !important; font-size: .59rem !important; font-weight: 800;
+  margin: 0 0 9px !important; padding: 0 !important; font-size: .59rem; font-weight: 800;
   letter-spacing: .11em; text-transform: uppercase; color: #9AA3BF !important; text-align: left !important;
 }
 /* Una línea muy fina separa la marca del negocio, dentro del mismo bloque */
@@ -2825,7 +2825,7 @@ html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-cuenta .perfil
   position: relative; padding-top: 10px; border-top: 1px solid rgba(18, 26, 51, .07);
 }
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre:not(#_) {
-  display: flex !important; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 8px !important;
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 8px !important;
   border: 1px solid transparent !important; border-radius: 14px !important; background: transparent !important;
   text-align: left; transition: background .15s ease, border-color .15s ease;
 }
@@ -2834,9 +2834,9 @@ html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre:hover:n
 }
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre #perfil-nombre-texto:not(#_) {
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: .9rem; font-weight: 800; letter-spacing: -.02em; color: var(--bk-tinta, #121A33) !important;
+  font-size: .9rem; font-weight: 800; letter-spacing: -.02em; color: var(--bk-tinta, #121A33);
 }
-html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre .avatar:not(#_) { width: 32px !important; height: 32px !important; border-radius: 10px !important; font-size: .76rem; }
+html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre .avatar:not(#_) { width: 32px; height: 32px; border-radius: 10px; font-size: .76rem; }
 html:not([data-credi-modo="oscuro"]) body .perfil-lateral .perfil-nombre .perfil-nombre-flecha:not(#_) { flex: none; width: 16px; height: 16px; color: #9AA3BF; }
 
 /* --- Computador: menú contraído ---
@@ -3348,8 +3348,8 @@ html[data-credi-modo="oscuro"] body .rc-tabla-wrap .db-acc-col:not(#_) { box-sha
     background: transparent !important; border: 0 !important; box-shadow: none !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
-  .perfil.contraido .perfil-lateral .perfil-cuenta { width: auto !important; padding: 0 0 6px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
-  .perfil.contraido .perfil-cuenta .perfil-logo-marca { width: 48px !important; height: 48px !important; border-radius: 16px !important; box-shadow: 0 10px 20px -12px rgba(15, 36, 87, .55) !important; }
+  .perfil.contraido .perfil-lateral .perfil-cuenta { width: auto; padding: 0 0 6px !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+  .perfil.contraido .perfil-cuenta .perfil-logo-marca { width: 48px; height: 48px; border-radius: 16px; box-shadow: 0 10px 20px -12px rgba(15, 36, 87, .55); }
   .perfil.contraido #perfil-menu, .perfil.contraido .perfil-lateral .menu-bloque, .perfil.contraido .perfil-lateral .menu-lista,
   :root .perfil.contraido .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista { background: transparent !important; border: 0 !important; box-shadow: none !important; }
   .perfil.contraido #perfil-menu { gap: 0 !important; }
@@ -3357,7 +3357,7 @@ html[data-credi-modo="oscuro"] body .rc-tabla-wrap .db-acc-col:not(#_) { box-sha
   .perfil.contraido .perfil-lateral .menu-lista { padding: 0 !important; gap: 10px !important; align-items: center !important; }
   .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque::before { content: ""; display: block; width: 26px; height: 1px; margin: 14px auto; background: rgba(11, 42, 60, .14); }
   .perfil.contraido .perfil-lateral .menu-grupo-fila, .perfil.contraido .perfil-lateral #perfil-menu p.menu-grupo, .perfil.contraido .menu-plegar { display: none !important; }
-  .perfil.contraido .perfil-lateral #perfil-menu li.menu-sub:not(:has(a[aria-current="page"])) { display: none !important; }
+  .perfil.contraido .perfil-lateral #perfil-menu li.menu-sub:not(:has(a[aria-current="page"])) { display: none; }
   .perfil.contraido .perfil-lateral #perfil-menu a, .perfil.contraido .perfil .perfil-lateral #perfil-menu a {
     width: 46px !important; height: 46px !important; min-height: 46px !important; margin: 0 auto !important; padding: 0 !important;
     border-radius: 50% !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
@@ -3411,7 +3411,7 @@ html[data-credi-modo="oscuro"] body .rc-tabla-wrap .db-acc-col:not(#_) { box-sha
 }
 :root:not([data-credi-tema="dark"]) .perfil:not(.contraido) .perfil-lateral #perfil-menu a:hover:not([aria-current="page"]) { background: #F3F4FA !important; }
 @media (min-width: 900px) {
-  html body .perfil:not(.contraido):not(#_) { --lat-w: 272px !important; }
+  html body .perfil:not(.contraido):not(#_) { --lat-w: 272px; }
   html body .perfil.contraido:not(#_) { --lat-w: 84px !important; }
   html body .perfil.contraido .perfil-lateral:not(#_) { padding: 20px 10px 16px !important; align-items: center !important; }
   html body .perfil:not(.contraido) .perfil-asa:not(#_) { left: calc(var(--lat-w) - 14px) !important; }
@@ -3434,7 +3434,7 @@ html body .perfil:not(.contraido) .perfil-cuenta .perfil-rol:not(#_) { text-alig
     width: 48px !important; height: 42px !important; min-height: 42px !important; margin: 0 auto !important; padding: 0 !important;
     justify-content: center; border-radius: var(--radio-control) !important; border: 0 !important; box-shadow: none !important;
   }
-  html body .perfil.contraido .perfil-lateral #perfil-menu a svg:not(#_) { width: 20px !important; height: 20px !important; padding: 0 !important; background: none !important; }
+  html body .perfil.contraido .perfil-lateral #perfil-menu a svg:not(#_) { width: 20px !important; height: 20px !important; padding: 0; background: none; }
   html body .perfil.contraido .perfil-lateral .menu-bloque + .menu-bloque:not(#_)::before { width: 32px; height: 1px; margin: 10px auto; }
   html body .perfil.contraido .perfil-lateral .menu-bloque-config:not(#_) { border-top: 0 !important; padding-top: 0 !important; }
   html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral:not(#_) { background: #FFFFFF !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -3452,7 +3452,7 @@ html body .perfil:not(.contraido) .perfil-cuenta .perfil-rol:not(#_) { text-alig
   html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-cuenta:not(#_) {
     padding: 6px 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
   }
-  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre-caja:not(#_) { padding-top: 0 !important; border-top: 0 !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre-caja:not(#_) { padding-top: 0; border-top: 0; }
   html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre:not(#_) { justify-content: center; padding: 4px !important; }
-  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre :is(#perfil-nombre-texto, .perfil-nombre-flecha):not(#_) { display: none !important; }
+  html:not([data-credi-modo="oscuro"]) body .perfil.contraido .perfil-lateral .perfil-nombre :is(#perfil-nombre-texto, .perfil-nombre-flecha):not(#_) { display: none; }
 }

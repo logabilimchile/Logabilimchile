@@ -85,7 +85,7 @@ body {
 .perfil-lateral #perfil-menu a[aria-current="page"] { background: var(--marca) !important; color: #FFFFFF !important; box-shadow: 0 10px 22px -12px rgba(var(--marca-rgb), .9) !important; }
 .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg { color: #FFFFFF; }
 /* Contadores: círculo rojo con número blanco */
-.pk-badge, .menu-marca { background: var(--v4-rojo) !important; color: #FFFFFF !important; border-radius: 999px !important; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9) !important; font-weight: 700; }
+.pk-badge, .menu-marca { background: var(--v4-rojo) !important; color: #FFFFFF !important; border-radius: 999px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); font-weight: 700; }
 .perfil-lateral #perfil-menu a[aria-current="page"] .pk-badge { background: #FFFFFF !important; color: var(--marca) !important; }
 
 /* Contraído: riel de vidrio; la sección actual en un cuadrado azul y cada grupo en su tarjetita blanca */
@@ -130,7 +130,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .perfil-lateral .menu-bloque.ordenando .menu-lista { outline: 2px dashed rgba(var(--marca-rgb), .45); outline-offset: 2px; }
 .menu-orden { display: flex; gap: 8px; padding-top: 2px; }
 .menu-orden button { flex: 1; min-height: 38px; padding: 8px 10px; font: inherit; font-size: .78rem; font-weight: 600; color: #5B6472; cursor: pointer;
-  background: rgba(255, 255, 255, .55); border: 1px dashed rgba(31, 38, 51, .18); border-radius: 12px !important; box-shadow: none; }
+  background: rgba(255, 255, 255, .55); border: 1px dashed rgba(31, 38, 51, .18); border-radius: 12px; box-shadow: none; }
 .menu-orden button:hover { color: var(--marca); background: #FFFFFF; border-style: solid; border-color: rgba(var(--marca-rgb), .4); }
 .menu-orden .menu-orden-listo { background: var(--marca); color: #FFFFFF; border: 1px solid var(--marca); }
 .menu-orden .menu-orden-listo:hover { background: var(--marca-oscura); color: #FFFFFF; }
@@ -158,7 +158,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 
 /* Títulos: uno por nivel */
 .perfil-contenido h2, .pg-card h2, .mdl h2 { font-size: 1.05rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: -0.005em !important; line-height: 1.3; }
-.perfil-contenido h3 { font-size: .92rem !important; font-weight: 600 !important; text-transform: none !important; letter-spacing: 0 !important; }
+.perfil-contenido h3 { font-size: .92rem !important; font-weight: 600 !important; text-transform: none; letter-spacing: 0; }
 
 /* Tablas de datos */
 .rc-tabla th { font-size: .66rem !important; font-weight: 600 !important; letter-spacing: .05em; text-transform: uppercase; color: #808999 !important; background: rgba(245, 247, 250, .9) !important; }
@@ -167,10 +167,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 /* Tablas de «dato: valor» (detalle de venta, ficha del negocio, mi cuenta) */
 .vt-datos, .neg-datos, .mc-tabla, .db-ficha-tabla { width: 100%; border-collapse: collapse; }
 .vt-datos th, .neg-datos th, .mc-tabla th, .db-ficha-tabla th {
-  font-size: .66rem !important; font-weight: 600 !important; letter-spacing: .05em; text-transform: uppercase; color: #808999 !important;
-  padding: 10px 14px 10px 0 !important; text-align: left; vertical-align: top; white-space: nowrap; }
-.vt-datos td, .neg-datos td, .mc-tabla td, .db-ficha-tabla td { font-size: .82rem !important; font-weight: 500 !important; color: var(--L-tinta) !important; padding: 10px 0 !important; }
-.vt-datos tr + tr > *, .neg-datos tr + tr > *, .mc-tabla tr + tr > *, .db-ficha-tabla tr + tr > * { border-top: 1px solid rgba(227, 231, 238, .9) !important; }
+  font-size: .66rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #808999 !important;
+  padding: 10px 14px 10px 0; text-align: left; vertical-align: top; white-space: nowrap; }
+.vt-datos td, .neg-datos td, .mc-tabla td, .db-ficha-tabla td { font-size: .82rem; font-weight: 500; color: var(--L-tinta); padding: 10px 0; }
+.vt-datos tr + tr > *, .neg-datos tr + tr > *, .mc-tabla tr + tr > *, .db-ficha-tabla tr + tr > * { border-top: 1px solid rgba(227, 231, 238, .9); }
 /* Un tamaño para el título de todas las secciones */
 .perfil-contenido h1, .perfil-contenido .sec-titulo, .sec-cab h1 { font-size: 1.2rem !important; line-height: 1.25 !important; }
 /* Campos del contenido: misma altura y relleno, también los sueltos en barras de herramientas */
@@ -187,8 +187,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 /* ===================== Registro 4.0: mismo sistema que el resto del sitio ===================== *
    Títulos: 2.4rem (portada) · 1.9rem (paso elegido) · 1.3rem (título del formulario). Texto 0.86rem.
    Opciones y formulario en tarjetas blancas de 20px; campos de 44px; etiquetas de sección en mayúsculas pequeñas. */
-#vista-registro .registro { background: transparent !important; }
-.fondo-registro { display: none !important; }
+#vista-registro .registro { background: transparent; }
+.fondo-registro { display: none; }
 #vista-registro .barra .ayuda { font-size: .82rem; font-weight: 600; color: var(--L-tinta); }
 
 /* Títulos y subtítulo */
@@ -199,9 +199,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .registro-cuerpo.eligio .reg-sub { text-align: left; max-width: 420px; }
 
 /* Opciones: tarjeta completa clickeable con ícono, título, descripción y «Crear cuenta →» */
-.reg-opciones { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hueco, 14px) !important; width: min(760px, 100%); margin: 26px auto 0 !important; }
+.reg-opciones { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hueco, 14px); width: min(760px, 100%); margin: 26px auto 0 !important; }
 .registro-cuerpo.eligio .reg-opciones { grid-template-columns: 1fr; width: min(420px, 100%); margin: 22px 0 0 !important; }
-.reg-eleccion { position: relative; display: flex !important; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px !important; text-align: left !important;
+.reg-eleccion { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 22px !important; text-align: left;
   background: var(--v4-blanca) !important; border: 1px solid rgba(255, 255, 255, .95) !important; border-radius: var(--radio-tarjeta, 20px) !important; box-shadow: var(--v4-sombra) !important;
   transition: transform .18s ease, box-shadow .18s ease; }
 .registro-cuerpo:not(.eligio) .reg-eleccion:hover { transform: translateY(-2px); box-shadow: 0 1px 2px rgba(31, 38, 51, .05), 0 24px 44px -26px rgba(var(--marca-rgb), .55) !important; }
@@ -212,7 +212,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 #vista-registro .reg-boton:focus-visible { outline: none; }
 .reg-eleccion:has(.reg-boton:focus-visible) { outline: 3px solid rgba(var(--marca-rgb), .35); outline-offset: 2px; }
 .registro-cuerpo.eligio .reg-estas { order: 1; } .registro-cuerpo.eligio .reg-sub { order: 2; } .registro-cuerpo.eligio .reg-opciones { order: 3; }
-.reg-mensaje { margin: 0 !important; font-size: .84rem !important; line-height: 1.55 !important; color: var(--L-suave) !important; text-align: left !important; }
+.reg-mensaje { margin: 0; font-size: .84rem !important; line-height: 1.55 !important; color: var(--L-suave); text-align: left; }
 .reg-ir { display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 4px; font-size: .82rem; font-weight: 600; color: var(--marca); }
 .reg-ir svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s ease; }
 .reg-eleccion:hover .reg-ir svg { transform: translateX(3px); }
@@ -224,35 +224,35 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .registro.eligio .reg-izq { justify-content: center !important; }
 .reg-panel:not([hidden]) { width: min(520px, 100%); padding: 28px !important; background: var(--v4-blanca) !important; border: 1px solid rgba(255, 255, 255, .95) !important;
   border-radius: var(--radio-tarjeta, 20px) !important; box-shadow: var(--v4-sombra) !important; }
-.reg-panel h2 { margin: 0 0 6px !important; font-size: 1.3rem !important; font-weight: 700 !important; letter-spacing: -0.015em !important; text-transform: none !important; color: var(--L-tinta) !important; }
-.reg-panel .etiqueta-rol { display: inline-block; margin: 4px 0 0 !important; padding: 4px 10px; font-size: .7rem !important; font-weight: 600; letter-spacing: .04em; color: var(--marca) !important; background: var(--marca-clara); border-radius: 999px; }
+.reg-panel h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 700; letter-spacing: -0.015em !important; text-transform: none; color: var(--L-tinta); }
+.reg-panel .etiqueta-rol { display: inline-block; margin: 4px 0 0; padding: 4px 10px; font-size: .7rem; font-weight: 600; letter-spacing: .04em; color: var(--marca); background: var(--marca-clara); border-radius: 999px; }
 .reg-progreso { height: 6px; margin: 12px 0 4px; border-radius: 999px; background: var(--v4-gris); overflow: hidden; }
 .reg-progreso i { display: block; width: 50%; height: 100%; border-radius: inherit; background: var(--marca); transition: width .3s ease; }
 /* Secciones del formulario: etiqueta pequeña con una línea; en el registro de negocio el paso ya lo dice */
-.reg-grupo { margin: 18px 0 0 !important; padding: 0 !important; border: 0 !important; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.reg-grupo { margin: 18px 0 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
 .reg-grupo > * { grid-column: 1 / -1; }
-.reg-grupo legend { grid-column: 1 / -1; width: 100%; margin: 0 0 2px !important; padding: 0 0 8px !important; font-size: .68rem !important; font-weight: 700 !important; letter-spacing: .08em; text-transform: uppercase; color: #8C95A3 !important; border-bottom: 1px solid var(--linea); }
-.reg-paso-grupo legend { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0 !important; border: 0 !important; }
+.reg-grupo legend { grid-column: 1 / -1; width: 100%; margin: 0 0 2px; padding: 0 0 8px !important; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8C95A3; border-bottom: 1px solid var(--linea); }
+.reg-paso-grupo legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); padding: 0 !important; border: 0; }
 /* Campos cortos de a dos */
 .reg-grupo .campo:has(#rn-correo), .reg-grupo .campo:has(#rn-telefono), .reg-grupo .campo:has(#rn-clave), .reg-grupo .campo:has(#rn-clave2),
 .reg-grupo .campo:has(#rn-negocio), .reg-grupo .campo:has(#rn-rut-negocio), .reg-grupo .campo:has(#rn-region), .reg-grupo .campo:has(#rn-comuna),
 .reg-grupo .campo:has(#rcl-negocio), .reg-grupo .campo:has(#rcl-negocio-nombre), .reg-grupo .campo:has(#reg-cli-correo), .reg-grupo .campo:has(#reg-cli-telefono),
 .reg-grupo .campo:has(#rcl-region), .reg-grupo .campo:has(#rcl-comuna), .reg-grupo .campo:has(#rc-clave), .reg-grupo .campo:has(#rc-clave2) { grid-column: auto; }
-#vista-registro .campo { margin: 0 !important; }
-#vista-registro .campo label { display: block; margin-bottom: 6px; font-size: .78rem !important; font-weight: 600 !important; color: var(--L-tinta) !important; text-transform: none !important; letter-spacing: 0 !important; }
-#vista-registro .campo input, #vista-registro .campo select { width: 100%; min-height: 44px; padding: 0 12px !important; font: inherit; font-size: .88rem !important; }
+#vista-registro .campo { margin: 0; }
+#vista-registro .campo label { display: block; margin-bottom: 6px; font-size: .78rem; font-weight: 600; color: var(--L-tinta); text-transform: none; letter-spacing: 0; }
+#vista-registro .campo input, #vista-registro .campo select { width: 100%; min-height: 44px; padding: 0 12px; font: inherit; font-size: .88rem; }
 #vista-registro .campo-clave { position: relative; }
-#vista-registro .campo-clave .ver { min-height: 0; padding: 6px 10px !important; font-size: .74rem; font-weight: 600; color: var(--marca) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
-#vista-registro .campo-id { font-weight: 700 !important; letter-spacing: .04em; background: var(--marca-clara) !important; border-color: transparent !important; color: var(--marca) !important; }
-.reg-ayuda { display: block; margin-top: 6px; font-size: .74rem !important; line-height: 1.45; color: var(--L-suave) !important; }
+#vista-registro .campo-clave .ver { min-height: 0; padding: 6px 10px; font-size: .74rem; font-weight: 600; color: var(--marca); background: transparent; border: 0; box-shadow: none; }
+#vista-registro .campo-id { font-weight: 700 !important; letter-spacing: .04em; background: var(--marca-clara) !important; border-color: transparent !important; color: var(--marca); }
+.reg-ayuda { display: block; margin-top: 6px; font-size: .74rem; line-height: 1.45; color: var(--L-suave); }
 #vista-registro .terminos { display: flex; align-items: flex-start; gap: 10px; font-size: .8rem; line-height: 1.45; color: var(--L-tinta); }
 #vista-registro .terminos input { margin-top: 2px; width: 18px; height: 18px; flex: none; }
 #vista-registro .terminos a { color: var(--marca); font-weight: 600; }
-.reg-acciones { display: flex !important; justify-content: flex-end; gap: 10px; margin-top: 6px !important; }
+.reg-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
 .reg-acciones button { min-width: 140px; min-height: 44px; }
 #vista-registro .form-error:empty { display: none; }
 /* Pie del registro: una sola línea suave, centrada */
-#vista-registro .registro .pie { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding: 18px 24px !important; background: transparent !important; font-size: .74rem; }
+#vista-registro .registro .pie { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding: 18px 24px !important; background: transparent; font-size: .74rem; }
 #vista-registro .registro .pie nav { display: contents !important; }
 #vista-registro .registro .pie a { color: var(--L-suave) !important; text-decoration: none; }
 #vista-registro .registro .pie a:hover { color: var(--marca) !important; }
@@ -261,8 +261,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
   .reg-grupo { grid-template-columns: 1fr; }
   .reg-grupo > * { grid-column: 1 / -1 !important; }
   .reg-panel:not([hidden]) { padding: 20px !important; }
-}#vista-registro .reg-boton, #vista-registro .reg-boton[aria-pressed="true"] { background: transparent !important; color: var(--L-tinta) !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; min-height: 0 !important; }
-#vista-registro .reg-panel form { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+}#vista-registro .reg-boton, #vista-registro .reg-boton[aria-pressed="true"] { background: transparent; color: var(--L-tinta); box-shadow: none; padding: 0; border: 0; min-height: 0; }
+#vista-registro .reg-panel form { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 0; max-width: none; }
 @media (max-width: 899px) { .registro.eligio .reg-der { padding: 0 16px 20px !important; } .registro.eligio .reg-izq { padding: 16px !important; } .reg-panel:not([hidden]) { width: 100%; } }
 /* ===================== Indicadores 4.0 ===================== *
    Número grande, etiqueta en mayúsculas pequeñas, barra de acento con degradado y un brillo suave del mismo tono.
@@ -272,18 +272,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .perfil-tarjeta[data-kpi="2"], .hoy-t:nth-child(5n+3) { --k1: #F472B6; --k2: #DB2777; }
 .perfil-tarjeta[data-kpi="3"], .hoy-t:nth-child(5n+4) { --k1: #60A5FA; --k2: #4152D9; }
 .perfil-tarjeta[data-kpi="4"], .hoy-t:nth-child(5n+5) { --k1: #2DD4BF; --k2: #0EA5E9; }
-.perfil-tarjeta { position: relative; overflow: hidden; display: flex !important; flex-direction: column; justify-content: center; gap: 2px; min-height: 112px; padding: 18px 20px !important;
+.perfil-tarjeta { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 112px; padding: 18px 20px !important;
   border-left-width: 1px !important; border-left-color: rgba(255, 255, 255, .95) !important; transition: transform .18s ease, box-shadow .18s ease; }
 .perfil-tarjeta:hover { transform: translateY(-2px); }
 .perfil-tarjeta::before { content: ""; position: absolute; right: -50px; top: -50px; width: 150px; height: 150px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, color-mix(in srgb, var(--k1, #60A5FA) 24%, transparent), transparent 70%); }
 .perfil-tarjeta > * { position: relative; }
-.perfil-tarjeta .et { font-size: .64rem !important; font-weight: 700 !important; letter-spacing: .07em !important; text-transform: uppercase !important; color: #808999 !important; line-height: 1.3; }
+.perfil-tarjeta .et { font-size: .64rem !important; font-weight: 700 !important; letter-spacing: .07em !important; text-transform: uppercase; color: #808999 !important; line-height: 1.3; }
 .perfil-tarjeta .val { margin-top: 6px; font-size: clamp(1.45rem, 2vw, 1.85rem) !important; font-weight: 700 !important; letter-spacing: -0.02em; line-height: 1.1; color: var(--L-tinta) !important; font-variant-numeric: tabular-nums; }
 .kpi-barra { display: block; width: 38px; height: 4px; margin: 10px 0 2px; border-radius: 999px; background: linear-gradient(90deg, var(--k1, #60A5FA), var(--k2, #4152D9)); }
 .perfil-tarjeta .db-sub, .perfil-tarjeta small { font-size: .74rem !important; color: var(--L-suave) !important; }
 .perfil-tarjeta.con-anillo { padding-right: 92px !important; }
-.kpi-anillo { position: absolute !important; right: 20px; top: 50%; width: 60px; height: 60px; margin-top: -30px; border-radius: 50%;
+.kpi-anillo { position: absolute; right: 20px; top: 50%; width: 60px; height: 60px; margin-top: -30px; border-radius: 50%;
   background: conic-gradient(var(--k1, #60A5FA), var(--k2, #4152D9) calc(var(--p) * 1%), #EEF1F5 0);
   -webkit-mask: radial-gradient(circle, transparent 22px, #000 23px); mask: radial-gradient(circle, transparent 22px, #000 23px); }
 /* Mosaicos de «Hoy» del Resumen con el mismo lenguaje */
@@ -295,14 +295,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .hoy-t b { font-size: 1.4rem !important; font-weight: 700 !important; letter-spacing: -0.02em; color: var(--L-tinta) !important; font-variant-numeric: tabular-nums; }
 .hoy-t::after { content: ""; position: relative; display: block; width: 30px; height: 3px; margin-top: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--k1, #60A5FA), var(--k2, #4152D9)); }
 /* Gráfico de los últimos 7 días: barras con degradado cian → violeta y guías suaves */
-.hoy-graf { background: rgba(255, 255, 255, .78) !important; border: 1px solid rgba(255, 255, 255, .95) !important; }
+.hoy-graf { background: rgba(255, 255, 255, .78); border: 1px solid rgba(255, 255, 255, .95); }
 .hoy-graf-cab b { font-size: 1.3rem !important; font-weight: 700 !important; letter-spacing: -0.02em; color: var(--L-tinta) !important; }
-.hoy-barras { background-image: repeating-linear-gradient(to top, rgba(31, 38, 51, .07) 0 1px, transparent 1px 25%) !important; background-size: 100% calc(100% - 18px); background-repeat: no-repeat; }
+.hoy-barras { background-image: repeating-linear-gradient(to top, rgba(31, 38, 51, .07) 0 1px, transparent 1px 25%); background-size: 100% calc(100% - 18px); background-repeat: no-repeat; }
 .hoy-barra i { background: linear-gradient(180deg, #22D3EE 0%, #7C3AED 100%) !important; border-radius: 8px 8px 4px 4px !important; box-shadow: 0 8px 16px -10px rgba(124, 58, 237, .7); }
 .hoy-barra:hover i { filter: brightness(1.08); }
 
 /* ===================== Documentos (como un gestor de archivos) ===================== */
-.dl-app { padding: 0 !important; overflow: hidden; }
+.dl-app { padding: 0; overflow: hidden; }
 .dl-migas { display: flex; align-items: center; gap: 8px; padding: 14px 22px; border-bottom: 1px solid var(--linea); font-size: .84rem; color: var(--L-suave); }
 .dl-migas button { all: unset; cursor: pointer; color: var(--L-tinta); font-weight: 600; }
 .dl-migas button:hover { color: var(--marca); }
@@ -310,7 +310,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .dl-migas-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .dl-punto { color: #C2C8D0; }
 .dl-barra { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 14px; padding: 14px 22px; border-bottom: 1px solid var(--linea); }
-.dl-barra h2 { margin: 0 !important; font-size: 1.15rem !important; font-weight: 700 !important; }
+.dl-barra h2 { margin: 0; font-size: 1.15rem !important; font-weight: 700 !important; }
 .dl-sep { width: 1px; height: 20px; background: var(--linea); }
 .dl-vistas { display: flex; gap: 4px; }
 .dl-vistas button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 0; background: transparent; color: var(--L-suave); font: inherit; font-size: .84rem; font-weight: 500; border-radius: 10px !important; cursor: pointer; box-shadow: none; }
@@ -318,7 +318,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .dl-vistas svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dl-der { margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .dl-der input { width: 260px; }
-.dl-app .dl-tit { margin: 20px 22px 12px !important; font-size: .95rem !important; font-weight: 600 !important; }
+.dl-app .dl-tit { margin: 20px 22px 12px; font-size: .95rem !important; font-weight: 600 !important; }
 .dl-tit span { margin-left: 4px; color: var(--L-suave); font-weight: 500; }
 .dl-carpetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; padding: 0 22px; }
 .dl-carpeta { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 10px 14px; border: 1px solid transparent; border-radius: 18px !important; background: transparent; cursor: pointer; font: inherit; text-align: center; box-shadow: none; transition: background .18s ease, box-shadow .18s ease; }
@@ -373,7 +373,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
   .dl-der { margin-left: 0; width: 100%; }
   .dl-der input { flex: 1; width: auto; }
   .dl-carpetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}.dl-carpeta .dl-carpeta-ico { width: 74px !important; height: 60px !important; max-width: none !important; max-height: none !important; }
+}.dl-carpeta .dl-carpeta-ico { width: 74px !important; height: 60px !important; max-width: none; max-height: none; }
 
 /* ===================== Tablero del Resumen con el mismo lenguaje de indicadores ===================== */
 .tb-card[data-kpi="0"] { --k1: #22D3EE; --k2: #3B82F6; }
@@ -386,36 +386,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .tb-card::before { content: ""; position: absolute; right: -50px; top: -50px; width: 150px; height: 150px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, color-mix(in srgb, var(--k1, #60A5FA) 20%, transparent), transparent 70%); }
 .tb-card > * { position: relative; }
-.tb-t { font-size: .64rem !important; font-weight: 700 !important; letter-spacing: .07em !important; text-transform: uppercase !important; color: #808999 !important; }
-.tb-num { font-weight: 700 !important; letter-spacing: -0.02em; color: var(--L-tinta) !important; font-variant-numeric: tabular-nums; }
-.tb-sub { color: var(--L-suave) !important; }
+.tb-t { font-size: .64rem !important; font-weight: 700; letter-spacing: .07em !important; text-transform: uppercase; color: #808999 !important; }
+.tb-num { font-weight: 700; letter-spacing: -0.02em; color: var(--L-tinta); font-variant-numeric: tabular-nums; }
+.tb-sub { color: var(--L-suave); }
 .tb-cuerpo { position: relative; }
 .tb-card.con-anillo .tb-cuerpo { padding-right: 64px; }
 .tb-card .kpi-anillo { right: 0; top: 4px; margin-top: 0; width: 52px; height: 52px; -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); }
 /* Paleta de las series: los mismos cinco acentos más ámbar */
-.tb-c0 { color: #22B8E0 !important; } .tb-c1 { color: #8B5CF6 !important; } .tb-c2 { color: #EC4899 !important; }
+.tb-c0 { color: #22B8E0; } .tb-c1 { color: #8B5CF6; } .tb-c2 { color: #EC4899; }
 .tb-c3 { color: #3B82F6 !important; } .tb-c4 { color: #14B8A6 !important; } .tb-c5 { color: #F59E0B !important; }
-.tb-pista { background: var(--v4-gris) !important; border-radius: 999px !important; }
-.tb-pista span { background: linear-gradient(90deg, color-mix(in srgb, currentColor 55%, #FFFFFF), currentColor) !important; border-radius: 999px !important; }
+.tb-pista { background: var(--v4-gris); border-radius: 999px; }
+.tb-pista span { background: linear-gradient(90deg, color-mix(in srgb, currentColor 55%, #FFFFFF), currentColor); border-radius: 999px; }
 .tb-col .barra { background: linear-gradient(180deg, color-mix(in srgb, currentColor 60%, #FFFFFF), currentColor) !important; border-radius: 8px 8px 4px 4px !important; }
-.tb-mesb .barra { background: linear-gradient(180deg, var(--k1, #60A5FA), var(--k2, #4152D9)) !important; opacity: .45; border-radius: 8px 8px 4px 4px !important; }
+.tb-mesb .barra { background: linear-gradient(180deg, var(--k1, #60A5FA), var(--k2, #4152D9)) !important; opacity: .45; border-radius: 8px 8px 4px 4px; }
 .tb-mesb.actual .barra { opacity: 1; box-shadow: 0 8px 16px -10px var(--k2, #4152D9); }
-.tb-dia { background: linear-gradient(180deg, var(--k1, #60A5FA), var(--k2, #4152D9)) !important; border-radius: 4px 4px 2px 2px !important; }
+.tb-dia { background: linear-gradient(180deg, var(--k1, #60A5FA), var(--k2, #4152D9)) !important; border-radius: 4px 4px 2px 2px; }
 .tb-dia.cero { background: var(--v4-gris) !important; }
-.tb-linea .area { fill: color-mix(in srgb, var(--k1, #60A5FA) 22%, transparent) !important; }
-.tb-linea .trazo { stroke: var(--k2, #4152D9) !important; stroke-width: 2.6 !important; }
-.tb-linea .pt { fill: #FFFFFF !important; stroke: var(--k2, #4152D9) !important; stroke-width: 2.4 !important; }
+.tb-linea .area { fill: color-mix(in srgb, var(--k1, #60A5FA) 22%, transparent); }
+.tb-linea .trazo { stroke: var(--k2, #4152D9); stroke-width: 2.6; }
+.tb-linea .pt { fill: #FFFFFF; stroke: var(--k2, #4152D9); stroke-width: 2.4; }
 .tb-torta .gm-tot { font-weight: 700; fill: var(--L-tinta); }/* Las barras de los gráficos no heredan la regla general .barra (la barra superior del registro): sin relleno, para que un valor 0 no se vea alto */
-.tb-mesb .barra, .tb-col .barra { display: block !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; gap: 0 !important; }
+.tb-mesb .barra, .tb-col .barra { display: block; padding: 0; margin: 0; min-height: 0; gap: 0; }
 .perfil-contenido .sec-titulo span, .perfil-contenido .sec-titulo span:last-child { font-size: inherit !important; font-weight: inherit !important; letter-spacing: inherit !important; }
 /* Los gráficos no son íconos: la regla general «.perfil svg» (20px) no debe achicarlos */
 .perfil .tb-torta { width: 124px; height: 124px; stroke-width: 0; }
 .perfil .tb-card[data-w="1"] .tb-torta { width: 104px; height: 104px; }
 .perfil .tb-linea { display: block; width: 100%; height: 110px; overflow: visible; stroke-width: 0; }/* Registro: centrado «seguro». Con justify-content: center, si el formulario era más alto que la pantalla su parte superior
    quedaba fuera del alcance (cortada bajo el borde del navegador). Ahora parte arriba y se centra solo cuando cabe. */
-.registro.eligio .reg-der, .registro .reg-der { justify-content: flex-start !important; }
+.registro.eligio .reg-der, .registro .reg-der { justify-content: flex-start; }
 .registro.eligio .reg-panel:not([hidden]) { margin-top: auto !important; margin-bottom: auto !important; }
-.reg-nota { margin: 8px 0 0 !important; }
+.reg-nota { margin: 8px 0 0; }
 /* ===================== Primer negocio (ventana obligatoria, sin desplazamiento) ===================== */
 html.con-pn, html.con-pn body { overflow: hidden !important; }
 .pn-velo { z-index: 400 !important; display: grid; place-items: center; padding: 16px; background: rgba(31, 38, 51, .38) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; }
@@ -500,18 +500,18 @@ body > .rc-tour { display: block !important; }
 @media (prefers-reduced-motion: reduce) { .perfil-lateral .menu-bloque.arrastrando, .perfil-lateral .menu-bloque.presionado .menu-lista { transform: none; transition: none; } }
 /* Sugerencias de la IA: antes iban en una fila con desplazamiento horizontal oculto (las de la derecha no se veían).
    Ahora se acomodan en varias líneas con desplazamiento vertical visible. */
-.ia-sugerencias { flex-wrap: wrap !important; align-content: flex-start; max-height: 118px; overflow-x: hidden !important; overflow-y: auto !important;
-  scrollbar-width: thin !important; padding: 8px 14px 10px !important; border-top: 1px solid rgba(31, 38, 51, .06); overscroll-behavior: contain; }
+.ia-sugerencias { flex-wrap: wrap; align-content: flex-start; max-height: 118px; overflow-x: hidden; overflow-y: auto;
+  scrollbar-width: thin !important; padding: 8px 14px 10px; border-top: 1px solid rgba(31, 38, 51, .06); overscroll-behavior: contain; }
 .ia-sugerencias::-webkit-scrollbar { width: 6px; display: block; }
 .ia-sugerencias::-webkit-scrollbar-thumb { background: rgba(31, 38, 51, .2); border-radius: 999px; }
 .ia-sugerencias button { flex: 0 1 auto !important; max-width: 100%; white-space: normal; text-align: left; line-height: 1.3; }
 /* ===================== Portada del registro (las dos opciones) sin desplazamiento ===================== *
    Los tamaños se ajustan al alto de la pantalla para que título, opciones y pie quepan siempre en una sola vista. */
 @media (min-width: 900px) {
-  #vista-registro .registro:not(.eligio) { grid-template-rows: auto minmax(0, 1fr) auto !important; height: 100dvh; }
-  #vista-registro .registro:not(.eligio) .barra { padding-top: clamp(10px, 2.2vh, 22px) !important; padding-bottom: clamp(6px, 1.4vh, 14px) !important; }
-  #vista-registro .registro-cuerpo:not(.eligio) { overflow: hidden !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; padding: clamp(6px, 2vh, 24px) 24px !important; }
-  #vista-registro .registro-cuerpo:not(.eligio) .reg-izq { padding: 0 !important; width: 100%; align-items: center; }
+  #vista-registro .registro:not(.eligio) { grid-template-rows: auto minmax(0, 1fr) auto; height: 100dvh; }
+  #vista-registro .registro:not(.eligio) .barra { padding-top: clamp(10px, 2.2vh, 22px); padding-bottom: clamp(6px, 1.4vh, 14px); }
+  #vista-registro .registro-cuerpo:not(.eligio) { overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: clamp(6px, 2vh, 24px) 24px; }
+  #vista-registro .registro-cuerpo:not(.eligio) .reg-izq { padding: 0; width: 100%; align-items: center; }
   #vista-registro .registro-cuerpo:not(.eligio) .registro-titulo { font-size: clamp(1.5rem, 5vh, 2.4rem) !important; }
   #vista-registro .registro-cuerpo:not(.eligio) .reg-sub { margin-top: clamp(4px, 1.2vh, 10px); }
   #vista-registro .registro-cuerpo:not(.eligio) .reg-opciones { margin-top: clamp(12px, 3.4vh, 28px) !important; }
