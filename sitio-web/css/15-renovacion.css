@@ -1593,9 +1593,11 @@ html.con-tarjeta-full, html.con-tarjeta-full body { overflow: hidden !important;
 .tjf-x svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .tjf-ayuda { position: absolute; left: 0; right: 0; bottom: 20px; margin: 0; text-align: center; font-size: .75rem; color: rgba(255, 255, 255, .72); }
 @media (orientation: portrait) and (max-width: 680px) {
-  .tjf-caja { transform: rotate(90deg) scale(.94); }
-  .tjf.tjf-entra .tjf-caja { transform: rotate(90deg); }
-  .tjf-caja .tj { width: min(86vh, 620px) !important; }
+  /* Centrada siempre: su caja (más ancha que la pantalla antes de girar) no puede quedar corrida a la derecha */
+  .tjf-caja { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(90deg) scale(.94); }
+  .tjf.tjf-entra .tjf-caja { transform: translate(-50%, -50%) rotate(90deg); }
+  /* (21-nov-2026) Girada, su alto ocupa el ancho de la pantalla: también se limita por el ancho (alto = 0,63 × ancho) para que no se corte */
+  .tjf-caja .tj { width: min(84vh, 140vw, 620px) !important; }
   .tjf-ayuda { bottom: 12px; }
 }
 
@@ -2123,6 +2125,8 @@ html body .tn-agregar:not(#_) { border-radius: 12px !important; }
 html[data-credi-modo="oscuro"] :is(.tn-tipo, .rs-card, .tn-serv, .ag-dias button, .rs-horas button, .cx-sv, .sv-item) { background: rgba(255, 255, 255, .05); color: #E7EAF6; border-color: rgba(255, 255, 255, .12); }
 html[data-credi-modo="oscuro"] .cf-anillo text { fill: #E7EAF6; }html body svg.cf-anillo:not(#_) { width: 76px !important; height: 76px !important; min-width: 76px; flex: none; }
 html body svg.cf-anillo:not(#_) circle { fill: none !important; }
+/* (21-nov-2026) El número del anillo sin el contorno de los íconos (lo hacía ver inflado y borroso) */
+html body svg.cf-anillo:not(#_) text { stroke: none !important; font-size: 17px; font-weight: 800; }
 /* ===== Botón central del lector: ícono centrado y panel de accesos directos (14-nov-2026) ===== */
 html body .bm .bm-qr:not(#_) { position: relative; display: grid; place-items: center; padding: 0; line-height: 0; touch-action: none; -webkit-user-select: none; user-select: none; transition: transform .18s ease, box-shadow .18s ease; }
 html body .bm .bm-qr:not(#_) > span { grid-area: 1 / 1; display: grid; place-items: center; width: 100%; height: 100%; transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), opacity .15s; }

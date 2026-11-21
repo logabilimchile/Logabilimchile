@@ -616,7 +616,8 @@ html body .cx-cli-campo .esc-tarjeta:not(#_) svg { flex: none; }
 .tjp-cab h2 { margin: 0 0 4px; }
 .tjp-de { margin: 0 0 4px; font-weight: 600; color: var(--tinta); }
 .tjp-sel { box-shadow: 0 0 0 2px var(--marca), var(--v4-sombra) !important; }
-.tjp-cuerpo { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 14px; }
+/* (21-nov-2026) Tarjeta y datos lado a lado solo si caben (según el ancho del panel, no de la pantalla): si no, uno debajo del otro */
+.tjp-cuerpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 20px 24px; align-items: start; margin-top: 14px; }
 .tjp-vista { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .tjp-escena { position: relative; width: 100%; max-width: 360px; aspect-ratio: 85.6 / 54; perspective: 1200px; }
 .tjp-cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .6s cubic-bezier(.2,.7,.2,1); border-radius: 3.7% / 5.9%; box-shadow: 0 2px 4px rgba(15, 23, 42, .12), 0 22px 40px -18px rgba(15, 36, 87, .55); }
