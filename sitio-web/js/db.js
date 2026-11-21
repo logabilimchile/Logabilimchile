@@ -764,8 +764,10 @@
     if (p.estado === "suspendida") p.permisos = [];
     return p;
   }
-  function nuevoIdTrabajador(bd) {
+  // (21-nov-2026) preferido: el ID que ya se le mostró al administrador al abrir el formulario (si sigue libre, se usa ese)
+  function nuevoIdTrabajador(bd, preferido) {
     var id, usado = function (v) { return Object.keys(bd.negocios).some(function (k) { return (bd.negocios[k].cuentasEquipo || []).some(function (x) { return x.id === v; }); }); };
+    if (/^TR\d{6}$/.test(preferido || "") && !usado(preferido)) return preferido;
     do { var a = new Uint32Array(1); crypto.getRandomValues(a); id = "TR" + ("000000" + (a[0] % 1000000)).slice(-6); } while (usado(id));
     return id;
   }
@@ -783,7 +785,7 @@
     return (clave ? huella(clave, sal) : Promise.resolve("")).then(function (h) {
       var bd = leerBD(), n = duenoDe(bd, negocioId), l = n.cuentasEquipo || [], ahora = new Date().toISOString();
       var x = l.filter(function (y) { return y.id === d.id; })[0];
-      if (!x) { x = { id: nuevoIdTrabajador(bd), estado: "activa", creadoEn: ahora }; l.push(x); }
+      if (!x) { x = { id: nuevoIdTrabajador(bd, d.idNuevo), estado: "activa", creadoEn: ahora }; l.push(x); }
       else { x.modificadoEn = ahora; if (!/^TR\d{6}$/.test(x.id)) x.id = nuevoIdTrabajador(bd); }   // las cuentas antiguas reciben su ID de trabajador
       ["nombre", "rut", "correo", "departamento", "perfil"].forEach(function (k) { x[k] = String(d[k] == null ? "" : d[k]).trim().slice(0, 120); });
       x.permisos = (d.permisos || []).map(String).slice(0, 60);
@@ -3861,6 +3863,15 @@
     delete n.turno;
     guardarBD(bd);
   }
+  // (21-nov-2026) Con varios cajeros en el turno, si se va el que abrió la caja, el turno sigue a nombre de otro de ellos
+  function cajeroDelTurno(negocioId, cajero, rut) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId);
+    if (!n.turno) return null;
+    n.turno.cajero = String(cajero || "").trim().slice(0, 60) || n.turno.cajero;
+    n.turno.rut = String(rut || "").trim().slice(0, 12);
+    guardarBD(bd);
+    return n.turno;
+  }
   function quitarCajero(negocioId, nombre) {
     var bd = leerBD(), n = duenoDe(bd, negocioId);
     n.cajeros = (n.cajeros || []).filter(function (x) { return x !== nombre; });
@@ -5169,6 +5180,8 @@
     mostradorDe: mostradorDe,
     guardarMostrador: guardarMostrador,
     terminarTurno: terminarTurno,
+    cajeroDelTurno: cajeroDelTurno,
+    reservarIdTrabajador: function () { return nuevoIdTrabajador(leerBD()); },
     quitarCajero: quitarCajero,
     guardarFichaCajero: guardarFichaCajero,
     catalogoNegocio: catalogoNegocio,

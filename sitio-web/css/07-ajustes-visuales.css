@@ -47,7 +47,7 @@
   .rc-tabla td, .rc-tabla td.num { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 8px 0; text-align: right;
     white-space: normal; overflow-wrap: anywhere; border-bottom: 1px dashed var(--linea); }
   .rc-tabla tr td:last-child { border-bottom: 0; }
-  .rc-tabla td::before { content: attr(data-et); flex: 0 0 42%; text-align: left; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--suave); }
+  .rc-tabla td::before { content: attr(data-et); flex: 0 0 42%; text-align: left; font-size: .6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--suave); }
   .rc-tabla td[data-et=""]::before { display: none; }
   .rc-tabla td[data-et=""] { justify-content: center; text-align: center; }
   .rc-tabla td.rc-col-cfg, .rc-tabla td.db-acc-col { justify-content: flex-end; }

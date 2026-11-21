@@ -122,7 +122,7 @@
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
-  font-size: 0.85rem;
+  font-size: .875rem;
   font-weight: 500;
   color: var(--suave);
   background: transparent;
@@ -206,7 +206,7 @@
 .ajustes-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   margin-left: 4px; padding: 8px 10px;
-  font-size: 0.85rem; font-weight: 500;
+  font-size: .875rem; font-weight: 500;
   color: var(--suave); background: transparent;
   border: 1px solid var(--linea); border-radius: 10px; box-shadow: none;
 }
@@ -244,22 +244,22 @@
 .aj-caja .tema button[data-modo="auto"] { margin-left: 6px; }
 #ajustes-pop[hidden] { display: none !important; }
 .aj-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.aj-cab h2 { font-size: 0.9rem; font-weight: 800; }
-.aj-cerrar { padding: 4px 8px; font-size: 0.9rem; color: var(--suave); background: transparent; border-radius: 8px; box-shadow: none; }
+.aj-cab h2 { font-size: .875rem; font-weight: 800; }
+.aj-cerrar { padding: 4px 8px; font-size: .875rem; color: var(--suave); background: transparent; border-radius: 8px; box-shadow: none; }
 .aj-cerrar:hover { filter: none; color: var(--tinta); }
-.aj-t { margin-top: 16px; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
+.aj-t { margin-top: 16px; font-size: .6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
 .aj-colores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .aj-color { background: color-mix(in srgb, var(--papel) 70%, transparent); }
 .aj-color {
   display: flex; align-items: center; gap: 9px;
-  padding: 10px; font-size: 0.78rem; font-weight: 500; text-align: left;
+  padding: 10px; font-size: .75rem; font-weight: 500; text-align: left;
   color: var(--tinta); background: transparent;
   border: 1px solid var(--campo-borde); border-radius: 12px; box-shadow: none;
 }
 .aj-color:hover { filter: none; border-color: var(--tinta); }
 .aj-color[aria-pressed="true"] { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
 .aj-pt { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--campo-borde); background: linear-gradient(135deg, var(--c1) 0 50%, var(--c2) 50% 100%); }
-.aj-nota { margin-top: 14px; font-size: 0.68rem; line-height: 1.55; color: var(--suave); }
+.aj-nota { margin-top: 14px; font-size: .6875rem; line-height: 1.55; color: var(--suave); }
 @media (prefers-reduced-motion: reduce) { #ajustes-pop { animation: none; } }
 
 /* Los botones de modo (Día / Noche / Auto) solo aparecen dentro de Ajustes, en todo el sitio */
@@ -287,8 +287,8 @@ button.fm-mini img { max-height: 52px; }
 /* Indicadores generales de la base de datos */
 .bd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 0 14px; }
 .bd-kpis > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 12px; background: var(--papel, transparent); }
-.bd-kpis span { font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
-.bd-kpis b { font-size: 1.15rem; } .bd-kpis small { font-size: .66rem; color: var(--suave); }
+.bd-kpis span { font-size: .625rem; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.bd-kpis b { font-size: 1.1875rem; } .bd-kpis small { font-size: .6875rem; color: var(--suave); }
 .barra .acciones { display: inline-flex; gap: 8px; flex-wrap: wrap; }
 .ficha-recup { margin: 10px 0 14px; } .ficha-recup .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 .recup-cod { margin: 10px 0 6px; padding: 12px; text-align: center; font-family: "Montserrat", "Segoe UI", Arial, sans-serif; font-size: 1.5rem; font-weight: 800; letter-spacing: .18em; border: 2px dashed currentColor; border-radius: 12px; }

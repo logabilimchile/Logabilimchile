@@ -62,7 +62,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
   align-items: center;
   justify-content: center;
   padding: 12px 18px;
-  font-size: 0.85rem;
+  font-size: .875rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--tinta);
@@ -83,7 +83,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 
 .reg-mensaje {
   flex: 1;
-  font-size: 0.78rem;
+  font-size: .75rem;
   line-height: 1.65;
   text-align: center;
   color: var(--suave);
@@ -111,7 +111,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 .reg-grupo legend {
   padding: 0;
   margin-bottom: clamp(9px, 2vh, 18px);
-  font-size: 0.8rem;
+  font-size: .8125rem;
   color: var(--suave);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -127,7 +127,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 .reg-secundario {
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  font-size: 0.8rem;
+  font-size: .8125rem;
 }
 
 .reg-primario {
@@ -175,7 +175,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 .registro-id b { display: block; margin-top: 6px; font-size: clamp(1.4rem, 4vw, 2.2rem); letter-spacing: 0.08em; color: var(--tinta); }
 
 /* Mensaje de error de registro e ingreso */
-.form-error { min-height: 1.2em; margin: 0; font-size: 0.78rem; font-weight: 500; color: var(--error); }
+.form-error { min-height: 1.2em; margin: 0; font-size: .75rem; font-weight: 500; color: var(--error); }
 .form-error:empty { display: none; }
 .reg-ayuda.reg-aviso-mal { color: var(--error); font-weight: 500; }
 
@@ -410,7 +410,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 
 
 /* ===== Ingreso y registro con Google (14-nov-2026) ===== */
-.o-sep { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: #6B7593; font-size: .8rem; }
+.o-sep { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: #66708C; font-size: .8125rem; }
 .o-sep::before, .o-sep::after { content: ""; flex: 1; height: 1px; background: rgba(30, 42, 74, .12); }
 html body .btn-google:not(#_) { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; margin: 0 0 12px; padding: 10px 16px;
   border-radius: 14px; border: 1px solid rgba(30, 42, 74, .16) !important; background: #FFFFFF !important; color: #1E2A4A; box-shadow: 0 1px 2px rgba(30, 42, 74, .06);

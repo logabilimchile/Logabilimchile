@@ -126,7 +126,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  font-size: 0.9rem;
+  font-size: .875rem;
   font-weight: 500;
   color: var(--tinta);
   text-decoration: none;
@@ -176,7 +176,7 @@ body {
   align-items: center;
   gap: 6px;
   padding: 7px 10px;
-  font-size: 0.85rem;
+  font-size: .875rem;
   font-weight: 500;
   color: var(--suave);
   background: transparent;
@@ -347,7 +347,7 @@ form {
 }
 
 form h2 {
-  font-size: 1.25rem;
+  font-size: 1.1875rem;
   font-weight: 500;
 }
 
@@ -358,7 +358,7 @@ form h2 {
 }
 
 .campo label {
-  font-size: 0.9rem;
+  font-size: .875rem;
   font-weight: 500;
 }
 
@@ -392,7 +392,7 @@ form h2 {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 0.9rem;
+  font-size: .875rem;
   color: var(--suave);
 }
 
@@ -444,7 +444,7 @@ button:focus-visible {
   margin-block: auto;
   height: fit-content;
   padding: 4px 8px;
-  font-size: 0.8rem;
+  font-size: .8125rem;
   font-weight: 500;
   color: var(--suave);
   background: transparent;
@@ -460,7 +460,7 @@ button:focus-visible {
 
 .olvido {
   align-self: flex-end;
-  font-size: 0.8rem;
+  font-size: .8125rem;
   color: var(--suave);
   text-decoration: none;
 }
@@ -479,7 +479,7 @@ button[type="submit"],
 .selector label {
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  font-size: 0.8rem;
+  font-size: .8125rem;
 }
 
 /* Botones de envío de los formularios: color de marca #0096C7 */
@@ -636,7 +636,7 @@ button[type="submit"]:active { transform: translateY(1px); }
 }
 
 .registrar {
-  font-size: 0.85rem;
+  font-size: .875rem;
   font-weight: 500;
   color: var(--tinta);
   text-decoration: none;
@@ -691,12 +691,12 @@ button[type="submit"]:active { transform: translateY(1px); }
 
 .estado {
   min-height: 1.5em;
-  font-size: 0.85rem;
+  font-size: .875rem;
   color: var(--suave);
 }
 
 .volver {
-  font-size: 0.85rem;
+  font-size: .875rem;
   color: var(--suave);
   text-decoration: none;
   padding: 8px 12px;
@@ -713,7 +713,7 @@ button[type="submit"]:active { transform: translateY(1px); }
 
 
 .chip {
-  font-size: 0.8rem;
+  font-size: .8125rem;
   font-weight: 500;
   padding: 6px 12px;
   color: var(--tinta);
@@ -725,7 +725,7 @@ button[type="submit"]:active { transform: translateY(1px); }
 .chip:hover { border-color: var(--tinta); filter: none; }
 
 .etiqueta-rol {
-  font-size: 0.8rem;
+  font-size: .8125rem;
   color: var(--suave);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -761,13 +761,13 @@ body.ver-pagina > #vista {
   flex-shrink: 0; width: 100%; overflow: hidden; position: relative;
   margin-top: calc(-1 * clamp(12px, 3.5vh, 36px));
   background: var(--tinta); color: var(--fondo);
-  font-size: 0.78rem; letter-spacing: 0.02em;
+  font-size: .75rem; letter-spacing: 0.02em;
 }
 .indicadores-pista { display: flex; width: max-content; animation: deslizar 60s linear infinite; }
 .indicadores:hover .indicadores-pista { animation-play-state: paused; }
 .indicadores ul { display: flex; list-style: none; margin: 0; padding: 0; }
 .indicadores li { display: flex; align-items: center; gap: 8px; padding: 8px 22px; white-space: nowrap; border-right: 1px solid color-mix(in oklab, var(--fondo) 20%, transparent); }
-.indicadores b { color: var(--D-acento); font-weight: 800; text-transform: uppercase; font-size: 0.7rem; }
+.indicadores b { color: var(--D-acento); font-weight: 800; text-transform: uppercase; font-size: .6875rem; }
 .indicadores span.v { font-weight: 500; }
 @keyframes deslizar { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .indicadores-pista { animation-duration: 180s; } }
