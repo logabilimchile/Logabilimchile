@@ -12,6 +12,7 @@ const crypto = require("crypto");
 const ALFA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const MINUTOS = 15;
 const MAX_ENVIOS = 3;        // por cuenta cada 15 minutos
+const MAX_IP = 10;           // solicitudes por dispositivo (IP) cada 15 minutos
 
 const env = (k, d) => process.env[k] || d || "";
 const PROYECTO = () => env("FIREBASE_PROJECT_ID", "credibarrio");
@@ -81,15 +82,25 @@ exports.handler = async (event) => {
   const tipo = p.tipo === "negocio" ? "negocio" : p.tipo === "cliente" ? "cliente" : "";
   const id = String(p.id || "").toUpperCase();
   if (p.accion !== "enviar" || !tipo || !(tipo === "negocio" ? /^RNEG\d{6}$/ : /^C\d{6}$/).test(id)) return respuesta(400, { error: "Solicitud inválida." });
+  if (!correoActivo()) return respuesta(503, { error: "El envío por correo aún no está activado en este sitio." });
+  // Respuesta idéntica exista o no la cuenta (evita que se pueda averiguar qué IDs existen)
+  const generica = () => respuesta(200, { ok: true, destino: "", minutos: MINUTOS });
   try {
+    // Límite por dispositivo (IP), antes de consultar cuentas: frena el recorrido de IDs y el envío masivo
+    const ip = String((event.headers || {})["x-nf-client-connection-ip"] || (event.headers || {})["client-ip"] || "desconocida");
+    const ipCuenta = "IP:" + crypto.createHash("sha256").update("credibarrio-ip:" + ip).digest("hex");
+    if (await recientes(ipCuenta) >= MAX_IP) return respuesta(429, { error: "Hiciste muchas solicitudes seguidas. Espera 15 minutos e inténtalo de nuevo." });
+    const ahoraIp = Date.now();
+    await guardarRecuperacion(crypto.randomBytes(16).toString("hex"), { tipo: "ip", cuentaId: ipCuenta, via: "dispositivo", creadoPor: "Límite por dispositivo",
+      creadaEn: new Date(ahoraIp).toISOString(), expira: new Date(ahoraIp + MINUTOS * 60000).toISOString(), usada: false });
+
     const doc = await leerDoc(tipo === "negocio" ? "negocios" : "clientes", id);
     // Solo cuentas con clave (negocios) o con cuenta activa (clientes)
-    if (!doc || (tipo === "negocio" ? !doc.clave : !(doc.cuenta && doc.cuenta.clave && doc.cuenta.estado !== "eliminada"))) return respuesta(404, { error: "No encontramos esa cuenta." });
+    if (!doc || (tipo === "negocio" ? !doc.clave : !(doc.cuenta && doc.cuenta.clave && doc.cuenta.estado !== "eliminada"))) return generica();
     const nombre = tipo === "negocio" ? doc.nombre : (doc.nombre + " " + (doc.apellido || "")).trim();
     const correo = String(tipo === "negocio" ? ((doc.dueno || {}).correo || doc.correo || "") : (doc.correo || "")).trim();
-    if (!/@/.test(correo)) return respuesta(400, { error: "Tu cuenta no tiene un correo registrado. Pide un código al equipo de Soporte." });
-    if (!correoActivo()) return respuesta(503, { error: "El envío por correo aún no está activado en este sitio." });
-    if (await recientes(id) >= MAX_ENVIOS) return respuesta(429, { error: "Ya pediste varios códigos. Espera 15 minutos antes de pedir otro." });
+    if (!/@/.test(correo)) return generica();
+    if (await recientes(id) >= MAX_ENVIOS) return generica();
 
     const codigo = nuevoCodigo(), ahora = Date.now();
     await guardarRecuperacion(huellaCodigo(codigo), { tipo, cuentaId: id, via: "correo", creadoPor: "Envío automático por correo",

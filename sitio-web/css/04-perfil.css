@@ -162,9 +162,12 @@
 .perfil-nota { margin-top: 16px; font-size: .6875rem; color: var(--suave); }
 .perfil-scroll .pie { padding: 16px 20px; }
 
+/* El ☰ y el velo solo se ocultan desde 1100 px: entre 900 y 1099 el menú es un cajón (ver 15-renovacion.css) */
+@media (min-width: 1100px) {
+  .perfil-hamb, .perfil-velo { display: none !important; }
+}
 @media (min-width: 900px) {
   .perfil-lateral { position: static; z-index: auto; width: 264px; flex-shrink: 0; transform: none; transition: none; }
-  .perfil-hamb, .perfil-velo { display: none !important; }
   .perfil-cab { flex-wrap: nowrap; padding: 12px 28px; }
   .perfil-nav { order: 0; width: auto; overflow: visible; }
   .perfil-scroll .pie { padding: 16px 28px 20px; }

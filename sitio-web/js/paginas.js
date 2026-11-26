@@ -526,7 +526,7 @@
           if (r.status === 404 && !/json/.test(r.headers.get("content-type") || "")) throw { sinServidor: true };
           return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "No se pudo enviar el código."); return j; });
         })
-        .then(function (j) { pantallaCodigo(c, "Te enviamos un código al correo " + j.destino + ". Vence en " + j.minutos + " minutos."); },
+        .then(function (j) { pantallaCodigo(c, j.destino ? "Te enviamos un código al correo " + j.destino + ". Vence en " + j.minutos + " minutos." : "Si la cuenta existe y tiene un correo registrado, te enviamos un código. Vence en " + j.minutos + " minutos."); },
           function (ex) {
             boton.disabled = false;
             if (ex instanceof TypeError) ex = { sinServidor: true };   // sin red o abierto desde el computador

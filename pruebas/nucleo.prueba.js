@@ -112,5 +112,23 @@ const vFoto = [{ id: "V-2" }], vOtra = [{ id: "V-3" }, { id: "V-2" }], vEsta = [
 igual("las ventas de mostrador de las dos cajas quedan las dos", DB.fusionar(vFoto, vEsta, vOtra).map(v => v.id), ["V-4", "V-3", "V-2"]);
 igual("si los dos usaron el mismo folio, se guardan las dos ventas", DB.fusionar([], [{ id: "V-9", total: 1 }], [{ id: "V-9", total: 2 }]).length, 2);
 
+seccion("8. Los dos indicadores de confianza (mismo motor, datos distintos)");
+const ahora = HOY.getTime(), cuota = (dias, aTiempo) => ({ fecha: hace(dias), aTiempo: aTiempo });
+const perfecto = { cuotas: [10, 40, 70, 100, 130, 160].map(d => cuota(d, true)), diasAtraso: 0, cupo: 50000, deuda: 10000, debido: 60000, pagadoDeVencido: 60000,
+  desde: hace(400), compras90: 8, cumplidas: 0, incumplidas: 0 };
+igual("con menos de 3 cuotas no hay número (sin historial suficiente)", [NU.confianza({ cuotas: [cuota(5, true), cuota(20, true)] }, ahora).puntaje, NU.confianza({ cuotas: [cuota(5, true)] }, ahora).faltan], [null, 2]);
+igual("un pagador perfecto con ese negocio tiene 100 de confianza", NU.confianza(perfecto, ahora).puntaje, 100);
+const atrasado = Object.assign({}, perfecto, { diasAtraso: 45 });
+igual("45 días de atraso hoy bajan la confianza y es lo primero en las razones", [NU.confianza(atrasado, ahora).puntaje < 85, NU.confianza(atrasado, ahora).razones[0].t], [true, "Atraso actual"]);
+const atrasoViejo = Object.assign({}, perfecto, { cuotas: [cuota(10, true), cuota(40, true), cuota(70, true), cuota(400, false), cuota(430, false), cuota(460, false)] });
+const atrasoNuevo = Object.assign({}, perfecto, { cuotas: [cuota(10, false), cuota(40, false), cuota(70, false), cuota(400, true), cuota(430, true), cuota(460, true)] });
+igual("lo reciente pesa más: atrasarse este mes resta más que hace un año", NU.confianza(atrasoNuevo, ahora).puntaje < NU.confianza(atrasoViejo, ahora).puntaje, true);
+igual("score de la red: sin historial suficiente no hay número", NU.scoreRed([{ cuotas: [cuota(5, true)] }], ahora).total, null);
+const red = NU.scoreRed([perfecto, Object.assign({}, perfecto, { desde: hace(500) })], ahora);
+igual("score de la red: pagador perfecto en dos negocios queda «Excelente»", [red.tramo[2], red.total >= 900], ["Excelente", true]);
+const nuevos = NU.scoreRed([perfecto, Object.assign({}, perfecto, { desde: hace(20) }), Object.assign({}, perfecto, { desde: hace(30) }), Object.assign({}, perfecto, { desde: hace(40) })], ahora);
+igual("abrir muchos cupos nuevos a la vez resta en el score de la red", nuevos.total < red.total, true);
+igual("mismo motor: la puntualidad pesa igual en los dos (35% del total)", [NU.confianza(perfecto, ahora).factores[0].peso / 100, NU.scoreRed([perfecto], ahora).factores[0].peso / 1000], [0.35, 0.35]);
+
 console.log("\n" + (mal ? "✗ " + mal + " de " + (ok + mal) + " comprobaciones fallaron." : "✓ Las " + ok + " comprobaciones cuadran."));
 process.exit(mal ? 1 : 0);

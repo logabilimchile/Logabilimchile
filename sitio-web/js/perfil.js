@@ -9928,7 +9928,7 @@
         // (19-nov-2026) Aviso compacto: una línea con lo justo y el detalle a un toque, para que no se coma la caja
         var d = generarDatos(c), k = confianzaCliente(c), partesA = [], grave = false;
         if (d.vencido > 0) { partesA.push(pesos(d.vencido) + " vencido · " + d.diasAtraso + (d.diasAtraso === 1 ? " día" : " días")); grave = true; }
-        if (k.puntaje < 50) { partesA.push("confianza " + k.puntaje + "/100 (" + k.nivel.toLowerCase() + ")"); grave = grave || k.puntaje < 40; }
+        if (k.puntaje != null && k.puntaje < 50) { partesA.push("confianza " + k.puntaje + "/100 (" + k.nivel.toLowerCase() + ")"); grave = grave || k.puntaje < 40; }
         if (!partesA.length) { al.hidden = true; return; }
         al.hidden = false;
         al.className = "cx-alerta-fiado" + (grave ? " grave" : "");
@@ -9939,7 +9939,7 @@
         if (mas) mas.onclick = function () {
           abrirModal('<h2>Antes de fiarle a ' + esc(c.nombre + " " + c.apellido) + '</h2>' +
             '<p class="mdl-p">' + (d.vencido > 0 ? 'Tiene <b>' + pesos(d.vencido) + '</b> vencido con ' + d.diasAtraso + (d.diasAtraso === 1 ? ' día' : ' días') + ' de atraso. ' : '') +
-            'Confianza para fiar: <b>' + k.puntaje + '/100</b> (' + esc(k.nivel.toLowerCase()) + ').</p>' +
+            'Confianza con este negocio: <b>' + (k.puntaje == null ? 'sin historial suficiente' : k.puntaje + '/100') + '</b>' + (k.puntaje == null ? '' : ' (' + esc(k.nivel.toLowerCase()) + ')') + '.</p>' +
             '<p class="mdl-p">' + esc(k.sugerencia) + '</p>' +
             '<p class="campo-ayuda">' + esc(k.razones.join(" · ")) + '</p>' +
             '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>', "mdl-chica");
@@ -11985,7 +11985,7 @@
     var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div>' +
       '<div class="bm-quien"><span class="bm-avatar" aria-hidden="true">' + esc(ini) + '</span><div><h2>' + esc(c.nombre + " " + c.apellido) + '</h2><p>Cliente ' + esc(id) + (c.rut ? ' · RUT ' + esc(c.rut) : '') + '</p></div></div>' +
       '<div class="bm-datos"><div><small>Deuda</small><b' + (d.deuda > 0 ? ' class="bm-rojo"' : '') + '>' + pesos(d.deuda) + '</b></div><div><small>Atrasado</small><b' + (d.vencido > 0 ? ' class="bm-rojo"' : '') + '>' + pesos(d.vencido) + '</b></div><div><small>Cupo disponible</small><b>' + pesos(disp) + '</b></div></div>' +
-      (function () { try { var k = confianzaCliente(c); return '<p class="bm-conf">Confianza para fiar: <span class="estado-chip ' + k.cls + '">' + k.puntaje + '/100 · ' + k.nivel + '</span></p>'; } catch (e) { return ""; } })() +
+      (function () { try { var k = confianzaCliente(c); return '<p class="bm-conf">Confianza con este negocio: <span class="estado-chip ' + k.cls + '">' + (k.puntaje == null ? k.nivel : k.puntaje + '/100 · ' + k.nivel) + '</span></p>'; } catch (e) { return ""; } })() +
       '<div class="bm-filas">' +
         bmFila(icono("caja"), "Vender en caja", "Abre la caja con este cliente ya puesto", 'data-bm="caja"') +
         (d.deuda > 0 ? bmFila(icono("pagos"), "Cobrar deuda", "Registrar un pago o abono de " + esc(c.nombre), 'data-bm="pago"') : '') +
@@ -14593,24 +14593,23 @@
   // ---------- Cliente: score personal (Mi reputación) ----------
   // (12-nov-2026) Un número de 0 a 1.000 con cinco indicadores. Se muestra siempre, aunque el cliente aún no haya pagado
   // nada; la cláusula de validez aclara que el score es válido cuando lleva más de 3 cuotas pagadas (antes es referencial).
-  var SCORE_TRAMOS = [[0, 399, "En riesgo", "#D9443A"], [400, 599, "Regular", "#E8862E"], [600, 749, "Bueno", "#D9A400"], [750, 899, "Muy bueno", "#1E9E63"], [900, 1000, "Excelente", "#0096C7"]];
-  var SCORE_MIN_CUOTAS = 3;
+  // (21-nov-2026) Score en la red: relación cliente ↔ red, calculado por el núcleo con los 5 factores de FICO
+  // (historial de pagos 35 %, montos adeudados 30 %, antigüedad 15 %, cupos nuevos 10 %, amplitud 10 %).
+  // Sin al menos 3 cuotas vencidas no hay número: «Sin historial suficiente».
+  var SCORE_TRAMOS = window.CREDI_DB.nucleo.TRAMOS_SCORE;
+  var SCORE_MIN_CUOTAS = window.CREDI_DB.nucleo.MIN_CUOTAS;
+  var SCORE_SIN = [0, 0, "Sin historial suficiente", "#8A93AD"];
+  var SCORE_DESC = { historial: "Pagar cada cuota en su fecha o antes es lo que más pesa (35 %). Lo reciente cuenta más que lo antiguo.",
+    deuda: "Cuánto de tu cupo total estás usando en la red (30 %). Lo ideal es menos del 30 %.",
+    antiguedad: "Tiempo desde tu primer cupo en la red (15 %). Llega al máximo a los 2 años.",
+    nuevos: "Abrir muchos cupos nuevos a la vez resta (10 %).",
+    amplitud: "En cuántos negocios pagas bien (10 %), hasta 3." };
   function scoreCliente() {
-    var r = (window.CREDI_DB.miReputacion && window.CREDI_DB.miReputacion(CLIENTE.id)) || { negocios: 0, desde: null, pagadas: 0, aTiempo: 0, puntualidad: 0, atrasoActual: 0 };
-    var cupo = 0, deuda = 0;
-    (CLIENTE.detalleNegocios || []).forEach(function (n) { cupo += Number(n.monto) || 0; deuda += Number(n.deuda) || 0; });
-    var uso = cupo > 0 ? deuda / cupo : null, meses = r.desde ? Math.max(0, (Date.now() - new Date(r.desde).getTime()) / (30.44 * DIA)) : 0;
-    var ind = [
-      { t: "Puntualidad de pago", max: 400, pts: r.pagadas ? Math.round(r.puntualidad / 100 * 400) : 200, val: r.pagadas ? r.puntualidad + "% de tus cuotas a tiempo" : "Aún sin cuotas pagadas", d: "Pagar cada cuota en su fecha o antes es lo que más pesa." },
-      { t: "Historial de cuotas", max: 200, pts: Math.round(Math.min(r.aTiempo, 12) / 12 * 200), val: r.aTiempo + " a tiempo de " + r.pagadas + (r.pagadas === 1 ? " pagada" : " pagadas"), d: "Suma con cada cuota pagada a tiempo, hasta 12." },
-      { t: "Estar al día", max: 200, pts: r.atrasoActual <= 0 ? 200 : r.atrasoActual <= 7 ? 120 : r.atrasoActual <= 30 ? 60 : 0, val: r.atrasoActual > 0 ? r.atrasoActual + (r.atrasoActual === 1 ? " día de atraso" : " días de atraso") : "Sin cuotas atrasadas", d: "Baja mientras tengas una cuota vencida sin pagar." },
-      { t: "Uso del cupo", max: 100, pts: uso === null ? 50 : uso <= 0.3 ? 100 : uso <= 0.6 ? 70 : uso <= 0.9 ? 40 : 15, val: uso === null ? "Sin cupo asignado" : Math.round(uso * 100) + "% de tu cupo en uso", d: "Usar menos del 30% de tu cupo da el máximo." },
-      { t: "Antigüedad", max: 100, pts: Math.round(Math.min(meses, 12) / 12 * 100), val: meses < 1 ? "Menos de un mes como cliente" : Math.floor(meses) + (Math.floor(meses) === 1 ? " mes como cliente" : " meses como cliente"), d: "Sube cada mes durante tu primer año." }
-    ];
-    var total = ind.reduce(function (s, x) { return s + x.pts; }, 0);
-    var i = 0; SCORE_TRAMOS.forEach(function (t, k) { if (total >= t[0]) i = k; });
-    var sig = SCORE_TRAMOS[i + 1] || null;
-    return { total: total, tramo: SCORE_TRAMOS[i], siguiente: sig, faltan: sig ? sig[0] - total : 0, valido: r.pagadas > SCORE_MIN_CUOTAS, pagadas: r.pagadas, ind: ind, r: r, cupo: cupo, deuda: deuda };
+    var s = window.CREDI_DB.scoreRedDe(CLIENTE.id) || NU.scoreRed([]);
+    var ind = s.factores.map(function (f) { return { t: f.t, max: f.peso, pts: Math.round(f.peso * f.v), val: f.val, d: SCORE_DESC[f.id] || "" }; });
+    var tramo = s.total == null ? SCORE_SIN : s.tramo, i = SCORE_TRAMOS.indexOf(tramo), sig = i >= 0 ? SCORE_TRAMOS[i + 1] || null : null;
+    return { total: s.total, tramo: tramo, siguiente: sig, faltan: sig ? sig[0] - s.total : 0, valido: s.suficiente, pagadas: s.cuotas, faltanCuotas: s.faltan,
+      ind: ind, razones: s.razones, r: { negocios: s.negocios }, cupo: s.cupo, deuda: s.deuda };
   }
   // Medidor en media luna: cada tramo con su color y un marcador en el puntaje
   function scoreMedidor(s, ancho) {
@@ -14618,15 +14617,17 @@
     var arcos = SCORE_TRAMOS.map(function (t) {
       var a = p(t[0] + (t[0] ? 6 : 0)), b = p(t[1] + 1 - (t[1] < 1000 ? 6 : 1));
       return '<path d="M' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' A' + R + ' ' + R + ' 0 0 1 ' + b[0].toFixed(1) + ' ' + b[1].toFixed(1) + '" fill="none" stroke="' + t[3] + '" stroke-width="16" stroke-linecap="round"' + (t === s.tramo ? '' : ' opacity=".28"') + '/>';
-    }).join(""), m = p(Math.max(8, Math.min(992, s.total)));
-    return '<svg class="sc-svg" viewBox="0 0 260 160" width="' + (ancho || 260) + '" role="img" aria-label="Score ' + s.total + ' de 1000: ' + s.tramo[2] + '" xmlns="http://www.w3.org/2000/svg">' + arcos +
-      '<circle cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="11" fill="#FFFFFF" stroke="' + s.tramo[3] + '" stroke-width="5"/>' +
-      '<text x="130" y="112" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" fill="#1E2A4A">' + s.total + '</text>' +
+    }).join(""), m = s.total == null ? null : p(Math.max(8, Math.min(992, s.total)));
+    return '<svg class="sc-svg" viewBox="0 0 260 160" width="' + (ancho || 260) + '" role="img" aria-label="' + (s.total == null ? 'Score sin historial suficiente' : 'Score ' + s.total + ' de 1000: ' + s.tramo[2]) + '" xmlns="http://www.w3.org/2000/svg">' + arcos +
+      (m ? '<circle cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="11" fill="#FFFFFF" stroke="' + s.tramo[3] + '" stroke-width="5"/>' : '') +
+      '<text x="130" y="112" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" fill="#1E2A4A">' + (s.total == null ? '—' : s.total) + '</text>' +
       '<text x="130" y="136" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="' + s.tramo[3] + '">' + s.tramo[2] + '</text>' +
       '<text x="26" y="154" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="10" fill="#8A93AD">0</text><text x="234" y="154" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="10" fill="#8A93AD">1.000</text></svg>';
   }
   function scoreClausula(s) {
-    return "Cláusula de validez: este score es válido cuando llevas más de " + SCORE_MIN_CUOTAS + " cuotas pagadas. " +
+    if (!s.valido) return "Sin historial suficiente: tu score aparece cuando tengas al menos " + SCORE_MIN_CUOTAS + " cuotas vencidas en la red (llevas " + s.pagadas + "). Así nadie ve un número inventado." +
+      " Lo calcula CREDIBARRIO con tus pagos registrados por tus negocios; no es un informe comercial ni se envía a terceros.";
+    return "Score válido: llevas " + s.pagadas + " cuotas vencidas en la red. " +
       (s.valido ? "Llevas " + s.pagadas + " cuotas pagadas, por lo que tu score es válido." : "Llevas " + s.pagadas + (s.pagadas === 1 ? " cuota pagada" : " cuotas pagadas") + ": mientras tanto es referencial y sirve para que veas cómo vas.") +
       " Lo calcula CREDIBARRIO con tus pagos registrados por tus negocios; no es un informe comercial ni se envía a terceros.";
   }
@@ -14645,7 +14646,7 @@
     var yc = y + 76, alto = yc + lineas.length * 16 + 54;
     return { ancho: 640, alto: alto, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 ' + alto + '" width="640" height="' + alto + '"><rect width="640" height="' + alto + '" fill="#FFFFFF"/><rect width="640" height="92" fill="#0096C7"/>' +
       '<text x="50" y="44" ' + F + ' font-size="24" font-weight="800" fill="#FFFFFF">CREDIBARRIO</text><text x="50" y="68" ' + F + ' font-size="13" font-weight="600" fill="#FFFFFF" opacity=".9">Score personal de reputación</text>' +
-      '<text x="590" y="44" text-anchor="end" ' + F + ' font-size="12" fill="#FFFFFF">' + x(fechaLarga(new Date())) + '</text><text x="590" y="64" text-anchor="end" ' + F + ' font-size="12" font-weight="700" fill="#FFFFFF">' + (s.valido ? "Score válido" : "Score referencial") + '</text>' +
+      '<text x="590" y="44" text-anchor="end" ' + F + ' font-size="12" fill="#FFFFFF">' + x(fechaLarga(new Date())) + '</text><text x="590" y="64" text-anchor="end" ' + F + ' font-size="12" font-weight="700" fill="#FFFFFF">' + (s.valido ? "Score válido" : "Sin historial suficiente") + '</text>' +
       '<text x="50" y="128" ' + F + ' font-size="18" font-weight="700" fill="#1E2A4A">' + x([CLIENTE.nombre, CLIENTE.apellido].filter(Boolean).join(" ")) + '</text><text x="50" y="148" ' + F + ' font-size="12" fill="#6B7593">ID ' + x(CLIENTE.id) + ' · ' + s.r.negocios + (s.r.negocios === 1 ? ' negocio vinculado' : ' negocios vinculados') + '</text>' +
       '<g transform="translate(160 160) scale(1.230)">' + scoreMedidor(s).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + '</g>' + filas + leyenda +
       lineas.map(function (l, k) { return '<text x="50" y="' + (yc + k * 16) + '" ' + F + ' font-size="10.500" fill="#4A5573">' + x(l) + '</text>'; }).join("") +
@@ -14654,16 +14655,15 @@
   function scoreHtml() {
     var s = scoreCliente(), DET = CLIENTE.detalleNegocios || [];
     var consejos = [];
-    if (s.r.atrasoActual > 0) consejos.push("Paga la cuota atrasada: recuperas hasta " + (200 - s.ind[2].pts) + " puntos de «Estar al día».");
-    if (s.ind[0].pts < 400) consejos.push(s.pagadas ? "Paga tus próximas cuotas en su fecha o antes: la puntualidad vale hasta 400 puntos." : "Paga tu primera cuota a tiempo: la puntualidad vale hasta 400 puntos.");
-    if (s.ind[1].pts < 200) consejos.push("Cada cuota pagada a tiempo suma al historial; con 12 llegas al máximo.");
-    if (s.ind[3].pts < 100 && s.cupo) consejos.push("Abona a tu deuda para usar menos del 30% de tu cupo (hoy usas " + Math.round(s.deuda / s.cupo * 100) + "%).");
+    // (21-nov-2026) Los consejos salen de los factores que más te restan (razones a la vista, como en los scores del mundo)
+    if (!s.valido) consejos.push("Paga tus primeras cuotas a tiempo: con " + SCORE_MIN_CUOTAS + " cuotas vencidas aparece tu score (te " + (s.faltanCuotas === 1 ? "falta 1" : "faltan " + s.faltanCuotas) + ").");
+    (s.razones || []).forEach(function (r) { consejos.push(r.t + ": " + r.mejora + " (hasta +" + r.pierde + " puntos)."); });
     if (!consejos.length) consejos.push("¡Vas excelente! Sigue pagando a tiempo para mantener tu score.");
-    return '<section class="db-card sc" style="--sc:' + s.tramo[3] + '"><div class="sc-cab"><div><h2>Mi score personal</h2><p class="db-sub">Tu valoración como pagador, de 0 a 1.000, según tus pagos en tus negocios.</p></div>' +
+    return '<section class="db-card sc" style="--sc:' + s.tramo[3] + '"><div class="sc-cab"><div><h2>Mi score en la red</h2><p class="db-sub">Tu valoración como pagador en todos tus negocios de la red, de 0 a 1.000 (método tipo FICO, el score más usado del mundo).</p></div>' +
         '<div class="sc-acc"><button type="button" class="rc-sec" id="sc-imprimir">Imprimir</button><button type="button" class="rc-btn" id="sc-descargar">Descargar</button></div></div>' +
       '<div class="sc-cuerpo"><div class="sc-medidor">' + scoreMedidor(s) +
-          '<span class="estado-chip ' + (s.valido ? "aldia" : "pronto") + '">' + (s.valido ? "Score válido" : "Score referencial") + '</span>' +
-          '<p class="sc-meta">' + (s.siguiente ? 'Te faltan <b>' + s.faltan + ' puntos</b> para «' + s.siguiente[2] + '».' : 'Estás en el tramo más alto.') + '</p></div>' +
+          '<span class="estado-chip ' + (s.valido ? "aldia" : "pronto") + '">' + (s.valido ? "Score válido" : "Sin historial suficiente") + '</span>' +
+          '<p class="sc-meta">' + (!s.valido ? 'Aparece con ' + SCORE_MIN_CUOTAS + ' cuotas vencidas: llevas <b>' + s.pagadas + '</b>.' : s.siguiente ? 'Te faltan <b>' + s.faltan + ' puntos</b> para «' + s.siguiente[2] + '».' : 'Estás en el tramo más alto.') + '</p></div>' +
         '<ul class="sc-ind">' + s.ind.map(function (q) {
           var pct = q.pts / q.max, col = pct >= 0.75 ? "#1E9E63" : pct >= 0.5 ? "#D9A400" : pct >= 0.3 ? "#E8862E" : "#D9443A";
           return '<li><div class="sc-ind-cab"><b>' + q.t + '</b><span>' + q.pts + ' / ' + q.max + '</span></div><div class="sc-barra" role="img" aria-label="' + Math.round(pct * 100) + '%"><i style="width:' + Math.max(3, Math.round(pct * 100)) + '%;background:' + col + '"></i></div><small><b>' + esc(q.val) + '.</b> ' + q.d + '</small></li>';
@@ -17399,31 +17399,39 @@
       return Object.assign(p, { estado: est, pagadoDesde: Math.max(0, pagadoDesde) });
     }).reverse();
   }
+  // (21-nov-2026) Confianza con este negocio: relación negocio ↔ cliente, calculada por el núcleo (puntaje de
+  // comportamiento: puntualidad 35 %, atraso actual 25 %, uso del cupo 15 %, cumplimiento 15 %, antigüedad y frecuencia 10 %).
+  // Sin al menos 3 cuotas vencidas no hay número: «Sin historial suficiente».
   function confianzaCliente(c) {
-    var d = generarDatos(c), p = 55, razones = [];
-    if (d.ciclos > 0) { var punt = d.ciclosAlDia / d.ciclos; p += Math.round((punt - 0.6) * 60); razones.push(Math.round(punt * 100) + "% de cuotas pagadas a tiempo"); }
-    else razones.push("aún sin cuotas vencidas para evaluar");
-    if (d.diasAtraso > 0) { p -= Math.min(35, 8 + d.diasAtraso); razones.push(d.diasAtraso + " días de atraso hoy"); }
-    if (d.usoPct >= 90) { p -= 8; razones.push("usa el " + d.usoPct + "% de su cupo"); } else if (d.cupo > 0 && d.usoPct <= 40) p += 4;
-    if (d.pagos.length >= 6) { p += 8; razones.push(d.pagos.length + " pagos registrados"); } else if (d.pagos.length >= 3) p += 4;
-    var meses = c.creadoEn ? Math.floor((Date.now() - new Date(c.creadoEn).getTime()) / (30 * 86400000)) : 0;
-    if (meses >= 6) { p += 6; razones.push(meses + " meses como cliente"); }
-    var pr = promesasEstado(c), inc = pr.filter(function (x) { return x.estado === "incumplida"; }).length, cum = pr.filter(function (x) { return x.estado === "cumplida"; }).length;
-    if (inc) { p -= 10 * inc; razones.push(inc + (inc === 1 ? " promesa de pago incumplida" : " promesas incumplidas")); }
-    if (cum) { p += 4 * Math.min(3, cum); razones.push(cum + (cum === 1 ? " promesa cumplida" : " promesas cumplidas")); }
-    if (c.inactivo) p -= 15;
-    p = Math.max(0, Math.min(100, p));
-    var nivel = p >= 80 ? ["Excelente", "aldia"] : p >= 60 ? ["Buena", "aldia"] : p >= 40 ? ["Regular", "pronto"] : ["Riesgosa", "vencido"], sug;
-    if (p >= 80 && d.ciclos >= 2 && d.usoPct >= 50) { var nuevo = Math.ceil(d.cupo * 1.25 / 5000) * 5000; sug = "Paga muy bien y usa buena parte de su cupo: podrías subirlo a " + pesos(nuevo) + " (en Autorizaciones)."; }
+    var pr = promesasEstado(c), cum = pr.filter(function (x) { return x.estado === "cumplida"; }).length, inc = pr.filter(function (x) { return x.estado === "incumplida"; }).length;
+    var k = window.CREDI_DB.confianzaDe(NEGOCIO.id, c.id, { cumplidas: cum, incumplidas: inc }) || NU.confianza({});
+    var d = generarDatos(c), p = k.puntaje, sug;
+    if (!k.suficiente) sug = "Cliente nuevo para tu negocio: parte con un cupo prudente y súbelo cuando pague sus primeras " + NU.MIN_CUOTAS + " cuotas a tiempo.";
+    else if (p >= 80 && d.usoPct >= 50) { var nuevo = Math.ceil(d.cupo * 1.25 / 5000) * 5000; sug = "Paga muy bien y usa buena parte de su cupo: podrías subirlo a " + pesos(nuevo) + " (en Autorizaciones)."; }
     else if (p >= 60) sug = "Mantén su cupo: paga de forma confiable.";
     else if (p >= 40) sug = "Fía con cuidado: no aumentes su cupo hasta que mejore su puntualidad.";
     else sug = "Evita fiarle más hasta que se ponga al día. Ofrécele un acuerdo de pago.";
-    return { puntaje: p, nivel: nivel[0], cls: nivel[1], razones: razones, sugerencia: sug, promesas: pr };
+    var raz = !k.suficiente ? ["Sin historial suficiente: " + k.cuotas + " de " + NU.MIN_CUOTAS + " cuotas vencidas"]
+      : k.razones.length ? k.razones.map(function (r) { return r.t + " (−" + r.pierde + ")"; }) : ["Nada le resta: paga muy bien en tu negocio"];
+    return { puntaje: p, nivel: k.nivel, cls: k.cls, razones: raz, sugerencia: sug, promesas: pr, suficiente: k.suficiente, faltan: k.faltan, factores: k.factores };
   }
-  function anilloConfianza(k) { var C = 2 * Math.PI * 26; return '<svg class="cf-anillo cf-' + k.cls + '" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="cf-arco" cx="32" cy="32" r="26" stroke-dasharray="' + (k.puntaje / 100 * C).toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="32" y="37" text-anchor="middle">' + k.puntaje + '</text></svg>'; }
+  function anilloConfianza(k) { var C = 2 * Math.PI * 26, v = k.puntaje == null ? 0 : k.puntaje; return '<svg class="cf-anillo cf-' + k.cls + '" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26"/><circle class="cf-arco" cx="32" cy="32" r="26" stroke-dasharray="' + (v / 100 * C).toFixed(1) + ' ' + C.toFixed(1) + '"/><text x="32" y="' + (k.puntaje == null ? 36 : 38) + '" text-anchor="middle"' + (k.puntaje == null ? ' style="font-size:11px"' : '') + '>' + (k.puntaje == null ? 'Nuevo' : k.puntaje) + '</text></svg>'; }
+  // El score de la red, como lo ve un negocio: solo el número y su tramo, y solo si el cliente lo comparte
+  function scoreRedHtml(c) {
+    var s = window.CREDI_DB.scoreRedDe(c.id, true);
+    if (!s) return "";
+    var cuerpo = !s.compartido ? '<p class="db-sub">El cliente no comparte su score de la red. Si lo comparte (desde su cuenta), aquí verás su número y su tramo, nunca el detalle de sus deudas en otros negocios.</p>'
+      : !s.suficiente ? '<p class="db-sub">Sin historial suficiente en la red todavía (le faltan ' + s.faltan + (s.faltan === 1 ? ' cuota' : ' cuotas') + ').</p>'
+      : '<p class="cf-red-num"><b style="color:' + s.tramo[3] + '">' + s.total + '</b><small>/ 1.000</small> <span class="estado-chip" style="border-color:' + s.tramo[3] + ';color:' + s.tramo[3] + '">' + s.tramo[2] + '</span></p>' +
+        '<p class="db-sub">En ' + s.negocios + (s.negocios === 1 ? ' negocio' : ' negocios') + ' de la red. Solo el número y su tramo: el detalle es privado del cliente.</p>';
+    return '<div class="cf-red"><h3 class="cj-sub">Score en la red CREDIBARRIO</h3>' + cuerpo + '</div>';
+  }
   function confianzaHtml(c) {
     var k = confianzaCliente(c), pr = k.promesas.slice(0, 4);
-    return '<section class="db-card cf-card"><div class="cf-cab">' + anilloConfianza(k) + '<div><h2>Confianza para fiar: <span class="estado-chip ' + k.cls + '">' + k.nivel + '</span></h2><p class="db-sub">' + esc(k.razones.join(" · ")) + '</p><p class="cf-sug">💡 ' + esc(k.sugerencia) + '</p></div></div>' +
+    return '<section class="db-card cf-card"><div class="cf-cab">' + anilloConfianza(k) + '<div><h2>Confianza con este negocio: <span class="estado-chip ' + k.cls + '">' + k.nivel + '</span></h2>' +
+        '<p class="db-sub">' + (k.suficiente ? 'Lo que más le resta: ' : '') + esc(k.razones.join(" · ")) + '</p><p class="cf-sug">💡 ' + esc(k.sugerencia) + '</p></div></div>' +
+      (k.suficiente ? '<ul class="cf-factores">' + k.factores.map(function (f) { return '<li><span>' + esc(f.t) + ' <small>(' + f.peso + '%)</small></span><span class="cf-f-barra"><i style="width:' + Math.max(3, Math.round(f.v * 100)) + '%"></i></span><small>' + esc(f.val) + '</small></li>'; }).join("") + '</ul>' : '') +
+      scoreRedHtml(c) +
       (pr.length ? '<h3 class="cj-sub">Promesas de pago del cliente</h3><ul class="cf-promesas">' + pr.map(function (p) {
         return '<li><span>' + pesos(p.monto) + ' para el ' + fechaCorta(desdeIso(p.fecha)) + (p.nota ? ' · «' + esc(p.nota) + '»' : '') + '</span><span class="estado-chip ' + ({ cumplida: "aldia", incumplida: "vencido", hoy: "pronto", pendiente: "neutro" }[p.estado]) + '">' + ({ cumplida: "Cumplida", incumplida: "No cumplida", hoy: "Es hoy", pendiente: "Pendiente" }[p.estado]) + '</span></li>'; }).join("") + '</ul>' : '') + '</section>';
   }

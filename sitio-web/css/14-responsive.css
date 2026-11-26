@@ -931,3 +931,15 @@ html body .cx-cli-campo .esc-tarjeta:not(#_) svg { flex: none; }
    Sin fondo: los íconos flotan sobre la página. La sección actual va en un círculo con el azul de la marca
    que pasa a lila. Sin títulos de grupo: los grupos se separan con una línea corta. */
 
+
+
+/* ===== Auditoría de tablet (ajustes finales) ===== */
+/* Tablas: en pantallas angostas la tabla no se aplasta; se desplaza dentro de su marco y los encabezados quedan alineados */
+@media (max-width: 899px) {
+  .rc-tabla-wrap .rc-tabla { min-width: 860px; }
+  .rc-tabla th { white-space: nowrap; }
+}
+/* Encabezado entre 900 y 1099 px (tablet horizontal): sin texto de la IA, para que el nombre del negocio no empuje los íconos */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .perfil-cab .ia-btn .ia-txt { display: none; }
+}

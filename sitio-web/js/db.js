@@ -40,8 +40,17 @@
     if (!bd.ventas_activas) bd.ventas_activas = {};
     return bd;
   }
+  // La copia en el navegador no lleva la copia cifrada de las claves (solo la usa la administración, y se lee de la nube).
+  // Las huellas (sal + SHA-256) se mantienen para poder entrar sin conexión.
+  function sinCopiaCifrada(v) {
+    if (Array.isArray(v)) return v.map(sinCopiaCifrada);
+    if (!v || typeof v !== "object") return v;
+    var o = {};
+    Object.keys(v).forEach(function (k) { if (k !== "cifrada") o[k] = sinCopiaCifrada(v[k]); });
+    return o;
+  }
   function guardarLocal() {
-    try { localStorage.setItem(CLAVE_BD, JSON.stringify(cache)); } catch (e) {}
+    try { localStorage.setItem(CLAVE_BD, JSON.stringify(sinCopiaCifrada(cache))); } catch (e) {}
   }
 
   var cache = vacia();   // copia en memoria de toda la base
@@ -2070,8 +2079,88 @@
     }
     // Stock que se puede vender: el stock menos lo apartado por pedidos y lo que otros puestos tienen en su venta en curso
     function stockDisponible(stock, apartado, reservadoOtros) { return Math.max(0, Math.round((num(stock) - num(apartado) - num(reservadoOtros)) * 1000) / 1000); }
+
+    // =================================================================================================
+    // (21-nov-2026) LOS DOS INDICADORES DE CONFIANZA, con un mismo motor y datos distintos:
+    //   · confianza(m): relación NEGOCIO ↔ CLIENTE (0 a 100). Puntaje de comportamiento (behavior scoring) de la banca y
+    //     el retail: solo lo que pasó entre ese negocio y ese cliente. Sirve para decidir su fiado en ese negocio.
+    //   · scoreRed(l): relación CLIENTE ↔ RED (0 a 1.000). Score tipo FICO (burós de crédito): su comportamiento en todos
+    //     los negocios donde es cliente.
+    // Reglas de la práctica mundial que se aplican a los dos:
+    //   · Sin historial suficiente no hay número (menos de 3 cuotas vencidas): se muestra «Sin historial suficiente».
+    //   · Lo reciente pesa más: cuotas de los últimos 6 meses ×1, de 6 a 12 meses ×0,5, más antiguas ×0,25.
+    //   · Razones a la vista: los 3 factores que más le restan, con qué hacer para mejorar.
+    //   · Pesos de experto para partir; con datos reales se recalibran (regresión logística).
+    // m (una relación) = { cuotas: [{ fecha, aTiempo }], diasAtraso, cupo, deuda, debido, pagadoDeVencido, desde,
+    //                      compras90, cumplidas, incumplidas }
+    // =================================================================================================
+    var MIN_CUOTAS = 3, DIA = 86400000;
+    function puntualidadReciente(cuotas, hoy) {
+      var w = 0, a = 0;
+      (cuotas || []).forEach(function (q) {
+        var edad = (hoy - new Date(q.fecha).getTime()) / DIA, p = edad <= 183 ? 1 : edad <= 365 ? 0.5 : 0.25;
+        w += p; if (q.aTiempo) a += p;
+      });
+      return w ? a / w : null;
+    }
+    function tramoAtraso(d) { d = num(d); return d <= 0 ? 1 : d <= 30 ? 0.6 : d <= 60 ? 0.3 : d <= 90 ? 0.1 : 0; }
+    function factorUso(u) { return u == null ? 0.7 : u <= 0.3 ? 1 : u <= 0.6 ? 0.75 : u <= 0.9 ? 0.45 : 0.2; }
+    function mesesDesde(f, hoy) { return f ? Math.max(0, (hoy - new Date(f).getTime()) / (30.44 * DIA)) : 0; }
+    function limitar(x) { return Math.max(0, Math.min(1, x)); }
+    // Los 3 factores que más le restan, de mayor a menor (solo si restan algo que valga la pena)
+    function razones(f, escala) {
+      return f.map(function (x) { return { x: x, pierde: x.peso * (1 - x.v) }; }).filter(function (o) { return o.pierde * escala >= 1.5; })
+        .sort(function (a, b) { return b.pierde - a.pierde; }).slice(0, 3).map(function (o) { return { t: o.x.t, mejora: o.x.mejora, pierde: Math.round(o.pierde * escala) }; });
+    }
+    var TRAMOS_CONFIANZA = [[0, 39, "Riesgosa", "vencido"], [40, 59, "Regular", "pronto"], [60, 79, "Buena", "aldia"], [80, 100, "Excelente", "aldia"]];
+    var TRAMOS_SCORE = [[0, 399, "En riesgo", "#D9443A"], [400, 599, "Regular", "#E8862E"], [600, 749, "Bueno", "#D9A400"], [750, 899, "Muy bueno", "#1E9E63"], [900, 1000, "Excelente", "#0096C7"]];
+    function tramoDe(l, v) { var r = l[0]; l.forEach(function (t) { if (v >= t[0]) r = t; }); return r; }
+    // ----- Relación negocio ↔ cliente (0 a 100) -----
+    function confianza(m, hoy) {
+      hoy = hoy || Date.now(); m = m || {};
+      var n = (m.cuotas || []).length, punt = puntualidadReciente(m.cuotas, hoy), cupo = num(m.cupo), deuda = num(m.deuda);
+      var cumpl = num(m.debido) > 0 ? limitar(num(m.pagadoDeVencido) / num(m.debido)) : 0.7;
+      cumpl = limitar(cumpl + 0.05 * Math.min(3, num(m.cumplidas)) - 0.15 * num(m.incumplidas));
+      var f = [
+        { id: "puntualidad", t: "Puntualidad de sus cuotas", peso: 35, v: punt == null ? 0.5 : punt, val: punt == null ? "Sin cuotas vencidas" : Math.round(punt * 100) + "% a tiempo (lo reciente pesa más)", mejora: "pagar sus próximas cuotas en su fecha" },
+        { id: "atraso", t: "Atraso actual", peso: 25, v: tramoAtraso(m.diasAtraso), val: num(m.diasAtraso) > 0 ? m.diasAtraso + (num(m.diasAtraso) === 1 ? " día" : " días") + " de atraso" : "Al día", mejora: "ponerse al día con lo vencido" },
+        { id: "uso", t: "Uso del cupo", peso: 15, v: factorUso(cupo > 0 ? deuda / cupo : null), val: cupo > 0 ? Math.round(deuda / cupo * 100) + "% de su cupo" : "Sin cupo asignado", mejora: "bajar su deuda a menos del 30% del cupo" },
+        { id: "cumplimiento", t: "Cumplimiento", peso: 15, v: cumpl, val: (num(m.debido) > 0 ? Math.round(limitar(num(m.pagadoDeVencido) / num(m.debido)) * 100) + "% de lo vencido pagado" : "Sin montos vencidos") +
+            (num(m.cumplidas) || num(m.incumplidas) ? " · promesas: " + num(m.cumplidas) + " cumplidas, " + num(m.incumplidas) + " incumplidas" : ""), mejora: "cumplir sus promesas de pago" },
+        { id: "relacion", t: "Antigüedad y frecuencia", peso: 10, v: 0.5 * Math.min(mesesDesde(m.desde, hoy), 12) / 12 + 0.5 * Math.min(num(m.compras90), 6) / 6,
+          val: Math.floor(mesesDesde(m.desde, hoy)) + " meses de cliente · " + num(m.compras90) + " compras en 90 días", mejora: "seguir comprando y pagando en el tiempo" }
+      ];
+      var total = Math.round(f.reduce(function (s, x) { return s + x.peso * x.v; }, 0)), tr = tramoDe(TRAMOS_CONFIANZA, total);
+      return { suficiente: n >= MIN_CUOTAS, cuotas: n, faltan: Math.max(0, MIN_CUOTAS - n), puntaje: n >= MIN_CUOTAS ? total : null, calculado: total,
+        nivel: n >= MIN_CUOTAS ? tr[2] : "Sin historial suficiente", cls: n >= MIN_CUOTAS ? tr[3] : "neutro", factores: f, razones: razones(f, 1) };
+    }
+    // ----- Relación cliente ↔ red (0 a 1.000), con los 5 factores de FICO -----
+    function scoreRed(lista, hoy) {
+      hoy = hoy || Date.now(); lista = lista || [];
+      var cuotas = [], cupo = 0, deuda = 0, atraso = 0, desde = null, nuevos = 0, buenos = 0;
+      lista.forEach(function (m) {
+        cuotas = cuotas.concat(m.cuotas || []); cupo += num(m.cupo); deuda += num(m.deuda); atraso = Math.max(atraso, num(m.diasAtraso));
+        if (m.desde && (!desde || new Date(m.desde) < new Date(desde))) desde = m.desde;
+        if (m.desde && (hoy - new Date(m.desde).getTime()) / DIA <= 90) nuevos++;
+        var p = puntualidadReciente(m.cuotas, hoy);
+        if ((m.cuotas || []).length && num(m.diasAtraso) === 0 && p != null && p >= 0.75) buenos++;
+      });
+      var n = cuotas.length, punt = puntualidadReciente(cuotas, hoy), u = cupo > 0 ? deuda / cupo : null;
+      var f = [
+        { id: "historial", t: "Historial de pagos", peso: 350, v: 0.75 * (punt == null ? 0.5 : punt) + 0.25 * tramoAtraso(atraso),
+          val: (punt == null ? "Sin cuotas vencidas" : Math.round(punt * 100) + "% de tus cuotas a tiempo") + (atraso > 0 ? " · " + atraso + " días de atraso hoy" : ""), mejora: "pagar cada cuota en su fecha o antes" },
+        { id: "deuda", t: "Montos adeudados", peso: 300, v: factorUso(u), val: u == null ? "Sin cupo asignado" : Math.round(u * 100) + "% de tu cupo total en uso", mejora: "usar menos del 30% de tu cupo total" },
+        { id: "antiguedad", t: "Antigüedad", peso: 150, v: Math.min(mesesDesde(desde, hoy), 24) / 24, val: Math.floor(mesesDesde(desde, hoy)) + " meses desde tu primer cupo", mejora: "mantener tus cuentas en el tiempo" },
+        { id: "nuevos", t: "Cupos nuevos", peso: 100, v: nuevos === 0 ? 1 : nuevos === 1 ? 0.8 : nuevos === 2 ? 0.5 : 0.2, val: nuevos + (nuevos === 1 ? " negocio nuevo" : " negocios nuevos") + " en 90 días", mejora: "no abrir muchos cupos nuevos a la vez" },
+        { id: "amplitud", t: "Amplitud", peso: 100, v: Math.min(buenos, 3) / 3, val: buenos + (buenos === 1 ? " negocio" : " negocios") + " donde pagas bien", mejora: "pagar bien en cada negocio donde compras fiado" }
+      ];
+      var total = Math.round(f.reduce(function (s, x) { return s + x.peso * x.v; }, 0)), tr = tramoDe(TRAMOS_SCORE, total);
+      return { suficiente: n >= MIN_CUOTAS, cuotas: n, faltan: Math.max(0, MIN_CUOTAS - n), total: n >= MIN_CUOTAS ? total : null, calculado: total, tramo: tr,
+        negocios: lista.length, cupo: cupo, deuda: deuda, factores: f, razones: razones(f, 1) };
+    }
     return { credito: credito, devuelto: devuelto, fiadoVigente: fiadoVigente, partes: partes, enMedio: enMedio, deuda: deuda, abonadoReal: abonadoReal,
-      cupoDisponible: cupoDisponible, porMedio: porMedio, vigenteAlAnular: vigenteAlAnular, periodo: periodo, efectivo: efectivo, stockDisponible: stockDisponible };
+      cupoDisponible: cupoDisponible, porMedio: porMedio, vigenteAlAnular: vigenteAlAnular, periodo: periodo, efectivo: efectivo, stockDisponible: stockDisponible,
+      confianza: confianza, scoreRed: scoreRed, puntualidadReciente: puntualidadReciente, MIN_CUOTAS: MIN_CUOTAS, TRAMOS_CONFIANZA: TRAMOS_CONFIANZA, TRAMOS_SCORE: TRAMOS_SCORE };
   })();
   function planAcuerdo(a, deuda, dpCliente) {
     var monto = Math.max(1, Math.round(Number(a.monto) || 0)), n = Math.min(60, Math.ceil(deuda / monto));
@@ -2232,6 +2321,39 @@
     // Un atraso actual baja el nivel mientras dure
     if (diasAtraso > 15) n = "vecino"; else if (diasAtraso > 0 && n === "oro") n = "confianza";
     return n;
+  }
+  // (21-nov-2026) Lo que el motor de confianza necesita de una relación negocio ↔ cliente (su ficha)
+  function metricasFicha(f, hoy) {
+    hoy = hoy || Date.now();
+    var m = (f && f.movs) || {}, cuotas = estadoCuotas(m.compras, m.pagos, acuerdoActivo(f)).filter(function (q) { return !q.previa; });
+    var vencidas = cuotas.filter(function (q) { return q.fecha.getTime() < hoy || q.estado === "pagada"; });
+    var atrasadas = cuotas.filter(function (q) { return q.estado === "atrasada"; });
+    var debido = vencidas.reduce(function (s, q) { return s + (Number(q.monto) || 0); }, 0), falta = vencidas.reduce(function (s, q) { return s + Math.max(0, Number(q.falta) || 0); }, 0);
+    var compras90 = (m.compras || []).filter(function (x) { return (hoy - new Date(x.fecha).getTime()) / DIA_MS <= 90; }).length;
+    return { cuotas: vencidas.map(function (q) { return { fecha: q.fecha.toISOString(), aTiempo: !!q.aTiempo }; }),
+      diasAtraso: atrasadas.length ? Math.floor((hoy - atrasadas[0].fecha.getTime()) / DIA_MS) : 0,
+      cupo: Number(f && f.monto) || 0, deuda: NUCLEO.deuda(m).deuda, debido: debido, pagadoDeVencido: debido - falta, desde: f && f.creadoEn, compras90: compras90 };
+  }
+  // Confianza de un negocio con su cliente (las promesas las cuenta el negocio: cumplidas e incumplidas)
+  function confianzaDe(negocioId, clienteId, promesas) {
+    var c = cache.clientes[clienteId], f = c && c.fichas ? c.fichas[negocioId] : null;
+    if (!f) return null;
+    var m = metricasFicha(f);
+    m.cumplidas = (promesas && promesas.cumplidas) || 0; m.incumplidas = (promesas && promesas.incumplidas) || 0;
+    return NUCLEO.confianza(m);
+  }
+  // Score del cliente en la red: todas sus fichas vigentes. Lo ve completo el propio cliente; un negocio solo ve el
+  // número y su tramo, y solo si el cliente comparte su reputación con la red.
+  function scoreRedDe(clienteId, paraNegocio) {
+    var c = cache.clientes[clienteId];
+    if (!c) return null;
+    if (paraNegocio && !(c.redReputacion && c.redReputacion.compartir)) return { compartido: false };
+    var l = Object.keys(c.fichas || {}).filter(function (nid) { var f = c.fichas[nid]; return f && !f.eliminadoEn && cache.negocios[nid]; })
+      .map(function (nid) { return metricasFicha(c.fichas[nid]); });
+    var s = NUCLEO.scoreRed(l);
+    s.compartido = true;
+    if (paraNegocio) return { compartido: true, suficiente: s.suficiente, total: s.total, tramo: s.tramo, faltan: s.faltan, negocios: s.negocios };
+    return s;
   }
   function cuotasALDia(f) {
     var m = f.movs || {};
@@ -5143,6 +5265,7 @@
     crearConjunta: crearConjunta, conjuntasRed: conjuntasRed, sumarseConjunta: sumarseConjunta, cerrarConjunta: cerrarConjunta, publicarOferta: publicarOferta, quitarOferta: quitarOferta,
     ofertasDe: function (id) { return copia(ofertasVigentes(cache.negocios[id] || {})); }, donarPuntos: donarPuntos, movFondo: movFondo, fondoDe: fondoDe, calificar: calificar, estrellasDe: estrellasDe, mapaRed: mapaRed, RED_GARANTIA: RED_GARANTIA,
     nucleo: NUCLEO, fusionar: function (base, mio, suyo) { return fusionar3(base, mio, suyo); },
+    confianzaDe: confianzaDe, scoreRedDe: scoreRedDe,
     canjePorCodigo: canjePorCodigo, devolverPrestamo: devolverPrestamo, vencerConjuntas: vencerConjuntas, revertirCanje: revertirCanje, saldoFavorDe: saldoFavorDe, moverSaldoFavor: moverSaldoFavor, ajustarAcuerdo: ajustarAcuerdo,
     marcarVistaNegocio: marcarVistaNegocio, solicitarCorreccion: solicitarCorreccion, responderCorreccion: responderCorreccion, datosEditablesPorNegocio: datosEditablesPorNegocio,
     clienteExistentePorRut: function (rut) { var c = buscarPorRut(cache, rut); return c ? { id: c.id, nombre: c.nombre, apellido: c.apellido, correo: c.correo ? ocultarCorreo(c.correo) : "", telefono: c.telefono ? ocultarTel(c.telefono) : "", nacimiento: c.nacimiento ? "registrado" : "" } : null; }, cerrarNegocio: cerrarNegocio, nombreNegocioHist: nombreNegocioHist, pendientesCliente: function (clienteId, negocioId) { var bd = leerBD(), c = bd.clientes[clienteId]; return c ? pendientesCliente(bd, c, negocioId) : []; }, reservarFolio: reservarFolio, stockApartado: stockApartado, cupoDeFicha: function (negocioId, clienteId) { var c = cache.clientes[clienteId], f = c && c.fichas[negocioId]; return f ? cupoDeFicha(f, cache.negocios[negocioId]) : 0; },
