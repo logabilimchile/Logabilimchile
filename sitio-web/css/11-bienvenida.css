@@ -12,8 +12,6 @@
 .bienvenida.bv-fuera { opacity: 0; pointer-events: none; }
 html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
 .bv-icono { display: block; width: min(46vw, 46vh, 220px); height: auto; aspect-ratio: 1; border: 0; user-select: none; -webkit-user-drag: none; }
-/* Modo oscuro: la pantalla de inicio conserva sus colores reales (el logo no se invierte dos veces) */
-html[data-credi-modo="oscuro"] .bienvenida img.bv-icono { filter: none; }
 @media (prefers-reduced-motion: reduce) { .bienvenida { transition: none; } }
 
 /* ===== Logo animado (14-nov-2026, 3.ª versión «de cine») =====
@@ -181,8 +179,6 @@ html[data-credi-modo="oscuro"] .bienvenida img.bv-icono { filter: none; }
 .pub-pie { margin: 18px 0 0; font-size: .75rem; color: rgba(255, 255, 255, .55); }
 .pub-pie b { color: rgba(255, 255, 255, .85); font-weight: 700; }
 @media (max-width: 420px) { .pub-cuerpo { padding: 20px 20px 24px; } .pub-chips li { font-size: .6875rem; padding: 5px 10px; } }
-/* En modo noche la página se invierte entera: el aviso se vuelve a invertir para conservar su azul */
-html[data-credi-modo="oscuro"] #publicidad { filter: invert(1) hue-rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
   .pub, .pub-caja, .pub-cuerpo > * { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; }
   .pub-haz, .pub-orbe, .pub-grano { animation: none !important; }

@@ -4,10 +4,6 @@
   --e-aldia: #15803D; --e-pronto: #A16207; --e-vencido: #DC2626; --e-moroso: #9F1239; --e-neutro: #4A5573;
   --u-verde: #16A34A; --u-amarillo: #EAB308; --u-naranjo: #F97316; --u-rojo: #DC2626;
 }
-:root[data-credi-tema="dark"] {
-  --m-ca: #6CB4FF; --m-cf: #A78BFA; --m-deb: #FBBF24; --m-efe: #4ADE80; --m-tra: #22D3EE;
-  --e-aldia: #4ADE80; --e-pronto: #FACC15; --e-vencido: #F87171; --e-moroso: #FB7185; --e-neutro: #9FB0CC;
-}
 
 /* 1. Cabecera de sección: título a la izquierda, descripción a la derecha */
 .sec-cab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: center; gap: 12px 28px; padding: 20px 24px; background: var(--papel); border: 1px solid var(--linea); border-radius: 16px; }
@@ -80,9 +76,6 @@
 .db-medio.debito { color: var(--m-deb); }
 .db-medio.efectivo { color: var(--m-efe); }
 .db-medio.transf { color: var(--m-tra); }
-:root[data-credi-tema="dark"] .db-medio.credito-a { color: var(--m-ca); }
-:root[data-credi-tema="dark"] .db-medio.credito-f { color: var(--m-cf); }
-:root[data-credi-tema="dark"] .db-medio.transf { color: var(--m-tra); }
 .db-cuotas { display: block; margin-top: 4px; font-size: .6875rem; color: var(--suave); }
 .db-acc-col { width: 1%; text-align: right; }
 .db-acc { display: inline-grid; place-items: center; padding: 6px; color: var(--suave); background: transparent; border: 1px solid transparent; border-radius: 8px; }
@@ -274,7 +267,7 @@
 .perfil .perfil-asa svg { width: 14px; height: 14px; transition: transform 0.25s ease; }
 .perfil.contraido .perfil-asa svg { transform: rotate(180deg); }
 
-@media (min-width: 900px) {
+@media (min-width: 840px) {
   .perfil-asa { display: grid; place-items: center; }
   .perfil-lateral { width: var(--lat-w); transition: width 0.25s ease, padding 0.25s ease; }
 

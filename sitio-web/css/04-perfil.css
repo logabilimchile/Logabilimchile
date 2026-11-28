@@ -23,14 +23,6 @@
   transition: transform 0.25s ease;
 }
 
-:root[data-credi-tema="dark"] .perfil-lateral {
-  --fondo: #FFFFFF; --tinta: var(--L-tinta); --suave: var(--L-suave); --linea: var(--L-linea); --papel: #FFFFFF;
-  --campo-fondo: var(--L-campo); --campo-borde: var(--L-borde); --campo-hint: var(--L-hint);
-  --acento: var(--L-acento); --acento-oscuro: #FFFFFF; --boton-fondo: var(--marca); --boton-texto: #FFFFFF;
-  --activo-fondo: var(--L-tinta); --activo-texto: #FFFFFF; --error: #A32D2D;
-  color-scheme: light;
-}
-
 .perfil.menu-abierto .perfil-lateral { transform: none; }
 
 .perfil-velo { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.5); }
@@ -99,7 +91,6 @@
   font-size: .625rem; font-weight: 800; line-height: 1; color: #fff; background: var(--error); border-radius: 999px;
 }
 .perfil-aviso-n[hidden] { display: none; }
-:root[data-credi-tema="dark"] .perfil-aviso-n { color: #2A0B0B; }
 
 /* Campana con alerta: punto rojo sobre el ícono y un pequeño vaivén al aparecer */
 #perfil-notif { position: relative; }
@@ -163,10 +154,10 @@
 .perfil-scroll .pie { padding: 16px 20px; }
 
 /* El ☰ y el velo solo se ocultan desde 1100 px: entre 900 y 1099 el menú es un cajón (ver 15-renovacion.css) */
-@media (min-width: 1100px) {
+@media (min-width: 840px) {
   .perfil-hamb, .perfil-velo { display: none !important; }
 }
-@media (min-width: 900px) {
+@media (min-width: 840px) {
   .perfil-lateral { position: static; z-index: auto; width: 264px; flex-shrink: 0; transform: none; transition: none; }
   .perfil-cab { flex-wrap: nowrap; padding: 12px 28px; }
   .perfil-nav { order: 0; width: auto; overflow: visible; }
@@ -182,7 +173,7 @@
 .rc-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 20px; align-items: start; transition: grid-template-columns 0.4s ease; }
 .rc-layout[data-etapa="contrato"] { grid-template-columns: minmax(240px, 320px) minmax(0, 1fr); }
 .rc-layout [hidden] { display: none !important; }
-@media (max-width: 899px) { .rc-layout[data-etapa="contrato"] { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 839px) { .rc-layout[data-etapa="contrato"] { grid-template-columns: minmax(0, 1fr); } }
 
 .rc-pasos { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 20px 0 0; padding: 0; list-style: none; font-size: .6875rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--suave); }
 .rc-pasos li { display: flex; align-items: center; gap: 8px; }
@@ -304,7 +295,6 @@
 .rc-coincide { min-height: 1.3em; margin-top: 4px; font-size: .75rem; font-weight: 500; }
 .rc-coincide.ok { color: #15803D; }
 .rc-coincide.mal { color: var(--error); }
-:root[data-credi-tema="dark"] .rc-coincide.ok { color: #4ADE80; }
 
 /* ===== Ficha del cliente (dashboard) ===== */
 .db { display: flex; flex-direction: column; gap: 18px; animation: dbEntra 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
@@ -367,9 +357,6 @@
 .db-medio.credito { color: #0077A3; }
 .db-medio.debito { color: #B45309; }
 .db-medio.efectivo { color: #15803D; }
-:root[data-credi-tema="dark"] .db-medio.credito { color: #6CB4FF; }
-:root[data-credi-tema="dark"] .db-medio.debito { color: #FBBF24; }
-:root[data-credi-tema="dark"] .db-medio.efectivo { color: #4ADE80; }
 
 .rc-tabla .db-des-fila td { padding: 16px; white-space: normal; background: var(--campo-fondo); }
 .db-des-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-bottom: 12px; font-size: .8125rem; }
@@ -388,9 +375,6 @@
 .db-barra-pista > span { display: block; height: 100%; background: currentColor; border-radius: 999px; animation: dbCrece 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .db-barra-pista.debito { color: #B45309; }
 .db-barra-pista.efectivo { color: #15803D; }
-:root[data-credi-tema="dark"] .db-barra-pista.credito { color: #6CB4FF; }
-:root[data-credi-tema="dark"] .db-barra-pista.debito { color: #FBBF24; }
-:root[data-credi-tema="dark"] .db-barra-pista.efectivo { color: #4ADE80; }
 
 .db-meses { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
 .db-mes { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
@@ -422,7 +406,7 @@
 
 /* ===== Celular: los accesos del header (notificaciones, ayuda, cursos, salir) van en una ventana ===== */
 .perfil-mas { display: none; }
-@media (max-width: 899px) {
+@media (max-width: 839px) {
   .perfil-cab { position: relative; flex-wrap: nowrap; }
   .perfil-mas {
     position: relative; display: inline-flex; margin-left: auto; padding: 8px;
@@ -567,7 +551,7 @@ button.perfil-nombre.con-selector .perfil-nombre-flecha { display: block; }
 .soporte-panel.emergencia .rc-btn { color: #fff; background: #DC2626; border-color: #DC2626; }
 .soporte-menu small { font-size: .6875rem; color: var(--suave); }@media (max-width: 560px) { .soporte-panel { right: 12px; left: 12px; width: auto; bottom: 12px; } }
 /* Pantallas medianas: los accesos del header quedan solo con su ícono para que quepan Ajustes y Soporte */
-@media (min-width: 900px) and (max-width: 1280px) {
+@media (min-width: 840px) and (max-width: 1280px) {
   .perfil-nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .perfil-nav a { padding: 8px 10px; }
 }

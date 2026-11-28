@@ -5,35 +5,32 @@
 
 /* ---------- PORTADA ---------- */
 /* Menú «☰» junto a «Registrar»: solo en celular y tablet (en computador están los enlaces arriba) */
-.in-mas { position: relative; display: none; }
-.in-mas-btn { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 12px; border: 1px solid rgba(11, 42, 60, .1);
-  background: rgba(255, 255, 255, .7); color: #1F2633; cursor: pointer; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.in-mas-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.in-mas-btn[aria-expanded="true"] { background: #1F2633; color: #FFFFFF; border-color: #1F2633; }
-.in-mas-panel { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; display: flex; flex-direction: column; min-width: 220px; padding: 6px;
-  border-radius: 16px; background: #FFFFFF; border: 1px solid #E3E7EE; box-shadow: 0 20px 44px -18px rgba(17, 24, 39, .4); }
-.in-mas-panel[hidden] { display: none; }
-.in-mas-panel a { display: block; padding: 12px 14px; border-radius: 10px; font-size: .9375rem; font-weight: 600; color: #1F2633; text-decoration: none; }
-.in-mas-panel a:hover, .in-mas-panel a:focus-visible { background: #F1F5FB; outline: none; }
 
-@media (max-width: 899px) {
+
+
+
+
+
+
+
+
+@media (max-width: 839px) {
   /* La portada crece con su contenido y se puede desplazar (antes quedaba cortada a la altura de la pantalla) */
   body:not(.ver-pagina):not(.ver-registro):not(.ver-perfil) { height: auto !important; min-height: 100dvh; overflow-x: hidden !important; overflow-y: auto !important; }
   .inicio { height: auto; min-height: 100dvh; overflow: visible; overflow-x: clip; }
-  .inicio .barra-inicio { position: sticky; top: 0; z-index: 50; grid-template-columns: auto 1fr !important; padding: 12px 16px;
-    background: rgba(246, 247, 245, .82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  
   .inicio .barra-der { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
   .inicio .barra-der .registrar { display: inline-flex; align-items: center; height: 40px; }
-  .in-mas { display: block; }
+  
   /* Tarjetas flotantes: en pantallas chicas tapaban el texto; se ocultan */
-  .in-chip, .in-sello { display: none !important; }
+  
   .in-cuerpo { padding: 0 16px; }
   .inicio .in-hero { padding-left: 0 !important; padding-right: 0 !important; }
-  .in-escena { padding: 0; }
+  
   .inicio .acceso { width: 100% !important; max-width: 480px; margin-left: auto !important; margin-right: auto !important; }
   .inicio .pie { padding: 18px 16px 22px !important; text-align: center; line-height: 1.9; }
 }
-@media (min-width: 600px) and (max-width: 899px) {
+@media (min-width: 600px) and (max-width: 839px) {
   .in-cuerpo { padding: 0 clamp(24px, 6vw, 48px); }
 }
 
@@ -45,11 +42,11 @@
 /* ---------- PERFIL: cabecera alineada (celular y tablet) ---------- */
 .perfil-cab { align-items: center !important; }
 .perfil-cab > * { margin-top: 0 !important; margin-bottom: 0 !important; align-self: center !important; }
-@media (max-width: 1100px) {
+@media (max-width: 839px) {
   .perfil-cab .perfil-hamb, .perfil-cab .perfil-mas, .perfil-cab .ia-btn, .perfil-cab .cuenta-btn, .perfil-cab .pf-buscar, .perfil-cab .pf-buscar input { height: 40px !important; min-height: 40px !important; box-sizing: border-box; }
 }
 /* ---------- PERFIL: menú lateral en celular y tablet, con bordes rectos ---------- */
-@media (max-width: 1100px) {
+@media (max-width: 839px) {
   .perfil-lateral { border-radius: 0 !important; }
   .perfil-lateral .menu-bloque { border-radius: 10px !important; }
   .perfil-lateral .menu-lista { border-radius: 8px !important; }
@@ -73,14 +70,11 @@
 }@media (max-width: 760px) {
   .perfil-cab .pf-buscar:focus-within { background: #FFFFFF !important; border-radius: 12px !important; box-shadow: 0 0 0 1px #DDE2EA, 0 10px 24px -14px rgba(17, 24, 39, .35) !important; opacity: 1 !important; }
   .perfil-cab .pf-buscar:focus-within input { background-color: #FFFFFF !important; opacity: 1 !important; border-radius: 12px !important; }
-  :root[data-credi-tema="dark"] .perfil-cab .pf-buscar:focus-within, :root[data-credi-tema="dark"] .perfil-cab .pf-buscar:focus-within input { background-color: #1B2130 !important; }
 }@media (max-width: 760px) {
   .perfil-cab .pf-resultados, .perfil-cab .cuenta-lista { background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid #E3E7EE !important; }
-  :root[data-credi-tema="dark"] .perfil-cab .pf-resultados, :root[data-credi-tema="dark"] .perfil-cab .cuenta-lista { background: #1B2130 !important; border-color: #2A3242 !important; }
 }@media (max-width: 760px) {
   .perfil-cab.mas-abierto .perfil-nav { position: fixed !important; left: 0 !important; right: 0 !important; top: calc(100% + 8px) !important; width: auto !important; max-width: none !important;
     background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 1px solid #E3E7EE !important; border-radius: 16px !important; z-index: 80 !important; }
-  :root[data-credi-tema="dark"] .perfil-cab.mas-abierto .perfil-nav { background: #1B2130 !important; border-color: #2A3242 !important; }
 }
 /* ---------- TEXTOS EN VERTICAL (letra bajo letra): nunca partir palabras para achicar una columna ---------- */
 /* «anywhere» deja que el navegador encoja una columna partiendo cada palabra; «break-word» solo parte si de verdad no cabe */
@@ -168,53 +162,20 @@ td, th, dd, dt, label, button, .tb-num, .tb-col .et, .gm-et, .gm-sub { word-brea
   .cx-envoltura.completa { min-height: 0 !important; }
 }
 /* ---------- PORTADA en tablet horizontal y pantallas bajas: sin tarjetas flotantes encima del panel ---------- */
-@media (max-width: 1150px), (max-height: 700px) {
-  .in-chip { display: none !important; }
-}.in-chip.c3 { display: none !important; }@media (min-width: 1151px) and (min-height: 701px) { .in-chip.c2 { top: -52px !important; right: -34px !important; } }
+
 /* ---------- Sin franja de color bajo el pie: el relleno inferior del <body> era de un diseño anterior ---------- */
 body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !important; }
-/* ---------- PORTADA: el saludo animado no cambia de tamaño mientras se escribe ---------- */
-/* El molde invisible (texto completo) da el ancho y alto finales; el texto que se escribe va encima */
-#saludo { position: relative; }
-#saludo .saludo-molde { visibility: hidden; pointer-events: none; }
-#saludo > span[aria-hidden="true"]:not(.saludo-molde) { position: absolute; left: 0; top: 0; right: 0; padding: inherit; text-align: inherit; }
-#saludo.escribiendo::after { content: none !important; display: none !important; }
-#saludo > span[aria-hidden="true"]:not(.saludo-molde)::after {
-  content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 3px; background: var(--acento);
-  vertical-align: -0.15em; animation: parpadeo 0.8s steps(1) infinite; }@media (max-width: 480px) { .inicio #saludo { font-size: .6875rem; letter-spacing: .035em; padding-left: 12px; padding-right: 12px; } }
 /* ---------- Menú de Soporte: en celular, a todo el ancho de la cabecera como los demás emergentes ---------- */
 @media (max-width: 760px) {
   .perfil-cab #soporte-menu { position: fixed; left: 0; right: 0; top: calc(100% + 8px); width: auto; max-width: none;
     max-height: calc(100dvh - 110px); overflow-y: auto; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     border: 1px solid #E3E7EE !important; border-radius: 16px !important; box-shadow: 0 24px 50px -20px rgba(17, 24, 39, .45) !important; z-index: 80; }
-  :root[data-credi-tema="dark"] .perfil-cab #soporte-menu { background: #1B2130 !important; border-color: #2A3242 !important; }
 }
 /* ---------- PORTADA en celular y tablet: el panel «Hoy en tu negocio» es decoración, no información ---------- */
 /* Más chico que el formulario de ingreso, a la izquierda, con las tarjetas «Inventario» y «Caja» y el sello a su lado */
-.in-sello-movil { display: none; }
-@media (max-width: 899px) {
-  .inicio .in-escena { display: block; }
-  .inicio .in-ilustra { position: relative; display: block; width: min(100%, 380px) !important; margin: 4px auto 0; padding: 18px 0 22px; min-height: 0; }
-  .inicio .in-ilustra .in-panel { zoom: .66; width: 320px; max-width: none; }
-  .inicio .in-ilustra .in-chip { display: grid !important; zoom: .82; z-index: 2; animation-duration: 16s; }
-  .inicio .in-ilustra .in-chip.c2 { top: 6% !important; right: 0 !important; left: auto; bottom: auto; }
-  .inicio .in-ilustra .in-chip.c1 { top: 40%; left: auto; bottom: auto; }
-  .inicio .in-ilustra .in-chip.c3 { display: none !important; }
-  .inicio .in-ilustra .in-sello-movil { display: block; position: absolute; right: 9%; bottom: 2%; width: 74px; height: 74px; z-index: 1; opacity: .9; }
-}
-@media (min-width: 600px) and (max-width: 899px) {
-  .inicio .in-ilustra { width: min(100%, 460px) !important; }
-  .inicio .in-ilustra .in-panel { zoom: .74; }
-  .inicio .in-ilustra .in-chip { zoom: .92; }
-  .inicio .in-ilustra .in-sello-movil { width: 86px; height: 86px; right: 12%; }
-}@media (max-width: 899px) {
-  .inicio .in-ilustra .in-panel { margin: 0; justify-self: start; }
-  .inicio .in-ilustra .in-chip.c1 { right: 0; }
-}@media (max-width: 370px) {
-  .inicio .in-ilustra .in-panel { zoom: .54; }
-  .inicio .in-ilustra .in-chip { zoom: .7; }
-  .inicio .in-ilustra .in-sello-movil { width: 60px; height: 60px; right: 4%; bottom: 0; }
-}
+
+
+
 /* ---------- Cámara del teléfono (notch / perforación): margen de seguridad en lo que ocupa toda la pantalla ---------- */
 /* Con el visor normal el navegador ya deja todo bajo la cámara; esto cubre la pantalla completa y otros modos */
 .cx-envoltura.completa { padding-top: max(10px, env(safe-area-inset-top, 0px)) !important; padding-left: max(12px, env(safe-area-inset-left, 0px)) !important; padding-right: max(12px, env(safe-area-inset-right, 0px)) !important; }
@@ -300,9 +261,8 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   .db-ficha-tabla th, .neg-datos th, table th[scope="row"] { width: auto !important; min-width: 7.5em; white-space: normal; }
 }
 /* ---------- App instalable: botón «Instalar app» y guía para iPhone ---------- */
-.in-mas-panel .in-mas-instalar { display: block; width: 100%; margin-top: 4px; padding: 12px 14px; border: 0; border-top: 1px solid #EEF1F5; border-radius: 0 0 10px 10px;
-  background: #F1F6FF; font: inherit; font-size: .9375rem; font-weight: 700; color: #3443C4; text-align: left; cursor: pointer; }
-.in-mas-panel .in-mas-instalar[hidden] { display: none; }
+
+
 .mdl-instalar .ins-cab { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
 .mdl-instalar .ins-cab img { border-radius: 14px; flex: none; }
 .mdl-instalar .ins-cab h2 { margin: 0 0 2px; }
@@ -775,15 +735,15 @@ html body .cx-cli-campo .esc-tarjeta:not(#_) svg { flex: none; }
 }
 /* Menú lateral (negocio y cliente): panel casi blanco y tarjetas blancas con un borde y sombra suaves, para que
    haya armonía sin perder el resalte de cada grupo (antes el panel gris contrastaba mucho con las tarjetas) */
-:root:not([data-credi-tema="dark"]) .perfil-lateral {
+:root[data-credi-modo] .perfil-lateral {
   background: linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(249, 250, 252, .86)) !important;
   border-color: rgba(255, 255, 255, .95) !important;
 }
-:root:not([data-credi-tema="dark"]) .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista {
+:root[data-credi-modo] .perfil-lateral .menu-bloque:not(.menu-bloque-inicio) .menu-lista {
   background: #FFFFFF !important; border: 1px solid rgba(31, 38, 51, .07) !important;
   box-shadow: 0 1px 2px rgba(31, 38, 51, .04), 0 10px 24px -20px rgba(31, 38, 51, .4) !important;
 }
-:root:not([data-credi-tema="dark"]) .perfil-lateral button.perfil-nombre { background: #FFFFFF !important; border-color: rgba(31, 38, 51, .07) !important; }
+:root[data-credi-modo] .perfil-lateral button.perfil-nombre { background: #FFFFFF !important; border-color: rgba(31, 38, 51, .07) !important; }
 
 /* Pedidos pickup: recolectar con código de barra */
 .pk-scan { display: flex; gap: 8px; margin: 10px 0 6px; }
@@ -935,11 +895,8 @@ html body .cx-cli-campo .esc-tarjeta:not(#_) svg { flex: none; }
 
 /* ===== Auditoría de tablet (ajustes finales) ===== */
 /* Tablas: en pantallas angostas la tabla no se aplasta; se desplaza dentro de su marco y los encabezados quedan alineados */
-@media (max-width: 899px) {
+@media (min-width: 641px) and (max-width: 839px) {
   .rc-tabla-wrap .rc-tabla { min-width: 860px; }
   .rc-tabla th { white-space: nowrap; }
 }
 /* Encabezado entre 900 y 1099 px (tablet horizontal): sin texto de la IA, para que el nombre del negocio no empuje los íconos */
-@media (min-width: 900px) and (max-width: 1099px) {
-  .perfil-cab .ia-btn .ia-txt { display: none; }
-}

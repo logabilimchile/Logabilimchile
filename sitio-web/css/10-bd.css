@@ -72,25 +72,6 @@
   --activo-texto: #FFFFFF;
   color-scheme: light;
 }
-
-:root[data-credi-tema="dark"] {
-  --fondo: var(--D-fondo);
-  --tinta: var(--D-tinta);
-  --suave: var(--D-suave);
-  --linea: var(--D-linea);
-  --papel: var(--D-papel);
-  --campo-fondo: var(--D-campo);
-  --campo-borde: var(--D-borde);
-  --campo-hint: var(--D-hint);
-  --activo-fondo: var(--D-tinta);
-  --activo-texto: var(--L-tinta);
-  --error: #F28B82;
-  --acento: var(--D-acento);
-  --acento-oscuro: var(--D-acento-txt);
-  --boton-fondo: #FFFFFF;
-  --boton-texto: var(--marca);
-  color-scheme: dark;
-}
 /* Selector de modo (01-base.css) */
 .ayuda:focus-visible,
 .tema button:focus-visible {

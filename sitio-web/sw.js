@@ -9,12 +9,12 @@
 //     una sola vez.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquí.
 // - Al publicar, se cambia VERSION: es lo que le dice a la app que hay una versión nueva.
-var VERSION = "credibarrio-v77-2026-11-21";
+var VERSION = "credibarrio-v79-2026-11-28";
 
 var ARCHIVOS = [
   "./", "index.html", "base-de-datos.html", "manifest.webmanifest", "favicon.png",
   "img/app/icono-192.png", "img/app/icono-512.png", "img/app/icono-maskable-512.png", "img/app/apple-touch-icon.png",
-  "img/logo-correo.png",
+  "img/logo-correo.png", "img/rostro-halftone.webp",
   "css/01-base.css", "css/02-registro.css", "css/04-perfil.css", "css/05-perfil-tablero.css", "css/06-ventas-inventario.css",
   "css/07-ajustes-visuales.css", "css/08-paginas.css", "css/09-diseno.css", "css/11-bienvenida.css", "css/12-esencia.css",
   "css/13-v4.css", "css/14-responsive.css", "css/15-renovacion.css",

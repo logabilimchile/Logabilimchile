@@ -5,10 +5,29 @@
   var paneles = { negocio: document.getElementById("reg-panel-negocio"), cliente: document.getElementById("reg-panel-cliente") };
   var formNegocio = document.getElementById("form-reg-negocio");
   var formCliente = document.getElementById("form-reg-cliente");
-  var pasos = formNegocio.querySelectorAll(".reg-paso-grupo");
-  var etiquetaPaso = document.getElementById("reg-etiqueta-paso");
   var exito = document.getElementById("registro-exito");
-  var pasoActual = 0;
+
+  // Cada formulario avanza por pasos cortos («Paso 1 de 3 · Tus datos») con barra de progreso
+  function crearPasos(form, titulos) {
+    var grupos = form.querySelectorAll(".reg-paso-grupo"), etiqueta = form.querySelector(".reg-etiqueta-paso"),
+        barra = form.querySelector(".reg-progreso i"), actual = 0;
+    function mostrar(i, enfocar) {
+      actual = i;
+      grupos.forEach(function (g, n) { g.hidden = n !== i; });
+      if (etiqueta) etiqueta.textContent = "Paso " + (i + 1) + " de " + grupos.length + " · " + titulos[i];
+      if (barra) barra.style.width = ((i + 1) / grupos.length * 100) + "%";
+      if (enfocar) {
+        var primero = grupos[i].querySelector("input:not([readonly]):not([type=checkbox]), select");
+        if (primero) primero.focus({ preventScroll: false });
+      }
+    }
+    form.addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest(".reg-atras") && actual > 0) mostrar(actual - 1, true);
+    });
+    return { grupos: grupos, mostrar: mostrar, actual: function () { return actual; } };
+  }
+  var motorNegocio = crearPasos(formNegocio, ["Tus datos", "Contacto", "Tu clave"]);
+  var motorCliente = crearPasos(formCliente, ["Tu negocio", "Tus datos", "Tu clave"]);
 
   var cuerpo = document.getElementById("registro-cuerpo");
   var registroEl = vista.querySelector(".registro");
@@ -58,16 +77,6 @@
       paneles[k].hidden = true;
     });
     if (enfocar === true) botones.negocio.focus({ preventScroll: true });
-  }
-
-  // El registro de negocio tiene un solo paso (la cuenta); los datos del negocio se completan dentro del perfil
-  function mostrarPaso(i, enfocar) {
-    pasoActual = i;
-    pasos.forEach(function (g, n) { g.hidden = n !== i; });
-    if (enfocar) {
-      var primero = pasos[i].querySelector("input, select");
-      if (primero) primero.focus({ preventScroll: false });
-    }
   }
 
   function validarGrupo(contenedor) {
@@ -141,7 +150,6 @@
       autoCampos.forEach(function (c) { c.readOnly = true; c.setCustomValidity(""); });
       autocompletado = true;
       avisoCliente.textContent = "✓ Completamos tus datos tal como los registró el negocio. Si algo está mal, pídele que lo corrija.";
-      formCliente.elements.clave.focus();
       return;
     }
     if (autocompletado) {
@@ -195,7 +203,7 @@
 
   function registrarNegocio() {
     var v = function (n) { var e = formNegocio.elements[n]; return e ? e.value : ""; };
-    var boton = formNegocio.querySelector('button[type="submit"]');
+    var boton = formNegocio.querySelector(".reg-enviar");
     boton.disabled = true;
     errorNegocio.textContent = "";
     window.CREDI_DB.registrarNegocio({
@@ -217,7 +225,8 @@
     errorCliente.textContent = "";
     asignarId();
     volver();
-    mostrarPaso(0, false);
+    motorNegocio.mostrar(0, false);
+    motorCliente.mostrar(0, false);
     if (tipo === "negocio" || tipo === "cliente") elegir(tipo);
   }
 
@@ -225,20 +234,29 @@
   botones.negocio.addEventListener("click", function () { window.CREDI_IR("registrar-negocio"); });
   botones.cliente.addEventListener("click", function () { window.CREDI_IR("registrar-cliente"); });
 
-  formNegocio.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (validarGrupo(pasos[0])) registrarNegocio();
-  });
-
-  formCliente.addEventListener("submit", function (e) {
-    e.preventDefault();
-    if (validarGrupo(formCliente)) registrarCliente();
-  });
+  // En los primeros pasos, «Continuar» (o Enter) valida el paso y avanza; en el último, valida todo y crea la cuenta
+  function avanzarOEnviar(motor, enviar) {
+    return function (e) {
+      e.preventDefault();
+      var i = motor.actual();
+      if (i < motor.grupos.length - 1) {
+        if (validarGrupo(motor.grupos[i])) motor.mostrar(i + 1, true);
+        return;
+      }
+      for (var k = 0; k < motor.grupos.length; k++) {
+        motor.mostrar(k, false);
+        if (!validarGrupo(motor.grupos[k])) return;
+      }
+      enviar();
+    };
+  }
+  formNegocio.addEventListener("submit", avanzarOEnviar(motorNegocio, registrarNegocio));
+  formCliente.addEventListener("submit", avanzarOEnviar(motorCliente, registrarCliente));
 
   // El cliente activa su cuenta: sus datos deben coincidir con los que registró el negocio
   function registrarCliente() {
     var v = function (n) { var e = formCliente.elements[n]; return e ? e.value : ""; };
-    var boton = formCliente.querySelector('button[type="submit"]');
+    var boton = formCliente.querySelector(".reg-enviar");
     boton.disabled = true;
     errorCliente.textContent = "";
     window.CREDI_DB.registrarCliente({

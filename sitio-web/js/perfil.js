@@ -132,6 +132,9 @@
       v.insertAdjacentElement("afterend", b);
       var m = /^(-?\d+(?:[.,]\d+)?)\s*%$/.exec(v.textContent.trim()), dueno = t.classList.contains("tb-card") ? v.parentElement : t;
       t.classList.toggle("con-anillo", !!m);
+      // (28-nov-2026) Variación como en una pizarra de cotizaciones: ▲ en verde, ▼ en rojo
+      var sub = t.querySelector(".inf-sub, small");
+      if (sub) { var tx = sub.textContent.trim(); t.classList.toggle("kpi-sube", /^▲\s*(?!0%)/.test(tx)); t.classList.toggle("kpi-baja", /^▼\s*(?!0%)/.test(tx)); }
       if (m && !dueno.querySelector(":scope > .kpi-anillo")) {
         var a = document.createElement("span"); a.className = "kpi-anillo"; a.setAttribute("aria-hidden", "true");
         a.style.setProperty("--p", Math.max(0, Math.min(100, parseFloat(m[1].replace(",", ".")))));
@@ -189,29 +192,99 @@
     var mapa = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     return String(t).replace(/[&<>"']/g, function (c) { return mapa[c]; });
   }
-  // (14-nov-2026) Los montos se muestran con la moneda del negocio (Configuración › Mi negocio): su símbolo, sus
-  // separadores y sus decimales. Lo guardado ya está en esa moneda —se convierte una sola vez al cambiarla, con un
-  // valor fijo— así que aquí solo se le da formato. Sin negocio (o en la cuenta del cliente) se usa el peso chileno.
-  var MON = { codigo: "CLP", simbolo: "$", miles: ".", dec: ",", decimales: 0 };
-  function aplicarMoneda(aj) {
-    aj = aj || {};
-    var cod = String(aj.moneda || "CLP").toUpperCase();
-    MON.codigo = cod;
-    MON.simbolo = String(aj.unidadMoneda || "$").slice(0, 4) || "$";
+  // (28-nov-2026) MONEDA. Todos los montos se guardan SIEMPRE en pesos chilenos (CLP), la moneda base del sitio.
+  // La moneda elegida en Configuración › Mi negocio es solo la moneda en que se MUESTRAN: cada monto se convierte al
+  // valor del día publicado por el Banco Central de Chile (dólar observado, euro, UF y demás paridades). Ejemplo: un
+  // producto de $1.000 se ve como US$1,05 si el dólar observado del día es $950. Los montos se escriben en pesos.
+  // El valor del día lo trae la función de Netlify «tipo-cambio» (o mindicador.cl, que publica las mismas cifras del
+  // Banco Central) y queda guardado en este equipo para el día. Sin valor del día, los montos se ven en pesos.
+  var MON = { codigo: "CLP", simbolo: "$", miles: ".", dec: ",", decimales: 0, tasa: 1, pedida: "CLP", unidad: "$" };
+  var TC = { valores: null, fecha: "", fuente: "", cargando: null };
+  function tcLeer() { try { var t = JSON.parse(localStorage.getItem("credi_tc") || "null"); if (t && t.valores) { TC.valores = t.valores; TC.fecha = t.fecha; TC.fuente = t.fuente; TC.dia = t.dia; } } catch (e) {} }
+  tcLeer();
+  function hoyISO() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function conTiempo(prom, ms) { return Promise.race([prom, new Promise(function (_, no) { setTimeout(function () { no(new Error("tiempo")); }, ms); })]); }
+  function tcDesdeMindicador() {
+    return conTiempo(fetch("https://mindicador.cl/api", { cache: "no-store" }), 7000).then(function (r) { return r.json(); }).then(function (j) {
+      var v = {}, f = "";
+      if (j.dolar && j.dolar.valor) { v.USD = j.dolar.valor; f = j.dolar.fecha; }
+      if (j.euro && j.euro.valor) v.EUR = j.euro.valor;
+      if (j.uf && j.uf.valor) v.UF = j.uf.valor;
+      return { valores: v, fecha: String(f || "").slice(0, 10), fuente: "Banco Central de Chile (vía mindicador.cl)" };
+    });
+  }
+  // Trae los valores del día (una vez al día por equipo); al llegar vuelve a dibujar la sección con la moneda elegida
+  function cargarTipoCambio(forzar) {
+    if (TC.cargando) return TC.cargando;
+    if (!forzar && TC.valores && TC.dia === hoyISO()) return Promise.resolve(TC);
+    TC.cargando = conTiempo(fetch("/.netlify/functions/tipo-cambio", { cache: "no-store" }), 8000)
+      .then(function (r) { if (!r.ok) throw new Error("sin función"); return r.json(); })
+      .then(function (j) { if (!j || !j.valores || !j.valores.USD) throw new Error("sin datos"); return j; })
+      .catch(function () { return tcDesdeMindicador(); })
+      .then(function (t) {
+        TC.valores = t.valores; TC.fecha = t.fecha || ""; TC.fuente = t.fuente || "Banco Central de Chile"; TC.dia = hoyISO(); TC.cargando = null;
+        try { localStorage.setItem("credi_tc", JSON.stringify({ valores: TC.valores, fecha: TC.fecha, fuente: TC.fuente, dia: TC.dia })); } catch (e) {}
+        var antes = MON.tasa; aplicarMoneda(MON.aj);
+        if (MON.tasa !== antes && typeof secActual !== "undefined" && secActual !== "caja") { try { dibujar(secActual || "resumen"); } catch (e) {} }
+        return TC;
+      })
+      .catch(function () { TC.cargando = null; return TC; });
+    return TC.cargando;
+  }
+  // Cuántos pesos chilenos vale 1 unidad de la moneda (null si aún no se conoce el valor del día)
+  function pesosPorUnidad(cod) { cod = String(cod || "CLP").toUpperCase(); if (cod === "CLP") return 1; var v = TC.valores && Number(TC.valores[cod]); return v > 0 ? v : null; }
+  var SIMBOLOS = { CLP: "$", USD: "US$", EUR: "€", ARS: "AR$", PEN: "S/", COP: "COL$", MXN: "MX$", UF: "UF " };
+  // Moneda en que están guardados los montos de un negocio: pesos chilenos, salvo los negocios que antes del 28-nov-2026
+  // convirtieron sus montos a otra moneda (quedó anotado en monedaHistorial); esos se pasan a pesos al entrar el administrador.
+  function monedaBase(n) { var h = (n && n.monedaHistorial) || []; return h.length ? String(h[h.length - 1].a || "CLP").toUpperCase() : "CLP"; }
+  function aplicarMoneda(aj, base) {
+    aj = aj || {}; MON.aj = aj; if (base) MON.base = base;
+    var cod = String(aj.moneda || "CLP").toUpperCase(), tasa = pesosPorUnidad(cod);
+    MON.pedida = cod;
+    if ((MON.base || "CLP") !== "CLP") { cod = MON.base; tasa = 1; }   // montos aún sin pasar a pesos: se ven tal como están
+    else if (!tasa) { cod = "CLP"; tasa = 1; if (MON.pedida !== "CLP") cargarTipoCambio(); }
+    else if (cod !== "CLP" && TC.dia !== hoyISO()) cargarTipoCambio();
+    MON.codigo = cod; MON.tasa = tasa;
+    MON.simbolo = SIMBOLOS[cod] || "$";
     MON.miles = aj.miles === "," ? "," : ".";
     MON.dec = aj.decimales === "." ? "." : ",";
     if (MON.dec === MON.miles) MON.dec = MON.miles === "." ? "," : ".";
-    MON.decimales = aj.decimalesMoneda != null ? Math.max(0, Math.min(4, Number(aj.decimalesMoneda) || 0))
-      : (window.CREDI_DB && window.CREDI_DB.decimalesMoneda ? window.CREDI_DB.decimalesMoneda(cod) : 0);
+    MON.decimales = window.CREDI_DB && window.CREDI_DB.decimalesMoneda ? window.CREDI_DB.decimalesMoneda(cod) : (cod === "CLP" ? 0 : 2);
   }
+  // Texto del valor del día para mostrarlo junto a la moneda elegida (ej.: «1 US$ = $950,12 · 27-11-2026 · Banco Central de Chile»)
+  function valorDelDiaTxt(cod) {
+    cod = String(cod || "CLP").toUpperCase(); if (cod === "CLP") return "";
+    var v = pesosPorUnidad(cod); if (!v) return "Buscando el valor del día del Banco Central de Chile…";
+    var f = TC.fecha ? TC.fecha.split("-").reverse().join("-") : "";
+    return "1 " + (SIMBOLOS[cod] || cod).trim() + " = $" + v.toLocaleString("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + (f ? " · " + f : "") + " · " + (TC.fuente || "Banco Central de Chile");
+  }
+  // Pasa a pesos chilenos los montos de un negocio que los tenía guardados en otra moneda (una sola vez, con el valor del día)
+  var migrandoMoneda = false;
+  function migrarMonedaBase(n) {
+    var base = monedaBase(n);
+    if (base === "CLP" || migrandoMoneda || rol !== "negocio" || trabajador()) return;
+    migrandoMoneda = true;
+    cargarTipoCambio().then(function () {
+      var t = pesosPorUnidad(base);
+      if (!t) { migrandoMoneda = false; return; }
+      try {
+        var aj = Object.assign({}, n.ajustes || {});
+        window.CREDI_DB.cambiarMonedaNegocio(n.id, { desde: base, moneda: "CLP", tasa: t, convertir: true });
+        window.CREDI_DB.guardarDatoNegocio(n.id, "ajustes", Object.assign({}, aj, { moneda: aj.moneda || base, unidadMoneda: SIMBOLOS[aj.moneda || base] || "$" }));
+        MON.base = "CLP"; cargarSesion(); dibujar(secActual || "resumen");
+      } catch (e) {}
+      migrandoMoneda = false;
+    });
+  }
+  // Da formato a un monto guardado en pesos chilenos, convertido a la moneda en que se muestra
   function pesos(n) {
-    var x = Number(n) || 0, neg = x < 0, v = Math.abs(x);
+    var x = (Number(n) || 0) / (MON.tasa || 1), neg = x < 0, v = Math.abs(x);
     var t = MON.decimales > 0 ? v.toFixed(MON.decimales) : String(Math.round(v));
     var p = t.split("."), ent = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, "\u0001");
     return (neg ? "-" : "") + MON.simbolo + ent.replace(/\u0001/g, MON.miles) + (p[1] ? MON.dec + p[1] : "");
   }
-  // Redondea un monto a los decimales de la moneda: el peso chileno no usa decimales; el dólar o el euro, dos
-  function redMonto(n) { var f = Math.pow(10, MON.decimales); return Math.round((Number(n) || 0) * f) / f; }
+  // Redondea un monto guardado: los pesos chilenos no usan decimales
+  function redMonto(n) { return Math.round(Number(n) || 0); }
   function limpiarRut(v) { return String(v).replace(/[^0-9kK]/g, "").toUpperCase(); }
   function dvRut(c) {
     var suma = 0, m = 2;
@@ -823,11 +896,14 @@
     NEGOCIO.direccion = n ? n.direccion : "";
     NEGOCIO.comuna = n ? n.comuna : "";
     NEGOCIO.region = "";
-    NEGOCIO.telefono = n ? (n.telefono || n.dueno.telefono) : "";
-    NEGOCIO.correo = n ? (n.correo || n.dueno.correo) : "";
+    // (28-nov-2026) Cada negocio muestra su propio contacto; solo el primero (creado junto con la cuenta) usa el del dueño
+    var primero = n && window.CREDI_DB.negociosDeSesion ? (window.CREDI_DB.negociosDeSesion()[0] || {}).id === n.id : true;
+    NEGOCIO.telefono = n ? (n.telefono || (primero ? n.dueno.telefono : "")) : "";
+    NEGOCIO.correo = n ? (n.correo || (primero ? n.dueno.correo : "")) : "";
     NEGOCIO.horario = n ? (n.horario || "") : "";
     NEGOCIO.foto = n ? (n.foto || "") : "";
-    aplicarMoneda(n ? n.ajustes : null);   // (14-nov-2026) símbolo, separadores y decimales de la moneda del negocio
+    aplicarMoneda(n ? n.ajustes : null, n ? monedaBase(n) : "CLP");   // moneda en que se muestran los montos (se guardan en pesos)
+    if (n && monedaBase(n) !== "CLP") setTimeout(function () { migrarMonedaBase(n); }, 0);
     aplicarCondiciones(n ? n.condiciones : null);
     NEGOCIO.turno = n && n.turno ? n.turno : null;
     NEGOCIO.turnos = n && n.turnos ? n.turnos : [];
@@ -1379,7 +1455,7 @@
     // cierres, cupones, anulaciones, reservas, pedidos y avisos, además de clientes e inventario
     if (rol === "negocio" && NEGOCIO.id) {
       var n = window.CREDI_DB.sesionActual() || {};
-      return est([window.CREDI_DB.clientesDeNegocio(NEGOCIO.id), window.CREDI_DB.inventarioDe(NEGOCIO.id), n.mostrador, n.turno, n.turnos, n.puestos, n.cierres, n.cupones,
+      return est([window.CREDI_DB.clientesDeNegocio(NEGOCIO.id), window.CREDI_DB.inventarioDe(NEGOCIO.id), n.mostrador, n.turno, n.turnos, (n.puestos || []).map(function (x) { return x && { n: x.n, cajero: x.cajero, trabajadorId: x.trabajadorId, desde: x.desde, fondo: x.fondo }; }), n.cierres, n.cupones,
         n.ventasAnuladas, n.reservas, n.pedidos, (n.avisos || []).length, n.fiadoLite, n.colectivas, n.redPrestamos]);
     }
     if (rol === "cliente" && CLIENTE) { var c = window.CREDI_DB.sesionCliente(); return c ? est([c.detalleNegocios, c.nombre, c.correo]) : ""; }
@@ -1400,6 +1476,9 @@
     if (!habia) return;
     var seccion = location.hash.replace(/^#perfil-?/, "") || "resumen";
     if (rol === "negocio") clientesDe = null;   // obliga a recargar clientes e inventario
+    // (28-nov-2026) Caja con varios cajeros: sin redibujar (antes parpadeaba cada vez que otro cajero vendía o agregaba
+    // algo). Solo se recargan los datos; el aviso de stock y los totales se recalculan con lo nuevo al siguiente paso.
+    if (seccion === "caja" || document.querySelector("body > .cx-envoltura")) { cargarSesion(); try { pintarContadorActivas(); } catch (e) {} return; }
     // No se redibujan secciones con formularios en uso, para no borrar lo que se está escribiendo
     if (["nuevo-cliente", "compras", "pagos", "inventario"].indexOf(seccion) >= 0 && document.activeElement && contenido.contains(document.activeElement)) {
       cargarSesion();
@@ -5077,7 +5156,8 @@
   }, true);
   function vistaResumenNegocio(sec) {
     try { sincronizarFinTablero(); } catch (e) { cargarTablero(); }   // suma los indicadores financieros al tablero
-    var h = '<h1 class="sec-titulo"><span class="sec-ico" aria-hidden="true">' + icono("resumen") + '</span><span>' + sec.t + '</span></h1>';
+    // (28-nov-2026) Sin el contenedor del título: el saludo del día ya encabeza el resumen; el título queda para lectores de pantalla
+    var h = '<h1 class="solo-lector">' + sec.t + '</h1>';
     // Ficha del negocio al principio y plegable (contraída por defecto): a la vista logo, nombre, RUT y horario de hoy
     var abierta = false;
     try { abierta = localStorage.getItem("credi_ficha_negocio") === "1"; } catch (e) {}
@@ -5091,11 +5171,14 @@
       '<div class="neg-cab neg-mas">' +
         '<div class="neg-etiquetas"><span class="neg-tag">' + dato(NEGOCIO.rubro) + '</span><span class="neg-tag">En CREDIBARRIO desde ' + dato(NEGOCIO.desde) + '</span>' +
           '<a class="neg-tag" href="#perfil-negocio" data-perfil="negocio">Editar en Mi negocio →</a></div>' +
-        '<table class="neg-datos"><tbody>' +
-          '<tr><th scope="row">Administrador</th><td>' + dato(NEGOCIO.admin) + '</td><th scope="row">Teléfono</th><td>' + dato(NEGOCIO.telefono) + '</td></tr>' +
-          '<tr><th scope="row">Dirección</th><td>' + dato(NEGOCIO.direccion) + '</td><th scope="row">Localidad</th><td>' + dato([NEGOCIO.comuna, NEGOCIO.region].filter(Boolean).join(", ")) + '</td></tr>' +
-          '<tr><th scope="row">Correo</th><td>' + dato(NEGOCIO.correo) + '</td><th scope="row">Atención</th><td>' + (hs ? hs.map(function (x) { return DIAS_LARGOS[x.dia].slice(0, 3) + " " + (x.cerrado ? "cerrado" : x.abre + "–" + x.cierra); }).join(" · ") : dato(NEGOCIO.horario)) + '</td></tr>' +
-        '</tbody></table></div></details>';
+        // (28-nov-2026) Datos en tres columnas: contacto, ubicación y, en la última, el horario de atención día por día
+        '<div class="neg-cols">' +
+          '<dl class="neg-col"><dt>Administrador</dt><dd>' + dato(NEGOCIO.admin) + '</dd><dt>Teléfono</dt><dd>' + dato(NEGOCIO.telefono) + '</dd><dt>Correo</dt><dd>' + dato(NEGOCIO.correo) + '</dd></dl>' +
+          '<dl class="neg-col"><dt>Dirección</dt><dd>' + dato(NEGOCIO.direccion) + '</dd><dt>Localidad</dt><dd>' + dato([NEGOCIO.comuna, NEGOCIO.region].filter(Boolean).join(", ")) + '</dd></dl>' +
+          '<div class="neg-col neg-col-hora"><span class="neg-col-t">Horario de atención</span>' + (hs ? '<ul class="neg-horario">' + hs.map(function (x) {
+            return '<li' + (x.dia === diaHoy ? ' class="hoy"' : '') + '><span>' + DIAS_LARGOS[x.dia] + '</span><b>' + (x.cerrado ? "Cerrado" : x.abre + " – " + x.cierra) + '</b></li>';
+          }).join("") + '</ul>' : '<p class="neg-sin-hora">' + dato(NEGOCIO.horario) + '</p>') + '</div>' +
+        '</div></div></details>';
     // (14-nov-2026) Si el negocio aún no dice qué vende, se le pregunta aquí (el menú se adapta a su respuesta)
     if (!NEGOCIO.tipoNegocio) h += '<section class="db-card tn-tipo-aviso"><h2>¿Qué vende tu negocio?</h2><p class="mdl-p">Así te mostramos las herramientas que te sirven: inventario y pedidos para productos; agenda y reservas para servicios.</p>' +
       '<div class="tn-tipos">' + TIPOS_NEGOCIO.map(function (t) { return '<button type="button" class="tn-tipo" data-tipo-neg="' + t[0] + '"><span class="tn-tipo-ico" aria-hidden="true">' + t[1] + '</span><b>' + t[2] + '</b><small>' + t[3] + '</small></button>'; }).join("") + '</div></section>';
@@ -7540,13 +7623,15 @@
   // Ventana para iniciar el turno: se marca quién está trabajando (los que están en su horario vienen marcados)
   function modalIniciarTurno(alListo) {
     var l = trabajadoresNegocio().map(function (w) { var hl = horarioLaboralHoy(w.horarios); return { w: w, hl: hl, ahora: enHorarioAhora(hl) }; });
+    // El administrador viene marcado cuando nadie más está en su horario (por ejemplo, si aún no tiene trabajadores)
+    if (l[0] && l[0].w.esAdmin && !trabajador()) l[0].ahora = !l.some(function (o) { return !o.w.esAdmin && o.ahora; });
     var m = abrirModal('<div class="fl-cab"><div><h2>Iniciar el turno</h2><p class="mdl-p">Marca quién está trabajando hoy. Los que están en su horario vienen marcados. Estar en el turno no autoriza a vender: eso se hace asignando un punto de venta.</p></div>' +
         '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div><form class="mdl-form" novalidate>' +
-      (l.length ? '<div class="tt-marcar">' + l.map(function (o, i) {
-          return '<label class="tt-marca"><input type="checkbox" data-tt-i="' + i + '"' + (o.ahora ? ' checked' : '') + '><span><b>' + esc(o.w.nombre) + '</b><small>' + esc(o.w.cargo) + ' · ' + esc(o.w.trabajadorId) +
-            (o.hl ? ' · hoy ' + (o.hl.entrada || "—") + '–' + (o.hl.salida || "—") + ' h' : ' · sin horario hoy') + '</small></span></label>';
-        }).join("") + '</div>'
-        : '<div class="perfil-vacio">Aún no hay cuentas de trabajador. <button type="button" class="rc-link permitir" data-crear-cajero>Crear la cuenta de un trabajador</button></div>') +
+      '<div class="tt-marcar">' + l.map(function (o, i) {
+          return '<label class="tt-marca"><input type="checkbox" data-tt-i="' + i + '"' + (o.ahora ? ' checked' : '') + '><span><b>' + esc(o.w.nombre) + (o.w.esAdmin ? ' (tú)' : '') + '</b><small>' + esc(o.w.cargo) +
+            (o.w.esAdmin ? ' · operas la caja como un cajero más' : ' · ' + esc(o.w.trabajadorId) + (o.hl ? ' · hoy ' + (o.hl.entrada || "—") + '–' + (o.hl.salida || "—") + ' h' : ' · sin horario hoy')) + '</small></span></label>';
+        }).join("") + '</div>' +
+      (l.length === 1 ? '<p class="campo-ayuda">¿Tienes trabajadores? <button type="button" class="rc-link permitir" data-crear-cajero>Crea sus cuentas</button> para sumarlos al turno.</p>' : '') +
       '<div class="campo"><label for="ti-clave">Clave del administrador del negocio</label><input type="password" id="ti-clave" autocomplete="current-password"></div>' +
       '<p class="mdl-error" id="ti-err" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Iniciar turno</button></div></form>', "mdl-chica");
     var q = function (s) { return m.el.querySelector(s); };
@@ -9769,7 +9854,7 @@
       var fiada = p.filter(function (x) { return esFiadoAlguno(x.medio); })[0], otra = p.filter(function (x) { return !esFiadoAlguno(x.medio); });
       // (19-nov-2026) La venta queda a nombre del vendedor del puesto desde el que se está cobrando
       var mpV = miPuesto();
-      var venta = { id: nuevoFolio("V"), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), caja: true, puesto: mpV ? mpV.n : 0,
+      var venta = { id: nuevoFolio("V"), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), asistenteId: mpV ? (mpV.trabajadorId || "") : "", caja: true, puesto: mpV ? mpV.n : 0,
         items: cx.items.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }) };
       if (cx.pedido) venta.pickup = cx.pedido;   // (20-nov-2026) la venta nace de un pedido para retiro
       var resto = fiada ? otra[0] : p[1];
@@ -12144,7 +12229,27 @@
     else if (e.target.closest("#bm-mas")) { e.preventDefault(); bmMasFunciones(); }
   });
 
+  // (28-nov-2026) Secciones EN DESARROLLO: Puntos y Red siguen en el menú (para que se sepa lo que viene), pero aún no se
+  // pueden abrir. Se marcan con «En desarrollo» y, si se llega a ellas por un enlace o el buscador, se vuelve al Resumen.
+  function enDesarrollo(id) {
+    var g = (rol === "negocio" ? GRUPO_MENU : GRUPO_MENU_CLI)[id];
+    return g === "Puntos" || g === "Red" || g === "Red de barrio";
+  }
+  function marcarEnDesarrollo() {
+    menu.querySelectorAll("a[data-perfil]").forEach(function (a) {
+      if (!enDesarrollo(a.getAttribute("data-perfil"))) return;
+      a.classList.add("menu-dev"); a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); a.setAttribute("tabindex", "-1");
+      a.title = "En desarrollo: estará disponible pronto";
+      var li = a.closest(".menu-bloque"), g = li && li.querySelector(".menu-grupo");
+      if (g && !g.querySelector(".menu-dev-tag")) g.insertAdjacentHTML("beforeend", ' <span class="menu-dev-tag">En desarrollo</span>');
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a.menu-dev");
+    if (a) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
   function dibujar(id) {
+    if (id && enDesarrollo(id)) { id = "resumen"; if (/^#perfil-/.test(location.hash)) history.replaceState(null, "", "#perfil-resumen"); }
     // (14-nov-2026) Si la persona intentó entrar o registrarse con Google hace poco, su cuenta de Google se vincula ahora
     try {
       var gv = window.CREDI_DB && window.CREDI_DB.vincularGooglePendiente ? window.CREDI_DB.vincularGooglePendiente() : null;
@@ -12203,6 +12308,7 @@
       (rol === "negocio" && !basico ? '<div class="menu-orden">' + (menuOrdenando
       ? '<button type="button" data-menu-orden="listo" class="menu-orden-listo">✓ Listo</button><button type="button" data-menu-orden="restablecer">Restablecer</button>'
       : '<button type="button" data-menu-orden="editar" title="Cambiar el orden de los grupos del menú">⇅ Ordenar menú</button>') + '</div>' : '');
+    marcarEnDesarrollo();
     medirBarra();
     try { pintarBarraMovil(sec.id); } catch (e) {}
 
@@ -15060,7 +15166,7 @@
   function tnProd(p, carro) {
     var n = carro[p.sku] || 0, dcto = p.precioNormal ? Math.round((1 - p.valor / p.precioNormal) * 100) : 0;
     return '<article class="tn-prod' + (n ? ' en-carro' : '') + '" data-tn-sku="' + esc(p.sku) + '">' +
-      '<div class="tn-img">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="" loading="lazy">' : '<span aria-hidden="true">' + esc(p.emoji || "📦") + '</span>') + (dcto ? '<i class="tn-dcto">−' + dcto + '%</i>' : '') + '</div>' +
+      '<div class="tn-img">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="" loading="lazy">' : '<span aria-hidden="true">' + (p.emoji ? esc(p.emoji) : tnI("caja")) + '</span>') + (dcto ? '<i class="tn-dcto">−' + dcto + '%</i>' : '') + '</div>' +
       '<b class="tn-nom">' + esc(p.nombre) + '</b><small class="tn-cat">' + esc(p.categoria || "") + '</small>' +
       '<div class="tn-precio">' + (p.precioNormal ? '<s>' + pesos(p.precioNormal) + '</s>' : '') + '<b>' + pesos(p.valor) + '</b><small>/ ' + medidaCorta(p) + '</small></div>' +
       '<div class="tn-acc">' + (n ? '<div class="tn-stepper"><button type="button" data-tn-menos="' + esc(p.sku) + '" aria-label="Quitar uno de ' + esc(p.nombre) + '">−</button><b>' + cantTienda(p, n) + '</b><button type="button" data-tn-mas="' + esc(p.sku) + '" aria-label="Agregar uno de ' + esc(p.nombre) + '">+</button></div>'
@@ -15079,19 +15185,19 @@
   function tnUbicacion(tp) {
     var dir = [tp.direccion, tp.comuna].filter(Boolean).join(", "), filas = "";
     for (var d = 1; d <= 7; d++) { var h = window.CREDI_DB.horarioRetiroDia(tp.id, d); filas += '<li><span>' + DIAS_LARGOS[d] + '</span><b>' + (h ? h.abre + " a " + h.cierra + " h" : "Cerrado") + '</b></li>'; }
-    return '<section class="tn-sec tn-ubic" id="tn-sec-ubicacion"><div class="tn-sec-cab"><h2>📍 Dónde retirar</h2></div><div class="tn-ubic-grid"><div><p class="tn-dir"><b>' + esc(tp.nombre) + '</b><br>' + esc(dir || "Dirección no informada") + '</p>' +
-      (tp.telefono ? '<p>📞 ' + esc(tp.telefono) + '</p>' : '') + (dir ? '<a class="rc-sec" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dir) + '" target="_blank" rel="noopener">Ver en el mapa</a>' : '') +
+    return '<section class="tn-sec tn-ubic" id="tn-sec-ubicacion"><div class="tn-sec-cab"><h2>' + tnI("pin") + 'Dónde retirar</h2></div><div class="tn-ubic-grid"><div><p class="tn-dir"><b>' + esc(tp.nombre) + '</b><br>' + esc(dir || "Dirección no informada") + '</p>' +
+      (tp.telefono ? '<p>' + tnI("fono") + esc(tp.telefono) + '</p>' : '') + (dir ? '<a class="rc-sec" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dir) + '" target="_blank" rel="noopener">Ver en el mapa</a>' : '') +
       '<p class="tn-plazo-nota">Retiras y pagas en efectivo en el local. Tienes hasta <b>2 horas</b> después de la hora que elijas; si no, el pedido se anula.</p></div>' +
       '<div><p class="tn-hor-t">Horario de retiro</p><ul class="tn-horarios">' + filas + '</ul></div></div></section>';
   }
   function tnCuerpo(tp, carro) {
     var t = tp.tienda || {}, cat = tp.catalogo, q = iaNorm(tnFiltro.q || ""), h = "";
-    if (!tp.activa) return '<div class="perfil-vacio">🔴 ' + esc(tp.estado && tp.estado.texto ? tp.estado.texto : "Esta tienda está cerrada por ahora: no recibe pedidos.") + '</div>' + tnUbicacion(tp);
+    if (!tp.activa) return '<div class="perfil-vacio">' + esc(tp.estado && tp.estado.texto ? tp.estado.texto : "Esta tienda está cerrada por ahora: no recibe pedidos.") + '</div>' + tnUbicacion(tp);
     var sv = tp.servicios || [];
     if (!cat.length && !sv.length) return '<div class="perfil-vacio">Esta tienda aún no tiene ' + (tp.tipo === "servicios" ? "servicios para reservar" : "productos disponibles para pedir") + '.</div>';
     if (q || tnFiltro.cat) {
       var res = cat.filter(function (p) { return (!tnFiltro.cat || tnCat(p.categoria) === tnFiltro.cat) && (!q || iaNorm(p.nombre + " " + (p.categoria || "")).indexOf(q) >= 0); });
-      return '<section class="tn-sec"><div class="tn-sec-cab"><h2>' + (q ? '🔎 «' + esc(tnFiltro.q) + '»' + (tnFiltro.cat ? ' en ' + esc(tnFiltro.cat) : '') : esc(tnFiltro.cat)) + ' <small>' + res.length + (res.length === 1 ? ' producto' : ' productos') + '</small></h2>' +
+      return '<section class="tn-sec"><div class="tn-sec-cab"><h2>' + (q ? tnI("lupa") + '«' + esc(tnFiltro.q) + '»' + (tnFiltro.cat ? ' en ' + esc(tnFiltro.cat) : '') : esc(tnFiltro.cat)) + ' <small>' + res.length + (res.length === 1 ? ' producto' : ' productos') + '</small></h2>' +
         '<button type="button" class="rc-sec" data-tn-limpiar>Ver toda la tienda</button></div>' +
         (res.length ? '<div class="tn-grilla">' + res.map(function (p) { return tnProd(p, carro); }).join("") + '</div>' : '<div class="perfil-vacio">No encontramos productos con esa búsqueda.</div>') + '</section>';
     }
@@ -15101,18 +15207,32 @@
       else if (s.id === "servicios") h += sv.length ? '<section class="tn-sec" id="tn-sec-servicios"><div class="tn-sec-cab"><h2>🛠️ Servicios</h2></div><div class="tn-servicios">' + sv.map(function (x) {
         return '<article class="tn-serv"><span class="tn-serv-emo" aria-hidden="true">' + esc(x.emoji || "🛠️") + '</span><div class="tn-serv-txt"><b>' + esc(x.nombre) + '</b><small>' + durTxt(x.duracion) + ' · ' + lugarServ(x) + (x.descripcion ? ' · ' + esc(x.descripcion) : '') + '</small></div>' +
           '<b class="tn-serv-precio">' + precioServ(x) + '</b><button type="button" class="tn-agregar" data-tn-reservar="' + esc(x.id) + '">' + (x.tipoPrecio === "cotizar" ? "Pedir cotización" : "Agendar") + '</button></article>'; }).join("") + '</div></section>' : "";
-      else if (s.id === "ofertas") h += tnRepisa("ofertas", "🔥 Ofertas", cat.filter(function (p) { return p.precioNormal; }), carro);
+      else if (s.id === "ofertas") h += tnRepisa("ofertas", tnI("oferta") + "Ofertas", cat.filter(function (p) { return p.precioNormal; }), carro);
       else if (s.id === "destacados") h += tnRepisa("destacados", "⭐ Destacados", (t.destacados || []).map(function (k) { return cat.filter(function (p) { return p.sku === k; })[0]; }).filter(Boolean), carro);
-      else if (s.id === "masvendidos") h += tnRepisa("masvendidos", "🏆 Lo más vendido", cat.filter(function (p) { return p.vendidos > 0; }).sort(function (a, b) { return b.vendidos - a.vendidos; }).slice(0, 10), carro);
+      else if (s.id === "masvendidos") h += tnRepisa("masvendidos", tnI("top") + "Lo más vendido", cat.filter(function (p) { return p.vendidos > 0; }).sort(function (a, b) { return b.vendidos - a.vendidos; }).slice(0, 10), carro);
       else if (s.id === "catalogo") {
         var grupos = {}; cat.forEach(function (p) { (grupos[tnCat(p.categoria)] = grupos[tnCat(p.categoria)] || []).push(p); });
-        h += '<section class="tn-sec" id="tn-sec-catalogo"><div class="tn-sec-cab"><h2>🛒 Catálogo</h2></div>' + Object.keys(grupos).sort().map(function (g) {
+        h += '<section class="tn-sec" id="tn-sec-catalogo"><div class="tn-sec-cab"><h2>' + tnI("caja") + 'Catálogo</h2></div>' + Object.keys(grupos).sort().map(function (g) {
           return '<div class="tn-grupo"><div class="tn-grupo-cab"><h3>' + esc(g) + '</h3><button type="button" class="tn-ver" data-tn-cat="' + esc(g) + '">Ver todo (' + grupos[g].length + ') →</button></div><div class="tn-grilla">' + grupos[g].slice(0, 8).map(function (p) { return tnProd(p, carro); }).join("") + '</div></div>';
         }).join("") + '</section>';
       } else if (s.id === "ubicacion") h += tnUbicacion(tp);
     });
     return h;
   }
+  // (28-nov-2026) Iconos de línea de la tienda (antes eran emojis: se veía poco seria)
+  var TN_I = {
+    caja: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    fono: '<path d="M5 4h3.5l1.7 4.3-2.3 1.4a11 11 0 0 0 6.4 6.4l1.4-2.3L20 15.5V19a1.5 1.5 0 0 1-1.6 1.5A16.5 16.5 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z"/>',
+    lupa: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+    herr: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.6 1.6 0 0 0 2.2 2.2l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.1-.4-.4-2.1z"/>',
+    oferta: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
+    top: '<path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/>',
+    carro: '<path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+    bolsa: '<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+    pago: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>'
+  };
+  function tnI(k) { return '<svg class="tn-i" viewBox="0 0 24 24" aria-hidden="true">' + (TN_I[k] || '') + '</svg>'; }
   function tiendaHtml(tp, preview) {
     if (!tp) return '<div class="perfil-vacio">No se pudo abrir la tienda.</div>';
     var t = tp.tienda || {}, col = TN_COLORES[t.color] || TN_COLORES.azul, carro = preview ? carritoPrev : carrito;
@@ -15120,11 +15240,11 @@
     return '<div class="tn-tienda" style="--tn1:' + col[0] + ';--tn2:' + col[1] + '">' +
       '<header class="tn-hero"><div class="tn-logo"' + (tp.foto ? ' style="background-image:url(' + esc(tp.foto) + ')"' : '') + '>' + (tp.foto ? '' : esc((tp.nombre || "?").charAt(0))) + '</div>' +
         '<div class="tn-hero-txt"><h2>' + esc(tp.nombre) + '</h2><p>' + esc(t.mensaje || "Pide en línea y retira en el local, sin hacer fila.") + '</p>' +
-        '<div class="tn-chips"><span title="' + esc(tp.estado ? tp.estado.texto : "") + '">' + (tp.activa ? (tp.estado && tp.estado.hasta ? '🟢 Recibiendo pedidos hasta las ' + esc(tp.estado.hasta) : '🟢 Recibiendo pedidos') : '🔴 Cerrada') + '</span><span>🛍 Retiro en el local</span><span>💵 Pagas al retirar</span>' + (Number(t.minimo) ? '<span>Pedido mínimo ' + pesos(t.minimo) + '</span>' : '') + '</div></div></header>' +
-      (t.buscador !== false && tp.activa && tp.catalogo.length ? '<div class="tn-barra"><input type="search" id="tn-q" placeholder="🔎 ¿Qué necesitas hoy?" value="' + esc(tnFiltro.q) + '" autocomplete="off" aria-label="Buscar en la tienda">' +
+        '<div class="tn-chips"><span title="' + esc(tp.estado ? tp.estado.texto : "") + '" class="tn-chip-estado ' + (tp.activa ? 'on' : 'off') + '"><i aria-hidden="true"></i>' + (tp.activa ? (tp.estado && tp.estado.hasta ? 'Recibiendo pedidos hasta las ' + esc(tp.estado.hasta) : 'Recibiendo pedidos') : 'Cerrada') + '</span><span>' + tnI("bolsa") + 'Retiro en el local</span><span>' + tnI("pago") + 'Pagas al retirar</span>' + (Number(t.minimo) ? '<span>Pedido mínimo ' + pesos(t.minimo) + '</span>' : '') + '</div></div></header>' +
+      (t.buscador !== false && tp.activa && tp.catalogo.length ? '<div class="tn-barra"><input type="search" id="tn-q" placeholder="¿Qué necesitas hoy?" value="' + esc(tnFiltro.q) + '" autocomplete="off" aria-label="Buscar en la tienda">' +
         '<nav class="tn-cats" aria-label="Categorías"><button type="button" data-tn-cat="" aria-pressed="' + !tnFiltro.cat + '">Todo</button>' + cats.map(function (c) { return '<button type="button" data-tn-cat="' + esc(c) + '" aria-pressed="' + (tnFiltro.cat === c) + '">' + esc(c) + '</button>'; }).join("") + '</nav></div>' : '') +
       '<div id="tn-cuerpo">' + tnCuerpo(tp, carro) + '</div>' +
-      '<button type="button" class="tn-carro-btn" id="tn-carro-btn" hidden><span class="tn-carro-ico" aria-hidden="true">🛒<b id="tn-carro-n">0</b></span><span>Ver canasta</span><b id="tn-carro-total">$0</b></button></div>';
+      '<button type="button" class="tn-carro-btn" id="tn-carro-btn" hidden><span class="tn-carro-ico" aria-hidden="true">' + tnI("carro") + '<b id="tn-carro-n">0</b></span><span>Ver canasta</span><b id="tn-carro-total">$0</b></button></div>';
   }
   function iniciarTiendaVista(tp, preview, alPedir) {
     var raizT = contenido.querySelector(".tn-tienda"); if (!raizT || !tp) return;
@@ -15194,20 +15314,20 @@
   }
   function abrirCanasta(tp, carro, preview, alCambiar, alPedir) {
     var t = tp.tienda || {}, min = Number(t.minimo) || 0, dias = horariosRetiro(tp), diaSel = 0;
-    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>🛒 Tu canasta · ' + esc(tp.nombre) + '</h2><div id="tc-lineas"></div>' +
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>' + tnI("carro") + 'Tu canasta · ' + esc(tp.nombre) + '</h2><div id="tc-lineas"></div>' +
       '<h3 class="cj-sub">¿Cuándo pasas a retirar?</h3>' +
       (dias.length ? '<div class="tc-dias" id="tc-dias" role="group" aria-label="Día de retiro">' + dias.map(function (x, i) { return '<button type="button" data-tc-dia="' + i + '" aria-pressed="' + (i === 0) + '"><small>' + esc(/^(hoy|mañana)$/.test(diaRetiroTxt(x.d)) ? diaRetiroTxt(x.d) : DIAS_LARGOS[x.d.getDay() || 7].toLowerCase()) + '</small><b>' + x.d.getDate() + ' ' + MESES_CORTOS[x.d.getMonth()] + '</b></button>'; }).join("") + '</div>' +
         '<div class="campo"><label for="tc-hora">Hora de retiro</label><select id="tc-hora"></select></div><p class="tc-plazo" id="tc-plazo"></p>'
         : '<p class="mdl-error">El local no tiene horarios de retiro disponibles en los próximos 7 días.</p>') +
       '<div class="campo"><label for="tc-nota">Nota para el negocio (opcional)</label><textarea id="tc-nota" rows="2" maxlength="300" placeholder="Ej: sin bolsa, por favor">' + esc(pkNota) + '</textarea></div>' +
-      '<p class="pd-pago">💵 Pago: <b>realiza el pago en el negocio al retirar en el local</b></p><p class="mdl-error" id="tc-error" role="alert"></p>' +
+      '<p class="pd-pago">' + tnI("pago") + 'Pago: <b>realiza el pago en el negocio al retirar en el local</b></p><p class="mdl-error" id="tc-error" role="alert"></p>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Seguir comprando</button><button type="button" class="rc-btn" id="tc-ok">' + (preview ? 'Confirmar (vista previa)' : 'Confirmar pedido') + '</button></div>', "bm-hoja tn-hoja");
     var q = function (s) { return m.el.querySelector(s); };
     function porSku(s) { return tp.catalogo.filter(function (p) { return p.sku === s; })[0]; }
     function pintar() {
       var l = Object.keys(carro).map(porSku).filter(Boolean), tot = l.reduce(function (s, p) { return s + carro[p.sku] * p.valor; }, 0);
       q("#tc-lineas").innerHTML = l.length ? '<ul class="tc-lineas">' + l.map(function (p) {
-        return '<li><span class="tc-ico" aria-hidden="true">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : esc(p.emoji || "📦")) + '</span><span class="tc-nom"><b>' + esc(p.nombre) + '</b><small>' + pesos(p.valor) + ' / ' + medidaCorta(p) + '</small></span>' +
+        return '<li><span class="tc-ico" aria-hidden="true">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : (p.emoji ? esc(p.emoji) : tnI("caja"))) + '</span><span class="tc-nom"><b>' + esc(p.nombre) + '</b><small>' + pesos(p.valor) + ' / ' + medidaCorta(p) + '</small></span>' +
           '<span class="tn-stepper"><button type="button" data-tc-menos="' + esc(p.sku) + '" aria-label="Quitar uno">−</button><b>' + cantTienda(p, carro[p.sku]) + '</b><button type="button" data-tc-mas="' + esc(p.sku) + '" aria-label="Agregar uno">+</button></span><b class="tc-sub">' + pesos(carro[p.sku] * p.valor) + '</b></li>';
       }).join("") + '</ul><div class="pd-total"><span>Total a pagar al retirar</span><b>' + pesos(tot) + '</b></div>' + (min && tot < min ? '<p class="mdl-error">El pedido mínimo es de ' + pesos(min) + ': te faltan ' + pesos(min - tot) + '.</p>' : '')
         : '<div class="perfil-vacio">Tu canasta está vacía.</div>';
@@ -15663,21 +15783,23 @@
   function abrirPrimerNegocio(alTerminar) {
     if (pnVelo) return;
     var tipos = window.CREDI_DB.TIPOS_SOCIEDAD;
+    var otrosNeg = (window.CREDI_DB.negociosDeSesion ? window.CREDI_DB.negociosDeSesion() : []).filter(function (x) { return x.id !== NEGOCIO.id && x.configurado !== false; });
     pnVelo = document.createElement("div");
     pnVelo.className = "mdl-velo pn-velo";
     pnVelo.innerHTML = '<div class="mdl pn-mdl" role="dialog" aria-modal="true" aria-labelledby="pn-tit" tabindex="-1">' +
-      '<div class="pn-cab"><div><p class="pn-eyebrow">Paso obligatorio · Cuenta ' + esc(NEGOCIO.id) + '</p><h2 id="pn-tit">Registra tu primer negocio</h2>' +
-        '<p class="mdl-p">Antes de usar la caja, los clientes y las demás herramientas, completa los datos de tu negocio. Podrás cambiar algunos después en «Mi negocio».</p></div>' +
-        '<button type="button" class="rc-sec pn-salir" id="pn-salir">Cerrar sesión</button></div>' +
+      '<div class="pn-cab"><div><p class="pn-eyebrow">Paso obligatorio · Cuenta ' + esc(NEGOCIO.id) + '</p><h2 id="pn-tit">' + (otrosNeg.length ? "Registra tu nuevo negocio" : "Registra tu primer negocio") + '</h2>' +
+        '<p class="mdl-p">' + (otrosNeg.length ? "Este negocio parte vacío: sus clientes, productos, ventas e informes son solo suyos. Completa sus datos para empezar a usarlo." : "Antes de usar la caja, los clientes y las demás herramientas, completa los datos de tu negocio.") + ' Podrás cambiar algunos después en «Mi negocio».</p></div>' +
+        (otrosNeg.length ? '<button type="button" class="rc-sec pn-salir" id="pn-volver" data-volver="' + esc(otrosNeg[0].id) + '">Volver a ' + esc(otrosNeg[0].nombre || "mi otro negocio") + '</button>'
+          : '<button type="button" class="rc-sec pn-salir" id="pn-salir">Cerrar sesión</button>') + '</div>' +
       '<form class="pn-form" id="pn-form" novalidate>' +
         '<div class="pn-logo"><span class="pn-logo-img" id="pn-logo-img" aria-hidden="true">' + PN_ICO_LOGO + '</span>' +
           '<button type="button" class="rc-sec" id="pn-logo-btn">Subir logo</button><button type="button" class="pn-logo-quitar" id="pn-logo-quitar" hidden>Quitar</button>' +
           '<input type="file" id="pn-logo-arch" accept="image/*" hidden><small>Imagen cuadrada (PNG o JPG). Opcional.</small></div>' +
         '<div class="pn-tipo-caja"><p class="pn-tipo-t">¿Qué vende tu negocio? *</p>' + selectorTipoHtml("productos", "pn-tipo-neg") + '<p class="campo-ayuda">Según tu respuesta te mostramos inventario y pedidos, agenda y reservas, o todo. Lo puedes cambiar después en Configuración.</p></div>' +
         '<div class="pn-grid">' +
-          '<div class="campo pn-2"><label for="pn-nombre">Nombre del negocio *</label><input id="pn-nombre" maxlength="80" required placeholder="Ej.: Almacén Don Pepe" autocomplete="organization"></div>' +
+          '<div class="campo pn-2"><label for="pn-nombre">Nombre del negocio *</label><input id="pn-nombre" maxlength="80" required placeholder="Ej.: Almacén Don Pepe" autocomplete="organization" value="' + esc(NEGOCIO.nombre && NEGOCIO.nombre !== "Mi negocio" ? NEGOCIO.nombre : "") + '"></div>' +
           '<div class="campo"><label for="pn-tipo">Tipo de sociedad *</label><select id="pn-tipo" required><option value="" selected disabled>Elige…</option>' + tipos.map(function (t) { return '<option>' + esc(t) + '</option>'; }).join("") + '</select></div>' +
-          '<div class="campo"><label for="pn-rut">RUT del negocio *</label><input id="pn-rut" maxlength="12" required placeholder="76.123.456-7" autocomplete="off"></div>' +
+          '<div class="campo"><label for="pn-rut">RUT del negocio *</label><input id="pn-rut" maxlength="12" required placeholder="76.123.456-7" autocomplete="off" value="' + esc(NEGOCIO.rut || "") + '"></div>' +
           '<div class="campo pn-2"><label for="pn-giro">Giro (actividad económica del SII) *</label><input type="search" id="pn-giro-busca" class="pn-giro-busca" placeholder="Buscar el giro por nombre o código (ej.: panadería, taller, 472101)" aria-label="Buscar el giro" autocomplete="off"><select id="pn-giro" required><option value="" selected disabled>Elige la actividad…</option>' +
             GIROS_SII.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (x) { return '<option value="' + x[0] + '">' + x[0] + ' · ' + esc(x[1]) + '</option>'; }).join("") + '</optgroup>'; }).join("") +
             '<option value="otro">Otra actividad (escribir el código del SII)</option></select>' +
@@ -15698,7 +15820,9 @@
     window.CREDI_ENLAZAR_COMUNAS(q("#pn-region"), q("#pn-comuna"));
     // Sin cerrar con Escape: es obligatorio. La única salida es cerrar sesión.
     pnVelo.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); } });
-    q("#pn-salir").addEventListener("click", function () { cerrarPn(); document.getElementById("perfil-salir").click(); });
+    if (q("#pn-salir")) q("#pn-salir").addEventListener("click", function () { cerrarPn(); document.getElementById("perfil-salir").click(); });
+    // Negocio adicional: se puede volver al otro negocio y completar este después (sigue pidiendo su registro al abrirlo)
+    if (q("#pn-volver")) q("#pn-volver").addEventListener("click", function () { var id = this.getAttribute("data-volver"); cerrarPn(); if (window.CREDI_DB.cambiarNegocio(id)) location.reload(); });
     ["#pn-rut", "#pn-rep-rut"].forEach(function (s) { q(s).addEventListener("input", function () { formatearVivo(this); this.setCustomValidity(""); }); });
     q("#pn-giro").addEventListener("change", function () { q("#pn-otro").hidden = this.value !== "otro"; if (this.value === "otro") q("#pn-giro-cod").focus(); });
     // Buscador de giros: deja en la lista solo las actividades que coinciden con lo escrito
@@ -15803,16 +15927,25 @@
     foco.className = "rc-tour-foco"; caja.className = "rc-tour-caja"; caja.setAttribute("role", "dialog"); caja.setAttribute("aria-live", "polite"); caja.setAttribute("aria-label", "Recorrido guiado");
     // Dentro de la vista del perfil: las piezas sueltas en <body> se ocultan mientras se ve el perfil
     rcVelo.appendChild(foco); rcVelo.appendChild(caja); (document.getElementById("vista-perfil") || document.body).appendChild(rcVelo);
-    if (window.matchMedia("(max-width: 899px)").matches) abrirMenu(true);
+    // (28-nov-2026) En teléfono el menú es un cajón: se abre durante todo el recorrido para que cada paso muestre la
+    // sección de la que habla (antes la tarjeta quedaba flotando sobre el contenido sin señalar nada)
+    function enCajon() { return window.innerWidth <= 839; }
+    var abrioMenu = false;
+    if (enCajon()) { abrirMenu(true); abrioMenu = true; }
     function terminar(omitido) {
       try { localStorage.setItem(claveRecorrido(), omitido ? "omitido" : "hecho"); } catch (e) {}
       rcVelo.remove(); rcVelo = null; window.removeEventListener("resize", pintar); document.removeEventListener("keydown", tecla, true);
-      if (window.matchMedia("(max-width: 899px)").matches) abrirMenu(false);
+      clearTimeout(repinta);
+      if (abrioMenu) abrirMenu(false);
     }
+    var repinta = null;
     function pintar() {
       var p = pasos[i], el = p[0].charAt(0) === "#" ? document.querySelector(p[0]) : menu.querySelector('a[data-perfil="' + p[0] + '"]');
       if (!el) return;
-      el.scrollIntoView({ block: "nearest" });
+      // Un paso del menú con el cajón cerrado (o un submenú plegado): se abre antes de señalarlo
+      var deMenu = !!el.closest("#perfil-lateral");
+      if (deMenu && enCajon() && !raiz.classList.contains("menu-abierto")) { abrirMenu(true); abrioMenu = true; }
+      el.scrollIntoView({ block: "center" });
       var r = el.getBoundingClientRect(), m = 6;
       foco.style.cssText = "left:" + (r.left - m) + "px;top:" + (r.top - m) + "px;width:" + (r.width + m * 2) + "px;height:" + (r.height + m * 2) + "px";
       caja.innerHTML = '<p class="rc-tour-paso">Paso ' + (i + 1) + ' de ' + pasos.length + '</p><h3>Esta es la sección ' + esc(p[1]) + '</h3><p>' + esc(p[2]) + '</p>' +
@@ -15820,10 +15953,16 @@
         '<div class="rc-tour-acc"><button type="button" class="rc-tour-omitir" data-rc="omitir">Omitir recorrido</button><span></span>' +
         (i ? '<button type="button" class="rc-sec" data-rc="atras">Anterior</button>' : '') +
         '<button type="button" class="rc-btn" data-rc="sig">' + (i === pasos.length - 1 ? "Terminar" : "Siguiente") + '</button></div>';
-      // La tarjeta va a la derecha del elemento; si no cabe, debajo
+      // La tarjeta va a la derecha del elemento; si no cabe, debajo. En el teléfono va abajo de la pantalla (o arriba si
+      // lo señalado está en la mitad de abajo), a todo el ancho, sin tapar lo que se está mostrando
       var w = Math.min(340, window.innerWidth - 24), x = r.right + 18, y = Math.max(12, Math.min(r.top - 8, window.innerHeight - caja.offsetHeight - 12));
-      if (x + w > window.innerWidth - 12) { x = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)); y = r.bottom + 14; if (y + caja.offsetHeight > window.innerHeight - 12) y = Math.max(12, r.top - caja.offsetHeight - 14); }
+      if (window.innerWidth <= 640) {
+        w = window.innerWidth - 24; x = 12;
+        y = r.top + r.height / 2 > window.innerHeight / 2 ? 12 : window.innerHeight - caja.offsetHeight - 12;
+      } else if (x + w > window.innerWidth - 12) { x = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)); y = r.bottom + 14; if (y + caja.offsetHeight > window.innerHeight - 12) y = Math.max(12, r.top - caja.offsetHeight - 14); }
       caja.style.cssText = "left:" + x + "px;top:" + y + "px;width:" + w + "px";
+      // El cajón del menú se desliza al abrirse: se vuelve a medir cuando termina
+      clearTimeout(repinta); if (deMenu && enCajon() && !pintar.listo) { repinta = setTimeout(function () { pintar.listo = true; pintar(); pintar.listo = false; }, 380); }
       var b = caja.querySelector('[data-rc="sig"]'); if (b) b.focus({ preventScroll: true });
     }
     function tecla(e) { if (e.key === "Escape") { e.preventDefault(); terminar(true); } else if (e.key === "ArrowRight") { e.preventDefault(); ir(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); ir(-1); } }
@@ -16058,7 +16197,7 @@
   (document.getElementById("vista-perfil") || document.body).appendChild(etiquetaMenu);   // dentro de la vista: el sitio oculta lo demás que cuelga de body
   function verEtiquetaMenu(e) {
     var a = e.target.closest && e.target.closest(".perfil-lateral #perfil-menu a, .perfil-lateral .menu-config");
-    if (!a || !raiz.classList.contains("contraido") || window.innerWidth < 900) { etiquetaMenu.classList.remove("ver"); return; }
+    if (!a || !raiz.classList.contains("contraido") || window.innerWidth < 840) { etiquetaMenu.classList.remove("ver"); return; }
     if (a.title) { a.setAttribute("data-titulo", a.title); a.removeAttribute("title"); }
     var txt = a.getAttribute("data-titulo") || a.getAttribute("aria-label") || a.textContent.trim();
     if (!txt) return;
@@ -16130,7 +16269,7 @@
     // «Devoluciones y cambios» e «Informes de ventas» por ahora son solo el botón y su página de presentación.
     menuDespues("negocio", "pendientes", { id: "devoluciones", t: "Devoluciones y cambios", i: "devolucion", d: "Las devoluciones, los cambios de producto y las ventas anuladas, en orden: cuánto, de qué venta, cómo se reembolsó, si el producto volvió al stock y quién lo hizo. Registra aquí una devolución o un cambio." });
     menuDespues("negocio", "devoluciones", { id: "informes-ventas", t: "Reportes e informes de ventas", i: "informes", d: "Informes de tus ventas por periodo, medio de pago, cajero, producto y canal (caja, tienda online y pickup), para descargar en PDF o Excel.",
-      vacio: "Muy pronto: aquí estarán los informes de ventas listos para descargar." });
+      vacio: "Sin ventas en este periodo." });
     var VENTAS = ["caja", "cierres", "turno", "cajeros", "historial-neg", "compras", "tienda", "pedidos", "pendientes", "devoluciones", "informes-ventas", "cupones", "canastas", "libro"];
     var lv = VENTAS.map(m).filter(Boolean), resto = MENU.negocio.filter(function (x) { return VENTAS.indexOf(x.id) < 0; });
     var ir = resto.map(function (x) { return x.id; }).indexOf("resumen") + 1;
@@ -16897,12 +17036,10 @@
   function datosTienda() { var n = window.CREDI_DB.sesionActual() || {}; return Object.assign({ activa: true, mensaje: "", horario: "", minimo: 0, ocultos: [] }, n.tienda || {}); }
   function vistaTienda() {
     var t = datosTienda(), act = INVENTARIO.filter(function (p) { return !p.inactivo; });
-    var visibles = act.filter(function (p) { return t.ocultos.indexOf(p.sku) < 0; }), pedidos = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id);
-    var pend = pedidos.filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length;
     var est = window.CREDI_DB.estadoTienda(NEGOCIO.id) || { abierta: true, modo: "abierta", texto: "" }, ht = window.CREDI_DB.horarioTienda(NEGOCIO.id) || { fuente: "local", dias: [] };
-    var MODOS = [["abierta", "🟢 Abierta", "Recibe pedidos siempre. Los retiros, dentro de su horario."], ["automatica", "⏱ Automática", "Se abre y se cierra sola según su horario de pedidos."], ["cerrada", "🔴 Cerrada", "No recibe pedidos hasta que la vuelvas a abrir."]];
+    var MODOS = [["abierta", "Abierta", "Recibe pedidos siempre. Los retiros, dentro de su horario."], ["automatica", "Automática", "Se abre y se cierra sola según su horario de pedidos."], ["cerrada", "Cerrada", "No recibe pedidos hasta que la vuelvas a abrir."]];
     var diasT = [1, 2, 3, 4, 5, 6, 7].map(function (d) { var x = (ht.dias || []).filter(function (z) { return Number(z.dia) === d; })[0] || { dia: d, abre: "09:00", cierra: "21:00", cerrado: d === 7 }; return x; });
-    return tnAccesos("tienda") + kpis([["Estado", est.abierta ? "Abierta" : "Cerrada", est.modo === "automatica" ? "automática · según su horario" : est.abierta ? "recibe pedidos" : "no recibe pedidos"], ["Productos visibles", visibles.length + " de " + act.length], ["Pedidos pendientes", pend, '<a href="#perfil-pendientes" data-perfil="pendientes">Ver pendientes</a>'], ["Pedidos totales", pedidos.length]]) +
+    return tnAccesos("tienda") +
       '<section class="db-card"><h2>Ajustes de la tienda</h2><form class="mdl-form tn-form" id="tn-form" novalidate>' +
         // Estado de la tienda: tres modos. Se guarda apenas se elige (antes era un interruptor que solo se guardaba con «Guardar ajustes»)
         '<div class="campo cfg-ancho"><span class="tn-et">¿Tu tienda recibe pedidos con retiro?</span>' +
@@ -16921,7 +17058,7 @@
         '<div class="mdl-grid">' +
         '<div class="campo"><label for="tn-minimo">Pedido mínimo (opcional)</label><input id="tn-minimo" type="number" min="0" step="100" value="' + (Number(t.minimo) || 0) + '"></div>' +
         '<div class="campo"><label for="tn-prep">Tiempo para preparar un pedido (minutos)</label><input id="tn-prep" type="number" min="0" max="600" step="5" value="' + (t.preparacion != null ? Number(t.preparacion) : 30) + '"><p class="campo-ayuda">El cliente no puede elegir una hora de retiro antes de este tiempo.</p></div>' +
-        '<div class="campo cfg-ancho"><p class="tn-regla">⏳ <b>Regla de retiro:</b> el cliente elige día y hora dentro del horario de pedidos (la última hora es el cierre menos el tiempo de preparación) y tiene 2 horas para retirar. Puede cancelar antes de retirar. Un pedido listo que no se retira no se anula solo: los dos reciben el aviso y tú decides.</p></div>' +
+        '<div class="campo cfg-ancho"><p class="tn-regla"><b>Regla de retiro:</b> el cliente elige día y hora dentro del horario de pedidos (la última hora es el cierre menos el tiempo de preparación) y tiene 2 horas para retirar. Puede cancelar antes de retirar. Un pedido listo que no se retira no se anula solo: los dos reciben el aviso y tú decides.</p></div>' +
         '<div class="campo cfg-ancho"><label for="tn-mensaje">Mensaje de bienvenida</label><input id="tn-mensaje" maxlength="160" placeholder="Ej.: ¡Hola vecino! Pide aquí y retira sin hacer fila." value="' + esc(t.mensaje) + '"></div></div>' +
         '<p class="vt-msg ok" id="tn-ok" role="status" hidden></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar ajustes</button></div></form></section>' +
       '<section class="db-card"><h2>Productos en la tienda</h2><p class="perfil-nota">Marca los productos que tus clientes pueden ver y pedir. Los desactivados o sin stock no se muestran' + (NEGOCIO.venderSinStock ? '' : ' (salvo que actives «Vender sin stock»)') + '.</p>' +
@@ -17010,15 +17147,46 @@
   menuDespues("negocio", "tienda-diseno", { id: "tienda-ofertas", t: "Ofertas y destacados", i: "cupon", padre: "tienda", d: "Pon precio de oferta a tus productos, con fecha de término, y elige los destacados que salen primero en tu tienda." });
   GRUPO_MENU["tienda-ver"] = GRUPO_MENU["tienda-diseno"] = GRUPO_MENU["tienda-ofertas"] = "Ventas";
   function guardarTienda(cambios) { var t = Object.assign(datosTienda(), cambios); window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "tienda", t); return t; }
+  // (28-nov-2026) CENTRO DE LA TIENDA: encabezado común de las cuatro pantallas de la tienda online. Arriba, el estado
+  // (abierta o cerrada) y cómo llegan los clientes; luego los números que la conectan con el resto del negocio (pedidos
+  // por preparar → Pedidos pickup, ventas en línea del mes → Reportes de ventas, productos publicados → Inventario,
+  // ofertas vigentes → Ofertas); y las pestañas para verla, diseñarla, armar ofertas y ajustarla. Iconos de línea, sin emojis.
+  var TNC_ICO = {
+    ver: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    diseno: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8l-.4-.8c-.4-.9.2-1.9 1.2-1.9H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    ofertas: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/>',
+    ajustes: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'
+  };
   function tnAccesos(actual) {
-    return '<div class="barra-herr tn-accesos"><a class="' + (actual === "tienda-ver" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda-ver" data-perfil="tienda-ver">👀 Ver mi tienda</a>' +
-      '<a class="' + (actual === "tienda-diseno" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda-diseno" data-perfil="tienda-diseno">🎨 Diseño</a>' +
-      '<a class="' + (actual === "tienda-ofertas" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda-ofertas" data-perfil="tienda-ofertas">🔥 Ofertas y destacados</a>' +
-      '<a class="' + (actual === "tienda" ? "rc-btn" : "rc-sec") + '" href="#perfil-tienda" data-perfil="tienda">⚙️ Ajustes y productos</a></div>';
+    var t = datosTienda(), est = { abierta: true, texto: "" };
+    try { est = window.CREDI_DB.estadoTienda(NEGOCIO.id) || est; } catch (e) {}
+    var act = INVENTARIO.filter(function (p) { return !p.inactivo; }), pub = act.filter(function (p) { return t.ocultos.indexOf(p.sku) < 0; });
+    var pedidos = []; try { pedidos = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []; } catch (e) {}
+    var h0 = new Date(); h0.setHours(0, 0, 0, 0);
+    var porPreparar = pedidos.filter(function (x) { return x.estado !== "retirado" && x.estado !== "cancelado" && x.estado !== "listo"; }).length;
+    var hoy = pedidos.filter(function (x) { return new Date(x.creadoEn) >= h0; }).length;
+    var m0 = new Date(h0.getFullYear(), h0.getMonth(), 1), online = 0, nOnline = 0;
+    try { todasLasVentas().forEach(function (o) { if ((o.x.pedido || o.x.pickup) && o.x.fecha >= m0) { online += Number(o.x.total) || 0; nOnline++; } }); } catch (e) {}
+    var ahora = Date.now(), ofertas = (t.ofertas || []).filter(function (o) { return !o.hasta || new Date(o.hasta).getTime() >= ahora; }).length;
+    var tabs = [["tienda-ver", "Vista de la tienda", "ver"], ["tienda-diseno", "Diseño", "diseno"], ["tienda-ofertas", "Ofertas y destacados", "ofertas"], ["tienda", "Ajustes y productos", "ajustes"]];
+    var dato = function (id, et, val, det) { return '<a class="tnc-dato" href="#perfil-' + id + '" data-perfil="' + id + '"><span>' + et + '</span><b>' + val + '</b><small>' + det + '</small></a>'; };
+    return '<section class="tnc">' +
+      '<div class="tnc-top"><div class="tnc-estado ' + (est.abierta ? "on" : "off") + '"><i aria-hidden="true"></i><div><b>Tu tienda está ' + (est.abierta ? "abierta" : "cerrada") + '</b>' +
+        '<small>' + esc(est.texto || (est.abierta ? "Tus clientes pueden pedir y retirar en el local." : "Tus clientes no pueden hacer pedidos por ahora.")) + '</small></div></div>' +
+        '<p class="tnc-llegan">Tus clientes la encuentran en su cuenta CREDIBARRIO, en <b>Pedir</b>. Se paga al retirar.</p></div>' +
+      '<div class="tnc-datos">' +
+        dato("pendientes", "Pedidos por preparar", String(porPreparar), hoy + (hoy === 1 ? " pedido hoy" : " pedidos hoy")) +
+        dato("informes-ventas", "Ventas en línea del mes", pesos(online), nOnline + (nOnline === 1 ? " venta retirada" : " ventas retiradas")) +
+        dato("tienda", "Productos publicados", pub.length + ' <em>de ' + act.length + '</em>', act.length - pub.length ? (act.length - pub.length) + " ocultos" : "todos a la vista") +
+        dato("tienda-ofertas", "Ofertas vigentes", String(ofertas), ofertas ? "con precio rebajado" : "crea una para atraer pedidos") +
+      '</div>' +
+      '<nav class="tnc-tabs" aria-label="Partes de la tienda">' + tabs.map(function (x) {
+        return '<a href="#perfil-' + x[0] + '" data-perfil="' + x[0] + '"' + (actual === x[0] ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + TNC_ICO[x[2]] + '</svg>' + x[1] + '</a>';
+      }).join("") + '</nav></section>';
   }
   function vistaTiendaVer(sec) {
     var tp = window.CREDI_DB.tiendaPublica(NEGOCIO.id);
-    return cabSec(sec) + tnAccesos(sec.id) + '<p class="tn-aviso-prev">👀 <b>Vista previa:</b> así ven tu tienda tus clientes. Puedes buscar y llenar la canasta para probarla; no se envía ningún pedido.' + (tp && !tp.activa ? ' Tu tienda está <b>cerrada</b>: ábrela en Ajustes.' : '') + '</p>' + tiendaHtml(tp, true);
+    return cabSec(sec) + tnAccesos(sec.id) + '<p class="tn-aviso-prev"><b>Vista previa:</b> así ven tu tienda tus clientes. Puedes buscar y llenar la canasta para probarla; no se envía ningún pedido.' + (tp && !tp.activa ? ' Tu tienda está <b>cerrada</b>: ábrela en Ajustes.' : '') + '</p>' + tiendaHtml(tp, true);
   }
   function vistaTiendaDiseno(sec) {
     var t = datosTienda(), secs = seccionesTienda(t), cats = INVENTARIO.map(function (p) { return tnCat(p.categoria); }).filter(function (c, i, l) { return l.indexOf(c) === i; }).sort();
@@ -17130,9 +17298,9 @@
   // ===================== Tipo de negocio: productos, servicios o mixto (14-nov-2026) =====================
   // Se elige al crear el negocio (o después en Configuración › Mi negocio, o en el aviso del Resumen). El menú se adapta:
   // «productos» = como siempre; «servicios» = sin inventario ni pedidos para retirar, con Agenda y Servicios; «mixto» = todo.
-  var TIPOS_NEGOCIO = [["productos", "🛒", "Productos", "Almacén, minimarket, botillería, panadería, verdulería…"],
-    ["servicios", "🛠️", "Servicios", "Gasfitería, electricidad, construcción, talleres, belleza, clases, salud, transporte…"],
-    ["mixto", "🧩", "Productos y servicios", "Ferretería que instala, taller con repuestos, veterinaria con tienda, salón con productos…"]];
+  var TIPOS_NEGOCIO = [["productos", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L20.5 8H6.2"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg>', "Productos", "Almacén, minimarket, botillería, panadería, verdulería…"],
+    ["servicios", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.6 17.2a1.6 1.6 0 0 0 2.2 2.2l5.7-5.7a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.1-.4-.4-2.1z"/></svg>', "Servicios", "Gasfitería, electricidad, construcción, talleres, belleza, clases, salud, transporte…"],
+    ["mixto", '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><path d="M17 13.5v7M13.5 17h7"/></svg>', "Productos y servicios", "Ferretería que instala, taller con repuestos, veterinaria con tienda, salón con productos…"]];
   function tipoNeg() { return NEGOCIO.tipoNegocio || "productos"; }
   function vendeProductos() { return tipoNeg() !== "servicios"; }
   function vendeServicios() { return tipoNeg() !== "productos"; }
@@ -17554,7 +17722,7 @@
     // La franja del reloj y la batería: azul parejo dentro del perfil en teléfono y tablet (js/responsive.js hace lo mismo)
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", oscuro ? "#14172B"
-      : (document.body.classList.contains("ver-perfil") && window.innerWidth <= 1099 ? "#111184" : "#EEF1F6"));
+      : (document.body.classList.contains("ver-perfil") && window.innerWidth <= 839 ? "#111184" : "#EEF1F6"));
   }
   if (mqOscuro && mqOscuro.addEventListener) mqOscuro.addEventListener("change", function () { aplicarApariencia(); });
   function aplicarNotif() {
@@ -17778,13 +17946,19 @@
         '<span class="cfg-foto-capa" aria-hidden="true">' + icono("camara") + '<b>Cambiar</b></span></button>' +
         (c.foto ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="cuenta">Quitar foto</button>' : '<small>JPG o PNG</small>') +
         '<input type="file" accept="image/*" hidden data-cfg-foto-arch="cuenta"></div>' +
-      '<div class="mdl-grid cfg-grid">' +
+      // (28-nov-2026) El perfil se muestra en modo lectura: «Editar perfil» habilita los campos y el botón pasa a «Guardar perfil»;
+      // al guardar (o cancelar) vuelve a «Editar perfil». La foto se cambia en cualquier momento.
+      '<fieldset class="mdl-grid cfg-grid cfg-lectura" id="cf-perfil-campos" disabled>' +
         campo("cf-nombre", "Nombre", entrada("cf-nombre", nombre, ' maxlength="80" autocomplete="name"')) +
         campo("cf-nac", "Fecha de nacimiento", '<input type="date" id="cf-nac" value="' + esc(a.nacimiento || "") + '" max="' + new Date().toISOString().slice(0, 10) + '">') +
         campo("cf-apodo", "Apodo", '<div class="cfg-arroba"><span aria-hidden="true">@</span>' + entrada("cf-apodo", String(c.apodo || "").replace(/^@+/, ""), ' maxlength="24" placeholder="tuapodo" autocomplete="nickname"') + '</div>') +
-        campo("cf-prof", "Rol o profesión", entrada("cf-prof", a.profesion || "", ' maxlength="60" list="cf-prof-l" placeholder="Ej.: Almacenero/a"') + '<datalist id="cf-prof-l">' + PROFESIONES.map(function (p) { return '<option value="' + esc(p) + '">'; }).join("") + '</datalist>') +
+        campo("cf-prof", "Rol o profesión", '<div class="cf-combo">' + entrada("cf-prof", a.profesion || "", ' maxlength="60" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cf-prof-l" autocomplete="off" placeholder="Ej.: Almacenero/a"') +
+          '<button type="button" class="cf-combo-btn" data-cf-combo="cf-prof" tabindex="-1" aria-label="Ver las opciones">' + icono("chevron") + '</button>' +
+          '<ul class="cf-combo-lista" id="cf-prof-l" role="listbox" hidden>' + PROFESIONES.map(function (p) { return '<li role="option" data-cf-opcion="' + esc(p) + '">' + esc(p) + '</li>'; }).join("") + '</ul></div>') +
         '<div class="campo cfg-ancho" id="cf-clave-perfil" hidden><label for="cf-clave-p">Tu clave (para cambiar el nombre o el apodo)</label><input type="password" id="cf-clave-p" autocomplete="current-password"><p class="campo-ayuda">El nombre y el apodo se pueden cambiar una vez cada 7 días.' + (c.proxima ? ' Próximo cambio posible: ' + fechaLarga(c.proxima) + '.' : '') + '</p></div>' +
-      '</div></div><div class="cfg-acc"><span class="cfg-id">ID ' + esc(c.id) + ' · ' + (c.tipo === "negocio" ? "Administrador de negocio" : "Cliente") + '</span><button type="submit" class="rc-btn"' + (bloqueada ? " disabled" : "") + '>Guardar perfil</button></div></form></section>';
+      '</fieldset></div><div class="cfg-acc"><span class="cfg-id">ID ' + esc(c.id) + ' · ' + (c.tipo === "negocio" ? "Administrador de negocio" : "Cliente") + '</span><span class="cfg-acc-btns"><button type="button" class="rc-sec" data-cfg-cancelar-perfil hidden>Cancelar</button>' +
+      '<button type="button" class="rc-btn" data-cfg-editar-perfil' + (bloqueada ? " disabled" : "") + '>Editar perfil</button>' +
+      '<button type="submit" class="rc-btn" data-cfg-guardar-perfil hidden>Guardar perfil</button></span></div></form></section>';
     // Personalización
     h += '<section class="cfg-bloque" id="cf-personal"><h4>Personalización</h4>' +
       '<div class="cfg-fila"><div><b>Apariencia</b><small>Claro, oscuro o según el equipo (automático).</small></div>' + segmentado("cf-tema", [["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "auto"]], modo) + '</div>' +
@@ -17900,8 +18074,9 @@
       '</div><h5>Redes sociales</h5><div class="mdl-grid cfg-grid">' +
         [["facebook", "Facebook"], ["instagram", "Instagram"], ["x", "X (Twitter)"], ["tiktok", "TikTok"], ["youtube", "YouTube"]].map(function (r) { return campo("cn-red-" + r[0], r[1], entrada("cn-red-" + r[0], red[r[0]] || "", ' maxlength="120" placeholder="Nombre o enlace de ' + r[1] + '"')); }).join("") +
       '</div><h5>Moneda, unidades y números</h5><div class="mdl-grid cfg-grid">' +
-        campo("cn-moneda", "Tipo de moneda", '<select id="cn-moneda">' + opciones(MONEDAS, aj.moneda || "CLP") + '</select>') +
-        campo("cn-unidad", "Unidad de moneda (símbolo)", entrada("cn-unidad", aj.unidadMoneda || "$", ' maxlength="4"')) +
+        campo("cn-moneda", "Moneda en que se muestran los montos", '<select id="cn-moneda">' + opciones(MONEDAS, aj.moneda || "CLP") + '</select>' +
+          '<p class="campo-ayuda" id="cn-moneda-dia">' + esc(valorDelDiaTxt(aj.moneda) || "Los montos se guardan y se escriben en pesos chilenos.") + '</p>') +
+        '<div class="campo cfg-ancho"><p class="campo-ayuda">Todo se guarda en <b>pesos chilenos</b> (los precios se escriben en pesos). Si eliges otra moneda, cada monto se muestra convertido con el <b>valor del día publicado por el Banco Central de Chile</b>: un producto de $1.000 se verá en dólares, euros o UF según el valor oficial de hoy.</p></div>' +
         campo("cn-peso", "Unidad de peso", '<select id="cn-peso">' + opciones([["kg", "Kilogramos (kg)"], ["g", "Gramos (g)"], ["lb", "Libras (lb)"]], aj.peso || "kg") + '</select>') +
         campo("cn-miles", "Separador de miles", '<select id="cn-miles">' + opciones([[".", "Punto (1.000)"], [",", "Coma (1,000)"]], aj.miles || ".") + '</select>') +
         campo("cn-dec", "Separador de decimales", '<select id="cn-dec">' + opciones([[",", "Coma (0,5)"], [".", "Punto (0.5)"]], aj.decimales || ",") + '</select>') +
@@ -17910,49 +18085,9 @@
     setTimeout(ejemploNumero, 0);
     return h;
   }
-  // (14-nov-2026) Al cambiar la moneda del negocio: el dueño confirma con cuánto se convierten los montos. La conversión
-  // se hace una sola vez y queda fija; los montos no se recalculan después con el tipo de cambio del día.
-  var TASA_REF = { CLP: 1, USD: 0.00105, EUR: 0.00097, ARS: 1.06, PEN: 0.0039, COP: 4.3, MXN: 0.019, UF: 0.000026 };
-  function nombreMoneda(c) { var x = MONEDAS.filter(function (m) { return m[0] === c; })[0]; return x ? x[1] : c; }
-  function montoEn(v, cod, simbolo) {
-    var d = window.CREDI_DB.decimalesMoneda(cod), t = d ? Number(v).toFixed(d) : String(Math.round(Number(v) || 0)), p = t.split(".");
-    return (simbolo || "$") + p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + (p[1] ? "," + p[1] : "");
-  }
-  function ventanaMoneda(de, a, simbolo, alOk) {
-    var ref = TASA_REF[a] && TASA_REF[de] ? TASA_REF[a] / TASA_REF[de] : 1;
-    var sug = ref >= 1 ? Math.round(ref * 1000) / 1000 : Number(ref.toPrecision(4));
-    var prod = INVENTARIO.filter(function (p) { return !p.inactivo && Number(p.valor) > 0; })[0] || null;
-    var cupo = Number(MONTO_BASE) || 100000;
-    var m = abrirModal('<h2>Cambiar la moneda del negocio</h2>' +
-      '<p class="mdl-p">Vas a pasar de <b>' + esc(nombreMoneda(de)) + '</b> a <b>' + esc(nombreMoneda(a)) + '</b>. Los montos se convierten <b>una sola vez</b>, con el valor que escribas aquí, y quedan guardados así: no vuelven a cambiar solos con el tipo de cambio del día ni con el IPC.</p>' +
-      '<form class="mdl-form" novalidate><div class="campo"><label for="mn-tasa">¿Cuánto vale 1 ' + esc(de) + ' en ' + esc(a) + '?</label>' +
-        '<input id="mn-tasa" type="number" step="any" min="0" value="' + sug + '" inputmode="decimal">' +
-        '<p class="campo-ayuda">Es un valor de referencia: cámbialo por el que corresponda. El que dejes aquí queda fijo.</p></div>' +
-      '<div class="aj-calc" id="mn-ej" aria-live="polite"></div>' +
-      '<p class="mdl-error" id="mn-error" role="alert"></p>' +
-      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button>' +
-        '<button type="button" class="rc-sec" id="mn-solo">Solo cambiar el símbolo</button>' +
-        '<button type="submit" class="rc-btn">Convertir los montos</button></div>' +
-      '<p class="campo-ayuda">«Convertir los montos» cambia los precios, los costos, los cupos y también las deudas, las ventas y los pedidos ya registrados. En el historial de cada producto queda anotado cuánto valía antes. «Solo cambiar el símbolo» deja los números tal como están.</p></form>', "mdl-chica");
-    var q = function (s) { return m.el.querySelector(s); };
-    function ejemplo() {
-      var t = Number(q("#mn-tasa").value) || 0;
-      q("#mn-ej").innerHTML = [[prod ? prod.nombre : "Un producto de " + pesos(2000), (prod ? Number(prod.valor) : 2000)], ["Un cupo de " + pesos(cupo), cupo]]
-        .map(function (x) { return '<div><span class="et">' + esc(String(x[0]).slice(0, 28)) + '</span><span class="val">' + esc(pesos(x[1])) + ' → ' + esc(t > 0 ? montoEn(x[1] * t, a, simbolo) : "—") + '</span></div>'; }).join("");
-    }
-    q("#mn-tasa").addEventListener("input", function () { q("#mn-error").textContent = ""; ejemplo(); });
-    ejemplo();
-    q("#mn-solo").addEventListener("click", function () { m.cerrar(); alOk({ convertir: false, tasa: 0 }); });
-    q("form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var t = Number(q("#mn-tasa").value);
-      if (!(t > 0)) { q("#mn-error").textContent = "Escribe cuánto vale 1 " + de + " en " + a + "."; return; }
-      m.cerrar(); alOk({ convertir: true, tasa: t });
-    });
-  }
   function ejemploNumero() {
     var el = cfg.velo && cfg.velo.querySelector("#cn-ej"); if (!el) return;
-    var u = cfg.velo.querySelector("#cn-unidad").value || "$", mi = cfg.velo.querySelector("#cn-miles").value, de = cfg.velo.querySelector("#cn-dec").value;
+    var u = SIMBOLOS[cfg.velo.querySelector("#cn-moneda").value] || "$", mi = cfg.velo.querySelector("#cn-miles").value, de = cfg.velo.querySelector("#cn-dec").value;
     el.textContent = u + "1" + mi + "234" + mi + "567" + de + "50 · 2" + de + "5 " + cfg.velo.querySelector("#cn-peso").value;
   }
 
@@ -18084,8 +18219,29 @@
       cfgAviso(que === "negocio" ? "✓ Logo actualizado" : "✓ Foto actualizada"); pintarConfig(); pintarAvatar();
     }, function () { cfgAviso("No se pudo leer la imagen. Prueba con otra.", true); });
   }
+  function comboAbrir(inp, abrir) {
+    var l = document.getElementById(inp.getAttribute("aria-controls")); if (!l) return;
+    if (abrir) { var q = inp.value.trim().toLowerCase(), hay = 0;
+      l.querySelectorAll("li").forEach(function (li) { var ok = !q || li.textContent.toLowerCase().indexOf(q) >= 0 || PROFESIONES.indexOf(inp.value) >= 0; li.hidden = !ok; if (ok) hay++; });
+      abrir = hay > 0; }
+    l.hidden = !abrir; inp.setAttribute("aria-expanded", abrir ? "true" : "false");
+  }
+  document.addEventListener("focusin", function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("role") === "combobox" && t.closest(".cf-combo")) comboAbrir(t, true); });
+  document.addEventListener("input", function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("role") === "combobox" && t.closest(".cf-combo")) comboAbrir(t, true); });
+  document.addEventListener("keydown", function (e) { var t = e.target; if (e.key === "Escape" && t && t.closest && t.closest(".cf-combo")) { var l = t.closest(".cf-combo").querySelector(".cf-combo-lista"); if (l && !l.hidden) { e.stopPropagation(); comboAbrir(t, false); } } }, true);
+  document.addEventListener("mousedown", function (e) { document.querySelectorAll(".cf-combo").forEach(function (c) { if (!c.contains(e.target)) comboAbrir(c.querySelector("input"), false); }); });
   function clicConfig(e) {
     var t = e.target, b;
+    if ((b = t.closest("[data-cfg-editar-perfil]"))) {
+      var fp = b.closest("form"), campos = fp.querySelector("#cf-perfil-campos");
+      if (campos) campos.disabled = false;
+      b.hidden = true; fp.querySelector("[data-cfg-guardar-perfil]").hidden = false; fp.querySelector("[data-cfg-cancelar-perfil]").hidden = false;
+      var pri = fp.querySelector("#cf-nombre"); if (pri) pri.focus();
+      return;
+    }
+    if (t.closest("[data-cfg-cancelar-perfil]")) { pintarConfig(); return; }
+    if ((b = t.closest("[data-cf-combo]"))) { var ci = cfg.velo.querySelector("#" + b.getAttribute("data-cf-combo")); if (ci && !ci.disabled) { comboAbrir(ci, true); ci.focus(); } return; }
+    if ((b = t.closest("[data-cf-opcion]"))) { var cx = b.closest(".cf-combo").querySelector("input"); cx.value = b.getAttribute("data-cf-opcion"); comboAbrir(cx, false); cx.focus(); return; }
     if (t.closest("[data-cfg-cerrar]")) { cerrarConfig(); return; }
     if (t.closest("[data-cfg-cerrar-ir]")) { cerrarConfig(); return; }
     if (t.closest("[data-cfg-salir]")) { cerrarConfig(); document.getElementById("perfil-salir").click(); return; }
@@ -18170,7 +18326,13 @@
     if (t.hasAttribute("data-cfg-ajuste")) { var o = {}; o[t.getAttribute("data-cfg-ajuste")] = t.value; try { window.CREDI_DB.guardarAjustesCuenta(o); cfgAviso("✓ Guardado"); } catch (ex) { cfgAviso(ex.message, true); } return; }
     if (t.hasAttribute("data-cfg-neg-sel")) { cfg.negocio = t.value; pintarConfig(); return; }
     if (t.id === "cf-pais") { mostrarPais(); return; }
-    if (/^cn-(unidad|miles|dec|peso)$/.test(t.id)) { ejemploNumero(); return; }
+    if (t.id === "cn-moneda") {   // muestra el valor del día de la moneda elegida
+      var dia = cfg.velo.querySelector("#cn-moneda-dia"), cod = t.value;
+      if (dia) dia.textContent = valorDelDiaTxt(cod) || "Los montos se guardan y se escriben en pesos chilenos.";
+      if (cod !== "CLP") cargarTipoCambio().then(function () { if (dia && cfg.velo.querySelector("#cn-moneda").value === cod) dia.textContent = valorDelDiaTxt(cod); });
+      ejemploNumero(); return;
+    }
+    if (/^cn-(miles|dec|peso)$/.test(t.id)) { ejemploNumero(); return; }
     if (t.id === "ce-perfil") {
       var pf = PERFILES_PERMISO[t.value]; if (!pf) return;
       var lista = pf.p === null ? todosLosPermisos() : pf.p;
@@ -18242,6 +18404,8 @@
     }
     if (tipo === "neg-nuevo") {
       DB.agregarNegocioDeDueno({ negocio: $c("cn-n-nombre").value, rutNegocio: $c("cn-n-rut").value }).then(function (n) {
+        // (28-nov-2026) Se entra al negocio nuevo (vacío, con su propia información) y se pide su registro
+        if (n && n.id && DB.cambiarNegocio(n.id)) { cerrarConfig(); location.hash = "#perfil-resumen"; location.reload(); return; }
         cfg.negocio = (n && n.id) || ""; cfgAviso("✓ Negocio creado. Completa sus datos."); pintarConfig();
       }).catch(function (x) { errorDe(f, x.message); });
       return;
@@ -18252,32 +18416,29 @@
       var datos = { nombre: $c("cn-nombre").value, tipoSociedad: $c("cn-tipo").value, rutNegocio: $c("cn-rut").value, giro: { codigo: gSel.value, glosa: gTxt },
         direccion: $c("cn-dir").value, region: $c("cn-region").value, comuna: $c("cn-comuna").value, telefono: $c("cn-tel").value, logo: "",
         representante: { nombre: $c("cn-rep").value, rut: $c("cn-rep-rut").value } };
-      var aj = { correo: $c("cn-correo").value.trim(), fantasia: $c("cn-fantasia").value.trim(), actividad: $c("cn-actividad").value.trim(), moneda: $c("cn-moneda").value, unidadMoneda: $c("cn-unidad").value.trim() || "$",
+      var aj = { correo: $c("cn-correo").value.trim(), fantasia: $c("cn-fantasia").value.trim(), actividad: $c("cn-actividad").value.trim(), moneda: $c("cn-moneda").value, unidadMoneda: SIMBOLOS[$c("cn-moneda").value] || "$",
         peso: $c("cn-peso").value, miles: $c("cn-miles").value, decimales: $c("cn-dec").value,
         redes: { facebook: $c("cn-red-facebook").value.trim(), instagram: $c("cn-red-instagram").value.trim(), x: $c("cn-red-x").value.trim(), tiktok: $c("cn-red-tiktok").value.trim(), youtube: $c("cn-red-youtube").value.trim() } };
       if (aj.miles === aj.decimales) { errorDe(f, "El separador de miles y el de decimales deben ser distintos."); return; }
       if (aj.correo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(aj.correo)) { errorDe(f, "El correo del negocio no es válido."); return; }
-      // (14-nov-2026) Si cambió la moneda, antes de guardar se pregunta con cuánto se convierten los montos ya registrados
+      // (28-nov-2026) La moneda solo cambia cómo se muestran los montos (guardados en pesos): no se convierte nada
       var monedaAntes = String((n.ajustes || {}).moneda || "CLP").toUpperCase();
-      var guardarNegocio = function (mon) {
+      var guardarNegocio = function () {
         pedirClave({ titulo: "Guardar datos del negocio", texto: "Se actualizan los datos de " + esc(n.nombre) + ".", boton: "Guardar",
           alOk: function () {
-            var r = null;
             try {
               DB.configurarNegocio(n.id, datos);
               // (guardarDatoNegocio acepta cualquiera de los negocios del mismo dueño)
               DB.guardarDatoNegocio(n.id, "ajustes", Object.assign({}, n.ajustes || {}, aj));
               var tn = f.querySelector('input[name="cn-tipo-neg"]:checked'); if (tn) { guardarTipoNegocio(tn.value, n.id); setTimeout(function () { dibujar(secActual || "resumen"); }, 0); }
-              if (mon) r = DB.cambiarMonedaNegocio(n.id, { desde: monedaAntes, moneda: aj.moneda, simbolo: aj.unidadMoneda, tasa: mon.tasa, convertir: mon.convertir });
             } catch (ex) { errorDe(f, ex.message); return; }
             try { clientesDe = null; cargarSesion(); if (secActual) dibujar(secActual); } catch (ex) {}
-            cfgAviso(r && r.convertidos ? "✓ Moneda cambiada a " + r.destino + ": se convirtieron " + r.convertidos + " montos"
-              : r ? "✓ Moneda cambiada a " + r.destino : "✓ Datos del negocio guardados");
+            cfgAviso(aj.moneda !== monedaAntes ? "✓ Los montos se muestran en " + aj.moneda + (aj.moneda !== "CLP" ? " con el valor del día del Banco Central" : "") : "✓ Datos del negocio guardados");
+            if (aj.moneda !== "CLP") cargarTipoCambio();
             pintarConfig();
           } });
       };
-      if (aj.moneda !== monedaAntes) { ventanaMoneda(monedaAntes, aj.moneda, aj.unidadMoneda, guardarNegocio); return; }
-      guardarNegocio(null);
+      guardarNegocio();
       return;
     }
     if (tipo === "empleado") {
@@ -18703,10 +18864,6 @@
       '<div class="vt-pag"><button type="button" id="hv-prev">← Anterior</button>' +
       '<span class="vt-pag-txt" id="hv-pag-txt" aria-live="polite"></span>' +
       '<button type="button" id="hv-next">Siguiente →</button></div>' +
-      // Listado de resumen por ID, fecha y valor: se expande cuando se necesita
-      '<details class="hv-resumen"><summary>Resumen por ID, fecha y valor <small id="hv-res-n"></small></summary>' +
-        '<div class="rc-tabla-wrap"><table class="rc-tabla hv-tabla-res"><thead><tr><th>ID</th><th>Fecha</th><th class="num">Valor</th></tr></thead>' +
-        '<tbody id="hv-res-cuerpo"></tbody></table></div></details>' +
       ventasAnuladasHtml() +
     '</section>';
     h += '<p class="perfil-nota">¿Falta una venta de otro día? Regístrala en ' +
@@ -18755,13 +18912,6 @@
       $("hv-pag-txt").innerHTML = 'Historial anterior: hoja <b>' + hvF.pagina + '</b> de <b>' + hojas + '</b> · ' + vis.length + ' de ' + resto.length;
       $("hv-prev").disabled = hvF.pagina <= 1;
       $("hv-next").disabled = hvF.pagina >= hojas;
-
-      // Listado de resumen (ID · fecha · valor) de todo lo filtrado
-      $("hv-res-n").textContent = "(" + lista.length + (lista.length === 1 ? " venta)" : " ventas)");
-      $("hv-res-cuerpo").innerHTML = lista.map(function (v) {
-        return '<tr' + (v.x.fecha >= h0 ? ' class="hv-hoy"' : '') + '><td><button type="button" class="hv-res-btn" data-hv-ver="' + esc(v.x.id) + '">' + esc(v.x.id) + '</button></td>' +
-          '<td>' + fechaCorta(v.x.fecha) + '</td><td class="num">' + pesos(v.x.total) + '</td></tr>';
-      }).join("") || '<tr><td colspan="3" class="db-sin">Sin ventas.</td></tr>';
     }
 
     function cambio(id, campo, num) {
@@ -18792,15 +18942,6 @@
       fila.className = "db-des-fila"; td.colSpan = 6; td.innerHTML = desgloseHtml(v.x, v.c);
       fila.appendChild(td); tr.parentNode.insertBefore(fila, tr.nextSibling);
       btn.setAttribute("aria-expanded", "true"); tr.classList.add("abierta");
-    });
-    // Desde el resumen, el ID abre el desglose en una ventana
-    $("hv-res-cuerpo").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-hv-ver]");
-      if (!b) return;
-      var v = ventaDelRegistro(b.getAttribute("data-hv-ver"));
-      if (!v) return;
-      abrirModal('<h2>Venta ' + esc(v.x.id) + '</h2><p class="mdl-p">' + esc(v.c.nombre + " " + v.c.apellido) + ' · ' + fechaCorta(v.x.fecha) + ', ' + horaDe(v.x.fecha) + ' h</p>' +
-        desgloseHtml(v.x, v.c) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
     });
 
     iniciarDescarga(contenido, "hv-dl", function (fmt) {
@@ -18929,6 +19070,146 @@
   VISTAS_EXTRA["negocio:devoluciones"] = { html: vistaDevoluciones, ini: iniciarDevoluciones };
 
   // =====================================================================================================
+  // (28-nov-2026) REPORTES E INFORMES DE VENTAS. Solo ventas (los informes de todo el negocio están en «Informes»).
+  // Elige el periodo y ve: los indicadores con su variación respecto al periodo anterior, cómo se vendió en el tiempo
+  // (por día u hora), la hora y el día fuertes, los medios de pago, los canales (caja o tienda online / pickup), los
+  // cajeros, los productos y categorías que más venden, y lo devuelto y anulado. Se descarga en Excel (CSV) o se
+  // imprime / guarda en PDF. Las cifras salen del mismo núcleo que el Resumen y el Libro diario.
+  // =====================================================================================================
+  var rvF = { per: "mes" };
+  var RV_PER = [["hoy", "Hoy"], ["7", "7 días"], ["30", "30 días"], ["mes", "Este mes"], ["mesant", "Mes anterior"], ["anio", "Este año"]];
+  var DIAS_SEM = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  function rvRango(per) {
+    var a = new Date(), h0 = new Date(a.getFullYear(), a.getMonth(), a.getDate()), fin = new Date(h0.getTime() + DIA - 1), r;
+    if (per === "hoy") r = [h0, fin];
+    else if (per === "7") r = [new Date(h0.getTime() - 6 * DIA), fin];
+    else if (per === "30") r = [new Date(h0.getTime() - 29 * DIA), fin];
+    else if (per === "mesant") r = [new Date(a.getFullYear(), a.getMonth() - 1, 1), new Date(new Date(a.getFullYear(), a.getMonth(), 1).getTime() - 1)];
+    else if (per === "anio") r = [new Date(a.getFullYear(), 0, 1), fin];
+    else r = [new Date(a.getFullYear(), a.getMonth(), 1), fin];
+    r.hoy = per === "hoy";
+    return r;
+  }
+  function rvDatos() {
+    var r = rvRango(rvF.per), d = informeVentasDatos(r);
+    var porTiempo = {}, porHora = [], porDiaSem = [], canales = { "Caja": { n: 0, monto: 0 }, "Tienda online y pickup": { n: 0, monto: 0 } }, categorias = {};
+    for (var i = 0; i < 24; i++) porHora.push({ n: 0, monto: 0 });
+    for (var j = 0; j < 7; j++) porDiaSem.push({ n: 0, monto: 0 });
+    var invPorSku = {}; INVENTARIO.forEach(function (p) { invPorSku[p.sku] = p; });
+    var clave = function (f) { return f.getFullYear() + "-" + ("0" + (f.getMonth() + 1)).slice(-2) + "-" + ("0" + f.getDate()).slice(-2); };
+    d.ventas.forEach(function (o) {
+      var x = o.x, f = x.fecha, t = Number(x.total) || 0;
+      var k = r.hoy ? ("0" + f.getHours()).slice(-2) + " h" : clave(f);
+      var pt = porTiempo[k] || (porTiempo[k] = { n: 0, monto: 0 }); pt.n++; pt.monto += t;
+      porHora[f.getHours()].n++; porHora[f.getHours()].monto += t;
+      porDiaSem[f.getDay()].n++; porDiaSem[f.getDay()].monto += t;
+      var ca = canales[(x.pedido || x.pickup) ? "Tienda online y pickup" : "Caja"]; ca.n++; ca.monto += t;
+      (x.items || []).forEach(function (z) {
+        var pr = invPorSku[z.sku], cat = (pr && pr.categoria) || "Sin categoría", c = categorias[cat] || (categorias[cat] = { n: 0, monto: 0 });
+        c.n += Number(z.cantidad) || 0; c.monto += subtotalLinea(z);
+      });
+    });
+    // Eje de tiempo completo (también los días u horas sin ventas)
+    var serie = [];
+    if (r.hoy) for (var h = 0; h < 24; h++) { var kh = ("0" + h).slice(-2) + " h"; serie.push({ et: kh, v: (porTiempo[kh] || {}).monto || 0, n: (porTiempo[kh] || {}).n || 0 }); }
+    else for (var dd = new Date(r[0]); dd <= r[1]; dd = new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + 1)) {
+      var kd = clave(dd);
+      serie.push({ et: dd.getDate() + " " + MESES_CORTOS[dd.getMonth()], v: (porTiempo[kd] || {}).monto || 0, n: (porTiempo[kd] || {}).n || 0 });
+    }
+    var devs = []; try { devs = devolucionesEntre(r[0], r[1]); } catch (e) {}
+    d.rango = r; d.serie = serie; d.porHora = porHora; d.porDiaSem = porDiaSem; d.canales = canales; d.categorias = categorias;
+    d.devoluciones = devs; d.montoDevuelto = devs.reduce(function (s2, o) { return s2 + (Number(o.dv.monto) || 0); }, 0);
+    return d;
+  }
+  // Barras verticales (HTML: se adaptan al ancho sin deformar el texto); la más alta es la de mayor venta
+  function rvBarras(serie) {
+    var max = Math.max.apply(null, serie.map(function (x) { return x.v; }).concat([1])), n = serie.length;
+    var paso = n > 16 ? Math.ceil(n / 8) : 1;
+    return '<div class="rv-graf" role="img" aria-label="Ventas en el periodo" style="--n:' + n + '">' +
+      '<div class="rv-guias" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
+      serie.map(function (x, i) {
+        var pct = x.v ? Math.max(1.5, Math.round(x.v / max * 1000) / 10) : 0;
+        return '<div class="rv-col' + (x.v === max && x.v ? ' max' : '') + '" title="' + esc(x.et + ': ' + pesos(x.v) + ' · ' + x.n + (x.n === 1 ? ' venta' : ' ventas')) + '">' +
+          '<span class="rv-b" style="height:' + pct + '%"></span>' +
+          '<small>' + (i % paso === 0 ? esc(x.et) : '') + '</small></div>';
+      }).join("") + '</div>';
+  }
+  // Lista con barra horizontal proporcional (medios de pago, canales, cajeros, productos, categorías)
+  function rvLista(filas, total, vacio) {
+    if (!filas.length) return '<p class="rv-vacio">' + vacio + '</p>';
+    var max = Math.max.apply(null, filas.map(function (f) { return f.monto; }).concat([1]));
+    return '<ul class="rv-lista">' + filas.map(function (f) {
+      return '<li><div class="rv-l-txt"><b>' + esc(f.nombre) + '</b><span>' + esc(f.det || "") + '</span></div><div class="rv-l-val"><b>' + pesos(f.monto) + '</b><span>' + (total ? Math.round(f.monto / total * 100) : 0) + '%</span></div>' +
+        '<i class="rv-l-barra" style="--w:' + Math.round(f.monto / max * 100) + '%"></i></li>';
+    }).join("") + '</ul>';
+  }
+  function vistaInformesVentas() { return '<div id="rv-raiz"></div>'; }   // el encabezado lo pone la sección
+  function iniciarInformesVentas() {
+    var raiz = document.getElementById("rv-raiz");
+    if (!raiz) return;
+    function pintar() {
+      var d = rvDatos(), r = d.rango, ticket = d.ventas.length ? Math.round(d.bruto / d.ventas.length) : 0;
+      var vari = d.totalAntes ? Math.round((d.total - d.totalAntes) / d.totalAntes * 100) : (d.total ? 100 : 0);
+      var nAntes = (d.antes || []).length, tAntes = nAntes ? Math.round(d.antes.reduce(function (s2, v) { return s2 + (Number(v.total) || 0); }, 0) / nAntes) : 0;
+      var vTicket = tAntes ? Math.round((ticket - tAntes) / tAntes * 100) : 0;
+      var flecha = function (v) { return v > 0 ? "▲ " + v + "%" : v < 0 ? "▼ " + Math.abs(v) + "%" : "= sin cambio"; };
+      var horaPico = d.porHora.reduce(function (b, x, i) { return x.monto > b.m ? { h: i, m: x.monto } : b; }, { h: -1, m: 0 });
+      var diaPico = d.porDiaSem.reduce(function (b, x, i) { return x.monto > b.m ? { d: i, m: x.monto } : b; }, { d: -1, m: 0 });
+      var h = '<section class="db-card rv-cab"><div class="rv-cab-txt"><h2>Informe de ventas</h2><p class="db-sub">Del ' + fechaLarga(r[0]) + ' al ' + fechaLarga(r[1]) + '. Siempre comparado con el periodo anterior del mismo largo.</p></div>' +
+        '<div class="rv-acc"><button type="button" class="rc-sec" id="rv-csv">Descargar Excel (CSV)</button><button type="button" class="rc-btn" id="rv-pdf">Imprimir o guardar PDF</button></div>' +
+        '<div class="vt-chips rv-per" role="group" aria-label="Periodo">' + RV_PER.map(function (p) { return '<button type="button" data-rv-per="' + p[0] + '" aria-pressed="' + (rvF.per === p[0]) + '">' + p[1] + '</button>'; }).join("") + '</div></section>';
+      h += '<div class="perfil-tarjetas rv-kpis">' + [
+        ["Ventas netas", pesos(d.total), flecha(vari) + " vs. periodo anterior"],
+        ["N.º de ventas", String(d.ventas.length), nAntes + " en el periodo anterior"],
+        ["Ticket promedio", pesos(ticket), flecha(vTicket) + " vs. periodo anterior"],
+        ["Unidades vendidas", String(Math.round(d.unidades * 100) / 100), Object.keys(d.productos).length + " productos distintos"],
+        ["Vendido con fiado", pesos(d.fiado), d.total ? Math.round(d.fiado / d.total * 100) + "% de lo vendido" : "sin ventas"],
+        ["Devuelto y anulado", pesos(d.montoDevuelto + d.montoAnulaciones), d.devoluciones.length + " devoluciones · " + d.anulacionesDel.length + " anulaciones"]
+      ].map(function (k) { return '<div class="perfil-tarjeta"><span class="et">' + k[0] + '</span><span class="val">' + k[1] + '</span><small class="inf-sub">' + esc(k[2]) + '</small></div>'; }).join("") + '</div>';
+      h += '<section class="db-card rv-tiempo"><div class="rv-t-cab"><h2>' + (r.hoy ? "Ventas por hora de hoy" : "Ventas día a día") + '</h2>' +
+        '<span class="rv-nota">' + (horaPico.h >= 0 ? 'Hora fuerte: <b>' + ("0" + horaPico.h).slice(-2) + ':00</b>' : '') + (diaPico.d >= 0 && !r.hoy ? ' · Día fuerte: <b>' + DIAS_SEM[diaPico.d] + '</b>' : '') + '</span></div>' +
+        (d.ventas.length ? rvBarras(d.serie) : '<p class="rv-vacio">Sin ventas en este periodo. Cuando vendas, aquí verás cómo se movieron tus ventas en el tiempo.</p>') + '</section>';
+      var medios = Object.keys(d.medios).filter(function (m) { return d.medios[m].monto > 0; }).map(function (m) { return { nombre: NOMBRE_MEDIO[m] || m, monto: d.medios[m].monto, det: d.medios[m].n + (d.medios[m].n === 1 ? " venta" : " ventas") }; }).sort(function (a, b) { return b.monto - a.monto; });
+      var canales = Object.keys(d.canales).map(function (k) { return { nombre: k, monto: d.canales[k].monto, det: d.canales[k].n + (d.canales[k].n === 1 ? " venta" : " ventas") }; }).filter(function (x) { return x.monto > 0; });
+      var cajeros = Object.keys(d.cajeros).map(function (k) { var c = d.cajeros[k]; return { nombre: k, monto: c.total, det: c.n + (c.n === 1 ? " venta" : " ventas") + " · ticket " + pesos(Math.round(c.total / c.n)) }; }).sort(function (a, b) { return b.monto - a.monto; });
+      var prods = Object.keys(d.productos).map(function (k) { return { nombre: k, monto: d.productos[k].monto, det: (Math.round(d.productos[k].n * 100) / 100) + " unidades" }; }).sort(function (a, b) { return b.monto - a.monto; }).slice(0, 10);
+      var cats = Object.keys(d.categorias).map(function (k) { return { nombre: k.charAt(0) + k.slice(1).toLowerCase(), monto: d.categorias[k].monto, det: (Math.round(d.categorias[k].n * 100) / 100) + " unidades" }; }).sort(function (a, b) { return b.monto - a.monto; }).slice(0, 8);
+      var semana = d.porDiaSem.map(function (x, i) { return { nombre: DIAS_SEM[i], monto: x.monto, det: x.n + (x.n === 1 ? " venta" : " ventas") }; });
+      semana = semana.slice(1).concat(semana.slice(0, 1)).filter(function (x) { return x.monto > 0; });
+      var sin = "Sin ventas en este periodo.";
+      h += '<div class="rv-grid">' +
+        '<section class="db-card"><h2>Medios de pago</h2>' + rvLista(medios, d.bruto, sin) + '</section>' +
+        '<section class="db-card"><h2>Canales de venta</h2>' + rvLista(canales, d.bruto, sin) + '</section>' +
+        '<section class="db-card"><h2>Productos más vendidos</h2>' + rvLista(prods, d.bruto, sin) + '</section>' +
+        '<section class="db-card"><h2>Categorías</h2>' + rvLista(cats, d.bruto, sin) + '</section>' +
+        '<section class="db-card"><h2>Cajeros</h2>' + rvLista(cajeros, d.bruto, sin) + '</section>' +
+        (r.hoy ? '' : '<section class="db-card"><h2>Días de la semana</h2>' + rvLista(semana, d.bruto, sin) + '</section>') +
+        '</div>';
+      h += '<p class="perfil-nota">¿Buscas informes de clientes, cobranza, inventario o finanzas? Están en <a href="#perfil-reportes" data-perfil="reportes">Informes</a>. El detalle de cada venta está en el <a href="#perfil-historial-neg" data-perfil="historial-neg">Historial de ventas</a>.</p>';
+      raiz.innerHTML = h;
+      raiz._datos = d;
+    }
+    raiz.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-rv-per]");
+      if (b) { rvF.per = b.getAttribute("data-rv-per"); pintar(); return; }
+      var d = raiz._datos; if (!d) return;
+      if (e.target.closest("#rv-csv")) {
+        descargarCSV("ventas-" + rvF.per + ".csv", ["ID", "Fecha", "Hora", "Cliente", "Cajero", "Canal", "Medio de pago", "Total (CLP)"],
+          d.ventas.map(function (o) { var x = o.x; return [x.id, fechaCorta(x.fecha), horaDe(x.fecha), o.c && !o.c.mostrador ? o.c.nombre + " " + (o.c.apellido || "") : "Mostrador", x.asistente || "", (x.pedido || x.pickup) ? "Tienda online y pickup" : "Caja", x.medio || "", Number(x.total) || 0]; }));
+        return;
+      }
+      if (e.target.closest("#rv-pdf")) {
+        var copia = raiz.cloneNode(true); copia.querySelectorAll(".rv-acc, .rv-per, .perfil-nota").forEach(function (x) { x.remove(); });
+        imprimirHtml("Informe de ventas · " + NEGOCIO.nombre, '<h1 style="font-size:18px;margin:0 0 4px">' + esc(NEGOCIO.nombre) + ' · Informe de ventas</h1>' + copia.innerHTML,
+          ".perfil-tarjetas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perfil-tarjeta{border:1px solid #ddd;border-radius:8px;padding:8px}.perfil-tarjeta .et{display:block;font-size:10px;color:#555;text-transform:uppercase}.perfil-tarjeta .val{display:block;font-size:18px;font-weight:700}.perfil-tarjeta small{font-size:10px;color:#555}.kpi-barra,.kpi-anillo{display:none}.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.db-card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}.db-card h2{font-size:13px;margin:0 0 6px}.rv-lista{list-style:none;padding:0;margin:0}.rv-lista li{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:4px 0;font-size:11px}.rv-lista span{color:#666;margin-left:6px}.rv-l-barra{display:none}.rv-graf{width:100%;height:160px}.rv-barra{fill:#1B1CA8}.rv-guia{stroke:#eee}.rv-eje{font-size:8px;fill:#555}");
+      }
+    });
+    pintar();
+  }
+  VISTAS_EXTRA["negocio:informes-ventas"] = { html: vistaInformesVentas, ini: iniciarInformesVentas };
+
+
+  // =====================================================================================================
   // (19-nov-2026) PUESTOS DE VENTA: varios cajeros vendiendo a la vez en el mismo turno.
   // El encargado asigna los vendedores desde «Turno»; cada puesto recibe su número (01, 02, 03…). El trabajador
   // entra con su cuenta y ve que está activo en caja con su número de punto de venta, y en la caja aparece su
@@ -18936,7 +19217,15 @@
   // Para que no se venda dos veces lo último que queda, cada puesto reserva lo que va agregando: el primero que
   // digita un producto tiene la prioridad y los demás ven el stock ya comprometido.
   // =====================================================================================================
-  function puestos() { return (NEGOCIO.puestos || []).filter(function (p) { return p && p.cajero; }); }
+  function puestos() {
+    // (28-nov-2026) Siempre lo último de la base: otro dispositivo pudo cambiar su canasta (reservas) hace un instante
+    // (se lee a lo más dos veces por segundo: esta función se usa al dibujar cada producto)
+    if (Date.now() - (puestos.leido || 0) > 500) {
+      puestos.leido = Date.now();
+      try { var n = window.CREDI_DB.sesionActual(); if (n && Array.isArray(n.puestos)) NEGOCIO.puestos = n.puestos; } catch (e) {}
+    }
+    return (NEGOCIO.puestos || []).filter(function (p) { return p && p.cajero; });
+  }
   function guardarPuestos(l) {
     try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "puestos", l); NEGOCIO.puestos = l; return true; }
     catch (e) { alert(e.message); return false; }
@@ -18953,6 +19242,7 @@
     var t = trabajadorActual();
     if (t) { var mio = l.filter(function (p) { return p.trabajadorId === t.id; })[0]; if (mio) return mio; }
     if (puestoElegido) { var e = l.filter(function (p) { return p.n === puestoElegido; })[0]; if (e) return e; }
+    if (!t) { var ad = l.filter(function (p) { return p.trabajadorId === ID_ADMIN; })[0]; if (ad) return ad; }   // el administrador vende en su propio puesto
     return l[0];
   }
   function cajeroDeVenta() {
@@ -19017,8 +19307,10 @@
   // cajeros es el total del turno. (Lo hecho por otro va con fecha 0: no suma como venta, solo como su devolución o anulación.)
   function movimientosCajero(cj) {
     var m = movimientosNegocio(), suyo = function (q) { return esDeCajero(cj, q); }, ventas = [], anuladas = [];
+    // Una venta es del cajero por su ID cuando ambos lo tienen; si no (ventas antiguas), por su nombre
+    var suyaV = function (v) { return v.asistenteId && cj.trabajadorId ? v.asistenteId === cj.trabajadorId : suyo(v.asistente); };
     m.ventas.forEach(function (v) {
-      var mia = suyo(v.asistente), devs = (v.devoluciones || []).filter(function (dv) { return suyo(dv.quien || v.asistente); });
+      var mia = suyaV(v), devs = (v.devoluciones || []).filter(function (dv) { return suyo(dv.quien || v.asistente); });
       if (mia) ventas.push(Object.assign({}, v, { devoluciones: devs }));
       else if (devs.length) ventas.push(Object.assign({}, v, { fecha: new Date(0), devoluciones: devs }));
     });
@@ -19096,12 +19388,17 @@
   // trabajadores activos con el punto de venta que se les asignó. El primer vendedor que se suma al turno hace que quien
   // abrió la caja quede también en su propio puesto (el 01), para que cada venta quede a nombre de quien la hizo.
   // =====================================================================================================
+  // (28-nov-2026) El administrador también puede trabajar el turno como un cajero más (por ejemplo, si aún no tiene
+  // trabajadores): aparece primero en la lista, se suma al turno, se asigna un punto de venta y todo lo que venda,
+  // cobre o devuelva queda a su nombre, con su propio arqueo. Su ID en el turno es «ADMIN».
+  var ID_ADMIN = "ADMIN";
   function trabajadoresNegocio() {
     var vende = cuentasCajero().map(function (c) { return c.id; });
-    return (NEGOCIO.cuentasEquipo || []).filter(function (c) { return c.estado !== "suspendida"; }).map(function (c) {
+    var admin = { nombre: NEGOCIO.admin || "Administrador", rut: NEGOCIO.duenoRut || "", cargo: "Administrador del negocio", horarios: [], trabajadorId: ID_ADMIN, puedeVender: true, esAdmin: true };
+    return [admin].concat((NEGOCIO.cuentasEquipo || []).filter(function (c) { return c.estado !== "suspendida"; }).map(function (c) {
       var f = fichaCajero(c.nombre);
       return { nombre: c.nombre, rut: c.rut || "", cargo: (f && f.cargo) || c.departamento || "Trabajador", horarios: (f && f.horarios) || [], trabajadorId: c.id, puedeVender: vende.indexOf(c.id) >= 0 };
-    });
+    }));
   }
   // Horario laboral de hoy (entrada y salida) o null si hoy no trabaja · dias: 1 = lunes … 7 = domingo
   function horarioLaboralHoy(horarios) {
@@ -19122,7 +19419,7 @@
   }
   function activoEnTurno(w) { return activosTurno().some(function (a) { return (a.id && a.id === w.trabajadorId) || a.nombre.toLowerCase() === w.nombre.toLowerCase(); }); }
   function trabajadoresTurnoHtml() {
-    var t = NEGOCIO.turno, l = trabajadoresNegocio().map(function (w, i) { var hl = horarioLaboralHoy(w.horarios); return { w: w, i: i, hl: hl, ahora: enHorarioAhora(hl), enT: !!t && activoEnTurno(w) }; });
+    var t = NEGOCIO.turno, l = trabajadoresNegocio().map(function (w, i) { var hl = horarioLaboralHoy(w.horarios); return { w: w, i: i, hl: hl, ahora: w.esAdmin || enHorarioAhora(hl), enT: !!t && activoEnTurno(w) }; });
     var h = '<section class="db-card tt-card"><div class="dc-cab"><h2>Trabajadores en turno</h2></div>' +
       '<p class="db-sub">' + (t ? 'Quién está trabajando en este turno. Estar en el turno no autoriza a vender: a quien vaya a vender, asígnale un punto de venta.' : 'Inicia el turno para registrar quién está trabajando hoy.') + '</p>';
     if (!l.length) return h + '<div class="perfil-vacio">Aún no hay cuentas de trabajador. <button type="button" class="rc-link permitir" data-crear-cajero>Crear la cuenta de un trabajador</button>: queda al tiro lista para el turno.</div></section>';
@@ -19133,8 +19430,8 @@
         : p ? '<span class="tt-puesto">Punto de venta <b>' + numPuesto(p.n) + '</b></span><button type="button" class="rc-sec permitir" data-pv-quitar="' + p.n + '">Arqueo y cerrar sesión</button>'
         : (o.w.puedeVender ? '<button type="button" class="rc-btn permitir" data-tt-asignar="' + o.i + '">Asignar punto de venta</button>' : '<span class="tt-puesto">Sin permiso para vender</span>') +
           '<button type="button" class="rc-sec permitir" data-tt-sacar="' + o.i + '">Sacar del turno</button>';
-      return '<li class="tt-fila"><div class="tt-txt"><b>' + esc(o.w.nombre) + '</b><small>' + esc(o.w.cargo) + ' · ' + esc(o.w.trabajadorId) + '</small>' +
-        '<small>' + (o.enT ? '<span class="estado-chip aldia">En el turno</span> ' : '') + (o.ahora ? '<span class="estado-chip aldia">En horario · ' + hor + '</span>' : o.hl ? '<span class="estado-chip pronto">Hoy ' + hor + '</span>' : '<span class="estado-chip">Sin horario hoy</span>') + '</small></div>' + acc + '</li>';
+      return '<li class="tt-fila"><div class="tt-txt"><b>' + esc(o.w.nombre) + (o.w.esAdmin ? ' <span class="tt-tu">Tú</span>' : '') + '</b><small>' + esc(o.w.cargo) + (o.w.esAdmin ? '' : ' · ' + esc(o.w.trabajadorId)) + '</small>' +
+        '<small>' + (o.enT ? '<span class="estado-chip aldia">En el turno</span> ' : '') + (o.w.esAdmin ? (o.enT ? '' : '<span class="estado-chip">Puedes operar la caja tú mismo</span>') : o.ahora ? '<span class="estado-chip aldia">En horario · ' + hor + '</span>' : o.hl ? '<span class="estado-chip pronto">Hoy ' + hor + '</span>' : '<span class="estado-chip">Sin horario hoy</span>') + '</small></div>' + acc + '</li>';
     };
     var en = l.filter(function (o) { return t ? o.enT : o.ahora; }), fuera = l.filter(function (o) { return t ? !o.enT : !o.ahora; });
     h += en.length ? '<ul class="tt-lista">' + en.map(fila).join("") + '</ul>' : '<div class="perfil-vacio">' + (t ? 'Nadie en el turno todavía: súmalos aquí abajo.' : 'Nadie está en su horario laboral en este momento.') + '</div>';
@@ -19151,7 +19448,7 @@
     if (l.some(function (p) { return p.cajero.toLowerCase() === nom.toLowerCase(); })) throw new Error(nom + " ya tiene un punto de venta en este turno.");
     var usados = l.map(function (p) { return p.n; }), n = 1;
     while (usados.indexOf(n) >= 0) n++;
-    l.push({ n: n, cajero: nom, rut: String(d.rut || "").trim(), trabajadorId: d.trabajadorId || "", desde: new Date().toISOString(), fondo: Math.max(0, Math.round(Number(d.fondo) || 0)), apertura: d.apertura || {}, reservas: {} });
+    l.push({ id: "PV" + n + "-" + Date.now().toString(36), n: n, cajero: nom, rut: String(d.rut || "").trim(), trabajadorId: d.trabajadorId || "", desde: new Date().toISOString(), fondo: Math.max(0, Math.round(Number(d.fondo) || 0)), apertura: d.apertura || {}, reservas: {} });
     l.sort(function (a, b) { return a.n - b.n; });
     if (!guardarPuestos(l)) throw new Error("No se pudo guardar el punto de venta.");
     if (ASISTENTES.indexOf(nom) < 0) { try { window.CREDI_DB.guardarFichaCajero(NEGOCIO.id, { nombre: nom, rut: d.rut || "" }); ASISTENTES.push(nom); } catch (e) {} }
@@ -19231,7 +19528,7 @@
       '<p class="mdl-p">Elige a quién del turno autorizas a vender y con qué dinero parte su caja.' + (puestos().length ? '' : ' Con este cajero se abre la caja.') + '</p></div>' +
       '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div><form class="mdl-form" novalidate>' +
       '<div class="campo"><label for="pv-cuenta">Cajero (trabajador del turno)</label><select id="pv-cuenta"><option value="">' + (cand.length ? 'Elige al cajero…' : 'No hay trabajadores del turno disponibles') + '</option>' +
-        cand.map(function (w) { return '<option value="' + esc(w.trabajadorId) + '"' + (preId === w.trabajadorId ? ' selected' : '') + '>' + esc(w.nombre) + ' · ' + esc(w.trabajadorId) + '</option>'; }).join("") + '</select>' +
+        cand.map(function (w) { return '<option value="' + esc(w.trabajadorId) + '"' + (preId === w.trabajadorId ? ' selected' : '') + '>' + esc(w.nombre) + (w.esAdmin ? ' (tú, administrador)' : ' · ' + esc(w.trabajadorId)) + '</option>'; }).join("") + '</select>' +
         '<p class="campo-ayuda">Solo trabajadores que están en el turno y con permiso para vender. ¿No aparece? Súmalo al turno en <a href="#perfil-turno" data-perfil="turno">Turno</a> o <button type="button" class="rc-link permitir" data-crear-cajero>crea su cuenta</button>.</p></div>' +
       '<h3 class="cj-sub">Fondo de su caja</h3><div class="campo"><label for="pv-fondo">Dinero con que parte</label><span class="cmp-num cmp-pesos"><i>$</i><input id="pv-fondo" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></span>' +
         '<div class="vt-chips" id="pv-rapidos">' + [0, 10000, 20000, 30000, 50000].map(function (v) { return '<button type="button" data-pv-v="' + v + '">' + pesos(v) + '</button>'; }).join("") + '</div></div>' +
@@ -19954,8 +20251,9 @@
   // =====================================================================================================
   // (19-nov-2026) Informe de ventas del día o del periodo (dentro del Libro diario).
   // =====================================================================================================
-  function informeVentasDatos() {
-    var r = ldRango(), d0 = r ? r[0] : new Date(1970, 0, 1), d1 = r ? r[1] : new Date(2999, 0, 1);
+  // rf (opcional): [desde, hasta] fijos y rf.hoy si es el día de hoy (lo usa «Reportes e informes de ventas»)
+  function informeVentasDatos(rf) {
+    var r = rf || ldRango(), d0 = r ? r[0] : new Date(1970, 0, 1), d1 = r ? r[1] : new Date(2999, 0, 1);
     // (etapa 2) Todo el informe sale del núcleo: las ventas que ocurrieron en el periodo (también las anuladas después), los
     // medios de pago repartidos y el total neto (menos lo anulado y devuelto en el periodo). Es la misma cifra del Resumen.
     var per = periodoEntre(d0, d1), mov = movimientosNegocio();
@@ -19987,7 +20285,7 @@
     var meta = metaAvance();
     // Venta proyectada del día: lo vendido hasta ahora, llevado al cierre del local (o a las 24 h)
     var proyectada = 0, pctProy = 0;
-    if (ldPer === "hoy") {
+    if (rf ? rf.hoy : ldPer === "hoy") {
       var cierra = cierreDeHoy(), abre = new Date(); abre.setHours(8, 0, 0, 0);
       var finDia = cierra || new Date(new Date().setHours(23, 59, 0, 0));
       var transcurrido = Math.max(1, Date.now() - abre.getTime()), jornada = Math.max(transcurrido, finDia - abre.getTime());

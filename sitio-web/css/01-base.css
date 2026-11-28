@@ -2,11 +2,11 @@
 
 /* ===== Paletas de color (se eligen desde Ajustes) ===== */
 :root, :root[data-credi-color="azul"] {
-  --L-tinta: #0B2A3C; --L-suave: #4C6878; --L-linea: #D2E4EC; --L-campo: #F1F8FB;
+  --L-tinta: #12142B; --L-suave: #4A5366; --L-linea: #E3E6F4; --L-campo: #F5F6FC;
   --L-borde: #CBE0EA; --L-hint: #7A97A7; --L-acento: #0077A3;
   --D-fondo: #063A52; --D-tinta: #EAF7FC; --D-suave: #A9D3E4; --D-linea: #1E5C78; --D-papel: #0A4763;
   --D-campo: #0D506E; --D-borde: #2A6E8C; --D-hint: #86B9CD; --D-acento: #90E0EF; --D-acento-txt: #023047;
-  --marca: #0096C7; --marca-oscura: #0077A3; --marca-clara: #E3F5FB;
+  --marca: #2A2FD0; --marca-oscura: #1B1CA8; --marca-clara: #EEF0FF;
 }
 
 :root[data-credi-color="verde"] {
@@ -68,25 +68,6 @@
   --activo-fondo: var(--L-tinta);
   --activo-texto: #FFFFFF;
   color-scheme: light;
-}
-
-:root[data-credi-tema="dark"] {
-  --fondo: var(--D-fondo);
-  --tinta: var(--D-tinta);
-  --suave: var(--D-suave);
-  --linea: var(--D-linea);
-  --papel: var(--D-papel);
-  --campo-fondo: var(--D-campo);
-  --campo-borde: var(--D-borde);
-  --campo-hint: var(--D-hint);
-  --activo-fondo: var(--D-tinta);
-  --activo-texto: var(--L-tinta);
-  --error: #F28B82;
-  --acento: var(--D-acento);
-  --acento-oscuro: var(--D-acento-txt);
-  --boton-fondo: #FFFFFF;
-  --boton-texto: var(--marca);
-  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -528,7 +509,7 @@ button[type="submit"]:active { transform: translateY(1px); }
   border-radius: 2px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 840px) {
   body {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -651,7 +632,7 @@ button[type="submit"]:active { transform: translateY(1px); }
   outline-offset: 2px;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 840px) {
   .registrar { border-color: transparent; }
 }
 .campo select,

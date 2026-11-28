@@ -1,19 +1,4 @@
 // ===== Ajustes para celular, tablet y pantallas grandes =====
-// Menú «☰» de la portada (celular y tablet): agrupa Ayuda, Blog, Cómo funciona, Precios, Nosotros y Verificar documentos.
-(function () {
-  var btn = document.getElementById("in-mas-btn"), panel = document.getElementById("in-mas-panel");
-  if (!btn || !panel) return;
-  function abrir(si) {
-    panel.hidden = !si;
-    btn.setAttribute("aria-expanded", String(si));
-    btn.setAttribute("aria-label", si ? "Cerrar menú" : "Abrir menú");
-  }
-  btn.addEventListener("click", function (e) { e.stopPropagation(); abrir(panel.hidden); });
-  panel.addEventListener("click", function (e) { if (e.target.closest("a")) abrir(false); });
-  document.addEventListener("click", function (e) { if (!panel.hidden && !e.target.closest(".in-mas")) abrir(false); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { abrir(false); btn.focus(); } });
-  window.addEventListener("hashchange", function () { abrir(false); });
-})();
 
 // Cabecera del perfil: un solo menú emergente abierto a la vez.
 // Se escucha en la fase de captura porque cada botón detiene la propagación de su clic.
@@ -46,18 +31,6 @@
   // Al cambiar de sección no queda ningún menú abierto encima de la nueva
   window.addEventListener("hashchange", function () { ["soporte", "cuenta", "mas"].forEach(function (k) { cierres[k](); }); });
 })();
-// Portada en celular y tablet: copia del sello circular «barrio fuerte» dentro de la ilustración
-// (el original vive junto al título, donde en pantallas angostas taparía el texto)
-(function () {
-  var sello = document.querySelector(".inicio .in-sello"), ilustra = document.querySelector(".inicio .in-ilustra");
-  if (!sello || !ilustra || ilustra.querySelector(".in-sello-movil")) return;
-  var copia = sello.cloneNode(true);
-  copia.classList.remove("in-sello");
-  copia.classList.add("in-sello-movil");
-  copia.setAttribute("aria-hidden", "true");
-  copia.removeAttribute("id");
-  ilustra.appendChild(copia);
-})();
 // Barra de estado del teléfono (donde está la cámara) del mismo color que el fondo del sitio,
 // también al cambiar de tema o de paleta en Ajustes
 (function () {
@@ -67,7 +40,7 @@
     // (14-nov-2026) En el teléfono y la tablet el perfil tiene el azul parejo del ícono: la franja del reloj y la
     // batería va del mismo color exacto, sin degradado, para que se vea como una sola superficie.
     if (document.body && document.body.classList.contains("ver-perfil") &&
-        window.innerWidth <= 1099 && document.documentElement.getAttribute("data-credi-modo") !== "oscuro") {
+        window.innerWidth <= 839 && document.documentElement.getAttribute("data-credi-modo") !== "oscuro") {
       meta.setAttribute("content", "#111184");
       return;
     }
@@ -212,4 +185,4 @@
   }
   window.addEventListener("credi-sync", function (e) { pintar(e.detail); });
   if (window.CREDI_DB && window.CREDI_DB.listo) window.CREDI_DB.listo.then(function () { if (window.CREDI_DB.estadoSync) pintar(window.CREDI_DB.estadoSync()); });
-})();
+})();

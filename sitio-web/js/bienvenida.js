@@ -69,7 +69,7 @@
       // Si el sitio ya eligió otro color para la barra (modo oscuro), se respeta; si no, vuelve el de antes
       // (14-nov-2026) Dentro del perfil en el teléfono la franja del reloj se queda azul: no se devuelve al color claro
       if (meta && meta.getAttribute("content") === "#111184" && colorAntes &&
-          !(document.body.classList.contains("ver-perfil") && window.innerWidth <= 1099)) meta.setAttribute("content", colorAntes);
+          !(document.body.classList.contains("ver-perfil") && window.innerWidth <= 839)) meta.setAttribute("content", colorAntes);
       setTimeout(function () { b.remove(); }, 380);
     }, falta);
   }

@@ -856,7 +856,8 @@
     return true;
   }
 
-  // El dueño agrega otro negocio desde su perfil: comparte sus datos y su clave
+  // El dueño agrega otro negocio desde su perfil: comparte solo su cuenta (sus datos personales y su clave);
+  // la información del negocio (clientes, productos, ventas, informes, ajustes) es propia de cada negocio
   function agregarNegocioDeDueno(d) {
     var bd = leerBD(), s = sesionActual();
     if (!s) return Promise.reject(new Error("Inicia sesión para agregar un negocio."));
@@ -874,6 +875,9 @@
       nombre: String(d.negocio).trim(), rutNegocio: formatearRut(d.rutNegocio), rubro: d.rubro || "",
       direccion: String(d.direccion || "").trim(), comuna: String(d.comuna || "").trim(),
       telefono: String(d.telefonoNegocio || "").trim(), correo: String(d.correoNegocio || "").trim().toLowerCase(),
+      // (28-nov-2026) Cada negocio es único: parte vacío (sin clientes, productos ni informes de los otros) y con su propio
+      // registro obligatorio (tipo de sociedad, giro, dirección, teléfono…) antes de usarlo
+      configurado: false,
       creadoEn: new Date().toISOString()
     };
     guardarBD(bd);
