@@ -177,11 +177,11 @@ dialog.ancha { width: min(860px, calc(100vw - 32px)); }
 .ia-item textarea { font: inherit; font-size: 0.78rem; padding: 9px 11px; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 10px; }
 /* Mensajes de usuarios y emergencias (desde el botón Soporte del perfil) */
 .chat-msg.usuario { align-self: flex-start; background: color-mix(in srgb, var(--acento) 10%, var(--papel)); }
-.chat-msg.emerg { border-color: #DC2626; box-shadow: inset 3px 0 0 #DC2626; }
+.chat-msg.emerg { border-color: #DC2626; }
 .chat-msg .quien { font-size: 0.58rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .chat-cuentas button.emerg { color: #fff; background: #DC2626; border-color: #DC2626; }
 .chat-cuentas button.pendiente::after { content: " ●"; color: #DC2626; }
-.chat-cuentas button.esperando:not(.emerg) { border-color: #F59E0B; box-shadow: inset 3px 0 0 #F59E0B; }
+.chat-cuentas button.esperando:not(.emerg) { border-color: #F59E0B; }
 .chat-cuentas .motivo { display: block; font-weight: 800; font-size: 0.64rem; }
 button.primario[hidden], #chat-tomar[hidden] { display: none; }
 #chat-tomar.emerg { background: #DC2626; border-color: #DC2626; }

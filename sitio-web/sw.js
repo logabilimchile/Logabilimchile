@@ -5,11 +5,11 @@
 //   sin internet. Nunca mezcla archivos de versiones distintas (antes decidía archivo por archivo entre internet y la copia,
 //   y con señal débil podía abrir un perfil.js nuevo con un db.js viejo).
 //   · La versión nueva se descarga entera en segundo plano (si falta un solo archivo, no se instala y se reintenta después).
-//   · Cuando está completa, el sitio avisa «Hay una versión nueva» y, al aceptar (o al volver a abrir la app), cambia de
-//     una sola vez.
+//   · (28-nov-2026) Cuando está completa, el sitio cambia solo, sin aviso, en un momento seguro (al abrir, al salir de la
+//     app o tras un minuto sin uso; nunca con una venta en curso). Ver responsive.js.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquí.
 // - Al publicar, se cambia VERSION: es lo que le dice a la app que hay una versión nueva.
-var VERSION = "credibarrio-v80-2026-11-28";
+var VERSION = "credibarrio-v83-2026-11-28";
 
 var ARCHIVOS = [
   "./", "index.html", "base-de-datos.html", "manifest.webmanifest", "favicon.png",
@@ -46,7 +46,7 @@ self.addEventListener("install", function (e) {
       });
     });
   }));
-  // No se activa sola: espera a que la página acepte «Hay una versión nueva» o a que se cierren todas las pestañas
+  // No se activa sola aquí: la página le pide cambiar cuando es seguro (responsive.js) o al cerrarse todas las pestañas
 });
 
 // La página pide cambiar de versión (el usuario tocó «Actualizar»)

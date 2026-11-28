@@ -93,6 +93,13 @@
         if (ok) r.value = window.CREDI_DB.formatearRut(r.value);
         // En el registro de negocio el RUT del administrador pasa además la revisión estricta (no inventado, de persona)
         var mal = r.value && r.closest("#form-reg-negocio") ? window.CREDI_DB.problemaRut(r.value, "persona") : (r.value && !ok ? "El RUT no es válido. Revisa el dígito verificador." : "");
+        // (28-nov-2026) Un RUT por tipo de cuenta: si ese RUT ya tiene una cuenta del MISMO tipo (administrador o cliente),
+        // no se deja seguir. Sí puede tener una del otro tipo: ser administrador y cliente es algo personal.
+        if (!mal && ok && r.name === "rut" && window.CREDI_DB.cuentaDeRut) {
+          var tipoReg = r.closest("#form-reg-negocio") ? "negocio" : "cliente";
+          var ya = window.CREDI_DB.cuentaDeRut(r.value, tipoReg);
+          if (ya) mal = "Ese RUT ya tiene una cuenta de " + (tipoReg === "negocio" ? "administrador de negocio" : "cliente") + ". No puedes crear otra: ingresa con tu RUT y tu clave" + (tipoReg === "negocio" ? " (tus otros negocios se agregan desde «Mis negocios»)." : ".");
+        }
         r.setCustomValidity(mal);
       });
     }

@@ -1,0 +1,322 @@
+// ===== Prueba de simultaneidad con la nube (herramienta de taller: NO se publica) =====
+// Se corre con Node:  node pruebas/nube-simultanea.prueba.js
+// Carga el db.js REAL del sitio en varios «equipos» (cada uno con su memoria, su localStorage y su sesión) conectados a
+// una nube simulada que se comporta como Firestore: cada equipo escucha los cambios en vivo, las escrituras llegan con
+// demora (latencia de red), los lotes son atómicos y las transacciones se repiten si otro escribió entremedio.
+// Así se reproduce lo que pasa cuando el cliente pide desde la app mientras la caja del negocio trabaja en el computador.
+"use strict";
+var fs = require("fs"), path = require("path"), vm = require("vm"), webcrypto = require("crypto").webcrypto;
+var CODIGO = fs.readFileSync(process.env.DB_JS || path.join(__dirname, "..", "sitio-web", "js", "db.js"), "utf8");   // DB_JS=otro/db.js para comparar con una versión anterior
+var LATENCIA = 120;   // ms de ida a la nube
+var esp = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+function copia(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
+
+// ---------------------------------------------------------------- Nube simulada ----------------------------------------
+var BORRAR = { __borrar: true };
+var servidor = { docs: {}, version: {}, oyentes: [] };   // docs["col/id"] = datos
+function clave(col, id) { return col + "/" + id; }
+function aplicarUpdate(d, campos) {
+  Object.keys(campos).forEach(function (k) {
+    var v = campos[k], partes = k.split("."), o = d;
+    for (var i = 0; i < partes.length - 1; i++) { if (!o[partes[i]] || typeof o[partes[i]] !== "object") o[partes[i]] = {}; o = o[partes[i]]; }
+    if (v === BORRAR) delete o[partes[partes.length - 1]]; else o[partes[partes.length - 1]] = copia(v);
+  });
+}
+function sinBorrar(x) { var r = {}; Object.keys(x).forEach(function (k) { if (x[k] !== BORRAR) r[k] = x[k]; }); return r; }
+// ops = [{ tipo: set|update|delete, col, id, datos }] aplicadas de una sola vez (atómico)
+function aplicarEnServidor(ops) {
+  for (var i = 0; i < ops.length; i++) if (ops[i].tipo === "update" && !servidor.docs[clave(ops[i].col, ops[i].id)]) { var e = new Error("No document to update"); e.code = "not-found"; throw e; }
+  var tocados = {};
+  ops.forEach(function (o) {
+    var k = clave(o.col, o.id);
+    if (o.tipo === "set") servidor.docs[k] = copia(sinBorrar(o.datos));
+    else if (o.tipo === "update") aplicarUpdate(servidor.docs[k], o.datos);
+    else delete servidor.docs[k];
+    servidor.version[k] = (servidor.version[k] || 0) + 1;
+    tocados[k] = o;
+  });
+  // Cada equipo recibe el cambio (también el que escribió: llega la confirmación sin «pendiente»)
+  servidor.oyentes.forEach(function (oy) {
+    var cambios = Object.keys(tocados).filter(function (k) { return k.split("/")[0] === oy.col; }).map(function (k) {
+      var existe = !!servidor.docs[k];
+      return { type: existe ? "modified" : "removed", doc: docSnap(k.split("/").slice(1).join("/"), servidor.docs[k], false) };
+    });
+    if (cambios.length) setTimeout(function () { oy.cb({ docChanges: function () { return cambios; } }); }, LATENCIA);
+  });
+}
+function docSnap(id, datos, pendiente) {
+  return { id: id, exists: !!datos, data: function () { return copia(datos); }, metadata: { hasPendingWrites: !!pendiente } };
+}
+function crearFirestore(equipo) {
+  function ref(col, id) {
+    return {
+      id: id, _col: col,
+      set: function (d) { return enviar([{ tipo: "set", col: col, id: id, datos: copia(d) }]); },
+      update: function (d) { return enviar([{ tipo: "update", col: col, id: id, datos: d }]); },
+      delete: function () { return enviar([{ tipo: "delete", col: col, id: id }]); }
+    };
+  }
+  function enviar(ops) {
+    if (equipo.sinRed) return new Promise(function () {});   // sin internet: queda en la fila del equipo
+    return new Promise(function (ok, mal) {
+      setTimeout(function () {
+        if (equipo.rechazar && ops.some(function (o) { return equipo.rechazar(o); })) { var e = new Error("Missing or insufficient permissions."); e.code = "permission-denied"; return mal(e); }
+        try { aplicarEnServidor(ops); ok(); } catch (e) { mal(e); }
+      }, LATENCIA);
+    });
+  }
+  var db = {
+    enablePersistence: function () { return Promise.resolve(); },
+    collection: function (col) {
+      return {
+        doc: function (id) { return ref(col, id); },
+        onSnapshot: function (op, cb) {
+          var oy = { col: col, cb: cb };
+          servidor.oyentes.push(oy);
+          equipo.oyentes.push(oy);
+          var inicial = Object.keys(servidor.docs).filter(function (k) { return k.split("/")[0] === col; }).map(function (k) { return { type: "added", doc: docSnap(k.split("/").slice(1).join("/"), servidor.docs[k], false) }; });
+          setTimeout(function () { cb({ docChanges: function () { return inicial; } }); }, 5);
+          return function () {};
+        }
+      };
+    },
+    batch: function () {
+      var ops = [];
+      return {
+        set: function (r, d) { ops.push({ tipo: "set", col: r._col, id: r.id, datos: copia(d) }); },
+        update: function (r, d) { ops.push({ tipo: "update", col: r._col, id: r.id, datos: d }); },
+        delete: function (r) { ops.push({ tipo: "delete", col: r._col, id: r.id }); },
+        commit: function () { return enviar(ops); }
+      };
+    },
+    runTransaction: function (fn) {
+      if (equipo.sinRed) { var e0 = new Error("offline"); e0.code = "unavailable"; return Promise.reject(e0); }
+      var intento = 0;
+      function correr() {
+        intento++;
+        var leidos = {}, ops = [];
+        var tx = {
+          get: function (r) {
+            return esp(LATENCIA).then(function () { var k = clave(r._col, r.id); leidos[k] = servidor.version[k] || 0; return docSnap(r.id, servidor.docs[k], false); });
+          },
+          set: function (r, d) { ops.push({ tipo: "set", col: r._col, id: r.id, datos: copia(d) }); return tx; },
+          update: function (r, d) { ops.push({ tipo: "update", col: r._col, id: r.id, datos: d }); return tx; },
+          delete: function (r) { ops.push({ tipo: "delete", col: r._col, id: r.id }); return tx; }
+        };
+        return Promise.resolve(fn(tx)).then(function (res) {
+          return esp(LATENCIA).then(function () {
+            var choca = Object.keys(leidos).some(function (k) { return (servidor.version[k] || 0) !== leidos[k]; });
+            if (choca) { if (intento >= 5) { var e = new Error("too much contention"); e.code = "aborted"; throw e; } return correr(); }
+            if (equipo.rechazar && ops.some(function (o) { return equipo.rechazar(o); })) { var e2 = new Error("Missing or insufficient permissions."); e2.code = "permission-denied"; throw e2; }
+            aplicarEnServidor(ops);
+            equipo.transacciones = (equipo.transacciones || 0) + 1;
+            return res;
+          });
+        });
+      }
+      return correr();
+    }
+  };
+  return db;
+}
+
+// ---------------------------------------------------------------- Un «equipo» con el db.js real ----------------------
+function nuevoEquipo(nombre) {
+  var almacen = {}, sesionAlm = {}, eventos = {};
+  var storage = function (m) { return { getItem: function (k) { return k in m ? m[k] : null; }, setItem: function (k, v) { m[k] = String(v); }, removeItem: function (k) { delete m[k]; }, clear: function () { Object.keys(m).forEach(function (k) { delete m[k]; }); } }; };
+  var equipo = { nombre: nombre, oyentes: [], cambios: 0 };
+  var win = {
+    console: { log: function () {}, warn: function () {}, error: function () { equipo.errores = (equipo.errores || []).concat([[].slice.call(arguments).map(String).join(" ")]); }, info: function () {} },
+    setTimeout: setTimeout, clearTimeout: clearTimeout, setInterval: function () { return 0; }, clearInterval: function () {},
+    localStorage: storage(almacen), sessionStorage: storage(sesionAlm),
+    navigator: { onLine: true, userAgent: "node" },
+    location: { protocol: "https:", hostname: "credibarrio.test", href: "https://credibarrio.test/", hash: "", search: "", pathname: "/" },
+    document: { addEventListener: function () {}, hidden: false, querySelector: function () { return null; }, querySelectorAll: function () { return []; }, body: null, createElement: function () { return { style: {}, setAttribute: function () {}, appendChild: function () {} }; } },
+    crypto: webcrypto, TextEncoder: TextEncoder, TextDecoder: TextDecoder, atob: atob, btoa: btoa, Promise: Promise, JSON: JSON, Math: Math, Date: Date, Intl: Intl,
+    CustomEvent: function (t, o) { this.type = t; this.detail = o && o.detail; },
+    StorageEvent: function (t, o) { this.type = t; this.key = o && o.key; },
+    addEventListener: function (t, f) { (eventos[t] = eventos[t] || []).push(f); },
+    removeEventListener: function () {},
+    dispatchEvent: function (e) { if (e.type === "storage") equipo.cambios++; (eventos[e.type] || []).forEach(function (f) { try { f(e); } catch (x) {} }); }
+  };
+  win.window = win; win.self = win; win.globalThis = win;
+  var fsFake = crearFirestore(equipo);
+  win.firebase = { apps: [], initializeApp: function () { win.firebase.apps.push(1); }, firestore: Object.assign(function () { return fsFake; }, { FieldValue: { delete: function () { return BORRAR; } } }) };
+  vm.createContext(win);
+  vm.runInContext(CODIGO, win, { filename: "db.js" });
+  equipo.win = win; equipo.DB = win.CREDI_DB;
+  return equipo;
+}
+
+// ---------------------------------------------------------------- Escenarios ------------------------------------------
+var R = { ok: [], fallas: [] };
+function ok(n, c, d) { (c ? R.ok : R.fallas).push(n + (c ? "" : (d ? " → " + d : ""))); }
+function dv(n) { var s = 0, m = 2; String(n).split("").reverse().forEach(function (c) { s += +c * m; m = m === 7 ? 2 : m + 1; }); var r = 11 - s % 11; return r === 11 ? "0" : r === 10 ? "K" : String(r); }
+function rut(b) { return b + "-" + dv(b); }
+async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.DB.listo || Promise.resolve(); })); await esp(LATENCIA * 3); }
+
+(async function () {
+  // 1) Preparación: el dueño crea su negocio desde el computador (PC). El cliente usa la app (APP).
+  var PC = nuevoEquipo("PC del negocio"), APP = nuevoEquipo("App del cliente"), TEL = nuevoEquipo("Teléfono del negocio");
+  await listos([PC, APP, TEL]);
+  var DB = PC.DB, nid = DB.nuevoIdNegocio(), rutD = rut(13581247);
+  var neg = await DB.registrarNegocio({ id: nid, nombre: "Ana Prueba", rut: rutD, correo: "ana@prueba.test", telefono: "971234567", clave: "Clave12345" });
+  nid = neg.id;
+  DB.abrirSesion(nid);
+  await DB.configurarNegocio(nid, { nombre: "Almacén Prueba", tipoSociedad: "Sociedad de responsabilidad limitada (Ltda.)", rutNegocio: rut(76318927),
+    giro: { codigo: "472101", glosa: "Venta al por menor de alimentos" }, direccion: "Calle 1 número 100", region: "Valparaíso", comuna: "Viña del Mar",
+    telefono: "981234567", representante: { nombre: "Ana Prueba", rut: rutD } });
+  DB.guardarDatoNegocio(nid, "horarios", [1, 2, 3, 4, 5, 6, 7].map(function (d) { return { dia: d, abre: "00:00", cierra: "23:59", cerrado: false }; }));
+  DB.guardarDatoNegocio(nid, "tienda", { activa: true, modo: "abierta", preparacion: 30, ocultos: [] });
+  DB.guardarInventario(nid, ["Pan", "Leche", "Arroz", "Bebida"].map(function (x, k) { return { sku: "SKU-" + (1001 + k), nombre: x, categoria: "ABARROTES", valor: 1000 + k * 100, costo: 600, stock: 80, creado: new Date().toISOString(), bitacora: [] }; }), 1005);
+  var rutC = rut(17482915);
+  await DB.guardarClienteDeNegocio(nid, { rut: rutC, nombre: "Carla", apellido: "Cliente", correo: "carla@prueba.test", telefono: "961234567", monto: 150000, sinContrato: true });
+  await esp(LATENCIA * 10);
+  var cli = APP.DB.registrarCliente({ negocioId: nid, rut: rutC, nombre: "Carla Cliente", correo: "carla@prueba.test", telefono: "961234567", clave: "Cliente1234" });
+  cli = cli && cli.then ? await cli : cli;
+  APP.DB.abrirSesionCliente(cli.id);
+  TEL.DB.abrirSesion(nid);
+  await esp(LATENCIA * 12);
+  ok("Los tres equipos ven el mismo negocio", !!APP.DB.sesionCliente() && (TEL.DB.inventarioDe(nid).items || []).length === 4);
+
+  var retiro = new Date(Date.now() + 50 * 60000); retiro.setSeconds(0, 0);
+
+  // 2) Pedido para retiro mientras el negocio, al mismo tiempo, cambia otra cosa de la misma lista (otro pedido)
+  var p1 = APP.DB.crearPedido(nid, [{ sku: "SKU-1001", cantidad: 1 }], "", retiro.toISOString());
+  await esp(LATENCIA * 12);
+  ok("El negocio (PC) ve el primer pedido", PC.DB.pedidosDeNegocio(nid).some(function (p) { return p.id === p1.id; }));
+  ok("El negocio (teléfono) ve el primer pedido", TEL.DB.pedidosDeNegocio(nid).some(function (p) { return p.id === p1.id; }));
+  // Al mismo instante: el cliente pide de nuevo y el PC marca el primero «en preparación»
+  var p2 = APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 2 }], "", retiro.toISOString());
+  PC.DB.cambiarEstadoPedido(nid, p1.id, "preparacion", "Ana");
+  await esp(LATENCIA * 20);
+  var enNube = function (eq) { return eq.DB.pedidosDeNegocio(nid); };
+  ok("Pedido nuevo hecho a la vez que el negocio cambiaba otro: no se pierde (PC)", enNube(PC).some(function (p) { return p.id === p2.id; }), JSON.stringify(enNube(PC).map(function (p) { return p.id + ":" + p.estado; })));
+  ok("…y tampoco en el teléfono del negocio", enNube(TEL).some(function (p) { return p.id === p2.id; }));
+  ok("…y la app del cliente lo sigue viendo", APP.DB.pedidosDeCliente(cli.id).some(function (p) { return p.id === p2.id; }));
+  ok("El cambio de estado del negocio tampoco se pierde", (enNube(APP).filter(function (p) { return p.id === p1.id; })[0] || {}).estado === "preparacion");
+
+  // 3) Dos cajas (PC y teléfono) venden a la vez: el stock baja por las dos ventas
+  var stock0 = PC.DB.inventarioDe(nid).items.filter(function (x) { return x.sku === "SKU-1003"; })[0].stock;
+  var vender = function (eq) {
+    var inv = eq.DB.inventarioDe(nid).items.map(function (x) { return x.sku === "SKU-1003" ? Object.assign({}, x, { stock: x.stock - 1 }) : x; });
+    eq.DB.guardarInventario(nid, inv, eq.DB.inventarioDe(nid).skuSeq);
+  };
+  vender(PC); vender(TEL);
+  await esp(LATENCIA * 20);
+  var s1 = PC.DB.inventarioDe(nid).items.filter(function (x) { return x.sku === "SKU-1003"; })[0].stock, s2 = TEL.DB.inventarioDe(nid).items.filter(function (x) { return x.sku === "SKU-1003"; })[0].stock;
+  ok("Dos cajas venden a la vez: el stock descuenta las dos ventas", s1 === stock0 - 2 && s2 === stock0 - 2, "antes " + stock0 + ", PC " + s1 + ", teléfono " + s2);
+
+  // 4) Misma cuenta en dos equipos: un solo punto de venta por persona
+  var pv = [{ id: "PV1-a", n: 1, cajero: "Ana Prueba", trabajadorId: "ADMIN", desde: "2026-11-21T10:00:00.000Z", sesion: "C2111-01", reservas: {} }];
+  PC.DB.guardarDatoNegocio(nid, "puestos", pv);
+  await esp(LATENCIA * 10);
+  PC.DB.guardarDatoNegocio(nid, "puestos", [Object.assign({}, pv[0], { reservas: { "SKU-1001": 1 }, visto: "2026-11-21T10:05:00.000Z" })]);
+  TEL.DB.guardarDatoNegocio(nid, "puestos", [{ n: 1, cajero: "Ana Prueba", trabajadorId: "ADMIN", desde: "2026-11-21T10:00:00.000Z", sesion: "C2111-01-2", reservas: { "SKU-1002": 1 }, visto: "2026-11-21T10:05:01.000Z" }]);
+  await esp(LATENCIA * 20);
+  var pp = PC.DB.sesionActual().puestos || [], pt = TEL.DB.sesionActual().puestos || [];
+  ok("La misma persona en PC y teléfono queda como UN solo punto de venta", pp.length === 1 && pt.length === 1, "PC " + pp.length + ", teléfono " + pt.length + " · " + JSON.stringify(pp.map(function (x) { return x.n + " " + x.cajero + " " + x.sesion; })));
+
+  // 4b) Tres equipos escriben la misma lista a la vez: el cliente pide, el PC y el teléfono cambian otros pedidos
+  var p4 = APP.DB.crearPedido(nid, [{ sku: "SKU-1001", cantidad: 1 }], "", retiro.toISOString());
+  await esp(LATENCIA * 12);
+  var p5 = APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 1 }], "", retiro.toISOString());
+  PC.DB.cambiarEstadoPedido(nid, p2.id, "preparacion", "Ana");
+  TEL.DB.cambiarEstadoPedido(nid, p4.id, "preparacion", "Ana");
+  await esp(LATENCIA * 25);
+  var est = function (eq, id) { return (eq.DB.pedidosDeNegocio(nid).filter(function (p) { return p.id === id; })[0] || {}).estado; };
+  ok("Tres equipos a la vez: los tres cambios quedan en todos los equipos", [PC, TEL, APP].every(function (eq) { return est(eq, p5.id) === "solicitado" && est(eq, p2.id) === "preparacion" && est(eq, p4.id) === "preparacion"; }),
+    [PC, TEL, APP].map(function (eq) { return eq.nombre + ": " + [p5.id, p2.id, p4.id].map(function (i) { return est(eq, i); }).join(","); }).join(" | "));
+  // 4c) El cliente cancela mientras el negocio marca el mismo pedido «listo»: todos terminan con el mismo estado
+  PC.DB.cambiarEstadoPedido(nid, p5.id, "preparacion", "Ana");
+  await esp(LATENCIA * 12);
+  APP.DB.cambiarEstadoPedido(nid, p5.id, "cancelado", "Carla");
+  try { TEL.DB.cambiarEstadoPedido(nid, p5.id, "listo", "Ana"); } catch (e) {}
+  await esp(LATENCIA * 25);
+  var e5 = [PC, TEL, APP].map(function (eq) { return est(eq, p5.id); });
+  ok("Cancelar y marcar listo a la vez: todos los equipos terminan con el mismo estado", e5[0] === e5[1] && e5[1] === e5[2], e5.join(","));
+  // 4d) Los avisos del negocio (lista que crece desde varios equipos) no se pierden
+  var avPC = (PC.DB.sesionActual().avisos || []).length, avTEL = (TEL.DB.sesionActual().avisos || []).length;
+  ok("Los avisos del negocio coinciden en PC y teléfono", avPC === avTEL && avPC > 0, "PC " + avPC + ", teléfono " + avTEL);
+
+  // 5) Sin internet: el cambio queda en el equipo y no se pierde lo demás
+  TEL.sinRed = true;
+  var p3 = APP.DB.crearPedido(nid, [{ sku: "SKU-1004", cantidad: 1 }], "", retiro.toISOString());
+  await esp(LATENCIA * 12);
+  ok("Con el teléfono sin internet, el PC igual recibe el pedido", PC.DB.pedidosDeNegocio(nid).some(function (p) { return p.id === p3.id; }));
+  TEL.sinRed = false;
+
+  // 6) La nube rechaza un guardado (permisos): se avisa con el código y lo demás sigue
+  PC.rechazar = function (o) { return o.col === "clientes"; };
+  var antesErr = (PC.errores || []).length;
+  try { PC.DB.guardarClienteDeNegocio(nid, { rut: rut(18627093), nombre: "Pedro", apellido: "Rechazo", correo: "pedro@prueba.test", telefono: "951234567", monto: 10000, sinContrato: true }); } catch (e) {}
+  await esp(LATENCIA * 12);
+  ok("Un rechazo de la nube queda registrado con su colección y código", (PC.errores || []).slice(antesErr).some(function (t) { return /clientes\//.test(t) && /permission/.test(t); }), (PC.errores || []).slice(antesErr).join(" | "));
+  PC.rechazar = null;
+
+  // ===================== 7) RELACIONES: lo que se elimina no deja nada vivo (28-nov-2026) =====================
+  // 7a) Cuenta de trabajador: con la caja abierta no se puede; al eliminarla sale del turno, de cajeros y de su ficha,
+  //     y su sesión abierta en otro equipo queda marcada como eliminada (la pantalla la cierra)
+  var TRAB = nuevoEquipo("Teléfono del cajero");
+  await listos([TRAB]);
+  var rutT = rut(15937264), trab = await PC.DB.guardarTrabajador(nid, { nombre: "Pedro Cajero", rut: rutT, correo: "pedro.cajero@prueba.test", perfil: "cajero", permisos: ["ventas.registrar"] }, "ClaveCajero1");
+  PC.DB.guardarFichaCajero(nid, { nombre: "Pedro Cajero", rut: rutT, cargo: "Cajero", horarios: [] });
+  try { PC.DB.abrirTurnoTrabajo(nid, "Ana Prueba", [{ id: "ADMIN", nombre: "Ana Prueba" }, { id: trab.id, nombre: "Pedro Cajero" }]); } catch (e) { PC.DB.activosDelTurno(nid, [{ id: "ADMIN", nombre: "Ana Prueba" }, { id: trab.id, nombre: "Pedro Cajero" }]); }
+  PC.DB.guardarDatoNegocio(nid, "puestos", [{ id: "PV2-x", n: 2, cajero: "Pedro Cajero", trabajadorId: trab.id, desde: new Date().toISOString(), fondo: 0, reservas: {} }]);
+  await esp(LATENCIA * 14);
+  try { await TRAB.DB.iniciarSesion(trab.id, "ClaveCajero1"); } catch (e) {}
+  ok("El cajero entra con su cuenta en su teléfono", !!(TRAB.DB.trabajadorSesion() && TRAB.DB.trabajadorSesion().id === trab.id));
+  var errCaja = ""; try { PC.DB.cambiarEstadoTrabajador(nid, trab.id, "eliminar"); } catch (e) { errCaja = e.message; }
+  ok("Con la caja abierta no se puede eliminar al cajero (primero su arqueo)", /caja abierta/.test(errCaja), errCaja || "se eliminó igual");
+  PC.DB.guardarDatoNegocio(nid, "puestos", []);
+  await esp(LATENCIA * 12);
+  PC.DB.cambiarEstadoTrabajador(nid, trab.id, "eliminar");
+  await esp(LATENCIA * 16);
+  var nT = TEL.DB.sesionActual();
+  ok("Cajero eliminado: ya no está en las cuentas, el turno, los cajeros ni las fichas (visto desde otro equipo)",
+    !(nT.cuentasEquipo || []).some(function (x) { return x.id === trab.id; }) && !((nT.turno && nT.turno.activos) || []).some(function (a) { return a.id === trab.id; }) &&
+    (nT.cajeros || []).indexOf("Pedro Cajero") < 0 && !(nT.fichasCajeros || []).some(function (f) { return f.nombre === "Pedro Cajero"; }),
+    JSON.stringify({ cuentas: (nT.cuentasEquipo || []).length, activos: nT.turno && nT.turno.activos, cajeros: nT.cajeros }));
+  ok("La sesión del cajero eliminado queda marcada como eliminada en su teléfono", (TRAB.DB.trabajadorSesion() || {}).estado === "eliminada", JSON.stringify(TRAB.DB.trabajadorSesion()));
+
+  // 7b) Producto dado de baja: con pedidos abiertos que lo incluyen se avisa; al darlo de baja se limpian cupones y ofertas
+  ok("Se detectan los pedidos abiertos que incluyen un producto", PC.DB.pedidosConProducto(nid, "SKU-1002").length > 0, JSON.stringify(PC.DB.pedidosConProducto(nid, "SKU-1002")));
+  PC.DB.guardarDatoNegocio(nid, "cupones", [{ id: "CU1", codigo: "BEBIDA10", tipo: "producto", sku: "SKU-1004", activo: true, descuento: { modo: "%", valor: 10 } }, { id: "CU2", codigo: "TODO5", tipo: "general", activo: true, descuento: { modo: "%", valor: 5 } }]);
+  var tiendaAhora = PC.DB.sesionActual().tienda || {};
+  PC.DB.guardarDatoNegocio(nid, "tienda", Object.assign({}, tiendaAhora, { ofertas: [{ sku: "SKU-1004", precio: 900, hasta: "2099-01-01" }, { sku: "SKU-1003", precio: 800, hasta: "2099-01-01" }], destacados: ["SKU-1004", "SKU-1003"] }));
+  await esp(LATENCIA * 12);
+  PC.DB.limpiarProductoDadoDeBaja(nid, "SKU-1004", "Bebida");
+  await esp(LATENCIA * 16);
+  var nB = TEL.DB.sesionActual(), cu1 = (nB.cupones || []).filter(function (x) { return x.id === "CU1"; })[0], cu2 = (nB.cupones || []).filter(function (x) { return x.id === "CU2"; })[0];
+  ok("Producto dado de baja: su cupón queda inactivo y los demás cupones siguen (visto desde otro equipo)", cu1 && cu1.activo === false && cu2 && cu2.activo !== false, JSON.stringify(nB.cupones));
+  ok("Producto dado de baja: sale de las ofertas y destacados de la tienda, el resto queda", !(nB.tienda.ofertas || []).some(function (o) { return o.sku === "SKU-1004"; }) && (nB.tienda.ofertas || []).some(function (o) { return o.sku === "SKU-1003"; }) && (nB.tienda.destacados || []).join() === "SKU-1003", JSON.stringify(nB.tienda.ofertas) + " " + JSON.stringify(nB.tienda.destacados));
+
+  // 7c) Cliente archivado: sus reservas vigentes se cancelan
+  var rutC2 = rut(16283947);
+  PC.DB.guardarClienteDeNegocio(nid, { rut: rutC2, nombre: "Rosa", apellido: "Reserva", correo: "rosa@prueba.test", telefono: "941234567", monto: 0, sinContrato: true });
+  PC.DB.guardarDatoNegocio(nid, "servicios", [{ id: "SV1", nombre: "Asesoría", duracion: 30, precio: 5000, activo: true }]);
+  await esp(LATENCIA * 12);
+  var cli2 = (PC.DB.clientesDeNegocio(nid) || []).filter(function (x) { return x.nombre === "Rosa"; })[0];
+  var maniana = new Date(Date.now() + 86400000); maniana.setHours(11, 0, 0, 0);
+  var resv = null; try { resv = PC.DB.crearReserva(nid, { servicioId: "SV1", clienteId: cli2.id, inicio: maniana.toISOString(), sobrecupo: true }); } catch (e) { console.log("  (reserva: " + e.message + ")"); }
+  await esp(LATENCIA * 12);
+  PC.DB.actualizarClienteDeNegocio(nid, cli2.id, { eliminadoEn: new Date().toISOString() });
+  await esp(LATENCIA * 16);
+  var rv = ((TEL.DB.sesionActual().reservas) || []).filter(function (r) { return resv && r.id === resv.id; })[0];
+  ok("Cliente archivado: su reserva vigente queda cancelada (visto desde otro equipo)", rv && rv.estado === "cancelada", JSON.stringify(rv));
+
+  // 7d) Negocio cerrado: sus pedidos abiertos se cancelan, el cliente recibe aviso y ya no puede pedir
+  var abiertosAntes = PC.DB.pedidosDeNegocio(nid).filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length;
+  PC.DB.eliminarNegocio(nid);
+  await esp(LATENCIA * 16);
+  var abiertosDespues = APP.DB.pedidosDeCliente(cli.id).filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length;
+  ok("Negocio cerrado: sus pedidos abiertos quedan cancelados para el cliente", abiertosAntes > 0 && abiertosDespues === 0, "antes " + abiertosAntes + ", después " + abiertosDespues);
+  var errPed = ""; try { APP.DB.crearPedido(nid, [{ sku: "SKU-1001", cantidad: 1 }], "", retiro.toISOString()); } catch (e) { errPed = e.message; }
+  ok("Negocio cerrado: el cliente ya no puede hacer pedidos", !!errPed, "se creó el pedido");
+
+  console.log("\n=== Simultaneidad con la nube ===");
+  R.ok.forEach(function (t) { console.log("  OK   " + t); });
+  R.fallas.forEach(function (t) { console.log("  FALLA " + t); });
+  console.log("\n" + R.ok.length + " correctas, " + R.fallas.length + " fallas. Transacciones: PC " + (PC.transacciones || 0) + ", teléfono " + (TEL.transacciones || 0) + ", app " + (APP.transacciones || 0));
+  process.exit(R.fallas.length ? 1 : 0);
+})().catch(function (e) { console.error("La prueba se cayó:", e && e.stack || e); process.exit(2); });

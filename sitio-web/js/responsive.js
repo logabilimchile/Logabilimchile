@@ -60,24 +60,39 @@
 (function () {
   var seguro = location.protocol === "https:" || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   if ("serviceWorker" in navigator && seguro) {
-    // (auditoría, punto 43) La versión nueva se descarga completa en segundo plano. Cuando está lista, se avisa «Hay una
-    // versión nueva» y, al aceptar, la app cambia de una sola vez (se recarga entera con la versión nueva).
-    var recargando = false;
+    // (auditoría, punto 43) La versión nueva se descarga completa en segundo plano y la app cambia de una sola vez.
+    // (28-nov-2026) Sin aviso ni botón: se pidió que el sitio se actualice solo. La versión nueva se activa en un momento
+    // seguro, para no cortar nada: al salir de la app o cambiar de pestaña, o tras 1 minuto sin tocar la pantalla, y nunca
+    // con una ventana abierta, escribiendo en un campo o con una venta en curso en la caja.
+    var recargando = false, swEnEspera = null, ultimoToque = Date.now();
     navigator.serviceWorker.addEventListener("controllerchange", function () { if (recargando) return; recargando = true; location.reload(); });
-    function avisarVersion(sw) {
-      if (!sw || document.getElementById("app-version-nueva")) return;
-      var a = document.createElement("div");
-      a.id = "app-version-nueva"; a.className = "app-version-nueva"; a.setAttribute("role", "status");
-      a.innerHTML = '<span>Hay una versión nueva de CREDIBARRIO.</span><button type="button">Actualizar</button>';
-      a.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;display:flex;gap:12px;align-items:center;" +
-        "background:var(--superficie,#fff);color:var(--texto,#0b2a3c);border:1px solid var(--borde,#d6dbe4);border-radius:12px;padding:10px 14px;box-shadow:0 8px 24px rgba(0,0,0,.18);font:inherit;max-width:calc(100vw - 32px)";
-      a.querySelector("button").style.cssText = "font:inherit;font-weight:700;border:0;border-radius:8px;padding:6px 12px;cursor:pointer;background:var(--acento,#4152d9);color:#fff";
-      a.querySelector("button").addEventListener("click", function () { a.querySelector("button").disabled = true; sw.postMessage({ tipo: "actualizar" }); });
-      document.body.appendChild(a);
+    ["pointerdown", "keydown", "touchstart", "wheel"].forEach(function (ev) { window.addEventListener(ev, function () { ultimoToque = Date.now(); }, { passive: true, capture: true }); });
+    function ocupado() {
+      try { if (window.CREDI_OCUPADO && window.CREDI_OCUPADO()) return true; } catch (e) {}
+      if (document.querySelector(".mdl-velo, [role=dialog][aria-modal=true]")) return true;
+      var f = document.activeElement;
+      return !!(f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.value);
     }
+    function aplicar() {
+      if (!swEnEspera || recargando) return;
+      if (!document.hidden && (Date.now() - ultimoToque < 60000 || ocupado())) return;
+      if (document.hidden && ocupado()) return;
+      swEnEspera.postMessage({ tipo: "actualizar" });
+      swEnEspera = null;
+    }
+    function avisarVersion(sw) {
+      if (!sw) return;
+      swEnEspera = sw;
+      aplicar();
+    }
+    document.addEventListener("visibilitychange", aplicar);
+    setInterval(aplicar, 15000);
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("sw.js").then(function (reg) {
-        if (reg.waiting && navigator.serviceWorker.controller) avisarVersion(reg.waiting);
+        // Al abrir la página con una versión nueva ya esperando: se cambia de inmediato (aún no hay nada en curso).
+        // Antes, en el computador la pestaña quedaba en la versión vieja por días (recargar no la cambia) y la web se
+        // comportaba distinto que la app.
+        if (reg.waiting && navigator.serviceWorker.controller) { if (!ocupado()) reg.waiting.postMessage({ tipo: "actualizar" }); else avisarVersion(reg.waiting); }
         reg.addEventListener("updatefound", function () {
           var nuevo = reg.installing;
           if (!nuevo) return;
@@ -148,17 +163,21 @@
   // Sin número: una sola venta guarda varias cosas (venta, stock, avisos) y «6 cambios» confundía
   function texto(n, anteriores) { return n || anteriores ? "tus ventas y cambios quedan guardados" : ""; }
   // (20-nov-2026) Un guardado que la nube rechazó sí se muestra (una vez por error): el cambio quedó solo en este equipo
-  var errorVisto = 0;
+  var errorVisto = 0, motivosVistos = {};
   function avisarError(s) {
     if (!s.error || s.error.fecha === errorVisto) return false;
     errorVisto = s.error.fecha;
+    // (28-nov-2026) Un mismo rechazo (mismo código y mismo dato) se avisa una sola vez por sesión: no cada vez que se guarda
+    var motivo = s.error.codigo + "|" + (s.error.dato || "");
+    if (motivosVistos[motivo]) return false;
+    motivosVistos[motivo] = 1;
     var e = caja(); clearTimeout(ocultar);
     // (28-nov-2026) El sitio ya reintentó solo 3 veces antes de mostrar esto. Aviso con el diseño del sitio, el código del
     // error (para soporte) y dos acciones: «Reintentar» (vuelve a enviar lo pendiente) y cerrar.
     var txt = { "permission-denied": "La nube no aceptó el cambio (permisos).", "invalid-argument": "La nube no aceptó el formato del cambio.",
       "unauthenticated": "Tu sesión en la nube venció: cierra sesión y vuelve a entrar.", "preparar": "No se pudo preparar el envío." }[s.error.codigo] || "Parece un problema de conexión.";
     e.innerHTML = '<svg class="sync-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 7.97"/><path d="M12 12v4M12 19.5v.01"/></svg>' +
-      '<div class="sync-txt"><b>No se pudo guardar en la nube</b><span>El último cambio quedó guardado en este equipo. ' + txt + ' <small>Código: ' + String(s.error.codigo).replace(/[<>&"]/g, "") + '</small></span></div>' +
+      '<div class="sync-txt"><b>No se pudo guardar en la nube</b><span>El último cambio quedó guardado en este equipo. ' + txt + ' <small>Código: ' + String(s.error.codigo).replace(/[<>&"]/g, "") + (s.error.dato ? ' · dato: ' + String(s.error.dato).replace(/[<>&"]/g, "") : '') + '</small></span></div>' +
       '<div class="sync-acc"><button type="button" class="sync-reintentar">Reintentar</button><button type="button" class="sync-cerrar" aria-label="Cerrar el aviso">×</button></div>';
     e.className = "sync-aviso error visible"; e.setAttribute("role", "alert");
     var cerrar = function () { e.className = "sync-aviso"; e.setAttribute("role", "status"); };

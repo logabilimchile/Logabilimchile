@@ -279,7 +279,6 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--marca); }
 .perfil-tarjeta > * { position: relative; }
 .perfil-tarjeta .et { font-size: .625rem !important; font-weight: 700 !important; letter-spacing: .07em !important; text-transform: uppercase; color: #808999 !important; line-height: 1.3; }
 .perfil-tarjeta .val { margin-top: 6px; font-size: clamp(1.45rem, 2vw, 1.85rem) !important; font-weight: 700 !important; letter-spacing: -0.02em; line-height: 1.1; color: var(--L-tinta) !important; font-variant-numeric: tabular-nums; }
-.kpi-barra { display: block; width: 38px; height: 4px; margin: 10px 0 2px; border-radius: 999px; background: linear-gradient(90deg, var(--k1, #60A5FA), var(--k2, #4152D9)); }
 .perfil-tarjeta .db-sub, .perfil-tarjeta small { font-size: .75rem !important; color: var(--L-suave) !important; }
 .perfil-tarjeta.con-anillo { padding-right: 92px !important; }
 .kpi-anillo { position: absolute; right: 20px; top: 50%; width: 60px; height: 60px; margin-top: -30px; border-radius: 50%;

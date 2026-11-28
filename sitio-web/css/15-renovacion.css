@@ -233,15 +233,15 @@ html body #perfil-contenido > .sec-titulo:not(#_) { background: #FFFFFF; border:
    todo el ancho, igual que el título: una caja suelta (barra de botones, tarjeta, tabla o aviso de "aún no hay…") o,
    dentro de .fx-raiz, una que cruza las dos columnas. En computador (1280 px o más) .fx-raiz pone las tarjetas en dos
    columnas, así que ahí el título NO se une a una tarjeta de media pantalla: queda en su propia caja. La tarjeta
-   angosta de «Caja» (.cx-bloqueo) tampoco se une. Solo cambia el aspecto. */
+   de «Caja cerrada» (.cx-bloqueo) también se une desde el 28-nov-2026. Solo cambia el aspecto. */
 @media (max-width: 560px) { html body #perfil-contenido > .sec-cab { --cab-r: 16px; } }
 @supports selector(:has(*)) {
   /* 1. Caja suelta justo después del título (con o sin un mensaje oculto en medio): en todos los anchos */
-  html body #perfil-contenido > .sec-cab:not(#_):has(+ :is(.barra-herr, .db-card:not(.cx-bloqueo), .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]), + [hidden] + :is(.barra-herr, .db-card:not(.cx-bloqueo), .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden])) {
+  html body #perfil-contenido > .sec-cab:not(#_):has(+ :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]), + [hidden] + :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden])) {
     border-radius: var(--cab-r, 18px) var(--cab-r, 18px) 0 0 !important; border-bottom-width: 0 !important; margin-bottom: 0 !important;
   }
-  html body #perfil-contenido > .sec-cab + :is(.barra-herr, .db-card:not(.cx-bloqueo), .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]):not(#_),
-  html body #perfil-contenido > .sec-cab + [hidden] + :is(.barra-herr, .db-card:not(.cx-bloqueo), .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]):not(#_) {
+  html body #perfil-contenido > .sec-cab + :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]):not(#_),
+  html body #perfil-contenido > .sec-cab + [hidden] + :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]):not(#_) {
     margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 1px solid rgba(30, 42, 74, .07) !important;
   }
   /* 2. Dentro de .fx-raiz, lo que siempre cruza todo el ancho: en todos los anchos */
@@ -1702,7 +1702,7 @@ html body .sc .sc-svg text:not(#_) { stroke: none !important; }
 .sc-tramos small { font-size: .6875rem; color: #66708C; }
 .sc-tramos span.actual { background: var(--tc); }
 .sc-tramos span.actual b, .sc-tramos span.actual small { color: #FFFFFF; }
-.sc-clausula { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: #F6F7FC; border-left: 3px solid var(--sc); font-size: .75rem; line-height: 1.5; color: #4A5573; }
+.sc-clausula { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: #F6F7FC; border: 1px solid rgba(27, 28, 168, .08); font-size: .75rem; line-height: 1.5; color: #4A5573; }
 .sc-tips { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: .875rem; }
 @media (max-width: 760px) {
   .sc-cuerpo { grid-template-columns: minmax(0, 1fr); }
@@ -1996,7 +1996,6 @@ html body .tn-agregar:not(#_) { border-radius: 12px !important; }
 .tn-tipo b { font-size: .875rem; font-weight: 600; line-height: 1.3; } .tn-tipo small { font-size: .75rem; color: #66708C; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tn-tipo:has(input:checked) { border-color: #1B1CA8; box-shadow: 0 0 0 1px #1B1CA8 inset; }
 .pn-tipo-caja { margin: 0 0 14px; } .pn-tipo-t { margin: 0; font-weight: 700; font-size: .875rem; }
-.tn-tipo-aviso { border: 2px dashed rgba(65, 82, 217, .35) !important; }
 .sv-lista { display: flex; flex-direction: column; gap: 8px; }
 .sv-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(30, 42, 74, .08); }
 .sv-item.off { opacity: .55; }
@@ -2015,8 +2014,9 @@ html body .tn-agregar:not(#_) { border-radius: 12px !important; }
 .ag-dias button[aria-pressed="true"] { background: #4152D9; border-color: #4152D9; color: #FFFFFF; }
 .ag-dias button[aria-pressed="true"] small { color: rgba(255, 255, 255, .85); }
 .rs-lista { display: flex; flex-direction: column; gap: 10px; }
-.rs-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid rgba(30, 42, 74, .08); background: #FFFFFF; border-left: 4px solid #4152D9; }
-.rs-card.rs-reservada { border-left-color: #F59E0B; } .rs-card.rs-cancelada, .rs-card.rs-noasistio { border-left-color: #DC2626; opacity: .7; } .rs-card.rs-atendida { border-left-color: #9AA3BF; }
+.rs-card { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 16px; border: 1px solid rgba(30, 42, 74, .08); background: #FFFFFF; }
+/* (28-nov-2026) Estado de la reserva con borde fino completo, sin franja lateral */
+.rs-card.rs-reservada { border-color: rgba(245, 158, 11, .55); } .rs-card.rs-cancelada, .rs-card.rs-noasistio { border-color: rgba(220, 38, 38, .45); opacity: .7; } .rs-card.rs-atendida { border-color: rgba(154, 163, 191, .6); }
 .rs-hora { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; background: rgba(65, 82, 217, .07); }
 .rs-hora b { font-size: 1.0625rem; } .rs-hora small { font-size: .75rem; color: #66708C; }
 .rs-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -2032,7 +2032,7 @@ html body .tn-agregar:not(#_) { border-radius: 12px !important; }
 .tn-serv-txt { grid-area: t; min-width: 0; } .tn-serv-txt b { display: block; font-size: .875rem; } .tn-serv-txt small { font-size: .75rem; color: #66708C; }
 .tn-serv-precio { grid-area: p; text-align: right; }
 .tn-serv .tn-agregar { grid-area: b; width: auto; min-height: 34px; padding: 0 14px; }
-.cf-card { border-left: 4px solid #4152D9 !important; }
+.cf-card { }   /* (28-nov-2026) sin franja lateral */
 .cf-cab { display: flex; gap: 16px; align-items: center; }
 .cf-cab h2 { margin: 0 0 4px; font-size: 1rem; }
 .cf-sug { margin: 6px 0 0; font-size: .875rem; font-weight: 600; }
@@ -2599,8 +2599,8 @@ html[data-credi-modo] body #perfil-contenido .pg-tabs > button[aria-selected="tr
 
 /* --- Avisos: franja de color al costado, como los mensajes de un banco --- */
 html[data-credi-modo] body #perfil-contenido .vt-msg:not([hidden]):not(#_) {
-  display: block; padding: 13px 16px; border: 0; border-left: 4px solid currentColor;
-  border-radius: 6px 16px 16px 6px; font-weight: 600;
+  display: block; padding: 13px 16px; border: 1px solid currentColor;
+  border-radius: 12px; font-weight: 600;
 }
 html[data-credi-modo] body #perfil-contenido .vt-msg.ok:not(#_) { background: rgba(5, 150, 105, .09); color: #047857; }
 html[data-credi-modo] body #perfil-contenido .vt-msg.malo:not(#_) { background: rgba(220, 38, 38, .08) !important; color: #B91C1C !important; }
@@ -2624,7 +2624,7 @@ html[data-credi-modo] body #perfil-contenido :is(.ld-faltante, .ld-falta):not(#_
 @media (max-width: 1199px) {
   html[data-credi-modo] body #perfil-contenido .rc-tabla-wrap .rc-tabla tr > td:last-child:not([colspan]):not(#_),
   html[data-credi-modo] body #perfil-contenido .rc-tabla-wrap .rc-tabla thead tr > th:last-child:not([colspan]):not(#_) {
-    background-color: #FFFFFF !important; box-shadow: -10px 0 12px -10px rgba(16, 26, 110, .25);
+    background-color: #FFFFFF !important; box-shadow: inset 1px 0 0 rgba(27, 28, 168, .08);   /* (28-nov-2026) línea fina como las de la tabla, sin sombra oscura */
   }
 }
 /* Ningún título ni etiqueta se parte a mitad de palabra */
@@ -2754,7 +2754,7 @@ html[data-credi-modo] body .perfil-lateral .perfil-nombre .perfil-nombre-flecha:
 #perfil-contenido .hv-tabla tr.hv-sep-hoy > td { background: rgba(14, 159, 110, .10); border-top: 2px solid rgba(14, 159, 110, .45); }
 #perfil-contenido .hv-tabla tr.hv-sep-hoy b { color: #0B7A55; }
 #perfil-contenido .hv-tabla tr.hv-hoy > td { background: rgba(14, 159, 110, .05); }
-#perfil-contenido .hv-tabla tr.hv-hoy > td:first-child { box-shadow: inset 3px 0 0 #0E9F6E; }
+#perfil-contenido .hv-tabla tr.hv-hoy > td:first-child { font-weight: 700; }   /* (28-nov-2026) sin franja lateral */
 #perfil-contenido .hv-chip-hoy { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: .625rem; font-weight: 800;
   background: #0E9F6E; color: #fff; letter-spacing: .04em; vertical-align: middle; }
 #perfil-contenido .hv-resumen { margin-top: 14px; border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
@@ -3006,8 +3006,16 @@ html body .cx-alerta-fiado.grave:not(#_) { background: rgba(220, 38, 38, .09); b
 .tt-marca:has(input:checked) { border-color: rgba(var(--marca-rgb, 65, 82, 217), .45); background: rgba(var(--marca-rgb, 65, 82, 217), .06); }
 .tt-marca span { display: flex; flex-direction: column; gap: 2px; }
 .tt-marca small { color: var(--suave); font-size: .75rem; }
-.mdl-asignar .pv-contar { margin: 6px 0 12px; }
-.mdl-asignar .pv-contar summary { cursor: pointer; font-weight: 600; color: var(--suave); margin-bottom: 8px; }
+/* (28-nov-2026) Asignar punto de venta en dos columnas (sin desplazamiento en computador): datos a la izquierda, conteo a la derecha */
+.mdl-asignar.mdl-ancha { width: min(980px, 100%); }
+.mdl-asignar .pv-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.mdl-asignar .pv-col > .cj-sub:first-child { margin-top: 0; }
+.mdl-asignar .pv-contar .den-tabla td, .mdl-asignar .pv-contar .den-tabla th { padding-top: 5px; padding-bottom: 5px; }
+.mdl-asignar .pv-monto { position: relative; display: block; }
+.mdl-asignar .pv-monto i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); z-index: 1; font-style: normal; font-weight: 700; color: var(--ds-texto-suave, #5B6480); pointer-events: none; }
+html body .mdl-asignar .pv-monto input:not(#_):not(#__):not(#___) { width: 100% !important; padding-left: 30px !important; font-size: 1.05rem !important; font-weight: 700 !important; }
+.mdl-asignar .pv-link { font-weight: 600; color: var(--ds-marca, #1B1CA8); text-decoration: underline; }
+@media (max-width: 839px) { .mdl-asignar .pv-cols { grid-template-columns: 1fr; gap: 8px; } }
 /* Historial: las ventas anuladas siguen en el registro, atenuadas */
 #perfil-contenido tr.hv-anulada > td { opacity: .62; }
 #perfil-contenido tr.hv-anulada .estado-chip { opacity: 1; }
@@ -3205,7 +3213,12 @@ html body #perfil-contenido .hz-fichas:not(#_) { grid-template-columns: repeat(a
 
 /* (20-nov-2026) Columna de acciones fija a la derecha: una sombra suave indica que la tabla sigue debajo y se desliza de lado
    (antes tapaba la columna «Margen» sin ninguna señal de que hubiera más) */
-html body .rc-tabla-wrap .db-acc-col:not(#_) { box-shadow: -10px 0 12px -10px rgba(11, 42, 60, .35); }
+html body .rc-tabla-wrap .db-acc-col:not(#_) { box-shadow: inset 1px 0 0 rgba(27, 28, 168, .08); }
+/* (28-nov-2026) Bajo 1280 px la columna de acciones mide 96 px: sus botones van en cuadrícula de 2 (antes iban en una sola
+   fila y los dos últimos quedaban cortados) */
+@media (max-width: 1279px) {
+  html[data-credi-modo] body #perfil-contenido td.db-acc-col:not(#_):not(#__) { display: grid; grid-template-columns: repeat(2, 34px); justify-content: end; align-content: center; gap: 6px; white-space: normal; }
+}
 /* Inventario en pantallas medianas: columnas más justas para que la tabla quepa entera */
 @media (max-width: 1400px) and (min-width: 761px) {
   html body #perfil-contenido .rc-tabla-wrap > .rc-tabla:has(.inv-sku) :is(th, td):not(#_) { padding-left: 5px !important; padding-right: 5px !important; }
@@ -3693,7 +3706,7 @@ html[data-credi-modo] body.ver-perfil :is(.perfil-rol, .extras-tit, .menu-grupo,
 /* Ventanas emergentes: vidrio blanco, botones de la marca y campos como en el resto */
 html[data-credi-modo] body .mdl-velo:not(#_):not(#__) { background: rgba(18, 20, 80, .3) !important; -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
 html[data-credi-modo] body .mdl:not(#_):not(#__) { border: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 28px !important; background: rgba(255, 255, 255, .94) !important; -webkit-backdrop-filter: blur(20px) !important; backdrop-filter: blur(20px) !important; box-shadow: 0 40px 80px -40px rgba(27, 28, 168, .5) !important; }
-html[data-credi-modo] body .mdl :is(.rc-btn, .rc-link.permitir):not(#_):not(#__) { border-radius: 12px !important; background: var(--marca-oscura) !important; border-color: var(--marca-oscura) !important; color: #FFFFFF !important; font-weight: 600 !important; box-shadow: 0 12px 24px -16px rgba(27, 28, 168, .8) !important; }
+html[data-credi-modo] body .mdl .rc-btn:not(#_):not(#__) { border-radius: 12px !important; background: var(--marca-oscura) !important; border-color: var(--marca-oscura) !important; color: #FFFFFF !important; font-weight: 600 !important; box-shadow: 0 12px 24px -16px rgba(27, 28, 168, .8) !important; }
 html[data-credi-modo] body .mdl .rc-btn:hover:not(#_):not(#__) { background: var(--marca) !important; }
 html[data-credi-modo] body .mdl .rc-sec:not(#_):not(#__) { border-radius: 12px !important; background: #FFFFFF !important; border-color: rgba(27, 28, 168, .14) !important; color: var(--marca-oscura) !important; font-weight: 600 !important; }
 html[data-credi-modo] body .mdl label:not(#_):not(#__) { text-transform: none !important; letter-spacing: 0 !important; color: #4A5366 !important; font-size: .75rem !important; font-weight: 600 !important; }
@@ -3708,9 +3721,9 @@ html[data-credi-modo] body.ver-perfil #perfil-contenido .rc-tabla td:not(#_):not
    ===================================================================================== */
 html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral:not(#_):not(#__) { display: flex !important; flex-direction: column !important; gap: 0 !important; padding: 0 !important; overflow: hidden !important; background: rgba(247, 248, 253, .86) !important; }
 
-/* Encabezado: solo la marca y el botón de contraer */
+/* Encabezado: solo la marca (centrada, 28-nov-2026) y el botón de contraer */
 html body .perfil:not(.contraido) .perfil-lateral .perfil-cuenta:not(#_):not(#__) { display: contents !important; }
-html body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__) { order: 0 !important; flex: none !important; display: flex !important; align-items: center !important; justify-content: flex-start !important; width: auto !important; height: 72px !important; margin: 0 !important; padding: 0 64px 0 22px !important; border-bottom: 1px solid rgba(27, 28, 168, .07) !important; }
+html body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__) { order: 0 !important; flex: none !important; display: flex !important; align-items: center !important; justify-content: center !important; width: auto !important; height: 72px !important; margin: 0 !important; padding: 0 56px !important; border-bottom: 1px solid rgba(27, 28, 168, .07) !important; }
 @media (min-width: 840px) {
   html body .perfil:not(.contraido) .perfil-lateral #perfil-asa:not(#_):not(#__) { position: absolute !important; top: 18px !important; right: 16px !important; left: auto !important; z-index: 3 !important; display: grid !important; place-items: center !important; width: 36px !important; height: 36px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; }
   html body .perfil:not(.contraido) .perfil-lateral #perfil-asa:not(#_):not(#__)::before { display: none !important; }
@@ -3882,24 +3895,19 @@ html body .perfil .perfil-lateral #perfil-menu .menu-dev-tag:not(#_)::before { c
 /* =====================================================================================
    INDICADORES · lenguaje de terminal financiero (28-nov-2026)
    Antes: tarjeta genérica con un círculo de luz y una barrita de color (cian, violeta, rosado…) distinta en cada una.
-   Ahora: papel cuadriculado de gráfico, etiqueta con un rombo de «cotización», la cifra en números tabulares, una regla
-   de escala (como el eje de un gráfico de mercado) y la variación ▲ en verde / ▼ en rojo. Un solo color: el azul de la marca.
+   Ahora (28-nov-2026, sin relleno): tarjeta blanca lisa, etiqueta, la cifra en números tabulares y la variación ▲ en
+   verde / ▼ en rojo. Se quitaron el papel cuadriculado, el rombo y la regla de escala: no informaban nada.
    ===================================================================================== */
 html body #perfil-contenido .perfil-tarjeta:not(#_):not(#__) {
   min-height: 0; padding: 16px 18px 14px !important; border-radius: 16px !important;
   background-color: #FFFFFF !important;
-  background-image: linear-gradient(rgba(27, 28, 168, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(27, 28, 168, .035) 1px, transparent 1px) !important;
-  background-size: 18px 18px !important; background-position: -1px -1px !important;
+  background-image: none !important;
 }
 html body #perfil-contenido .perfil-tarjeta:not(#_)::before { display: none !important; }
 html body #perfil-contenido .perfil-tarjeta > .et:not(#_):not(#__) { display: flex !important; align-items: center; gap: 7px; min-height: 0 !important; color: #5B6480 !important; font-size: .6875rem !important; font-weight: 600 !important; letter-spacing: .04em !important; text-transform: uppercase; }
-html body #perfil-contenido .perfil-tarjeta > .et:not(#_)::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 1px; background: #1B1CA8; transform: rotate(45deg); }
+html body #perfil-contenido .perfil-tarjeta > .et:not(#_)::before { content: none !important; display: none !important; }   /* (28-nov-2026) sin rombo decorativo: no informaba nada */
 html body #perfil-contenido .perfil-tarjeta > .val:not(#_):not(#__) { margin-top: 10px; color: #0E1033 !important; font-size: clamp(1.5rem, 2vw, 1.9rem) !important; font-weight: 700 !important; letter-spacing: -.03em; font-variant-numeric: tabular-nums slashed-zero; font-feature-settings: "tnum" 1, "zero" 1; }
-html body #perfil-contenido .perfil-tarjeta .kpi-barra:not(#_):not(#__) {
-  width: 100%; height: 9px; margin: 10px 0 6px; border-radius: 0;
-  background: repeating-linear-gradient(90deg, rgba(27, 28, 168, .28) 0 1px, transparent 1px 10px) left bottom / 100% 5px no-repeat,
-              linear-gradient(rgba(27, 28, 168, .16), rgba(27, 28, 168, .16)) left bottom / 100% 1px no-repeat !important;
-}
+html body #perfil-contenido .perfil-tarjeta > .val:not(#_):not(#__) { margin-bottom: 6px; }
 html body #perfil-contenido .perfil-tarjeta :is(.inf-sub, small):not(#_):not(#__) { color: #66708C !important; font-size: .75rem !important; font-variant-numeric: tabular-nums; }
 html body #perfil-contenido .perfil-tarjeta.kpi-sube :is(.inf-sub, small):not(#_):not(#__) { color: #047857 !important; font-weight: 600; }
 html body #perfil-contenido .perfil-tarjeta.kpi-baja :is(.inf-sub, small):not(#_):not(#__) { color: #B91C1C !important; font-weight: 600; }
@@ -3907,7 +3915,7 @@ html body #perfil-contenido .perfil-tarjeta .kpi-anillo:not(#_) { background: co
 html body #perfil-contenido .perfil-tarjeta:hover:not(#_):not(#__) { transform: none; border-color: rgba(27, 28, 168, .22) !important; }
 /* Mosaicos «Hoy» del Resumen: el mismo lenguaje (sin círculos de luz ni barritas de colores) */
 html body #perfil-contenido .hoy-t:not(.hoy-principal):not(#_)::before { display: none !important; }
-html body #perfil-contenido .hoy-t:not(.hoy-principal):not(#_)::after { width: 100%; height: 5px; margin-top: 10px; border-radius: 0; background: repeating-linear-gradient(90deg, rgba(27, 28, 168, .28) 0 1px, transparent 1px 10px) left bottom / 100% 4px no-repeat, linear-gradient(rgba(27, 28, 168, .16), rgba(27, 28, 168, .16)) left bottom / 100% 1px no-repeat !important; }
+html body #perfil-contenido .hoy-t:not(.hoy-principal):not(#_)::after { display: none !important; content: none !important; }   /* (28-nov-2026) sin regla decorativa */
 
 /* =====================================================================================
    REPORTES E INFORMES DE VENTAS (28-nov-2026)
@@ -3923,13 +3931,13 @@ html body #rv-raiz .rv-t-cab:not(#_) { display: flex; flex-wrap: wrap; align-ite
 html body #rv-raiz .rv-t-cab h2:not(#_) { margin: 0; }
 html body #rv-raiz .rv-nota:not(#_) { color: #5B6480; font-size: .8125rem; }
 html body #rv-raiz .rv-nota b:not(#_) { color: #1B1CA8; }
-html body #rv-raiz .rv-graf:not(#_) { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; gap: 3px; height: 220px; padding: 0 0 22px; }
-html body #rv-raiz .rv-guias:not(#_) { position: absolute; inset: 0 0 22px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
-html body #rv-raiz .rv-guias i:not(#_) { display: block; height: 1px; background: rgba(27, 28, 168, .07); }
-html body #rv-raiz .rv-col:not(#_) { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
-html body #rv-raiz .rv-b:not(#_) { display: block; width: 100%; max-width: 34px; margin: 0 auto; border-radius: 4px 4px 1px 1px; background: rgba(27, 28, 168, .42); transition: background-color .15s; }
-html body #rv-raiz .rv-col.max .rv-b:not(#_), html body #rv-raiz .rv-col:hover .rv-b:not(#_) { background: #1B1CA8; }
-html body #rv-raiz .rv-col small:not(#_) { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); color: #7C85A3; font-size: .6875rem; white-space: nowrap; }
+html body :is(#rv-raiz, .hoy-graf) .rv-graf:not(#_) { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; gap: 3px; height: 220px; padding: 0 0 22px; }
+html body :is(#rv-raiz, .hoy-graf) .rv-guias:not(#_) { position: absolute; inset: 0 0 22px; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+html body :is(#rv-raiz, .hoy-graf) .rv-guias i:not(#_) { display: block; height: 1px; background: rgba(27, 28, 168, .07); }
+html body :is(#rv-raiz, .hoy-graf) .rv-col:not(#_) { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; min-width: 0; }
+html body :is(#rv-raiz, .hoy-graf) .rv-b:not(#_) { display: block; width: 100%; max-width: 34px; margin: 0 auto; border-radius: 4px 4px 1px 1px; background: rgba(27, 28, 168, .42); transition: background-color .15s; }
+html body :is(#rv-raiz, .hoy-graf) .rv-col.max .rv-b:not(#_), html body :is(#rv-raiz, .hoy-graf) .rv-col:hover .rv-b:not(#_) { background: #1B1CA8; }
+html body :is(#rv-raiz, .hoy-graf) .rv-col small:not(#_) { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); color: #7C85A3; font-size: .6875rem; white-space: nowrap; }
 html body #rv-raiz .rv-grid:not(#_) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
 html body #rv-raiz .rv-grid > .db-card:not(#_) { margin: 0 !important; }
 html body #rv-raiz .rv-grid h2:not(#_) { margin: 0 0 10px; font-size: 1rem; }
@@ -3971,12 +3979,12 @@ html body #perfil-contenido .tnc-dato span:not(#_) { color: #5B6480; font-size: 
 html body #perfil-contenido .tnc-dato b:not(#_) { color: #0E1033; font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 html body #perfil-contenido .tnc-dato b em:not(#_) { color: #7C85A3; font-size: .8125rem; font-style: normal; font-weight: 500; letter-spacing: 0; }
 html body #perfil-contenido .tnc-dato small:not(#_) { color: #7C85A3; font-size: .75rem; }
-html body #perfil-contenido .tnc-tabs:not(#_) { display: flex; gap: 4px; margin: 0 -20px; padding: 0 14px; border-top: 1px solid rgba(27, 28, 168, .07); overflow-x: auto; scrollbar-width: none; }
+html body #perfil-contenido .tnc-tabs:not(#_) { display: flex; gap: 4px; margin: 0 -20px; padding: 0 14px; border-top: 1px solid rgba(27, 28, 168, .07); flex-wrap: wrap; row-gap: 0; overflow: visible; }   /* (28-nov-2026) sin desplazamiento interno: si no caben, pasan a otra línea */
 html body #perfil-contenido .tnc-tabs a:not(#_) { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 14px 12px; color: #5B6480; font-size: .875rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 html body #perfil-contenido .tnc-tabs a svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html body #perfil-contenido .tnc-tabs a:hover:not(#_) { color: #1B1CA8; }
 html body #perfil-contenido .tnc-tabs a[aria-current="page"]:not(#_) { color: #1B1CA8; }
-html body #perfil-contenido .tnc-tabs a[aria-current="page"]:not(#_)::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; border-radius: 2px; background: #1B1CA8; }
+html body #perfil-contenido .tnc-tabs a[aria-current="page"]:not(#_)::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px; background: #1B1CA8; }
 @media (max-width: 760px) {
   html body #perfil-contenido .tnc:not(#_) { padding: 16px 16px 0; }
   html body #perfil-contenido .tnc-datos:not(#_) { grid-template-columns: 1fr 1fr; margin: 14px -16px 0; }
@@ -4105,8 +4113,8 @@ html body #perfil-contenido :is(.db-sub, .perfil-nota):not(#_):not(#__) { color:
 /* 6. Teléfono y tablet chica (< 840 px): solo el encabezado es azul; debajo, todo el fondo es claro y parejo
    (antes el azul asomaba entre contenedores y a los costados, como un borde). Los contenedores nunca se aplastan. */
 @media (max-width: 839px) {
-  html[data-credi-modo] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background: linear-gradient(#1B1CA8 0 72px, #F3F5FC 72px) !important; }
-  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background: linear-gradient(#D4D7EB 0 72px, #F3F5FC 72px) !important; }
+  html[data-credi-modo] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background: linear-gradient(#1B1CA8 0 150px, #F3F5FC 150px) !important; }
+  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background: linear-gradient(#D4D7EB 0 150px, #F3F5FC 150px) !important; }
 }
 html body #perfil-contenido > *:not(#_):not(#__):not(#___) { flex-shrink: 0 !important; min-width: 0; }
 
@@ -4114,16 +4122,16 @@ html body #perfil-contenido > *:not(#_):not(#__):not(#___) { flex-shrink: 0 !imp
    ingreso y registro. Mismos botones, campos, tarjetas, separaciones y colores que dentro de la app.
    Alto de botones y campos: 44 px (el mínimo táctil recomendado por las pautas de accesibilidad WCAG y de Apple). */
 :root { --ds-alto-control: 44px; }
-/* Botones principales y secundarios de todo el sitio */
-html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-btn, .pr-btn:not(.lb-sec), .rec-btn, .reg-boton):not(#_):not(#__):not(#___),
+/* Botones principales y secundarios de todo el sitio (28-nov-2026: sin .reg-boton, que en el registro es el título de la tarjeta, no un botón) */
+html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-btn, .pr-btn:not(.lb-sec), .rec-btn):not(#_):not(#__):not(#___),
 html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-sec, .pr-btn.lb-sec):not(#_):not(#__):not(#___) {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: var(--ds-alto-control) !important; padding: 0 18px !important; border-radius: var(--ds-radio-control) !important;
   font-size: .9375rem !important; font-weight: 600 !important; line-height: 1.2 !important; letter-spacing: 0 !important; text-transform: none !important;
   box-shadow: none !important; text-decoration: none !important; transition: background-color .15s, border-color .15s, color .15s !important;
 }
-html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-btn, .pr-btn:not(.lb-sec), .rec-btn, .reg-boton):not(#_):not(#__):not(#___) { border: 1px solid var(--ds-marca) !important; background: var(--ds-marca) !important; color: #FFFFFF !important; }
-html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-btn, .pr-btn:not(.lb-sec), .rec-btn, .reg-boton):hover:not(:disabled):not(#_):not(#__):not(#___) { border-color: var(--ds-marca-hover) !important; background: var(--ds-marca-hover) !important; }
+html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-btn, .pr-btn:not(.lb-sec), .rec-btn):not(#_):not(#__):not(#___) { border: 1px solid var(--ds-marca) !important; background: var(--ds-marca) !important; color: #FFFFFF !important; }
+html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-btn, .pr-btn:not(.lb-sec), .rec-btn):hover:not(:disabled):not(#_):not(#__):not(#___) { border-color: var(--ds-marca-hover) !important; background: var(--ds-marca-hover) !important; }
 html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-sec, .pr-btn.lb-sec):not(#_):not(#__):not(#___) { border: 1px solid rgba(27, 28, 168, .16) !important; background: var(--ds-superficie) !important; color: var(--ds-marca) !important; }
 html body :is(#vista, #vista-registro, #vista-scroll) :is(.rc-sec, .pr-btn.lb-sec):hover:not(:disabled):not(#_):not(#__):not(#___) { border-color: var(--ds-marca) !important; background: var(--ds-marca-suave) !important; }
 /* El botón de enviar de los formularios de ingreso y registro ocupa todo el ancho */
@@ -4167,4 +4175,76 @@ html body .cx > *:not(#_) { container-type: inline-size; min-width: 0; }
   html body .cx-pago:not(#_):not(#__) { grid-template-columns: minmax(0, 1fr) !important; }
   html body .cx-pago :is(input:not([type="checkbox"]):not([type="radio"]), select):not(#_):not(#__) { min-width: 0 !important; width: 100% !important; }
   html body .cx-pago > :last-child:not(#_):not(#__) { grid-column: 1 / -1; }
+}
+
+/* Escáner (precio, caja, compras): mientras se enciende la cámara se ve un marco de escaneo y «Abriendo la cámara…»,
+   nunca el ícono de «reproducir» de Android (el video lleva una imagen de espera transparente y sin controles). */
+html body .esc-video:not(#_) { position: relative; background: #0E1033 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 80' fill='none' stroke='%23FFFFFF' stroke-opacity='.85' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M18 26V16h14M102 26V16H88M18 54v10h14M102 54v10H88'/%3E%3Cpath d='M36 30v20M44 30v20M50 30v20M58 30v20M64 30v20M72 30v20M80 30v20' stroke-opacity='.45' stroke-width='2'/%3E%3C/svg%3E") center 42% / 46% auto no-repeat; }
+html body .esc-video:not(#_)::after { content: "Abriendo la cámara…"; position: absolute; left: 0; right: 0; bottom: 14px; z-index: 0; color: rgba(255, 255, 255, .75); font-size: .8125rem; font-weight: 500; text-align: center; pointer-events: none; }
+html body .esc-video video:not(#_) { position: relative; z-index: 1; background: transparent; }
+html body .esc-video video::-webkit-media-controls, html body .esc-video video::-webkit-media-controls-start-playback-button, html body .esc-video video::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; }
+
+/* Menú a la derecha en teléfono y tablet chica: exactamente igual que a la izquierda (misma tarjeta, márgenes y bordes
+   redondeados); solo cambia el lado desde donde se abre. */
+@media (max-width: 839px) {
+  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___) { left: 10px !important; right: 10px !important; width: auto !important; max-width: none !important; border-radius: 24px !important; }
+}
+@media (min-width: 600px) and (max-width: 839px) {
+  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___) { left: auto !important; width: 360px !important; }
+}
+/* (28-nov-2026) Resumen: el gráfico de los últimos 7 días usa el mismo componente que «Reportes e informes de ventas»
+   (.rv-graf), con el monto sobre cada barra y «Hoy» destacada en azul. Reemplaza las barras redondeadas con degradado. */
+html body .hoy-graf .rv-graf.con-valores:not(#_) { height: 170px; margin-top: 14px; padding-top: 18px; }
+html body .hoy-graf .rv-graf.con-valores .rv-guias:not(#_) { top: 18px; }
+html body .hoy-graf .rv-v:not(#_) { display: block; margin: 0 0 4px; text-align: center; color: #5B6480; font-size: .6875rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .hoy-graf .rv-col.rv-hoy .rv-v:not(#_), html body .hoy-graf .rv-col.rv-hoy small:not(#_) { color: #1B1CA8; font-weight: 700; }
+html body .hoy-graf .rv-b:not(#_) { max-width: 44px; }
+/* =====================================================================================
+   NOTIFICACIONES CON ESTRUCTURA (28-nov-2026)
+   Antes cada aviso era una fila de texto corrido. Ahora es una tarjeta: ícono de la categoría (con su color) · título
+   corto · texto · categoría y hace cuánto · la acción como botón a la derecha. Sin leer: título en negrita, punto azul y
+   borde de la marca. Leída: igual de legible, sin color de acento.
+   ===================================================================================== */
+html body #perfil-contenido .avisos > li.aviso.av2:not(#_):not(#__) {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: start; gap: 4px 14px;
+  padding: 14px 16px !important; border-radius: 16px; border: 1px solid var(--ds-linea, rgba(27, 28, 168, .08)); background: var(--ds-superficie, #fff); opacity: 1 !important;
+}
+html body #perfil-contenido .avisos > li.aviso.av2.nuevo:not(#_):not(#__) { border-color: rgba(27, 28, 168, .32); }
+html body #perfil-contenido .avisos > li.aviso.av2.por-leer:hover:not(#_):not(#__) { transform: none; border-color: var(--ds-marca, #1B1CA8); }
+.av2 .av-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgba(100, 116, 139, .1); color: #475569; }
+.av2 .av-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.av2 .av-ico.av-ventas { background: rgba(14, 159, 110, .1); color: #047857; }
+.av2 .av-ico.av-cobranza { background: rgba(37, 99, 235, .1); color: #1D4ED8; }
+.av2 .av-ico.av-fiado { background: rgba(217, 119, 6, .12); color: #B45309; }
+.av2 .av-ico.av-clientes { background: rgba(124, 58, 237, .1); color: #6D28D9; }
+.av2 .av-ico.av-productos { background: rgba(8, 145, 178, .1); color: #0E7490; }
+.av2 .av-ico.av-beneficios { background: rgba(219, 39, 119, .1); color: #BE185D; }
+.av2 .av-ico.av-cuenta { background: rgba(71, 85, 105, .1); color: #334155; }
+.av2 .av-cuerpo { min-width: 0; }
+html body #perfil-contenido .av2 .av-cuerpo > p:not(#_):not(#__) { flex: none; margin: 0; }
+.av2 .av-tit { display: flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--ds-texto, #0E1033); }
+.av2 .av-tit b { font-weight: 600; }
+.av2.nuevo .av-tit b { font-weight: 700; }
+.av2 .av-nuevo { display: inline-flex; align-items: center; gap: 5px; font-size: .6875rem; font-weight: 700; color: var(--ds-marca, #1B1CA8); }
+.av2 .av-nuevo::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ds-marca, #1B1CA8); }
+html body #perfil-contenido .av2 .av-txt:not(#_):not(#__) { margin-top: 3px; color: #3B4463 !important; font-size: .8125rem; line-height: 1.5; }
+.av2 .av-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px !important; font-size: .75rem; color: var(--ds-texto-suave, #5B6480); }
+.av2 .av-meta time { font-size: inherit; color: inherit; font-variant-numeric: tabular-nums; }
+.av2 .av-meta span + time::before { content: "·"; margin-right: 12px; }
+.av2 .av-acc { align-self: center; }
+html body #perfil-contenido .av2 .av-ir:not(#_) { display: inline-flex; align-items: center; min-height: 36px; margin: 0; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(27, 28, 168, .18); background: var(--ds-superficie, #fff); color: var(--ds-marca, #1B1CA8); font-size: .8125rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+html body #perfil-contenido .av2 .av-ir:hover:not(#_) { border-color: var(--ds-marca, #1B1CA8); background: var(--ds-marca-suave, rgba(27, 28, 168, .06)); }
+@media (max-width: 599px) {
+  html body #perfil-contenido .avisos > li.aviso.av2:not(#_):not(#__) { grid-template-columns: 36px minmax(0, 1fr); padding: 12px !important; }
+  .av2 .av-ico { width: 36px; height: 36px; }
+  .av2 .av-acc { grid-column: 2; justify-self: start; margin-top: 6px; }
+}
+html.notif-basico .avisos .aviso.av2 .av-txt { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+/* (28-nov-2026) Crear otro negocio (Configuración › Negocios): separación entre la descripción y los campos */
+html body .cfg-form[data-cfg-form="neg-nuevo"] .cfg-bloque > .db-sub:not(#_) { margin: 4px 0 16px; }
+/* (28-nov-2026) .rc-link es un ENLACE de texto en todo el sitio (antes, dentro de las ventanas se pintaba como botón principal) */
+html[data-credi-modo] body :is(.mdl, #perfil-contenido, .cfg-velo) .rc-link:not(#_):not(#__):not(#___) {
+  display: inline; min-height: 0 !important; height: auto !important; padding: 0 !important; margin: 0; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; color: var(--ds-marca, #1B1CA8) !important; font: inherit; font-weight: 600 !important;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer; vertical-align: baseline;
 }

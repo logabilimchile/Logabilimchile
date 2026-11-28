@@ -482,7 +482,6 @@ button.perfil-nombre.con-selector .perfil-nombre-flecha { display: block; }
 .mn-item:hover { filter: none; border-color: var(--tinta); }
 .mn-item.sel { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
 .mn-item small { display: block; margin-top: 3px; font-size: .6875rem; color: var(--suave); }
-.mn-nuevo { justify-content: center; border-style: dashed; color: var(--suave); }
 .bloqueo-aviso { margin: 0 0 16px; }
 .neg-logo { background-size: cover; background-position: center; }
 /* ===== Soporte (header del perfil) ===== */
@@ -516,7 +515,7 @@ button.perfil-nombre.con-selector .perfil-nombre-flecha { display: block; }
 .sp-hilo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--fondo); }
 .sp-msg { max-width: 85%; padding: 8px 11px; border: 1px solid var(--linea); border-radius: 12px; background: var(--papel); }
 .sp-msg.mio { align-self: flex-end; border-color: var(--acento); }
-.sp-msg.emerg { border-color: #DC2626; box-shadow: inset 3px 0 0 #DC2626; }
+.sp-msg.emerg { border-color: #DC2626; }   /* (28-nov-2026) sin franja lateral */
 .sp-msg header { margin-bottom: 3px; font-size: .625rem; color: var(--suave); }
 .sp-msg p { margin: 0; font-size: .8125rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sp-aviso { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; text-align: left; font: inherit; font-size: .6875rem; color: var(--suave);

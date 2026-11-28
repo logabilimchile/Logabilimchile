@@ -186,6 +186,8 @@
   }
   // Un documento de negocio recién llegado de la nube, con sus listas grandes armadas desde las partes
   function negocioCompleto(negocioId, datos) {
+    // (28-nov-2026) Puntos de venta que llegaron repetidos (la misma persona abierta en dos equipos): se ven unificados
+    if (Array.isArray(datos.puestos)) datos.puestos = limpiarPuestos(datos.puestos);
     inlineRemoto[negocioId] = {};
     PESADOS.forEach(function (campo) {
       if (Array.isArray(datos[campo])) inlineRemoto[negocioId][campo] = true;
@@ -232,6 +234,18 @@
   // Envía el guardado de un negocio con sus listas grandes en partes. Devuelve la promesa, o null si no corresponde.
   function enviarNegocioEnPartes(c) {
     if (partesModo === false || !nube || !nube.batch) return null;
+    var nid = c.id, respaldoPartes = copia(partes[nid] || {}), respaldoInline = copia(inlineRemoto[nid] || {});
+    var lote = nube.batch();
+    if (!partesEnLote(lote, c)) return null;
+    return lote.commit().then(function () { partesModo = true; }, function (e) {
+      // No se guardó nada (el lote es atómico): se deja todo como estaba para volver a intentarlo
+      partes[nid] = respaldoPartes; inlineRemoto[nid] = respaldoInline;
+      throw e;
+    });
+  }
+  // Agrega a un lote (o a una transacción: tienen las mismas operaciones) el guardado del negocio con sus listas grandes en
+  // partes. Devuelve false si no hay listas grandes que tocar (entonces se guarda de la forma normal).
+  function partesEnLote(lote, c) {
     var nid = c.id, fuente = c.campos || c.completo || {};
     var pesados = Object.keys(fuente).filter(function (k) { return esPesado(k) && Array.isArray(fuente[k]); });
     // Si la nube aún tiene listas dentro del documento, se traspasan en este mismo guardado
@@ -239,9 +253,8 @@
     var completa = function (k) { var p = partes[nid] && partes[nid][k]; return !p || !p.indice || !!armarLista(nid, k); };
     pesados = pesados.filter(completa);
     var dentro = Object.keys(inlineRemoto[nid] || {}).filter(function (k) { return inlineRemoto[nid][k] && pesados.indexOf(k) < 0 && completa(k); });
-    if (!pesados.length && !dentro.length) return null;
-    var todos = pesados.concat(dentro), respaldoPartes = copia(partes[nid] || {}), respaldoInline = copia(inlineRemoto[nid] || {});
-    var lote = nube.batch(), ref = nube.collection("negocios").doc(nid);
+    if (!pesados.length && !dentro.length) return false;
+    var todos = pesados.concat(dentro), ref = nube.collection("negocios").doc(nid);
     todos.forEach(function (k) { partesAlLote(lote, nid, k, (fuente[k] !== undefined ? fuente[k] : (cache.negocios[nid] || {})[k]) || []); });
     if (c.campos) {
       var resto = {};
@@ -255,9 +268,85 @@
     }
     if (!inlineRemoto[nid]) inlineRemoto[nid] = {};
     todos.forEach(function (k) { delete inlineRemoto[nid][k]; });
-    return lote.commit().then(function () { partesModo = true; }, function (e) {
-      // No se guardó nada (el lote es atómico): se deja todo como estaba para volver a intentarlo
-      partes[nid] = respaldoPartes; inlineRemoto[nid] = respaldoInline;
+    return true;
+  }
+
+  // ===================== Guardado con fusión en la nube (28-nov-2026) =====================
+  // EL PROBLEMA: cada equipo enviaba la lista completa tal como la tenía (pedidos, avisos, inventario, ventas…). Si dos
+  // equipos guardaban la misma lista casi a la vez (el cliente pide desde la app mientras la caja del negocio marca otro
+  // pedido, o dos cajas venden el mismo producto), el último en llegar a la nube pisaba al otro: el pedido nuevo
+  // desaparecía de TODOS los equipos (también del cliente) y el stock descontaba una sola venta. Se comprobó con la
+  // prueba pruebas/nube-simultanea.prueba.js.
+  // LA SOLUCIÓN: con internet, cada guardado es una transacción de Firestore. Lee lo que hay en la nube en ese instante
+  // (también las listas guardadas en partes) y fusiona en tres vías: lo que este equipo tenía antes de su cambio (base),
+  // su cambio, y lo que hay ahora en la nube. Se conserva lo de los dos: lo que agregó cada uno, lo que cambió cada uno
+  // (por elemento, según su id/sku/folio) y las cantidades se suman (dos ventas descuentan dos del stock). Si otro equipo
+  // escribe entremedio, Firestore repite la transacción con lo nuevo. Sin internet se guarda como antes (queda en la fila
+  // del equipo y se envía al volver la señal).
+  function fusionable(v) { return v !== BORRAR && v !== null && typeof v === "object"; }
+  function valorEn(doc, k) {
+    if (!doc) return undefined;
+    var punto = k.indexOf("."), sc = punto > 0 ? k.slice(0, punto) : "";
+    if (sc && SUBCAMPOS.indexOf(sc) >= 0) return esObjeto(doc[sc]) ? doc[sc][k.slice(punto + 1)] : undefined;
+    return doc[k];
+  }
+  function enviarConFusion(c) {
+    if (!nube || typeof nube.runTransaction !== "function" || !c.campos || !c.base || sync.enLinea === false) return null;
+    var claves = Object.keys(c.campos).filter(function (k) { return fusionable(c.campos[k]) && c.base[k] !== undefined; });
+    if (!claves.length) return null;
+    var esNeg = c.col === "negocios", nid = c.id, ref = nube.collection(c.col).doc(c.id);
+    var respaldoPartes = esNeg ? copia(partes[nid] || {}) : null, respaldoInline = esNeg ? copia(inlineRemoto[nid] || {}) : null;
+    var final = null;
+    return nube.runTransaction(function (tx) {
+      // Cada intento parte del estado conocido (una repetición no arrastra lo del intento anterior)
+      if (esNeg) { partes[nid] = copia(respaldoPartes); inlineRemoto[nid] = copia(respaldoInline); }
+      return tx.get(ref).then(function (snap) {
+        if (!snap.exists) { var e = new Error("El documento ya no está en la nube."); e.code = "not-found"; throw e; }
+        var srv = snap.data();
+        var enPartes = esNeg && partesModo !== false ? claves.filter(function (k) { return esPesado(k) && Array.isArray(c.campos[k]); }) : [];
+        return Promise.all(enPartes.map(function (k) { return tx.get(nube.collection(COL_PARTES).doc(nid + "~" + k)); })).then(function (idx) {
+          var pedir = [];
+          idx.forEach(function (s, i) { if (s.exists) ((s.data() || {}).partes || []).forEach(function (pid) { pedir.push({ k: enPartes[i], pid: pid }); }); });
+          return Promise.all(pedir.map(function (x) { return tx.get(nube.collection(COL_PARTES).doc(x.pid)); })).then(function (docs) {
+            var enNube = {};
+            claves.forEach(function (k) { enNube[k] = valorEn(srv, k); });
+            enPartes.forEach(function (k, i) {
+              if (!idx[i].exists) return;   // esa lista aún vive dentro del documento del negocio
+              var ids = (idx[i].data() || {}).partes || [], porId = {};
+              pedir.forEach(function (x, j) { if (x.k === k) porId[x.pid] = docs[j].exists ? ((docs[j].data() || {}).items || []) : null; });
+              if (ids.some(function (pid) { return !porId[pid]; })) return;   // parte a medio escribir: se fusiona con lo que hay en el equipo
+              var l = []; ids.forEach(function (pid) { l = l.concat(porId[pid]); });
+              enNube[k] = unirListas(k, l, srv[k]);
+              // Lo que hay en la nube pasa a ser lo conocido: así se reescriben solo las partes que cambian
+              if (!partes[nid]) partes[nid] = {};
+              partes[nid][k] = { indice: ids.slice(), docs: porId };
+            });
+            var fus = {};
+            Object.keys(c.campos).forEach(function (k) {
+              fus[k] = claves.indexOf(k) >= 0 && enNube[k] !== undefined ? fusionar3(c.base[k], c.campos[k], enNube[k]) : c.campos[k];
+              if (c.col === "negocios" && k === "puestos") fus[k] = limpiarPuestos(fus[k]);   // una persona = un punto de venta, también tras fusionar
+            });
+            final = fus;
+            var cf = { col: c.col, id: c.id, campos: fus, completo: c.completo };
+            if (!(esNeg && partesModo !== false && partesEnLote(tx, cf))) tx.update(ref, paraNube(fus));
+          });
+        });
+      });
+    }).then(function () {
+      if (esNeg) partesModo = partesModo === false ? false : true;
+      // La memoria de este equipo queda con el resultado fusionado (lo suyo + lo de los demás)
+      var doc = cache[c.col] && cache[c.col][c.id];
+      if (doc && final) {
+        var antes = estable(doc);
+        Object.keys(final).forEach(function (k) {
+          // Solo si la memoria sigue con lo de esta operación: si ya llegó algo de la nube, eso es más nuevo y manda
+          if (estable(valorEn(doc, k)) !== estable(c.campos[k])) return;
+          var o = {}; o[k] = final[k]; aplicarCampos(doc, o);
+        });
+        if (estable(doc) !== antes) { guardarLocal(); avisarCambios(); }
+      }
+    }, function (e) {
+      if (esNeg) { partes[nid] = respaldoPartes; inlineRemoto[nid] = respaldoInline; }
       throw e;
     });
   }
@@ -285,8 +374,17 @@
         }
         var campos = camposCambiados(antes[id], ahora[id]);
         if (!campos) return;
+        // (28-nov-2026) Cómo estaba cada campo antes de este cambio: con eso la nube fusiona en vez de pisar (enviarConFusion).
+        // Si a la memoria ya llegó algo de otro equipo desde que se leyó, también se fusiona aquí.
+        var base0 = {};
+        Object.keys(campos).forEach(function (k) {
+          var b0 = valorEn(antes[id], k); base0[k] = b0 === undefined ? undefined : copia(b0);
+          var actual = valorEn(cache[col][id], k);
+          if (fusionable(campos[k]) && base0[k] !== undefined && actual !== undefined && estable(actual) !== estable(base0[k])) campos[k] = fusionar3(base0[k], campos[k], actual);
+          if (col === "negocios" && k === "puestos") campos[k] = limpiarPuestos(campos[k]);
+        });
         aplicarCampos(cache[col][id], campos);
-        envios.push({ col: col, id: id, campos: campos, completo: copia(cache[col][id]) });
+        envios.push({ col: col, id: id, campos: campos, base: base0, completo: copia(cache[col][id]) });
       });
       Object.keys(antes).forEach(function (id) {
         if (!ahora[id] && cache[col][id]) { delete cache[col][id]; envios.push({ col: col, id: id, borrar: true }); }
@@ -299,16 +397,30 @@
       var ref = nube.collection(c.col).doc(c.id), op;
       // Un error al preparar el envío nunca debe cortar lo que la persona estaba haciendo (firmar, vender…)
       var enPartes = false;
-      try {
+      // La forma de siempre: lote con partes (negocios) o escritura directa. Queda en la fila del equipo si no hay señal.
+      var plano = function () {
         // (20-nov-2026) Los negocios guardan sus listas grandes en partes (ver «Datos grandes del negocio en partes»)
-        op = c.col === "negocios" && !c.borrar ? enviarNegocioEnPartes(c) : null;
-        enPartes = !!op;
-        if (!op) op = c.borrar ? ref.delete() : (c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo)));
+        var o = c.col === "negocios" && !c.borrar ? enviarNegocioEnPartes(c) : null;
+        enPartes = !!o;
+        return o || (c.borrar ? ref.delete() : (c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo))));
+      };
+      try {
+        // (28-nov-2026) Con internet: transacción que fusiona con lo que hay en la nube (ver «Guardado con fusión»). Si la
+        // transacción no se puede hacer (se cortó la señal, demasiados equipos a la vez), se guarda de la forma de siempre.
+        op = !c.borrar ? enviarConFusion(c) : null;
+        if (op) op = op.catch(function (e) {
+          // Las reglas pueden no permitir las partes de los negocios: se guarda dentro del documento, como antes
+          if (e && e.code === "permission-denied" && c.col === "negocios" && partesModo !== false) { partesModo = false; return plano(); }
+          if (e && (e.code === "permission-denied" || e.code === "not-found" || e.code === "invalid-argument")) throw e;
+          console.warn("CREDIBARRIO: guardado con fusión no disponible (" + ((e && e.code) || e) + "); se guarda directo.");
+          return plano();
+        });
+        else op = plano();
       }
       catch (e) {
         console.error("CREDIBARRIO: no se pudo preparar el guardado de " + c.col + "/" + c.id, e);
         // (20-nov-2026) Antes este error quedaba escondido y el cambio no llegaba a nadie: ahora se avisa en pantalla
-        sync.error = { codigo: "preparar", fecha: Date.now() }; avisarSync(); return;
+        sync.error = { codigo: "preparar", fecha: Date.now(), dato: c.col + (c.borrar ? " (borrar)" : "") }; avisarSync(); return;
       }
       // Sin internet, Firebase guarda el cambio en este equipo y la promesa se cumple recién cuando llega a la nube
       sync.pendientes++; avisarSync();
@@ -328,7 +440,7 @@
         if (reintentarNube(c, e)) return;
         console.error("CREDIBARRIO: no se pudo guardar en la nube (" + c.col + "/" + c.id + ")", e);
         fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
-        sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now() }; avisarSync();
+        sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: c.col + (c.borrar ? " (borrar)" : "") }; avisarSync();
       });
     });
   }
@@ -357,7 +469,7 @@
         if (reintentarNube(c, e2)) return;
         console.error("CREDIBARRIO: no se pudo guardar en la nube (" + c.col + "/" + c.id + ") tras reintentar", e2);
         fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
-        sync.error = { codigo: (e2 && e2.code) || "desconocido", fecha: Date.now() }; avisarSync();
+        sync.error = { codigo: (e2 && e2.code) || "desconocido", fecha: Date.now(), dato: c.col }; avisarSync();
       });
     }, 1500 * c.intentos);
     return true;
@@ -368,7 +480,7 @@
     if (!l.length) return Promise.resolve(true);
     sync.pendientes += l.length; avisarSync();
     return Promise.all(l.map(function (f) {
-      return reenviar(f.col, f.id).then(function () { delete fallidos[f.col + "/" + f.id]; return true; }, function (e) { console.error("CREDIBARRIO: reintento sin éxito", f, e); sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now() }; return false; });
+      return reenviar(f.col, f.id).then(function () { delete fallidos[f.col + "/" + f.id]; return true; }, function (e) { console.error("CREDIBARRIO: reintento sin éxito", f, e); sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: f.col }; return false; });
     })).then(function (r) { sync.pendientes = Math.max(0, sync.pendientes - l.length); if (r.every(Boolean)) { sync.error = null; sync.ultimo = Date.now(); } avisarSync(); return r.every(Boolean); });
   }
 
@@ -671,6 +783,27 @@
     return c;
   }
 
+  // (28-nov-2026) UN RUT POR TIPO DE CUENTA. Una persona puede ser administrador de negocio y también cliente (son dos
+  // cuentas personales distintas, cada una con su propio ingreso), pero no puede haber dos cuentas de administrador con el
+  // mismo RUT ni dos cuentas de cliente con el mismo RUT. Devuelve la cuenta vigente de ESE tipo que ya tiene el RUT, o null.
+  // tipo: "negocio" | "cliente" (sin tipo: la primera que encuentre, de cualquiera de los dos)
+  function cuentaDeRut(rut, bd, tipo) {
+    bd = bd || leerBD();
+    if (!rutValido(rut)) return null;
+    if (tipo !== "cliente") {
+      var dn = negociosDelDueno(bd, rut).filter(function (n) { return n.dueno && n.dueno.estado !== "eliminada"; })[0];
+      if (dn) return { tipo: "negocio", id: dn.id };
+    }
+    if (tipo !== "negocio") {
+      var c = buscarPorRut(bd, rut);
+      if (c && c.cuenta && c.cuenta.estado !== "eliminada") return { tipo: "cliente", id: c.id };
+    }
+    return null;
+  }
+  function errorCuentaExiste(x) {
+    return new Error("Ese RUT ya tiene una cuenta de " + (x.tipo === "negocio" ? "administrador de negocio" : "cliente") + " (" + x.id + "). No se puede crear otra del mismo tipo: ingresa con tu RUT y tu clave" +
+      (x.tipo === "negocio" ? " y agrega tus otros negocios desde «Mis negocios»." : ". Si olvidaste la clave, usa «¿Olvidaste tu clave?»."));
+  }
   // Registra un negocio. Devuelve una promesa con el negocio guardado.
   function registrarNegocio(d) {
     var bd = leerBD();
@@ -689,6 +822,8 @@
     }
     // Un dueño tiene una sola cuenta: sus otros negocios se agregan desde "Mi negocio"
     if (negociosDelDueno(bd, d.rut).length) return Promise.reject(new Error("Ya tienes una cuenta de administrador de negocio con ese RUT. Ingresa a tu perfil y agrega este negocio desde Mi negocio."));
+    var yaCuenta = cuentaDeRut(d.rut, bd, "negocio");
+    if (yaCuenta) return Promise.reject(errorCuentaExiste(yaCuenta));
     if (String(d.clave || "").length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
 
     var sal = nuevaSal();
@@ -829,6 +964,14 @@
     var bd0 = leerBD();
     try { duenoDe(bd0, negocioId); } catch (e) { return Promise.reject(e); }
     var existente = (bd0.negocios[negocioId].cuentasEquipo || []).filter(function (x) { return x.id === d.id; })[0];
+    // (28-nov-2026) Una cuenta de trabajador es de OTRA persona: no puede llevar el RUT ni el correo del administrador
+    // (el administrador ya opera la caja con su propia cuenta), ni repetir el RUT o el correo de otro trabajador.
+    var n0 = bd0.negocios[negocioId], du = n0.dueno || {}, rutT = limpiarRut(d.rut), correoT = String(d.correo || "").trim().toLowerCase();
+    var rutsAdmin = [du.rut, n0.representante && n0.representante.rut].map(limpiarRut).filter(Boolean);
+    if (rutT && rutsAdmin.indexOf(rutT) >= 0) return Promise.reject(new Error("Ese RUT es del administrador. La cuenta de trabajador es para otra persona: el administrador ya vende con su propia cuenta."));
+    if (correoT && du.correo && correoT === String(du.correo).toLowerCase()) return Promise.reject(new Error("Ese correo es del administrador. Usa el correo del trabajador."));
+    var otro = (n0.cuentasEquipo || []).filter(function (x) { return x.id !== d.id && ((rutT && limpiarRut(x.rut) === rutT) || (correoT && String(x.correo || "").toLowerCase() === correoT)); })[0];
+    if (otro) return Promise.reject(new Error("Ya existe la cuenta " + otro.id + " (" + otro.nombre + ") con ese " + (rutT && limpiarRut(otro.rut) === rutT ? "RUT" : "correo") + "."));
     clave = String(clave || "");
     if (!existente || !existente.clave) { if (clave.length < 8) return Promise.reject(new Error("Escribe una clave de al menos 8 caracteres para esta cuenta.")); }
     else if (clave && clave.length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
@@ -1107,6 +1250,14 @@
       c.cuenta.estado = accion === "desactivar" ? "desactivada" : (accion === "eliminar" ? "eliminada" : "activa");
       if (accion === "eliminar") c.cuenta.eliminadaEn = ahora; else delete c.cuenta.eliminadaEn;
       if (accion !== "eliminar") { guardarBD(bd); return miCuenta(); }
+      // (28-nov-2026) Una cuenta eliminada no deja nada vivo: sus reservas vigentes se cancelan (cada negocio recibe el aviso)
+      // y su tarjeta CREDIBARRIO queda bloqueada. Sus compras y pagos siguen en el historial de cada negocio.
+      Object.keys(c.fichas || {}).forEach(function (nid) {
+        var nx = bd.negocios[nid], k = 0;
+        ((nx && nx.reservas) || []).forEach(function (r) { if (r.clienteId === c.id && reservaActiva(r)) { r.estado = "cancelada"; r.cambiadoEn = ahora; r.motivo = "El cliente eliminó su cuenta"; k++; } });
+        if (k && nx) agregarAviso(nx, { tipo: "reserva", clienteId: c.id, texto: c.nombre + " " + (c.apellido || "") + " eliminó su cuenta: " + (k === 1 ? "su reserva quedó cancelada." : "sus " + k + " reservas quedaron canceladas.") });
+      });
+      if (c.tarjeta && c.tarjeta.estado === "activa") { c.tarjeta.estado = "bloqueada"; c.tarjeta.bloqueadaEn = ahora; c.tarjeta.motivo = "Cuenta eliminada"; }
       return registrarBaja(bd, "cliente", [c.id, c.rut, c.correo], ahora).then(function () {
         guardarBD(bd); marcarConexion(c.id, false); guardarSesion(null, null); return null;
       });
@@ -1275,6 +1426,26 @@
     if ((n.mostrador || []).length || (n.ventasAnuladas || []).length || (n.redPrestamos || []).length || (n.redGarantias || []).length || (n.cierres || []).length) return true;
     return Object.keys(bd.clientes).some(function (ck) { var f = (bd.clientes[ck].fichas || {})[n.id], m = f && f.movs; return !!(m && ((m.compras || []).length || (m.pagos || []).length)); });
   }
+  // (28-nov-2026) Un negocio que se cierra no deja nada esperando a sus clientes: sus pedidos abiertos y reservas vigentes
+  // se cancelan y cada cliente recibe el aviso. Lo ya vendido y retirado queda en el historial.
+  function cancelarAbiertosDeNegocio(bd, n, motivo) {
+    var ahora = new Date().toISOString(), porCliente = {};
+    (n.pedidos || []).forEach(function (p) {
+      if (p.estado === "retirado" || p.estado === "cancelado") return;
+      p.estado = "cancelado"; p.canceladoPor = "negocio"; p.motivo = motivo;
+      p.historial = (p.historial || []).concat([{ estado: "cancelado", fecha: ahora, quien: "Sistema" }]);
+      (porCliente[p.clienteId] = porCliente[p.clienteId] || []).push("el pedido " + p.id);
+    });
+    (n.reservas || []).forEach(function (r) {
+      if (!reservaActiva(r)) return;
+      r.estado = "cancelada"; r.cambiadoEn = ahora; r.motivo = motivo;
+      if (r.clienteId) (porCliente[r.clienteId] = porCliente[r.clienteId] || []).push("tu reserva");
+    });
+    Object.keys(porCliente).forEach(function (cid) {
+      var c = bd.clientes[cid];
+      if (c && c.cuenta) agregarAviso(c, { tipo: "estado", texto: (n.nombre || "El negocio") + " cerró: se cancelaron " + porCliente[cid].join(" y ") + ". No se te cobrará nada por ello." });
+    });
+  }
   function cerrarNegocioDatos(n) {
     // Para el resto del sitio sigue siendo un negocio eliminado (sin acceso, fuera de búsquedas, tienda y red); «cerrado» marca
     // que sus registros se conservan y que en los historiales de otros se muestra como «Negocio cerrado»
@@ -1291,6 +1462,7 @@
     if (!n) return;
     if (!negocioConMovimientos(bd, n)) return eliminarNegocio(id);
     n.eliminadoEn = n.eliminadoEn || new Date().toISOString();
+    cancelarAbiertosDeNegocio(bd, n, "El negocio cerró");
     cerrarNegocioDatos(n);
     guardarBD(bd);
   }
@@ -1502,6 +1674,19 @@
         col.exMiembros = (col.exMiembros || []).concat([Object.assign({}, sale, { salioEn: cambios.eliminadoEn })]).slice(-50);
         col.miembros.forEach(function (m) { var o = bd.clientes[m.clienteId]; if (o && o.cuenta) agregarAviso(o, { tipo: "colectiva", ref: { tipo: "colectiva", id: col.id, negocioId: negocioId }, texto: sale.nombre + " ya no es integrante de la cuenta colectiva «" + col.nombre + "». Sus compras y pagos anteriores siguen en el historial." }); });
       });
+      // (28-nov-2026) Un cliente archivado no deja nada vivo en el negocio: sus reservas vigentes de la agenda se cancelan
+      // (con aviso) y sus compras en vivo abiertas se cierran. Las reservas atendidas y su historial no se tocan.
+      var canceladas = 0;
+      ((nA && nA.reservas) || []).forEach(function (r) {
+        if (r.clienteId !== c.id || !reservaActiva(r)) return;
+        r.estado = "cancelada"; r.cambiadoEn = new Date().toISOString(); r.motivo = "El cliente fue archivado por el negocio";
+        canceladas++;
+      });
+      if (canceladas && c.cuenta) agregarAviso(c, { tipo: "reserva", texto: (nA ? nA.nombre : "El negocio") + " archivó tu ficha de cliente: " + (canceladas === 1 ? "tu reserva quedó cancelada." : "tus " + canceladas + " reservas quedaron canceladas.") });
+      Object.keys(bd.ventas_activas || {}).forEach(function (k) {
+        var va = bd.ventas_activas[k];
+        if (va && va.negocioId === negocioId && va.clienteId === c.id && va.estado !== "cerrada" && va.estado !== "cancelada") { va.estado = "cancelada"; va.cerradaEn = new Date().toISOString(); }
+      });
     }
     if (cambios.eliminadoEn === null) delete f.archivado;
     ["monto", "actualizadoEn", "eliminadoEn"].forEach(function (k) {
@@ -1630,6 +1815,8 @@
       ". Revisa tu nombre, RUT, correo y teléfono, o pídele al negocio que los confirme.");
     if (!bd.negocios[negocioId]) return Promise.reject(new Error("No existe un negocio con el ID " + negocioId + ". Pídele el ID a tu negocio."));
     if (!rutValido(d.rut)) return Promise.reject(new Error("Tu RUT no es válido. Revisa el dígito verificador."));
+    var yaCuenta = cuentaDeRut(d.rut, bd, "cliente");
+    if (yaCuenta) return Promise.reject(errorCuentaExiste(yaCuenta));
     var c = buscarPorRut(bd, d.rut);
     if (!c || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) return Promise.reject(NO);
     if (normTexto(d.nombre) !== normTexto(c.nombre + " " + c.apellido) ||
@@ -1829,10 +2016,16 @@
     (l || []).forEach(function (x) { var k = claveItem(x); cuenta[k] = (cuenta[k] || 0) + 1; k += "#" + cuenta[k]; m[k] = x; orden.push(k); });
     return { m: m, orden: orden };
   }
+  // (28-nov-2026) Contadores: cada cambio se suma SIEMPRE, aunque los dos equipos hayan hecho el mismo (dos cajas que venden
+  // 1 unidad del mismo producto dejan el stock 80 → 78, no 79). El resto de los datos simples: si los dos pusieron lo mismo,
+  // es un solo cambio (por ejemplo, el mismo precio nuevo).
+  var CONTADORES = { stock: 1, usos: 1 };
   function fusionar3(base, mio, suyo) {
     var eb = estable(base), em = estable(mio), es = estable(suyo);
     if (em === eb) return copia(suyo);
-    if (es === eb || es === em) return copia(mio);
+    if (es === eb) return copia(mio);
+    // Iguales en los dos lados: un dato simple es el mismo cambio; una lista u objeto se revisa por dentro (contadores)
+    if (es === em && (mio === null || typeof mio !== "object")) return copia(mio);
     if (typeof mio === "number" && typeof suyo === "number" && typeof base === "number") return Math.round((suyo + (mio - base)) * 1000) / 1000;
     if (Array.isArray(mio) && Array.isArray(suyo)) return fusionarListas3(Array.isArray(base) ? base : [], mio, suyo);
     if (esObjeto(mio) && esObjeto(suyo)) {
@@ -1840,7 +2033,8 @@
       Object.keys(mio).concat(Object.keys(suyo)).forEach(function (k) {
         if (k in r) return;
         var enM = k in mio, enS = k in suyo, enB = k in b;
-        if (enM && enS) r[k] = fusionar3(b[k], mio[k], suyo[k]);
+        if (enM && enS && CONTADORES[k] && typeof b[k] === "number" && typeof mio[k] === "number" && typeof suyo[k] === "number") r[k] = Math.round((suyo[k] + (mio[k] - b[k])) * 1000) / 1000;
+        else if (enM && enS) r[k] = fusionar3(b[k], mio[k], suyo[k]);
         else if (enM) { if (!enB || estable(b[k]) !== estable(mio[k])) r[k] = copia(mio[k]); }   // el otro lo quitó: queda solo si yo lo cambié
         else if (!enB || estable(b[k]) !== estable(suyo[k])) r[k] = copia(suyo[k]);             // yo lo quité: queda solo si el otro lo cambió
       });
@@ -3615,9 +3809,14 @@
   // Horario de atención presencial del local (la agenda de servicios se rige por este, no por el de la tienda)
   function horarioLocalDia(n, dia) { return Array.isArray(n.horarios) && n.horarios.length ? diaDe(n.horarios, dia) : horarioRetiroDia(n, dia); }
   function hhmm(d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function negocioOperativo(n) {
+    return !!n && n.estado !== "desactivado" && n.estado !== "eliminado" && !n.cerrado && !(n.dueno && (n.dueno.estado === "desactivada" || n.dueno.estado === "eliminada"));
+  }
   function estadoTienda(n, ahora) {
     var t = n.tienda || {}, modo = modoTienda(t), d = ahora || new Date(), hoy = d.getDay() || 7, hm = hhmm(d), h = horarioRetiroDia(n, hoy);
     var base = { modo: modo, fuenteHorario: horarioTienda(n).fuente };
+    // (28-nov-2026) Un negocio desactivado o eliminado (o con la cuenta del dueño desactivada) no recibe pedidos ni reservas
+    if (!negocioOperativo(n)) return Object.assign(base, { abierta: false, texto: "Este negocio no está disponible por ahora: no recibe pedidos ni reservas." });
     if (modo === "cerrada") return Object.assign(base, { abierta: false, texto: "Cerrada: el negocio la cerró y no recibe pedidos por ahora." });
     // Próxima apertura según el horario (para «automática» y para avisar cuándo se puede retirar)
     var proxima = null;
@@ -3737,6 +3936,7 @@
     if (cid) {
       c = bd.clientes[cid];
       if (!c || !c.cuenta || c.negocios.indexOf(negocioId) < 0 || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) throw new Error("Solo puedes reservar en tus negocios vinculados.");
+      if (!negocioOperativo(n)) throw new Error(n.nombre + " no está disponible por ahora: no recibe reservas.");
     } else {
       duenoDe(bd, negocioId);
       if (d.clienteId) c = bd.clientes[d.clienteId] || null;
@@ -4094,13 +4294,47 @@
     // canastasLibres = canastas de clientes sin RUT (anónimos, con nombre o apodo): se pagan en la caja con
     // cualquier medio, porque sin RUT no se puede fiar
     "avisoCierre", "asientos", "puestos", "canastasReglas", "fiadoLite", "canastasLibres",
-    "ventasAnuladas"];   // (20-nov-2026) ventas anuladas: salen de las ventas, la deuda y el stock, y quedan aquí como constancia
+    "ventasAnuladas",   // (20-nov-2026) ventas anuladas: salen de las ventas, la deuda y el stock, y quedan aquí como constancia
+    "bajasInventario",   // (28-nov-2026) productos dados de baja: motivo, detalle, quién, cantidad y valor al costo (Libro diario)
+    "ajustesInventario"];   // (28-nov-2026) cambios de stock a mano (editar producto o asiento manual): motivo, antes → después y valor al costo (Libro diario)
+  // (28-nov-2026) PUNTOS DE VENTA SIN REPETIDOS. Una persona es UNA sesión de caja aunque tenga la misma cuenta abierta
+  // en el computador y en el teléfono. Antes, cuando los dos equipos tocaban el puesto a la vez (su venta en curso, su ID de
+  // sesión), la fusión de cambios lo veía como dos puestos distintos (los puestos de un traspaso no tenían «id») y quedaba
+  // «01 · Francisco» dos veces. Ahora: cada puesto tiene id fijo, hay uno solo por persona (trabajador o nombre) y uno solo
+  // por número; si se juntaron dos copias se conserva la original (la primera abierta) con la venta en curso más reciente.
+  function limpiarPuestos(lista) {
+    var porPersona = {}, orden = [];
+    (Array.isArray(lista) ? lista : []).forEach(function (p) {
+      if (!p || typeof p !== "object" || !String(p.cajero || "").trim()) return;
+      var x = JSON.parse(JSON.stringify(p));
+      if (!x.id) x.id = "PV" + (x.n || 0) + "-" + (Date.parse(x.desde) || 0).toString(36);
+      var k = x.trabajadorId ? "t:" + x.trabajadorId : "n:" + String(x.cajero).trim().toLowerCase();
+      var y = porPersona[k];
+      if (!y) { porPersona[k] = x; orden.push(k); return; }
+      var viejo = (Date.parse(x.desde) || 0) < (Date.parse(y.desde) || 0) || ((Date.parse(x.desde) || 0) === (Date.parse(y.desde) || 0) && (x.n || 99) < (y.n || 99)) ? x : y;
+      var otro = viejo === x ? y : x, reciente = String(otro.visto || "") > String(viejo.visto || "") ? otro : viejo;
+      var unido = Object.assign({}, viejo, { reservas: reciente.reservas || {}, visto: reciente.visto || viejo.visto });
+      if (!unido.sesion && otro.sesion) unido.sesion = otro.sesion;
+      if (unido.visto === undefined) delete unido.visto;
+      porPersona[k] = unido;
+    });
+    var l = orden.map(function (k) { return porPersona[k]; }).sort(function (a, b) { return (a.n || 0) - (b.n || 0) || String(a.desde || "").localeCompare(String(b.desde || "")); });
+    var usados = {};
+    l.forEach(function (p) {   // dos personas distintas con el mismo número (abiertas a la vez en dos equipos): la segunda pasa al siguiente libre
+      var n = Number(p.n) || 1;
+      if (usados[n]) { while (usados[n]) n++; p.n = n; }
+      usados[n] = 1;
+    });
+    return l;
+  }
   function guardarDatoNegocio(negocioId, clave, valor) {
     if (CLAVES_NEGOCIO.indexOf(clave) < 0) throw new Error("Dato no permitido.");
     if ((clave === "cuentasEquipo" || clave === "suscripcion") && trabajadorSesion()) throw new Error("Solo el administrador del negocio puede cambiar esto.");
     var bd = leerBD(), n = duenoDe(bd, negocioId);
+    if (clave === "puestos") valor = limpiarPuestos(valor);
     // (auditoría, punto 2) Las listas (cupones, cierres, gastos, anulaciones…) se guardan aplicando solo el cambio
     n[clave] = Array.isArray(valor) ? aplicarSoloCambio("dato|" + negocioId + "|" + clave, valor, n[clave] || []) : JSON.parse(JSON.stringify(valor));
+    if (clave === "puestos") { n[clave] = limpiarPuestos(n[clave]); vistas["dato|" + negocioId + "|puestos"] = copia(n[clave]); }
     guardarBD(bd);
     return n[clave];
   }
@@ -4584,6 +4818,70 @@
   }
   // Ficha de cada cajero: negocio.fichasCajeros = [{ nombre, rut, telefono, correo, direccion, cargo, ingreso, notas,
   //   horarios: [{ desde, hasta, dias: [1..7], entrada, salida }] }]. Las ventas se enlazan por el nombre (venta.asistente).
+  // (28-nov-2026) RELACIONES DE UN PRODUCTO DADO DE BAJA. Lo que apunta a un producto que ya no existe se limpia en el mismo
+  // guardado: ofertas, destacados y ocultos de la tienda, ofertas relámpago de la red, cupones de ese producto (quedan
+  // inactivos, con constancia), canastas fijas de clientes (se quita el producto; si quedan vacías se pausan y el cliente
+  // recibe aviso) y canastas libres. Ventas, devoluciones y el Libro diario no se tocan.
+  // pedidosConProducto: los pedidos abiertos que lo incluyen (con ellos no se puede dar de baja: se resuelven primero).
+  function pedidosConProducto(negocioId, sku) {
+    var n = (leerBD().negocios || {})[negocioId];
+    return ((n && n.pedidos) || []).filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado" && (p.items || []).some(function (z) { return z.sku === sku; }); }).map(function (p) { return p.id; });
+  }
+  function limpiarProductoDadoDeBaja(negocioId, sku, nombre) {
+    var bd = leerBD(), n = duenoDe(bd, negocioId), ahora = new Date().toISOString(), r = { cupones: 0, canastas: 0, ofertas: 0 };
+    var t = n.tienda;
+    if (t) {
+      var antesO = (t.ofertas || []).length;
+      t.ofertas = (t.ofertas || []).filter(function (o) { return o.sku !== sku; }); r.ofertas += antesO - t.ofertas.length;
+      if (Array.isArray(t.destacados)) t.destacados = t.destacados.filter(function (s) { return s !== sku; });
+      if (Array.isArray(t.ocultos)) t.ocultos = t.ocultos.filter(function (s) { return s !== sku; });
+    }
+    var antesR = (n.redOfertas || []).length;
+    n.redOfertas = (n.redOfertas || []).filter(function (o) { return o.sku !== sku; }); r.ofertas += antesR - n.redOfertas.length;
+    (n.cupones || []).forEach(function (cu) {
+      if (cu.tipo === "producto" && cu.sku === sku && cu.activo !== false) { cu.activo = false; cu.desactivadoEn = ahora; cu.motivo = "El producto se dio de baja"; r.cupones++; }
+    });
+    Object.keys(bd.clientes).forEach(function (k) {
+      var c = bd.clientes[k], f = c.fichas && c.fichas[negocioId], cn = f && f.canasta;
+      if (!cn || !(cn.items || []).some(function (z) { return z.sku === sku; })) return;
+      cn.items = cn.items.filter(function (z) { return z.sku !== sku; });
+      var vacia = !cn.items.length;
+      if (vacia && cn.estado === "activa") cn.estado = "pausada";
+      r.canastas++;
+      if (c.cuenta) agregarAviso(c, { tipo: "canasta", texto: n.nombre + " dejó de vender «" + (nombre || sku) + "»: se quitó de tu canasta fija" + (vacia ? ", que quedó pausada porque no le quedan productos." : ".") });
+    });
+    (n.canastasLibres || []).forEach(function (cl) { if ((cl.items || []).some(function (z) { return z.sku === sku; })) { cl.items = cl.items.filter(function (z) { return z.sku !== sku; }); r.canastas++; } });
+    guardarBD(bd);
+    return r;
+  }
+  // (28-nov-2026) RELACIONES DE UNA CUENTA DE TRABAJADOR. Eliminarla (o suspenderla) no puede dejar rastros vivos: sale del
+  // turno en curso, de la lista de cajeros y de su ficha de cajero; su sesión abierta en otro equipo se cierra (perfil.js).
+  // Lo que ya hizo NO se toca: sus ventas, arqueos y movimientos siguen en el historial con su nombre.
+  // Si tiene la caja abierta (un punto de venta asignado) no se puede: primero su arqueo, porque hay dinero que cuadrar.
+  function puestoAbiertoDe(n, x) {
+    return (n.puestos || []).filter(function (p) { return p && p.cajero && ((x.id && p.trabajadorId === x.id) || String(p.cajero).toLowerCase() === String(x.nombre || "").toLowerCase()); })[0] || null;
+  }
+  function desvincularTrabajador(n, x, eliminar) {
+    var nom = String(x.nombre || "").toLowerCase();
+    if (n.turno && Array.isArray(n.turno.activos)) n.turno.activos = n.turno.activos.filter(function (a) { return !((a.id && a.id === x.id) || String(a.nombre || "").toLowerCase() === nom); });
+    if (!eliminar) return;
+    n.fichasCajeros = (n.fichasCajeros || []).filter(function (f) { return String(f.nombre || "").toLowerCase() !== nom; });
+    n.cajeros = (n.cajeros || []).filter(function (c) { return String(c).toLowerCase() !== nom; });
+  }
+  // estado: "eliminar" | "suspendida" | "activa"
+  function cambiarEstadoTrabajador(negocioId, id, estado) {
+    if (trabajadorSesion()) throw new Error("Solo el administrador del negocio puede cambiar cuentas.");
+    var bd = leerBD(), n = duenoDe(bd, negocioId), x = (n.cuentasEquipo || []).filter(function (c) { return c.id === id; })[0];
+    if (!x) throw new Error("La cuenta ya no existe.");
+    if (estado !== "activa") {
+      var p = puestoAbiertoDe(n, x);
+      if (p) throw new Error(x.nombre + " tiene la caja abierta en el punto de venta " + ("0" + p.n).slice(-2) + ". Primero haz su arqueo y cierra su caja (Caja › Opciones › Cierre de caja); después podrás " + (estado === "eliminar" ? "eliminar" : "suspender") + " la cuenta.");
+      desvincularTrabajador(n, x, estado === "eliminar");
+    }
+    if (estado === "eliminar") n.cuentasEquipo = n.cuentasEquipo.filter(function (c) { return c.id !== id; });
+    else { x.estado = estado; x.modificadoEn = new Date().toISOString(); }
+    guardarBD(bd);
+  }
   function guardarFichaCajero(negocioId, ficha) {
     var nombre = String(ficha.nombre || "").trim().slice(0, 60);
     if (!nombre) throw new Error("Escribe el nombre del cajero.");
@@ -4844,7 +5142,7 @@
     var bd = leerBD();
     if (!bd.negocios[id]) return;
     // (auditoría, punto 46) Con movimientos no se borra: queda como «Negocio cerrado» y sus registros se conservan
-    if (negocioConMovimientos(bd, bd.negocios[id])) { bd.negocios[id].eliminadoEn = bd.negocios[id].eliminadoEn || new Date().toISOString(); cerrarNegocioDatos(bd.negocios[id]); borrarChatsDe(bd, id); guardarBD(bd); return "cerrado"; }
+    if (negocioConMovimientos(bd, bd.negocios[id])) { bd.negocios[id].eliminadoEn = bd.negocios[id].eliminadoEn || new Date().toISOString(); cancelarAbiertosDeNegocio(bd, bd.negocios[id], "El negocio cerró"); cerrarNegocioDatos(bd.negocios[id]); borrarChatsDe(bd, id); guardarBD(bd); return "cerrado"; }
     delete bd.negocios[id];
     borrarChatsDe(bd, id);
     Object.keys(bd.clientes).forEach(function (k) {
@@ -5242,6 +5540,7 @@
     iaBorrar: iaBorrar,
     nuevoIdNegocio: nuevoIdNegocio,
     registrarNegocio: trasCargar(registrarNegocio),
+    cuentaDeRut: function (rut, tipo) { return cuentaDeRut(rut, null, tipo); },
     iniciarSesion: trasCargar(iniciarSesion),
     verificarClaveNegocio: verificarClaveNegocio,
     negociosDeSesion: negociosDeSesion,
@@ -5405,6 +5704,10 @@
     editarItemsPedido: editarItemsPedido,
     mensajePedido: mensajePedido,
     guardarDatoNegocio: guardarDatoNegocio,
+    cambiarEstadoTrabajador: cambiarEstadoTrabajador,
+    pedidosConProducto: pedidosConProducto,
+    limpiarProductoDadoDeBaja: limpiarProductoDadoDeBaja,
+    limpiarPuestos: limpiarPuestos,
     cambiarMonedaNegocio: cambiarMonedaNegocio, decimalesMoneda: decimalesMoneda,
     cuentasParaRecuperar: cuentasParaRecuperar,
     crearRecuperacion: crearRecuperacion,
