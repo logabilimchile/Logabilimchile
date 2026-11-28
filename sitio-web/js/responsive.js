@@ -153,9 +153,24 @@
     if (!s.error || s.error.fecha === errorVisto) return false;
     errorVisto = s.error.fecha;
     var e = caja(); clearTimeout(ocultar);
-    e.innerHTML = '<span class="sync-ico" aria-hidden="true">⚠</span><span><b>No se pudo guardar en la nube</b> · el último cambio quedó solo en este equipo. Revisa tu conexión y vuelve a intentarlo.</span>';
-    e.className = "sync-aviso off visible"; e.setAttribute("role", "alert");
-    ocultar = setTimeout(function () { e.className = "sync-aviso"; e.setAttribute("role", "status"); }, 9000);
+    // (28-nov-2026) El sitio ya reintentó solo 3 veces antes de mostrar esto. Aviso con el diseño del sitio, el código del
+    // error (para soporte) y dos acciones: «Reintentar» (vuelve a enviar lo pendiente) y cerrar.
+    var txt = { "permission-denied": "La nube no aceptó el cambio (permisos).", "invalid-argument": "La nube no aceptó el formato del cambio.",
+      "unauthenticated": "Tu sesión en la nube venció: cierra sesión y vuelve a entrar.", "preparar": "No se pudo preparar el envío." }[s.error.codigo] || "Parece un problema de conexión.";
+    e.innerHTML = '<svg class="sync-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 7.97"/><path d="M12 12v4M12 19.5v.01"/></svg>' +
+      '<div class="sync-txt"><b>No se pudo guardar en la nube</b><span>El último cambio quedó guardado en este equipo. ' + txt + ' <small>Código: ' + String(s.error.codigo).replace(/[<>&"]/g, "") + '</small></span></div>' +
+      '<div class="sync-acc"><button type="button" class="sync-reintentar">Reintentar</button><button type="button" class="sync-cerrar" aria-label="Cerrar el aviso">×</button></div>';
+    e.className = "sync-aviso error visible"; e.setAttribute("role", "alert");
+    var cerrar = function () { e.className = "sync-aviso"; e.setAttribute("role", "status"); };
+    e.querySelector(".sync-cerrar").addEventListener("click", cerrar);
+    e.querySelector(".sync-reintentar").addEventListener("click", function () {
+      var b = this; b.disabled = true; b.textContent = "Enviando…";
+      (window.CREDI_DB && window.CREDI_DB.reintentarNube ? window.CREDI_DB.reintentarNube() : Promise.resolve(false)).then(function (bien) {
+        if (bien) { e.querySelector(".sync-txt").innerHTML = "<b>Listo: se guardó en la nube</b><span>Tus cambios ya están en todos tus equipos.</span>"; e.querySelector(".sync-acc").remove(); e.className = "sync-aviso ok-nube visible"; ocultar = setTimeout(cerrar, 3500); }
+        else { b.disabled = false; b.textContent = "Reintentar"; }
+      });
+    });
+    ocultar = setTimeout(cerrar, 20000);
     return true;
   }
   function pintar(s) {

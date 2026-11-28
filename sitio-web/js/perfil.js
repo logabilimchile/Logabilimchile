@@ -8649,8 +8649,8 @@
         lp.map(function (p) {
           var yo = mp && mp.n === p.n;
           return soyTrabajador
-            ? '<b class="cx-puesto-fijo' + (yo ? ' activo' : '') + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + '</b>'
-            : '<button type="button" data-pv-usar="' + p.n + '" aria-pressed="' + yo + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + '</button>';
+            ? '<b class="cx-puesto-fijo' + (yo ? ' activo' : '') + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + ' <small class="cx-sesion">' + esc(sesionDePuesto(p)) + '</small></b>'
+            : '<button type="button" data-pv-usar="' + p.n + '" aria-pressed="' + yo + '">' + numPuesto(p.n) + ' · ' + esc(p.cajero) + ' <small class="cx-sesion">' + esc(sesionDePuesto(p)) + '</small></button>';
         }).join("") + '</div>'
       : '<div class="cx-puestos sin-puestos"><span>Cajero de turno:</span><b class="cx-puesto-fijo activo">' + esc(turno) + '</b>' +
         '<a class="cx-puestos-mas" href="#perfil-turno" data-perfil="turno" title="Asignar más vendedores a este turno">+ puestos</a></div>';
@@ -8910,10 +8910,16 @@
     }
     q("#cc-imprimir").addEventListener("click", function () { imprimir(datos(), null); });
     q("#cc-cerrar").addEventListener("click", function () {
+      var btnC = q("#cc-cerrar"); if (btnC.disabled) return;
+      var sesionId = multi ? sesionDePuesto(puestos().filter(function (x) { return x.n === cj.n; })[0] || cj) || cj.sesion : (t.sesion || idSesionCaja(0, t.inicio));
+      // Ya cerrada (otro clic, otra pestaña u otro dispositivo): se muestra ese mismo arqueo, sin crear uno nuevo
+      var yaCerrada = (NEGOCIO.cierres || []).filter(function (c) { return c.sesion === sesionId || c.id === sesionId; })[0];
+      if (yaCerrada) { q("#cc-err").textContent = "Esta sesión de caja (" + sesionId + ") ya está cerrada: su arqueo está en «Arqueo de caja»."; btnC.hidden = true; return; }
       var d = pintarC(), nota = q("#cc-nota").value.trim();
       if (d.diferencia && nota.length < 5) { q("#cc-err").textContent = "La caja no cuadra: escribe un comentario que explique la diferencia antes de cerrar."; q("#cc-nota").focus(); return; }
       if (!d.contado && !confirm("El conteo de la caja está en $0. ¿Cerrar igual?")) return;
-      reg = { id: "CC" + Date.now().toString(36).toUpperCase(), fecha: new Date().toISOString(), desde: ini.toISOString(), cajero: nomC, rut: rutC || "", puesto: multi ? cj.n : undefined,
+      btnC.disabled = true;
+      reg = { id: sesionId, sesion: sesionId, fecha: new Date().toISOString(), desde: ini.toISOString(), cajero: nomC, rut: rutC || "", trabajadorId: multi ? (cj.trabajadorId || "") : "", puesto: multi ? cj.n : undefined,
         ventas: d.ventas.length + d.anuladas.length, total: d.total, medios: d.medios, descuentos: d.desc, fondo: d.fondo, abonosEfectivo: d.abonosEf, devolucionesEfectivo: d.devEf || 0,
         devolucionesAnulacion: d.anulEf || 0, abonosAnulados: d.abonoAnulEf || 0, anulaciones: d.anulHoy.map(function (a) { return a.venta && a.venta.id; }), esperado: d.esperado, cerradoPor: quienSoy(),
         contado: d.contado, conteo: d.conteo.detalle, diferencia: d.diferencia, nota: nota.slice(0, 300) };
@@ -8929,11 +8935,11 @@
           // Si era el último cajero en sesión, la caja queda cerrada (el turno sigue abierto hasta cerrarlo en Turno)
         } else window.CREDI_DB.terminarTurno(NEGOCIO.id, reg.id);
       }
-      catch (ex) { q("#cc-err").textContent = ex.message; return; }
+      catch (ex) { q("#cc-err").textContent = ex.message; btnC.disabled = false; return; }
       q("#cc-err").textContent = "";
       q("#cc-cuerpo").querySelectorAll("input, textarea").forEach(function (x) { x.disabled = true; });
       q("#cc-cerrar").hidden = true; q("#cc-imprimir").hidden = true; q("#cc-fin").hidden = false;
-      q("#cc-ok").textContent = multi ? "Caja de " + nomC + " cerrada (" + reg.id + "). Dejó el puesto " + numPuesto(cj.n) + " y el arqueo quedó en «Arqueo de caja» y en su registro. " + (NEGOCIO.turno && puestos().length ? "Los demás cajeros siguen vendiendo." : "Era el último cajero en sesión: la caja quedó cerrada. El turno sigue abierto: ciérralo en Turno cuando terminen.")
+      q("#cc-ok").textContent = multi ? "Sesión de caja " + reg.id + " de " + nomC + " cerrada. Dejó el puesto " + numPuesto(cj.n) + " y el arqueo quedó en «Arqueo de caja» y en su registro. " + (NEGOCIO.turno && puestos().length ? "Los demás cajeros siguen vendiendo." : "Era el último cajero en sesión: la caja quedó cerrada. El turno sigue abierto: ciérralo en Turno cuando terminen.")
         : "Caja cerrada (" + reg.id + "). El turno de " + t.cajero + " terminó y el cierre quedó en «Arqueo de caja» y en su registro de turnos.";
       avisarDueno((multi ? "Arqueo " : "Cierre de caja ") + reg.id + " de " + nomC + " por " + reg.cerradoPor + ": " + (reg.diferencia ? (reg.diferencia < 0 ? "faltan " : "sobran ") + pesos(Math.abs(reg.diferencia)) : "cuadrada en $0") + ".", "informe", { tipo: "cierre", id: reg.id });
       clientesDe = null; cargarSesion();
@@ -9854,7 +9860,7 @@
       var fiada = p.filter(function (x) { return esFiadoAlguno(x.medio); })[0], otra = p.filter(function (x) { return !esFiadoAlguno(x.medio); });
       // (19-nov-2026) La venta queda a nombre del vendedor del puesto desde el que se está cobrando
       var mpV = miPuesto();
-      var venta = { id: nuevoFolio("V"), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), asistenteId: mpV ? (mpV.trabajadorId || "") : "", caja: true, puesto: mpV ? mpV.n : 0,
+      var venta = { id: nuevoFolio("V"), fecha: new Date(), total: t, medio: fiada ? fiada.medio : p[0].medio, asistente: cajeroDeVenta(), asistenteId: mpV ? (mpV.trabajadorId || "") : "", sesionCaja: mpV ? sesionDePuesto(mpV) : "", caja: true, puesto: mpV ? mpV.n : 0,
         items: cx.items.map(function (z) { var o = { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }) };
       if (cx.pedido) venta.pickup = cx.pedido;   // (20-nov-2026) la venta nace de un pedido para retiro
       var resto = fiada ? otra[0] : p[1];
@@ -12857,6 +12863,9 @@
           var faltan = p.items.filter(function (z) { return !z.recogido; }).length;
           if (estado === "listo" && faltan && !confirm("Faltan " + faltan + " producto" + (faltan === 1 ? "" : "s") + " por marcar como recolectado" + (faltan === 1 ? "" : "s") + ". ¿Marcar el pedido listo para retiro de todas formas?")) return;
           if (estado === "retirado") {
+            // (28-nov-2026) El cobro del pedido entra a la caja: tiene que haber una sesión de caja abierta para que quede en
+            // el arqueo de quien lo entregó (antes se cobraba «suelto», sin cajero, y ese efectivo no aparecía en ningún arqueo)
+            if (!cajaAbierta()) throw new Error("Para entregar y cobrar el pedido " + id + ", primero abre la caja: en Turno asígnate un punto de venta. Así el cobro queda en tu sesión de caja y en tu arqueo.");
             if (!confirm("¿El cliente retiró el pedido " + id + " y pagó " + pesos(p.total) + " en efectivo?")) return;
             // (20-nov-2026) Antes de registrar la venta se mira el pedido tal como está ahora en la base: si mientras tanto
             // se anuló (plazo de retiro vencido) o ya se entregó en otro equipo, no se crea una venta suelta ni se descuenta stock
@@ -13017,7 +13026,9 @@
   }
   function entregarPedido(p) {
     var c = clientes.filter(function (x) { return x.id === p.clienteId; })[0], quien = cajaAbierta() ? cajeroDeVenta() : "Pedido pickup";
-    var venta = { id: nuevoFolio("V"), fecha: new Date(), total: p.total, medio: "Efectivo", asistente: quien, pickup: p.id,
+    // (28-nov-2026) Como toda venta de caja: queda con el ID de quien la entregó y su sesión de caja
+    var mpE = cajaAbierta() ? miPuesto() : null;
+    var venta = { id: nuevoFolio("V"), fecha: new Date(), total: p.total, medio: "Efectivo", asistente: quien, asistenteId: mpE ? (mpE.trabajadorId || "") : "", sesionCaja: mpE ? sesionDePuesto(mpE) : "", puesto: mpE ? mpE.n : 0, pickup: p.id,
       items: p.items.map(function (z) { return { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; }), efectivo: { monto: p.total, paga: p.total, vuelto: 0 } };
     if (c) { var d = generarDatos(c); d.compras.push(venta); d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); }); recalcular(d); guardarMovs(c); }
     else { MOSTRADOR.unshift(venta); guardarMostrador(); }
@@ -19231,6 +19242,30 @@
     catch (e) { alert(e.message); return false; }
   }
   function numPuesto(n) { return ("0" + n).slice(-2); }
+  // (28-nov-2026) ID DE SESIÓN DE CAJA. Cada cajero que abre un punto de venta recibe un ID propio que dura desde que
+  // abre hasta su arqueo: C + día y mes + punto de venta (ej.: C2811-01 es el punto 01 abierto el 28 de noviembre).
+  // Si el mismo punto se abre otra vez ese día (otro cajero o el mismo, después de cerrar), se agrega -2, -3…
+  // Todo lo de esa sesión (ventas, arqueo) queda unido a ese ID y al cajero (su ID de trabajador o ADMIN), aunque varios
+  // cajeros compartan el mismo dispositivo. Apretar varias veces «cerrar» nunca crea otro ID: el arqueo usa el de la sesión.
+  function idSesionCaja(n, fecha) {
+    var f = fecha ? new Date(fecha) : new Date();
+    var base = "C" + ("0" + f.getDate()).slice(-2) + ("0" + (f.getMonth() + 1)).slice(-2) + "-" + numPuesto(n);
+    var usados = {};
+    (NEGOCIO.cierres || []).forEach(function (c) { if (c.sesion) usados[c.sesion] = 1; if (c.id) usados[c.id] = 1; });
+    (NEGOCIO.puestos || []).forEach(function (x) { if (x && x.sesion) usados[x.sesion] = 1; });
+    var id = base, k = 2;
+    while (usados[id]) id = base + "-" + k++;
+    return id;
+  }
+  // La sesión de un punto de venta (los puntos abiertos antes de este cambio la reciben al pedirla y queda guardada)
+  function sesionDePuesto(px) {
+    if (!px) return "";
+    if (px.sesion) return px.sesion;
+    var id = idSesionCaja(px.n, px.desde), l = (NEGOCIO.puestos || []).map(function (x) { return x && x.n === px.n && !x.sesion ? Object.assign({}, x, { sesion: id }) : x; });
+    try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "puestos", l); NEGOCIO.puestos = l; } catch (e) {}
+    px.sesion = id;
+    return id;
+  }
   function trabajadorActual() {
     try { return window.CREDI_DB.trabajadorSesion ? window.CREDI_DB.trabajadorSesion() : null; } catch (e) { return null; }
   }
@@ -19265,7 +19300,7 @@
     // El primer punto de venta abierto recibe lo que registró alguien que no es cajero (el administrador, una canasta fija)
     var min = Math.min.apply(null, l.map(function (p) { return p.n; }));
     return l.map(function (p) {
-      return { nombre: p.cajero, rut: p.rut || "", n: p.n, desde: p.desde || t.inicio, apertura: p.n === min, trabajadorId: p.trabajadorId || "", fondo: Number(p.fondo) || 0 };
+      return { nombre: p.cajero, rut: p.rut || "", n: p.n, desde: p.desde || t.inicio, apertura: p.n === min, trabajadorId: p.trabajadorId || "", fondo: Number(p.fondo) || 0, sesion: sesionDePuesto(p) };
     });
   }
   // (21-nov-2026) La caja está abierta cuando hay al menos un cajero asignado a un punto de venta
@@ -19448,7 +19483,7 @@
     if (l.some(function (p) { return p.cajero.toLowerCase() === nom.toLowerCase(); })) throw new Error(nom + " ya tiene un punto de venta en este turno.");
     var usados = l.map(function (p) { return p.n; }), n = 1;
     while (usados.indexOf(n) >= 0) n++;
-    l.push({ id: "PV" + n + "-" + Date.now().toString(36), n: n, cajero: nom, rut: String(d.rut || "").trim(), trabajadorId: d.trabajadorId || "", desde: new Date().toISOString(), fondo: Math.max(0, Math.round(Number(d.fondo) || 0)), apertura: d.apertura || {}, reservas: {} });
+    l.push({ id: "PV" + n + "-" + Date.now().toString(36), sesion: idSesionCaja(n), n: n, cajero: nom, rut: String(d.rut || "").trim(), trabajadorId: d.trabajadorId || "", desde: new Date().toISOString(), fondo: Math.max(0, Math.round(Number(d.fondo) || 0)), apertura: d.apertura || {}, reservas: {} });
     l.sort(function (a, b) { return a.n - b.n; });
     if (!guardarPuestos(l)) throw new Error("No se pudo guardar el punto de venta.");
     if (ASISTENTES.indexOf(nom) < 0) { try { window.CREDI_DB.guardarFichaCajero(NEGOCIO.id, { nombre: nom, rut: d.rut || "" }); ASISTENTES.push(nom); } catch (e) {} }

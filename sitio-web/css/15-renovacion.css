@@ -4134,3 +4134,37 @@ html body :is(#vista, #vista-registro, #vista-scroll) :is(input:not([type="check
 html body.ver-pagina #vista .pg-card:not(#_):not(#__):not(#___) { border: 1px solid var(--ds-linea) !important; border-radius: var(--ds-radio-tarjeta) !important; background-color: var(--ds-superficie) !important; }
 /* Separación pareja entre contenedores de las páginas */
 html body.ver-pagina #vista :is(.pg-grid, .pg-bento, .pg-kpis, .pg-temas, .pg-pasos):not(#_):not(#__):not(#___) { gap: var(--ds-gap) !important; }
+/* Caja: ID de la sesión de caja de cada cajero (ej. C2811-01), junto a su nombre */
+html body .cx-puestos .cx-sesion:not(#_) { margin-left: 4px; font-size: .6875rem; font-weight: 600; letter-spacing: .02em; opacity: .75; font-variant-numeric: tabular-nums; }
+
+/* Aviso de guardado en la nube (28-nov-2026): tarjeta blanca del sistema de diseño, con ícono de línea, el mensaje,
+   el código del error y las acciones «Reintentar» y cerrar. En el teléfono queda sobre la barra de abajo. */
+html body .sync-aviso.error:not(#_), html body .sync-aviso.ok-nube:not(#_) {
+  align-items: flex-start; gap: 12px; width: min(520px, calc(100vw - 32px)); max-width: none; padding: 14px 14px 14px 16px; border-radius: 16px;
+  background: #FFFFFF; color: #0E1033; border: 1px solid rgba(185, 28, 28, .22); box-shadow: 0 18px 40px -18px rgba(18, 20, 43, .45); pointer-events: auto;
+}
+html body .sync-aviso.ok-nube:not(#_) { border-color: rgba(4, 120, 87, .25); }
+html body .sync-aviso .sync-ico-svg:not(#_) { flex: none; width: 22px; height: 22px; margin-top: 1px; fill: none; stroke: #B91C1C; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html body .sync-aviso.ok-nube .sync-ico-svg:not(#_) { stroke: #047857; }
+html body .sync-aviso .sync-txt:not(#_) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+html body .sync-aviso .sync-txt b:not(#_) { font-size: .875rem; font-weight: 700; }
+html body .sync-aviso .sync-txt span:not(#_) { color: #5B6480; font-size: .8125rem; line-height: 1.4; }
+html body .sync-aviso .sync-txt small:not(#_) { display: block; margin-top: 2px; color: #94A3B8; font-size: .6875rem; font-variant-numeric: tabular-nums; }
+html body .sync-aviso .sync-acc:not(#_) { display: flex; align-items: center; gap: 4px; flex: none; }
+html body .sync-aviso .sync-reintentar:not(#_) { min-height: 36px; padding: 0 12px; border: 1px solid #1B1CA8; border-radius: 10px; background: #1B1CA8; color: #FFFFFF; font: 600 .8125rem/1 Montserrat, system-ui, sans-serif; cursor: pointer; }
+html body .sync-aviso .sync-reintentar:disabled:not(#_) { opacity: .6; cursor: wait; }
+html body .sync-aviso .sync-cerrar:not(#_) { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: #5B6480; font-size: 1.25rem; line-height: 1; cursor: pointer; }
+html body .sync-aviso .sync-cerrar:hover:not(#_) { background: rgba(27, 28, 168, .06); }
+@media (max-width: 839px) { html body .sync-aviso.error:not(#_), html body .sync-aviso.ok-nube:not(#_) { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Caja en computadores de ancho medio (840–1280 px con el menú abierto): cada columna se adapta a su propio ancho
+   (consulta de contenedor) para que el buscador, los botones Escanear/Dictar y la fila de pago nunca se corten. */
+html body .cx > *:not(#_) { container-type: inline-size; min-width: 0; }
+@container (max-width: 520px) {
+  html body .cx-cod-fila:not(#_):not(#__) { flex-wrap: wrap !important; }
+  html body .cx-cod-fila > input:not(#_):not(#__) { flex: 1 1 100% !important; min-width: 0 !important; }
+  html body .cx-cod-fila > :not(input):not(#_):not(#__) { flex: 1 1 0 !important; }
+  html body .cx-pago:not(#_):not(#__) { grid-template-columns: minmax(0, 1fr) !important; }
+  html body .cx-pago :is(input:not([type="checkbox"]):not([type="radio"]), select):not(#_):not(#__) { min-width: 0 !important; width: 100% !important; }
+  html body .cx-pago > :last-child:not(#_):not(#__) { grid-column: 1 / -1; }
+}

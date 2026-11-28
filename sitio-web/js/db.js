@@ -323,11 +323,53 @@
         if (enPartes && c.campos && e && e.code === "not-found") return enviarNegocioEnPartes({ id: c.id, completo: c.completo });
         // Si el documento ya no estaba en la nube, se vuelve a crear completo
         if (c.campos && e && e.code === "not-found") return ref.set(sinListasAnidadas(c.completo));
-        console.error("CREDIBARRIO: no se pudo guardar en la nube", e);
-        // (20-nov-2026) Si la nube rechaza el guardado, el cambio no llega a los demás equipos: se avisa en pantalla
+        // (28-nov-2026) Un corte pasajero (red, servidor ocupado, tiempo agotado) se reintenta solo, hasta 3 veces, con la
+        // versión más reciente del documento. Solo si sigue fallando se avisa en pantalla (con el código, para soporte).
+        if (reintentarNube(c, e)) return;
+        console.error("CREDIBARRIO: no se pudo guardar en la nube (" + c.col + "/" + c.id + ")", e);
+        fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
         sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now() }; avisarSync();
       });
     });
+  }
+
+  // ===================== Reintentos de guardado (28-nov-2026) =====================
+  var PASAJEROS = ["unavailable", "deadline-exceeded", "aborted", "resource-exhausted", "internal", "unknown", "cancelled"];
+  var fallidos = {};
+  // Vuelve a enviar el documento completo tal como está ahora en este equipo (los negocios, con sus listas en partes)
+  function reenviar(col, id) {
+    if (!nube) return Promise.resolve();
+    var actual = cache[col] && cache[col][id];
+    if (!actual) return nube.collection(col).doc(id).delete();
+    var op = col === "negocios" ? enviarNegocioEnPartes({ id: id, completo: copia(actual) }) : null;
+    return op || nube.collection(col).doc(id).set(sinListasAnidadas(copia(actual)));
+  }
+  function reintentarNube(c, e) {
+    var codigo = (e && e.code) || "unknown";
+    if (PASAJEROS.indexOf(codigo) < 0 || (c.intentos || 0) >= 3) return false;
+    c.intentos = (c.intentos || 0) + 1;
+    sync.pendientes++; avisarSync();
+    setTimeout(function () {
+      reenviar(c.col, c.id).then(function () {
+        sync.pendientes = Math.max(0, sync.pendientes - 1); sync.ultimo = Date.now(); delete fallidos[c.col + "/" + c.id]; avisarSync();
+      }, function (e2) {
+        sync.pendientes = Math.max(0, sync.pendientes - 1); avisarSync();
+        if (reintentarNube(c, e2)) return;
+        console.error("CREDIBARRIO: no se pudo guardar en la nube (" + c.col + "/" + c.id + ") tras reintentar", e2);
+        fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
+        sync.error = { codigo: (e2 && e2.code) || "desconocido", fecha: Date.now() }; avisarSync();
+      });
+    }, 1500 * c.intentos);
+    return true;
+  }
+  // Botón «Reintentar» del aviso: vuelve a enviar todo lo que no se pudo guardar
+  function reintentarPendientes() {
+    var l = Object.keys(fallidos).map(function (k) { return fallidos[k]; });
+    if (!l.length) return Promise.resolve(true);
+    sync.pendientes += l.length; avisarSync();
+    return Promise.all(l.map(function (f) {
+      return reenviar(f.col, f.id).then(function () { delete fallidos[f.col + "/" + f.id]; return true; }, function (e) { console.error("CREDIBARRIO: reintento sin éxito", f, e); sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now() }; return false; });
+    })).then(function (r) { sync.pendientes = Math.max(0, sync.pendientes - l.length); if (r.every(Boolean)) { sync.error = null; sync.ultimo = Date.now(); } avisarSync(); return r.every(Boolean); });
   }
 
   // ===================== Funcionamiento sin internet =====================
@@ -5273,6 +5315,7 @@
     canjePorCodigo: canjePorCodigo, devolverPrestamo: devolverPrestamo, vencerConjuntas: vencerConjuntas, revertirCanje: revertirCanje, saldoFavorDe: saldoFavorDe, moverSaldoFavor: moverSaldoFavor, ajustarAcuerdo: ajustarAcuerdo,
     marcarVistaNegocio: marcarVistaNegocio, solicitarCorreccion: solicitarCorreccion, responderCorreccion: responderCorreccion, datosEditablesPorNegocio: datosEditablesPorNegocio,
     clienteExistentePorRut: function (rut) { var c = buscarPorRut(cache, rut); return c ? { id: c.id, nombre: c.nombre, apellido: c.apellido, correo: c.correo ? ocultarCorreo(c.correo) : "", telefono: c.telefono ? ocultarTel(c.telefono) : "", nacimiento: c.nacimiento ? "registrado" : "" } : null; }, cerrarNegocio: cerrarNegocio, nombreNegocioHist: nombreNegocioHist, pendientesCliente: function (clienteId, negocioId) { var bd = leerBD(), c = bd.clientes[clienteId]; return c ? pendientesCliente(bd, c, negocioId) : []; }, reservarFolio: reservarFolio, stockApartado: stockApartado, cupoDeFicha: function (negocioId, clienteId) { var c = cache.clientes[clienteId], f = c && c.fichas[negocioId]; return f ? cupoDeFicha(f, cache.negocios[negocioId]) : 0; },
+    reintentarNube: reintentarPendientes,
     deudaDe: function (negocioId, clienteId) { var c = cache.clientes[clienteId], f = c && c.fichas[negocioId]; return f ? deudaDeFicha(f).deuda : 0; },
     usarCanje: usarCanje,
     proximaCuota: proximaCuota,
