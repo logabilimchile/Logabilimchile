@@ -1,0 +1,21 @@
+rules_version = '2';
+// ===== Reglas de la nube de CREDIBARRIO (Firebase › Firestore Database › Reglas) =====
+// (28-nov-2026) EL PROBLEMA: las reglas «de prueba» que crea Firebase vencen solas a los 30 días
+// («allow read, write: if request.time < timestamp.date(...)»). Al vencer, la nube rechazó TODO: ningún equipo
+// pudo leer ni guardar, el sitio pasó a trabajar solo con la copia de cada equipo (sin nada en vivo) y apareció el
+// aviso «No se pudo guardar en la nube».
+// ESTAS REGLAS NO VENCEN. Permiten solo las colecciones que usa el sitio; cualquier otra queda cerrada.
+// El sitio protege las cuentas con su propia clave (huella SHA-256 con sal), no con Firebase Auth.
+// Cómo aplicarlas: copiar todo este archivo › Firebase › Firestore Database › pestaña «Reglas» › pegar › «Publicar».
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function coleccionDelSitio(col) {
+      return col in ['negocios', 'negocios_partes', 'clientes', 'chats', 'bajas', 'ia', 'conversaciones', 'blog',
+                     'equipo', 'ventas_activas', 'archivos', 'emitidos', 'verificaciones', 'firmas_ventas',
+                     'suscripciones', 'recuperaciones'];
+    }
+    match /{col}/{id} {
+      allow read, write: if coleccionDelSitio(col);
+    }
+  }
+}

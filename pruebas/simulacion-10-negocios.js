@@ -84,7 +84,10 @@
     var c = document.getElementById("cx-cod"); if (!c) throw new Error("La caja no está abierta");
     c.value = sku; c.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await esp(300);
     var med = document.getElementById("cx-medio"); if (med) { med.value = "Efectivo"; med.dispatchEvent(new Event("change", { bubbles: true })); }
-    document.getElementById("cx-cobrar").click(); await esp(700);
+    document.getElementById("cx-cobrar").click(); await esp(250);
+    // (auditoría 28-nov-2026) Toda venta pide confirmación: se confirma como lo haría el cajero
+    var conf = document.querySelector("[data-cx-conf]"); if (conf) conf.click();
+    await esp(700);
     var m = modal(), t = m && m.querySelector("h2") ? m.querySelector("h2").textContent : ""; cerrarModales();
     var e = document.getElementById("cx-error"); if (e && e.textContent.trim()) throw new Error(e.textContent.trim());
     return t;
@@ -131,13 +134,25 @@
     var stock0 = DB.inventarioDe(s7.neg).items.filter(function (x) { return x.sku === "SKU-1003"; })[0].stock;
     var ap0 = (DB.stockApartado(s7.neg) || {})["SKU-1003"] || 0;
     ok("Stock apartado por el pedido en " + s7.nombre, ap0 === 2, "apartado " + ap0);
-    await paso("Preparar pedido en " + s7.nombre, function () { DB.cambiarEstadoPedido(s7.neg, s7.pedido, "preparacion", s7.dueno); DB.cambiarEstadoPedido(s7.neg, s7.pedido, "listo", s7.dueno); });
+    // (auditoría 28-nov-2026) «Listo» exige todo recolectado: sin recolectar, la base lo rechaza
+    var errListo = ""; try { DB.cambiarEstadoPedido(s7.neg, s7.pedido, "preparacion", s7.dueno); DB.cambiarEstadoPedido(s7.neg, s7.pedido, "listo", s7.dueno); } catch (eL) { errListo = eL.message; }
+    ok("Sin recolectar no se puede dejar listo (" + s7.nombre + ")", /recolectar/.test(errListo), errListo);
+    await paso("Recolectar y dejar listo en " + s7.nombre, function () {
+      var pd = DB.pedidosDeNegocio(s7.neg).filter(function (x) { return x.id === s7.pedido; })[0];
+      pd.items.forEach(function (z) { DB.recolectarItemPedido(s7.neg, s7.pedido, z.sku, true, s7.dueno); });
+      DB.cambiarEstadoPedido(s7.neg, s7.pedido, "listo", s7.dueno);
+    });
     IR("pedidos"); await esp(500);
     await paso("Entregar pedido en " + s7.nombre, async function () {
       var b = null;
       for (var t7 = 0; t7 < 10 && !b; t7++) { b = document.querySelector('[data-pk="retirado"][data-pk-id="' + s7.pedido + '"]'); if (!b) { IR("pedidos"); await esp(300); } }
       if (!b) throw new Error("No aparece el botón para entregar el pedido " + s7.pedido);
-      b.click(); await esp(600);
+      b.click(); await esp(700);   // «Entregar en caja»: el pedido pasa a la caja
+      var med7 = document.getElementById("cx-medio"); if (!med7) throw new Error("La caja no se abrió con el pedido " + s7.pedido);
+      med7.value = "Efectivo"; med7.dispatchEvent(new Event("change", { bubbles: true }));
+      document.getElementById("cx-cobrar").click(); await esp(300);
+      var conf7 = document.querySelector("[data-cx-conf]"); if (!conf7) throw new Error("No apareció la confirmación del cobro: " + ((document.getElementById("cx-error") || {}).textContent || ""));
+      conf7.click(); await esp(700); cerrarModales();
     });
     var pf = DB.pedidosDeNegocio(s7.neg).filter(function (x) { return x.id === s7.pedido; })[0];
     ok("Pedido entregado en " + s7.nombre, pf && pf.estado === "retirado", pf && pf.estado);

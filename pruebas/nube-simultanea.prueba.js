@@ -179,7 +179,10 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   await esp(LATENCIA * 12);
   ok("Los tres equipos ven el mismo negocio", !!APP.DB.sesionCliente() && (TEL.DB.inventarioDe(nid).items || []).length === 4);
 
+  // (auditoría 28-nov-2026) La hora de retiro debe caer dentro del horario (00:00 a 23:59, último retiro 23:29). Antes era
+  // siempre «en 50 minutos» y la prueba se caía si se corría después de las 22:39. Ahora, de noche, se pide para mañana a mediodía.
   var retiro = new Date(Date.now() + 50 * 60000); retiro.setSeconds(0, 0);
+  if (retiro.getHours() * 60 + retiro.getMinutes() > 23 * 60 + 29 || retiro.getDate() !== new Date().getDate()) { retiro = new Date(); retiro.setDate(retiro.getDate() + 1); retiro.setHours(12, 0, 0, 0); }
 
   // 2) Pedido para retiro mientras el negocio, al mismo tiempo, cambia otra cosa de la misma lista (otro pedido)
   var p1 = APP.DB.crearPedido(nid, [{ sku: "SKU-1001", cantidad: 1 }], "", retiro.toISOString());
@@ -304,6 +307,62 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   await esp(LATENCIA * 16);
   var rv = ((TEL.DB.sesionActual().reservas) || []).filter(function (r) { return resv && r.id === resv.id; })[0];
   ok("Cliente archivado: su reserva vigente queda cancelada (visto desde otro equipo)", rv && rv.estado === "cancelada", JSON.stringify(rv));
+
+  // 7e) Una sesión de caja en dos equipos (el administrador en el computador y en el teléfono): una sola venta en curso
+  var SES = "C2811-01";
+  var vaPC = PC.DB.nuevaVentaActiva(nid, { origen: "caja", cajero: "Admin", sesion: SES });
+  await esp(LATENCIA * 12);
+  var enTel = TEL.DB.ventasActivasDeSesion(nid, SES);
+  ok("Caja en dos equipos: el teléfono encuentra la venta en curso de la misma sesión (mismo QR)", enTel.length === 1 && enTel[0].id === vaPC.id, JSON.stringify(enTel.map(function (v) { return v.id; })));
+  ok("Caja en dos equipos: otra sesión (otro cajero) no ve esa venta", TEL.DB.ventasActivasDeSesion(nid, "C2811-02").length === 0, "");
+  TEL.DB.actualizarVentaActiva(vaPC.id, { items: [{ sku: "SKU-1001", nombre: "Pan", cantidad: 2, valor: 500 }], total: 1000 });
+  await esp(LATENCIA * 12);
+  var vPC = PC.DB.ventaActiva(vaPC.id);
+  ok("Caja en dos equipos: lo que se agrega en el teléfono llega al computador", vPC && vPC.items.length === 1 && vPC.total === 1000, JSON.stringify(vPC && vPC.items));
+  var vaTel2 = TEL.DB.nuevaVentaActiva(nid, { origen: "caja", cajero: "Admin", sesion: SES });
+  await esp(LATENCIA * 12);
+  var lSes = PC.DB.ventasActivasDeSesion(nid, SES);
+  ok("Caja en dos equipos: la venta que se inició primero va primero (manda)", lSes.length === 2 && lSes[0].id === vaPC.id, JSON.stringify(lSes.map(function (v) { return v.id; })));
+  TEL.DB.borrarVentaActiva(vaTel2.id);
+  PC.DB.actualizarVentaActiva(vaPC.id, { estado: "cerrada", ventaId: "V-1" });
+  await esp(LATENCIA * 12);
+  ok("Caja en dos equipos: al cobrar en uno, el otro ya no tiene venta en curso de esa sesión", TEL.DB.ventasActivasDeSesion(nid, SES).length === 0, JSON.stringify(TEL.DB.ventasActivasDeSesion(nid, SES)));
+
+  // 7c-bis) (auditoría 28-nov-2026) QR de la caja: una compra abierta por cliente
+  var qr1 = PC.DB.nuevaVentaActiva(nid, { origen: "caja", cajero: "Ana" }), qr2 = TEL.DB.nuevaVentaActiva(nid, { origen: "caja", cajero: "Ana" });
+  await esp(LATENCIA * 12);
+  var e1 = ""; try { APP.DB.vincularVentaActiva(qr1.id, cli.id); } catch (ex) { e1 = ex.message; }
+  await esp(LATENCIA * 12);
+  ok("QR: el cliente escanea la caja y la compra queda a su nombre", !e1 && (PC.DB.ventaActiva(qr1.id) || {}).clienteId === cli.id, e1);
+  var e2 = ""; try { APP.DB.vincularVentaActiva(qr2.id, cli.id); } catch (ex) { e2 = ex.message; }
+  ok("QR: con una compra abierta no puede escanear otra caja", /compra abierta/.test(e2), e2);
+  var e3 = ""; try { APP.DB.nuevaVentaActiva(nid, { origen: "cliente", clienteId: cli.id }); } catch (ex) { e3 = ex.message; }
+  ok("QR: con una compra abierta tampoco abre un autoservicio", /compra abierta/.test(e3), e3);
+  var e4 = ""; try { APP.DB.vincularVentaActiva(qr1.id, cli.id); } catch (ex) { e4 = ex.message; }
+  ok("QR: volver a escanear su misma compra sí se permite", !e4, e4);
+  APP.DB.actualizarVentaActiva(qr1.id, { estado: "cancelada", canceladaEn: new Date().toISOString() });
+  await esp(LATENCIA * 12);
+  ok("QR: el cliente anula y la caja (PC) ve la compra anulada", (PC.DB.ventaActiva(qr1.id) || {}).estado === "cancelada");
+  var e5 = ""; try { APP.DB.vincularVentaActiva(qr2.id, cli.id); } catch (ex) { e5 = ex.message; }
+  ok("QR: anulada la anterior, ya puede escanear otra caja", !e5, e5);
+  APP.DB.actualizarVentaActiva(qr2.id, { estado: "cancelada" }); TEL.DB.borrarVentaActiva(qr2.id); PC.DB.borrarVentaActiva(qr1.id);
+  await esp(LATENCIA * 8);
+
+  // 7c-ter) (auditoría 28-nov-2026) Retiro de pedidos: listo solo recolectado, entregado solo listo y con venta de caja
+  var pr = APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 1 }, { sku: "SKU-1004", cantidad: 1 }], "", retiro.toISOString());
+  await esp(LATENCIA * 12);
+  var r1 = ""; try { PC.DB.cambiarEstadoPedido(nid, pr.id, "listo", "Ana"); } catch (ex) { r1 = ex.message; }
+  ok("Retiro: sin recolectar no queda listo", /recolectar/.test(r1), r1);
+  var r2 = ""; try { PC.DB.cambiarEstadoPedido(nid, pr.id, "retirado", "Ana", { ventaId: "V-9" }); } catch (ex) { r2 = ex.message; }
+  ok("Retiro: no se entrega si no está listo", /no está listo/.test(r2), r2);
+  PC.DB.recolectarItemPedido(nid, pr.id, "SKU-1002", true, "Ana"); PC.DB.recolectarItemPedido(nid, pr.id, "SKU-1004", true, "Ana");
+  PC.DB.cambiarEstadoPedido(nid, pr.id, "listo", "Ana");
+  for (var w = 0; w < 40 && est(TEL, pr.id) !== "listo"; w++) await esp(LATENCIA * 2);
+  var r3 = ""; try { TEL.DB.cambiarEstadoPedido(nid, pr.id, "retirado", "Ana"); } catch (ex) { r3 = ex.message; }
+  ok("Retiro: listo, pero sin venta de caja no se entrega", /caja/.test(r3), r3);
+  var r4 = ""; try { TEL.DB.cambiarEstadoPedido(nid, pr.id, "retirado", "Ana", { ventaId: "V-77" }); } catch (ex) { r4 = ex.message; }
+  await esp(LATENCIA * 12);
+  ok("Retiro: listo y cobrado en caja queda retirado en todos los equipos", !r4 && [PC, TEL, APP].every(function (eq) { return est(eq, pr.id) === "retirado"; }), r4 || [PC, TEL, APP].map(function (eq) { return est(eq, pr.id); }).join(","));
 
   // 7d) Negocio cerrado: sus pedidos abiertos se cancelan, el cliente recibe aviso y ya no puede pedir
   var abiertosAntes = PC.DB.pedidosDeNegocio(nid).filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length;

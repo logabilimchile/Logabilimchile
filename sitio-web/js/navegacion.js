@@ -27,6 +27,7 @@
   function haySesion() { return !!(window.CREDI_DB && window.CREDI_DB.haySesion()); }
 
   function mostrar(n) {
+    document.documentElement.removeAttribute("data-arranque");   // ver js/tema-inicial.js
     if (n === "" && haySesion()) {
       n = "perfil-resumen";
       try { history.replaceState(null, "", location.pathname + location.search + "#" + n); } catch (e) {}
@@ -66,6 +67,8 @@
   window.CREDI_IR = ir;
   document.addEventListener("click", function (e) {
     if (e.target.closest("a[data-sin-pagina]")) { e.preventDefault(); return; }
+    // (28-nov-2026) El logo del inicio ya está en el inicio: sirve para refrescar el sitio (trae lo último de la nube)
+    if (e.target.closest("a[data-recargar]")) { e.preventDefault(); try { history.replaceState(null, "", location.pathname + location.search); } catch (er) {} location.reload(); return; }
     var a = e.target.closest("a[data-pagina]");
     if (a) { e.preventDefault(); ir(a.getAttribute("data-pagina")); }
   });

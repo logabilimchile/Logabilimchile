@@ -586,6 +586,9 @@
         else if (hubo) { guardarLocal(); avisarCambios(); }
       }, function (e) {
         console.error("CREDIBARRIO: error leyendo " + col + " desde la nube", e);
+        // (28-nov-2026) Si la nube rechaza la lectura (reglas de Firestore vencidas o cerradas) nada funciona en vivo:
+        // cada equipo queda solo con su copia. Antes pasaba en silencio; ahora se avisa en pantalla con su código.
+        if (e && e.code === "permission-denied") { sync.error = { codigo: "nube-cerrada", fecha: Date.now(), dato: col }; avisarSync(); }
         if (!resuelto) { cache = local; nube = null; modo = "local"; resuelto = true; resolver(); }
       });
     });
@@ -4084,6 +4087,16 @@
     var porAnulacion = !!(extra && extra.porAnulacion);
     if (p.estado === "cancelado" || (p.estado === "retirado" && !(porAnulacion && estado === "cancelado"))) throw new Error("Este pedido ya está cerrado.");
     if (porAnulacion) p.ventaAnulada = extra.ventaId || p.ventaId || "";
+    // (auditoría 28-nov-2026) RETIRO PROFESIONAL: un pedido queda «Listo» solo con TODOS sus productos recolectados, y se
+    // entrega solo si está «Listo» y con su venta cobrada en la caja (la caja es la única puerta de cobro: medio de pago real,
+    // arqueo del cajero y boleta). Así no se entrega una bolsa incompleta ni un pedido sin pagar.
+    var faltanRec = (p.items || []).filter(function (z) { return !z.recogido; }).length;
+    if (estado === "listo" && faltanRec) throw new Error("Faltan " + faltanRec + (faltanRec === 1 ? " producto" : " productos") + " por recolectar: márcalos en la lista del pedido antes de dejarlo listo para retiro.");
+    if (estado === "retirado") {
+      if (p.estado !== "listo") throw new Error("El pedido " + p.id + " todavía no está listo para retiro: primero se recolectan todos sus productos.");
+      if (faltanRec) throw new Error("Faltan " + faltanRec + (faltanRec === 1 ? " producto" : " productos") + " por recolectar en el pedido " + p.id + ".");
+      if (!extra || !extra.ventaId) throw new Error("La entrega se registra en la caja, con su cobro: usa «Entregar en caja».");
+    }
     p.estado = estado;
     if (estado === "cancelado") p.canceladoPor = cid ? "cliente" : "negocio";
     p.historial = (p.historial || []).concat([{ estado: estado, fecha: new Date().toISOString(), quien: String(quien || "").slice(0, 60) }]);
@@ -4576,21 +4589,44 @@
   //   «cerrada»: se cobró (ventaId) · «cancelada»: se anuló
   // { id, negocioId, negocioNombre, numero, origen, estado, clienteId, clienteNombre, items, total, creadoEn, actualizadoEn,
   //   autorizacion: { firma, credito, cuotas, periodo, total, clave, fecha } (Crédito F autorizado por el cliente desde su cuenta) }
+  // (auditoría 28-nov-2026) Compra todavía abierta de un cliente (escaneó el QR de una caja o armó un autoservicio), salvo
+  // «menosId». Mientras exista, no puede escanear otro QR ni abrir otra compra: primero se cobra o se anula (en la caja o
+  // desde su teléfono). Así se evita que su perfil acumule compras vacías.
+  function compraAbiertaDe(bd, clienteId, menosId) {
+    var l = bd.ventas_activas || {};
+    return Object.keys(l).map(function (k) { return l[k]; }).filter(function (v) {
+      return v && v.id !== menosId && v.clienteId === clienteId && (v.estado === "caja" || v.estado === "cliente");
+    }).sort(porActualizacion)[0] || null;
+  }
+  function avisoCompraAbierta(v) {
+    return "Ya tienes una compra abierta (" + v.numero + " en " + (v.negocioNombre || "un negocio") + "). Termínala o anúlala en «Compras abiertas» (o pídele al cajero que la anule) antes de empezar otra.";
+  }
   function nuevaVentaActiva(negocioId, op) {
     op = op || {};
     var bd = leerBD(), n = bd.negocios[negocioId];
     if (!n) throw new Error("No se encontró el negocio.");
     var c = op.clienteId ? bd.clientes[op.clienteId] : null;
     if (op.clienteId && (!c || !c.fichas || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn)) throw new Error("No estás registrado como cliente en ese negocio.");
+    // (auditoría 28-nov-2026) El cliente no abre otra compra (autoservicio) mientras tenga una sin terminar
+    var abiertaCli = op.clienteId && op.origen === "cliente" ? compraAbiertaDe(bd, op.clienteId, "") : null;
+    if (abiertaCli) throw new Error(avisoCompraAbierta(abiertaCli));
     var numero, id, intentos = 0;
     do { numero = "VA-" + String(Math.floor(1000 + Math.random() * 9000)); id = negocioId + "_" + numero; intentos++; } while (bd.ventas_activas[id] && intentos < 50);
     var ahora = new Date().toISOString();
     // origen «firma»: solicitud de firma con huella para una venta registrada fuera de la caja (Registrar ventas, Libro diario…)
     bd.ventas_activas[id] = { id: id, negocioId: negocioId, negocioNombre: n.nombre || negocioId, numero: numero, origen: op.origen === "cliente" || op.origen === "firma" ? op.origen : "caja",
       estado: op.origen === "cliente" ? "cliente" : "caja", clienteId: c ? c.id : "", clienteNombre: c ? [c.nombre, c.apellido].join(" ").trim() : "",
-      items: [], total: 0, cajero: op.cajero || "", creadoEn: ahora, actualizadoEn: ahora };
+      items: [], total: 0, cajero: op.cajero || "", sesion: String(op.sesion || ""), creadoEn: ahora, actualizadoEn: ahora };
     guardarBD(bd);
     return copia(bd.ventas_activas[id]);
+  }
+  // (28-nov-2026) Ventas en curso de una sesión de caja (el mismo cajero abierto en el computador y en el teléfono), de la
+  // más antigua a la más nueva: la primera es la que manda (la que se inició primero) y los demás equipos se unen a ella.
+  function ventasActivasDeSesion(negocioId, sesion) {
+    if (!sesion) return [];
+    var l = cache.ventas_activas || {};
+    return Object.keys(l).map(function (k) { return l[k]; }).filter(function (v) { return v.negocioId === negocioId && v.sesion === sesion && v.estado === "caja"; })
+      .map(copia).sort(function (a, b) { return String(a.creadoEn).localeCompare(String(b.creadoEn)) || String(a.id).localeCompare(String(b.id)); });
   }
   function ventaActiva(id) { var v = cache.ventas_activas && cache.ventas_activas[id]; return v ? copia(v) : null; }
   function porActualizacion(a, b) { return String(b.actualizadoEn).localeCompare(String(a.actualizadoEn)); }
@@ -4618,6 +4654,9 @@
     if (!v || v.estado === "cerrada" || v.estado === "cancelada") throw new Error("Esta compra ya terminó o no existe. Pide al cajero que muestre el código de la venta actual.");
     if (!c || !c.fichas || !c.fichas[v.negocioId] || c.fichas[v.negocioId].eliminadoEn) throw new Error("No estás registrado como cliente en " + (v.negocioNombre || "este negocio") + ". Pide que te registren para usar tu cuenta en su caja.");
     if (v.clienteId && v.clienteId !== clienteId) throw new Error("Esta compra ya está a nombre de otro cliente.");
+    // (auditoría 28-nov-2026) Una compra abierta a la vez por cliente: así su perfil no se llena de compras vacías
+    var otra = compraAbiertaDe(bd, clienteId, id);
+    if (otra) throw new Error(avisoCompraAbierta(otra));
     v.clienteId = clienteId; v.clienteNombre = [c.nombre, c.apellido].join(" ").trim(); v.vinculadaEn = new Date().toISOString();
     v.actualizadoEn = v.vinculadaEn;
     guardarBD(bd);
@@ -4785,6 +4824,30 @@
       n.dueno.huellas = (n.dueno.huellas || []).filter(function (x) { return x.id !== credId; });
       if (!n.dueno.huellas.length) delete n.dueno.huellas;
     });
+    guardarBD(bd);
+  }
+  // (29-nov-2026) Huella propia del trabajador: reemplaza SU clave en las acciones que se la piden. Solo la llave pública,
+  // en su cuenta del equipo: negocios/{id}.cuentasEquipo[i].huellas (como la del dueño). Antes el trabajador veía la del administrador.
+  function huellasTrabajador() {
+    var x = trabajadorCrudo(cache);
+    return x && Array.isArray(x.huellas) ? copia(x.huellas) : [];
+  }
+  function registrarHuellaTrabajador(h) {
+    if (!h || !h.id || !h.clave) throw new Error("El teléfono no entregó la llave de la huella.");
+    var bd = leerBD(), x = trabajadorCrudo(bd);
+    if (!x) throw new Error("Inicia sesión con tu cuenta de trabajador para activar la huella.");
+    if (x.estado === "suspendida") throw new Error("Tu cuenta de trabajador está suspendida.");
+    var nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
+      dispositivo: String(h.dispositivo || "").slice(0, 120), creadoEn: new Date().toISOString() };
+    x.huellas = (x.huellas || []).filter(function (y) { return y.id !== nueva.id; }).concat([nueva]).slice(-3);
+    guardarBD(bd);
+    return copia(nueva);
+  }
+  function quitarHuellaTrabajador(credId) {
+    var bd = leerBD(), x = trabajadorCrudo(bd);
+    if (!x) return;
+    x.huellas = (x.huellas || []).filter(function (y) { return y.id !== credId; });
+    if (!x.huellas.length) delete x.huellas;
     guardarBD(bd);
   }
   // El negocio invita al cliente a activar la huella (la activación siempre la hace el cliente, en su propio teléfono)
@@ -5643,12 +5706,14 @@
     clientePorTarjeta: clientePorTarjeta,
     registrarHuellaDueno: registrarHuellaDueno,
     quitarHuellaDueno: quitarHuellaDueno,
+    huellasTrabajador: huellasTrabajador, registrarHuellaTrabajador: registrarHuellaTrabajador, quitarHuellaTrabajador: quitarHuellaTrabajador,
     registrarHuella: registrarHuella,
     quitarHuella: quitarHuella,
     pedirHuella: pedirHuella,
     ventaActiva: ventaActiva,
     ventasActivasDe: ventasActivasDe,
     ventasActivasDeCliente: ventasActivasDeCliente,
+    ventasActivasDeSesion: ventasActivasDeSesion,
     actualizarVentaActiva: actualizarVentaActiva,
     vincularVentaActiva: vincularVentaActiva,
     borrarVentaActiva: borrarVentaActiva,

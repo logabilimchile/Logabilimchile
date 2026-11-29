@@ -10,4 +10,12 @@
   document.documentElement.setAttribute("data-credi-modo", oscuro ? "oscuro" : "claro");
   document.documentElement.setAttribute("data-menu-lado", lado === "derecha" ? "derecha" : "izquierda");
   try { if (localStorage.getItem("credi_notif_modo") === "basico") document.documentElement.classList.add("notif-basico"); } catch (e) {}
+  // (29-nov-2026) Al refrescar estando en el perfil, la página espera a la nube antes de dibujar el perfil y mientras
+  // tanto se veía el inicio. Con la sesión abierta (misma regla de 3 días de js/db.js) se tapa el inicio desde el
+  // primer instante; js/navegacion.js quita la marca apenas muestra la vista que corresponde.
+  try {
+    var s = JSON.parse(localStorage.getItem("credi_sesion_activa") || "null"), h = location.hash;
+    if (s && s.id && Date.now() - (s.ultimo || 0) <= 3 * 86400000 && (h === "" || h === "#" || /^#perfil/.test(h)))
+      document.documentElement.setAttribute("data-arranque", "perfil");
+  } catch (e) {}
 })();

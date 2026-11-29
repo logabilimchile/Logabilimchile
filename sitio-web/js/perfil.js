@@ -3103,6 +3103,25 @@
     return { el: caja, cerrar: cerrar };
   }
 
+  // (auditoría 28-nov-2026) Ventana de confirmación del cobro: resumen (total, medios, vuelto, cliente) y dos botones.
+  // «Confirmar y generar venta» es el único que registra; Escape, «Volver» o tocar fuera no hacen nada.
+  function confirmarCobro(venta, cli, seguir) {
+    // La usan la caja y «Registrar ventas». Si ya hay una abierta (doble toque, Enter repetido) no se abre otra.
+    if (document.querySelector(".cx-conf-mdl")) return;
+    var pagos = venta.pagos || [{ medio: venta.medio, monto: venta.total }];
+    var m = abrirModal('<h2>¿Generar la venta?</h2><p class="mdl-p">Revisa el cobro antes de registrarlo. Después solo se puede anular o devolver desde el historial.</p>' +
+      '<dl class="cx-conf">' +
+      '<div><dt>Total</dt><dd><b>' + pesos(venta.total) + '</b></dd></div>' +
+      pagos.map(function (x) { return '<div><dt>' + esc(x.medio) + '</dt><dd>' + pesos(x.monto) + '</dd></div>'; }).join("") +
+      (venta.efectivo && venta.efectivo.vuelto > 0 ? '<div><dt>Paga con · vuelto</dt><dd>' + pesos(venta.efectivo.paga) + ' · <b>' + pesos(venta.efectivo.vuelto) + '</b></dd></div>' : '') +
+      '<div><dt>Cliente</dt><dd>' + (cli ? esc([cli.nombre, cli.apellido].join(" ").trim()) : 'Venta sin cliente') + '</dd></div>' +
+      '<div><dt>Productos</dt><dd>' + venta.items.length + '</dd></div>' +
+        (venta.pickup ? '<div><dt>Entrega</dt><dd>Pedido <b>' + esc(venta.pickup) + '</b> · queda retirado</dd></div>' : '') + '</dl>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Volver</button><button type="button" class="rc-btn" data-cx-conf>Confirmar y generar venta</button></div>', "mdl-chica cx-conf-mdl");
+    var b = m.el.querySelector("[data-cx-conf]"), hecho = false;
+    b.addEventListener("click", function () { if (hecho) return; hecho = true; m.cerrar(); seguir(); });
+    b.focus({ preventScroll: true });
+  }
   // Foto de producto o logo reducido (lado mayor = max px, WebP) para que el inventario no pese demasiado
   function miniaturaFoto(archivo, max) {
     return new Promise(function (ok, mal) {
@@ -3167,7 +3186,7 @@
     function volverACompleta() {
       if (!pcEl || !pcEl.isConnected || document.fullscreenElement || !pcEl.requestFullscreen) return Promise.resolve();
       return pcEl.requestFullscreen().then(function () {
-        if (pcEl === contenido) { contenido.classList.add("ld-completa"); var bl = document.getElementById("ld-full"); if (bl) bl.textContent = "✕ Salir de pantalla completa"; }
+        if (pcEl === contenido) { contenido.classList.add("ld-completa"); }
         var bv = m.el.querySelector("#esc-full"); if (bv) bv.hidden = true;
       });
     }
@@ -4342,7 +4361,7 @@
                    totales: "Total de la recepción", cierre: "Comprobante de la mercadería recibida y revisada por el negocio. Hace fe de las cantidades, los lotes y los costos frente al proveedor." },
     proveedores: { rotulo: "PROPUESTA A PROVEEDOR", acento: "0.145 0.388 0.922", orientacion: "vertical", indicadores: false, graficos: false,
                    totales: "Total de la propuesta", cierre: "Propuesta comercial sin valor de orden de compra hasta su aceptación por escrito. Precios y plazos válidos por 15 días desde la fecha de emisión." },
-    contrato:    { rotulo: "CONTRATO", acento: "0.043 0.165 0.235", orientacion: "vertical", indicadores: false, graficos: false,
+    contrato:    { rotulo: "CONTRATO", acento: "0.055 0.063 0.200", orientacion: "vertical", indicadores: false, graficos: false,
                    totales: "Condiciones acordadas", cierre: "Las partes declaran haber leído y aceptado este documento. La firma electrónica queda registrada con su fecha, su hora y su huella de verificación." },
     indicador:   { rotulo: "REPORTE DE INDICADORES", acento: "0.486 0.227 0.929", orientacion: "auto", indicadores: true, graficos: true,
                    totales: "Resumen", cierre: "Reporte calculado con los datos registrados en el sistema a la fecha de emisión." }
@@ -4371,8 +4390,9 @@
     }
     function ancho(t, fs) { return String(t == null ? "" : t).length * fs * 0.53; }
     function corta(t, w, fs) { t = String(t == null ? "" : t); var max = Math.max(3, Math.floor(w / (fs * 0.53))); return t.length > max ? t.slice(0, max - 1) + "." : t; }
-    // Paleta del sitio: tinta azul petróleo, gris azulado suave, celeste de marca y fondos claros
-    var TINTA = "0.043 0.165 0.235", SUAVE = "0.298 0.408 0.471", CLARO = "0.945 0.973 0.984", CELESTE = "0.890 0.961 0.984", OSCURO = "0 0.467 0.639", LINEA = "0.890 0.918 0.933";
+    // Paleta de la app (29-nov-2026, rediseño): tinta #0E1033, gris #5B6480, fondo niebla #F4F5F8, gris azulado #EEF0F8,
+    // azul de la marca #1B1CA8 y línea #E6E8EF. Antes: azul petróleo y celeste.
+    var TINTA = "0.055 0.063 0.200", SUAVE = "0.357 0.392 0.502", CLARO = "0.957 0.961 0.973", CELESTE = "0.933 0.941 0.973", OSCURO = "0.106 0.110 0.659", LINEA = "0.902 0.910 0.937";
     function texto(x, y, t, fs, negrita, color) { return (color ? color + " rg " : TINTA + " rg ") + "BT /" + (negrita ? "F2" : "F1") + " " + fs + " Tf " + x.toFixed(1) + " " + y.toFixed(1) + " Td (" + txt(t) + ") Tj ET\n"; }
     // Rectángulo con esquinas redondeadas (relleno)
     function redondo(x, y, w, h, r, color) {
@@ -5199,6 +5219,10 @@
     var porPagar = porPagarProveedores(), vencidas = porPagar.filter(function (r) { return r.pago.vence && r.pago.vence <= hoyIso(); });
     if (porPagar.length) tarjetas.push(["Por pagar a proveedores", pesos(porPagar.reduce(function (s, r) { return s + r.total; }, 0)), vencidas.length ? vencidas.length + " vencen hoy o antes" : porPagar.length + " recepciones", "recepcion"]);
     var d = new Date(), hh = d.getHours(), saludo = hh >= 5 && hh < 12 ? "Buenos días" : hh >= 12 && hh < 20 ? "Buenas tardes" : "Buenas noches";
+    // (28-nov-2026) El saludo se dirige a la PERSONA que inició sesión (el trabajador, o si no el dueño), no al negocio.
+    // Solo su primer nombre, con mayúscula inicial: «Buenas noches, Elena».
+    var tS = trabajador(), nomS = String((tS && (tS.nombre || tS.usuario)) || NEGOCIO.admin || "").trim().split(/\s+/)[0] || "";
+    if (nomS) nomS = nomS.charAt(0).toLocaleUpperCase("es-CL") + nomS.slice(1).toLocaleLowerCase("es-CL");
     // El bloque azul: lo vendido, la meta del día y la diferencia con ayer a esta misma hora
     var bal = balanceDelDia(), mt = bal.meta || {}, vs = variacion(bal.hoy.total, bal.ayerAEstaHora.total);
     var bloque = '<button type="button" class="hoy-t hoy-principal" data-hoy-balance ' +
@@ -5212,7 +5236,7 @@
         '<span class="hoy-chip ' + vs.cls + '"><i>Contra ayer</i><b>' + vs.flecha + " " + (vs.d === 0 ? pesos(0) : (vs.d > 0 ? "+" : "−") + pesos(Math.abs(vs.d))) + '</b>' +
           '<em>' + (vs.pct === null ? "ayer a esta hora no había ventas" : "a esta misma hora de ayer: " + pesos(bal.ayerAEstaHora.total)) + '</em></span>' +
       '</span></button>';
-    return '<section class="hoy"><div class="hoy-cab"><div><b>' + saludo + '</b><span>' + esc(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) +
+    return '<section class="hoy"><div class="hoy-cab"><div><b>' + saludo + (nomS ? ', ' + esc(nomS) : '') + '</b><span>' + esc(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) +
       (NEGOCIO.turno ? " · Cajero de turno: " + esc(NEGOCIO.turno.cajero) : "") + '</span></div>' +
       '<div class="hoy-acc"><a class="rc-btn" href="#perfil-caja" data-perfil="caja">🧾 Abrir caja</a><button type="button" class="rc-sec permitir" id="hoy-buscar">🔎 Buscar <kbd>Ctrl K</kbd></button></div></div>' +
       '<div class="hoy-cuerpo"><div class="hoy-grid">' + bloque + tarjetas.map(function (t) {
@@ -5706,6 +5730,20 @@
     });
   }
   // Miniatura del producto: su foto si tiene, o su ícono
+  // (29-nov-2026) Visor de foto a pantalla completa: fondo oscuro, la foto al máximo tamaño que cabe y su nombre.
+  // Se cierra tocando en cualquier parte, con Escape o con el botón ×. Va por encima de cualquier ventana abierta.
+  function ampliarFoto(src, nombre) {
+    var velo = document.createElement("div");
+    velo.className = "foto-lupa"; velo.setAttribute("role", "dialog"); velo.setAttribute("aria-modal", "true"); velo.setAttribute("aria-label", "Foto ampliada de " + nombre);
+    velo.innerHTML = '<button type="button" class="foto-lupa-x" aria-label="Cerrar">×</button><img src="' + esc(src) + '" alt="' + esc(nombre) + '"><p>' + esc(nombre) + '</p>';
+    capaSobreTodo().appendChild(velo);
+    // Escape se escucha en window (antes que la ventana de la ficha): cierra solo la foto
+    function cerrar() { window.removeEventListener("keydown", tecla, true); velo.remove(); }
+    function tecla(e) { if (e.key === "Escape") { e.stopImmediatePropagation(); e.stopPropagation(); cerrar(); } }
+    window.addEventListener("keydown", tecla, true);
+    velo.addEventListener("click", cerrar);
+    velo.querySelector(".foto-lupa-x").focus({ preventScroll: true });
+  }
   function miniProducto(pr, clase) {
     return pr.foto ? '<img class="inv-foto ' + (clase || "") + '" src="' + esc(pr.foto) + '" alt="' + esc(pr.nombre) + '">'
       : '<div class="inv-emoji ' + (clase || "") + '" role="img" aria-label="' + esc(pr.nombre) + '">' + (pr.emoji || "📦") + '</div>';
@@ -5836,7 +5874,12 @@
         '<tr><th scope="row">Margen</th><td>' + pesos(f.margen) + ' (' + f.sobreVenta + '% sobre la venta)</td></tr>' +
         '<tr><th scope="row">Estado del stock</th><td>' + (st <= 0 ? "Sin stock" : st <= stockMin() ? "Stock bajo (alerta en " + stockMin() + ")" : "Disponible") + '</td></tr>' +
         '<tr><th scope="row">Última venta</th><td>' + (ventas.length ? fechaCorta(ventas[0].x.fecha) + ", " + horaDe(ventas[0].x.fecha) + " h" : "Aún sin ventas") + '</td></tr>' +
-      '</tbody></table><div class="fp-etq"><span class="cj-sub">Código de barra</span><div class="fp-barra">' + svgBarras(cod, 240, 56) + '<span>' + esc(cod) + '</span></div></div></div>' +
+      '</tbody></table><div class="fp-etq">' +
+        // (29-nov-2026) Foto grande del producto sobre el código de barra; al tocarla se amplía a pantalla completa
+        (pr.foto
+          ? '<button type="button" class="fp-foto" id="fp-foto" aria-label="Ampliar la foto de ' + esc(pr.nombre) + '"><img src="' + esc(pr.foto) + '" alt="' + esc(pr.nombre) + '"><span class="fp-foto-lupa" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5"/></svg></span></button>'
+          : '<button type="button" class="fp-foto sin-foto" id="fp-foto-agregar"><span class="fp-foto-emoji" aria-hidden="true">' + esc(pr.emoji || "📦") + '</span><span>Sin foto · <u>Agregar una</u></span></button>') +
+        '<span class="cj-sub">Código de barra</span><div class="fp-barra">' + svgBarras(cod, 240, 56) + '<span>' + esc(cod) + '</span></div></div></div>' +
       recepcionesProductoHtml(pr) +
       '<div class="mdl-acc"><button type="button" class="rc-sec" id="fp-activo">' + (pr.inactivo ? "✅ Activar producto" : "⛔ Desactivar producto") + '</button><button type="button" class="rc-sec" id="fp-hist">Historial</button><button type="button" class="rc-sec" id="fp-mod">Modificar</button><button type="button" class="rc-btn" id="fp-etq">🏷 Imprimir etiqueta</button></div>', "mdl-ancha");
     // Desactivar: el producto no se puede vender, pero conserva su historial, ventas y recepciones
@@ -5852,6 +5895,9 @@
         } });
     });
     m.el.querySelector("#fp-etq").addEventListener("click", function () { m.cerrar(); abrirEtiquetas([pr.sku]); });
+    var fpFoto = m.el.querySelector("#fp-foto"), fpAgregar = m.el.querySelector("#fp-foto-agregar");
+    if (fpFoto) fpFoto.addEventListener("click", function () { ampliarFoto(pr.foto, pr.nombre); });
+    if (fpAgregar) fpAgregar.addEventListener("click", function () { m.cerrar(); acc.editar(pr); });
     m.el.querySelector("#fp-mod").addEventListener("click", function () { m.cerrar(); acc.editar(pr); });
     m.el.querySelector("#fp-hist").addEventListener("click", function () { m.cerrar(); acc.historial(pr); });
   }
@@ -6973,7 +7019,8 @@
         }, { permitirPendiente: !!antigua });
         return;
       }
-      concluirVenta();
+      // (auditoría 28-nov-2026) Igual que en la caja: confirmación antes de registrar (la fiada ya la tiene con la firma)
+      confirmarCobro(venta, mostrador ? null : c, concluirVenta);
       function concluirVenta() {
       if (mostrador) {
         // Venta sin cliente: queda en el registro de mostrador del negocio
@@ -8163,7 +8210,7 @@
     var puente = puenteApp();
     if (puente && typeof puente.imprimir === "function") {
       var doc = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title>' +
-        '<style>' + (css || "") + 'body,body *{font-family:"Segoe UI",Arial,sans-serif}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + cuerpo + '</body></html>';
+        '<style>' + (css || "") + 'body,body *{font-family:"Inter","Segoe UI",Arial,sans-serif}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + cuerpo + '</body></html>';
       var err = "";
       try { err = puente.imprimir(doc, titulo); } catch (ex) { err = String(ex && ex.message || ex); }
       if (!err) return;   // si Android no pudo, sigue por el camino del navegador
@@ -8173,10 +8220,10 @@
     document.body.appendChild(f);
     var d = f.contentWindow.document;
     d.open();
-    // Todo lo impreso usa la letra del sitio (Montserrat) y conserva los colores de fondo
+    // Todo lo impreso usa la letra de la app (Inter, 29-nov-2026) y conserva los colores de fondo
     d.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
-      '<style>' + (css || "") + 'body,body *{font-family:"Montserrat","Segoe UI",Arial,sans-serif!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + cuerpo + '</body></html>');
+      '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
+      '<style>' + (css || "") + 'body,body *{font-family:"Inter","Segoe UI",Arial,sans-serif!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body>' + cuerpo + '</body></html>');
     d.close();
     f.contentWindow.onafterprint = function () { setTimeout(function () { f.remove(); }, 300); };
     // Se espera a que cargue la letra antes de abrir el diálogo de impresión (máximo 2,5 s)
@@ -8684,15 +8731,76 @@
     if (String(n) !== b.textContent && n > Number(b.textContent || 0)) { b.classList.remove("nuevo"); void b.offsetWidth; b.classList.add("nuevo"); }
     b.textContent = n; b.hidden = !n;
   }
+  // (28-nov-2026) UNA SESIÓN DE CAJA, VARIOS EQUIPOS. El mismo cajero (por ejemplo el administrador) con la caja abierta en
+  // el computador y en el teléfono no son dos cajas paralelas: es su misma sesión (mismo ID de sesión de caja) y comparten
+  // una sola venta en curso, con un solo QR. Manda la que se inició primero; lo que se agrega o quita en un equipo se ve
+  // en el otro, y cuando uno cobra (o vacía) la venta, el otro pasa a la venta siguiente. Cada cajero distinto sigue con
+  // su propia sesión y sus propias ventas. Devuelve true si la caja se volvió a dibujar.
+  var cajaVivo = null;
+  function revisarVACompartida(v) {
+    var DB = window.CREDI_DB, ses = cx.vaSes;
+    if (!DB || !DB.ventasActivasDeSesion || !ses || !cx.va) return false;
+    if (v && v.sesion === ses) cx.vaDeSesion = v.id;
+    // La venta se cobró, se vació o se anuló en el otro equipo: esta caja pasa a la venta en curso de la sesión
+    // (solo las ventas de esta sesión: una compra de autoservicio que el cliente anuló no limpia la caja sola)
+    if ((!v || v.estado === "cerrada" || v.estado === "cancelada") && cx.vaDeSesion === cx.va) {
+      cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 };
+      dibujar("caja");
+      avisoVA(v && v.estado === "cerrada" ? "La venta " + v.numero + " se cobró en otro equipo de tu misma sesión de caja. Esta pantalla ya está en la venta siguiente." : "La venta se vació en otro equipo de tu misma sesión de caja.");
+      return true;
+    }
+    if (v.estado !== "caja" || v.sesion !== ses) return false;
+    // Dos equipos crearon venta casi a la vez: la vacía de este equipo se descarta y se une a la que ya tiene productos
+    // (o cliente); si todas están vacías, a la que empezó primero
+    var lSes = DB.ventasActivasDeSesion(NEGOCIO.id, ses);
+    var primera = lSes.filter(function (x) { return (x.items || []).length || x.clienteId; })[0] || lSes[0];
+    if (primera && primera.id !== v.id && !cx.items.length && !(v.items || []).length && !v.clienteId) {
+      try { DB.borrarVentaActiva(v.id); } catch (e) {}
+      cx = { items: itemsVA(primera.items), cupon: null, cli: -1, visor: "", modo: "cant", paga: 0, va: primera.id, vaCli: primera.clienteId || "", vaAut: "", vaFirma: "", cliTxt: primera.clienteId || "" };
+      dibujar("caja");
+      return true;
+    }
+    // Productos que el otro equipo agregó o quitó (si este equipo no tiene un cambio propio en camino)
+    var remoto = JSON.stringify(itemsVA(v.items));
+    if (remoto !== cx.vaItems && !(cajaVivo && cajaVivo.pendiente())) {
+      cx.vaItems = remoto;
+      if (remoto !== JSON.stringify(itemsVA(cx.items))) {
+        cx.items = itemsVA(v.items);
+        if (cajaVivo) cajaVivo.repintar();
+      }
+    }
+    return false;
+  }
   // Cambios que llegan del teléfono del cliente: escaneó el QR (se completan sus datos) o autorizó el pago con fiado
   function revisarVACaja() {
     var v = cx.va ? window.CREDI_DB.ventaActiva(cx.va) : null, inp = document.getElementById("cx-cli");
-    if (!v || !inp) return;
+    if (!inp) return;
+    if (revisarVACompartida(v)) return;
+    // (auditoría 28-nov-2026) El cliente anuló desde su teléfono la compra que escaneó (o se borró): la caja queda limpia y
+    // muestra al tiro un QR nuevo para la venta siguiente. Antes seguía mostrando el QR de la compra anulada.
+    if (cx.va && (!v || v.estado === "cancelada")) {
+      var quien = v && v.clienteNombre ? v.clienteNombre : "El cliente";
+      cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 };
+      dibujar("caja");
+      avisoVA(v ? quien + " anuló la compra " + v.numero + " desde su teléfono. La caja ya muestra un QR nuevo para la venta siguiente." : "La venta en curso se anuló. La caja ya muestra un QR nuevo.");
+      return;
+    }
+    if (!v) return;
     if (v.clienteId && v.clienteId !== cx.vaCli) {
       cx.vaCli = v.clienteId;
       var actual = cx.cli >= 0 ? clientes[cx.cli] : null;
       if (!actual || actual.id !== v.clienteId) { inp.value = v.clienteId; inp.dispatchEvent(new Event("input")); }
       avisoVA("📱 " + v.clienteNombre + " escaneó el QR: la venta quedó a su nombre y la ve en vivo en su teléfono.");
+    }
+    // (auditoría 28-nov-2026) El cliente cambió las cuotas del fiado en su teléfono: el selector de la caja se ajusta solo
+    // (y con eso la propuesta que ve el cliente queda igual a la de la caja)
+    var cc = v.cuotasCliente, selC = document.getElementById("cx-cuotas");
+    if (cc && cc.fecha !== cx.vaCuo && selC) {
+      cx.vaCuo = cc.fecha;
+      if (selC.value !== String(cc.n) && [].some.call(selC.options, function (o) { return o.value === String(cc.n); })) {
+        selC.value = String(cc.n); selC.dispatchEvent(new Event("change"));
+        avisoVA((v.clienteNombre || "El cliente") + " eligió en su teléfono pagar el fiado en " + cc.n + (cc.n === 1 ? " cuota." : " cuotas.") + " La caja ya lo tiene así.");
+      }
     }
     var a = v.autorizacion;
     if (a && a.fecha !== cx.vaAut) {
@@ -8782,7 +8890,8 @@
     if (!v || v.estado !== "cliente") { alert("Esta venta ya no está activa."); return; }
     if (cx.items.length && cx.va !== id && !confirm("La caja tiene una venta en curso con " + cx.items.length + (cx.items.length === 1 ? " producto" : " productos") + ". Se reemplazará por la venta " + v.numero + ". ¿Continuar?")) return;
     if (cx.va && cx.va !== id) descartarVACaja();
-    DB.actualizarVentaActiva(id, { estado: "caja", tomadaEn: new Date().toISOString(), cajero: cajeroDeVenta() });
+    // (28-nov-2026) Queda en la sesión de caja de este cajero: sus otros equipos abiertos también la siguen
+    DB.actualizarVentaActiva(id, { estado: "caja", tomadaEn: new Date().toISOString(), cajero: cajeroDeVenta(), sesion: miPuesto() ? sesionDePuesto(miPuesto()) : "" });
     cx = { items: itemsVA(v.items), cupon: null, cli: -1, visor: "", modo: "cant", paga: 0, va: id, vaCli: v.clienteId, vaAut: "", vaFirma: "", cliTxt: v.clienteId };
     m.cerrar();
     dibujar("caja");
@@ -9691,17 +9800,29 @@
           if (vg.clienteId) cx.cliTxt = vg.clienteId;
         }
       }
+      // (28-nov-2026) El mismo cajero abierto en dos equipos (computador y teléfono) comparte UNA venta: si su sesión de caja
+      // ya tiene una venta en curso, este equipo se une a ella (mismo QR, mismos productos) en vez de crear otra.
+      var sesVA = miPuesto() ? sesionDePuesto(miPuesto()) : "";
+      if (!cx.va && !cx.items.length && sesVA && DBV.ventasActivasDeSesion) {
+        var lComp = DBV.ventasActivasDeSesion(NEGOCIO.id, sesVA);
+        var comp = lComp.filter(function (x) { return (x.items || []).length || x.clienteId; })[0] || lComp[0];
+        if (comp) { cx.va = comp.id; cx.items = itemsVA(comp.items); cx.vaCli = comp.clienteId || ""; cx.vaFirma = ""; cx.vaAut = ""; if (comp.clienteId) cx.cliTxt = comp.clienteId; }
+      }
       var vaAct = cx.va ? DBV.ventaActiva(cx.va) : null;
       if (!vaAct || vaAct.estado === "cerrada" || vaAct.estado === "cancelada" || vaAct.negocioId !== NEGOCIO.id) {
-        try { vaAct = DBV.nuevaVentaActiva(NEGOCIO.id, { origen: "caja", cajero: cajeroDeVenta() }); cx.va = vaAct.id; cx.vaFirma = ""; cx.vaCli = ""; cx.vaAut = ""; } catch (e) { cx.va = null; }
+        try { vaAct = DBV.nuevaVentaActiva(NEGOCIO.id, { origen: "caja", cajero: cajeroDeVenta(), sesion: sesVA }); cx.va = vaAct.id; cx.vaFirma = ""; cx.vaCli = ""; cx.vaAut = ""; } catch (e) { cx.va = null; }
       }
+      cx.vaItems = vaAct ? JSON.stringify(itemsVA(vaAct.items)) : "";
+      cx.vaSes = sesVA;
       try { if (cx.va) sessionStorage.setItem(claveVA, cx.va); } catch (e) {}
     }
-    var vaTimer = null;
+    var vaTimer = null, vaEnCamino = false;
     function syncVA() {
       if (!cx.va || !DBV) return;
       clearTimeout(vaTimer);
+      vaEnCamino = true;
       vaTimer = setTimeout(function () {
+        vaEnCamino = false;
         var v = DBV.ventaActiva(cx.va);
         if (!v || v.estado !== "caja") return;
         var c = cx.cli >= 0 ? clientes[cx.cli] : null;
@@ -9711,10 +9832,13 @@
         var f = JSON.stringify(datos);
         if (f === cx.vaFirma) return;
         cx.vaFirma = f;
+        cx.vaItems = JSON.stringify(datos.items);
         if (datos.clienteId !== undefined) cx.vaCli = datos.clienteId;
         DBV.actualizarVentaActiva(cx.va, datos);
       }, 350);
     }
+    // Lo que el otro equipo de esta misma sesión agregó o quitó llega aquí y se pinta (sin esperar a cambiar de sección)
+    cajaVivo = { pendiente: function () { return vaEnCamino; }, repintar: function () { pintar(); } };
     // (19-nov-2026) Los dos fiados en la caja:
     //   · «Crédito F» (fiado con acuerdo): solo con un cliente registrado y con cupo.
     //   · «Fiado Lite» (cliente sin acuerdo): con cualquier cliente registrado o con un RUT válido aunque no esté registrado.
@@ -10038,9 +10162,20 @@
     // Tarjeta del cliente: botón visible junto al campo del cliente (con pistola basta escanear con el cursor en el campo)
     botonEscanear($("cx-cli"), "Escanear la tarjeta del cliente", true);
     $("cx-cobrar").addEventListener("click", function () {
+      // Con la confirmación ya abierta, otro «Cobrar» (F9, Enter o doble toque) no abre una segunda
+      if (document.querySelector(".cx-conf-mdl")) return;
       var err = $("cx-error"); err.textContent = "";
       function falla(t) { err.textContent = t; }
       if (!cx.items.length) return falla("Agrega al menos un producto.");
+      // (auditoría 28-nov-2026) Venta que entrega un pedido: se revisa el pedido tal como está AHORA en la base (otro equipo
+      // pudo entregarlo o el plazo pudo vencer) y que la venta lleve todo lo pedido. Se pueden sumar productos extra.
+      if (cx.pedido) {
+        var pdC = pedidoDelNegocio(cx.pedido), faltaC = pdC ? pdC.items.filter(function (z) { return !z.recogido; }).length : 0;
+        if (!pdC || pdC.estado === "retirado" || pdC.estado === "cancelado") return falla("El pedido " + cx.pedido + (pdC && pdC.estado === "retirado" ? " ya se entregó" : " ya no está disponible") + ". Vacía la caja para seguir.");
+        if (pdC.estado !== "listo" || faltaC) return falla("El pedido " + cx.pedido + " no está listo para entregar" + (faltaC ? ": faltan " + faltaC + " por recolectar" : "") + ".");
+        var incompleto = pdC.items.filter(function (z) { var y = cx.items.filter(function (w) { return w.sku === z.sku; }).reduce(function (s, w) { return s + w.cantidad; }, 0); return y + 1e-9 < z.cantidad; })[0];
+        if (incompleto) return falla("La venta no incluye todo el pedido: falta " + incompleto.nombre + ". Un pedido se entrega completo.");
+      }
       var t = total(), p = partes(), c = cx.cli >= 0 ? clientes[cx.cli] : null, d = c ? generarDatos(c) : null;
       if ($("cx-dos").checked) {
         if (p[0].medio === p[1].medio) return falla("Elige dos medios de pago distintos.");
@@ -10120,7 +10255,9 @@
             return true;
           } : null }); return;
       }
-      concluirCaja();
+      // (auditoría 28-nov-2026) Toda venta pide confirmación antes de generarse: un toque accidental en «Cobrar» (o un
+      // Enter / F9 de más) ya no registra la venta. Las fiadas ya la tienen: la firma del cliente es su confirmación.
+      confirmarCobro(venta, c, concluirCaja);
       function concluirCaja() {
       clearTimeout(vaTimer);
       // ¿La compra la armó el cliente en autoservicio? Entonces la boleta se muestra en pantalla con el agradecimiento
@@ -11000,14 +11137,17 @@
   function huellasDeCuenta() {
     var DB = window.CREDI_DB;
     if (!DB || !DB.huellasDe) return [];
+    // (29-nov-2026) Un trabajador tiene su propia huella (reemplaza SU clave); antes veía y activaba la del administrador
+    if (rol !== "cliente" && trabajador()) return DB.huellasTrabajador ? DB.huellasTrabajador() : [];
     return rol === "cliente" ? (CLIENTE ? DB.huellasDe(CLIENTE.id) : []) : (NEGOCIO.id ? DB.huellasDueno(NEGOCIO.id) : []);
   }
   function bloqueHuella(c) {
     if (!window.CREDI_DB || !window.CREDI_DB.huellasDe) return "";
-    var esCliB = c.tipo === "cliente", hs = huellasDeCuenta();
+    var esCliB = c.tipo === "cliente", hs = huellasDeCuenta(), esTrab = !esCliB && !!trabajador();
     var inv = esCliB && CLIENTE ? (CLIENTE.detalleNegocios || []).filter(function (n) { return n.solicitudHuella; }).map(function (n) { return n.nombre; }) : [];
-    return '<div class="seg-bloque hu-card" id="hu-card"><div class="hu-cab"><span class="hu-ico" aria-hidden="true">👆</span><div><h3>' + (esCliB ? 'Firma con huella' : 'Huella del administrador') + '</h3>' +
+    return '<div class="seg-bloque hu-card" id="hu-card"><div class="hu-cab"><span class="hu-ico" aria-hidden="true">👆</span><div><h3>' + (esCliB ? 'Firma con huella' : esTrab ? 'Mi huella de trabajador' : 'Huella del administrador') + '</h3>' +
         '<p class="db-sub">' + (esCliB ? 'Autoriza tus compras con fiado con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT.'
+          : esTrab ? 'Confirma con la huella de tu teléfono las acciones que te piden tu clave (abrir y cerrar caja, y las demás que permita tu cuenta). Es solo tuya: no es la huella del administrador. La clave sigue funcionando igual.'
           : 'Confirma con la huella de tu teléfono las acciones que piden la clave del administrador: abrir y cerrar caja, modificar el inventario, asignar cupos, ver documentos emitidos y más. La clave sigue funcionando igual.') +
         ' Es voluntario y puedes quitarla cuando quieras.</p></div>' +
         '<span class="estado-chip ' + (hs.length ? 'aldia' : 'neutro') + '">' + (hs.length ? 'Activa' : 'No activada') + '</span></div>' +
@@ -11018,10 +11158,10 @@
       '<details class="hu-info"><summary>¿Cómo funciona y qué se guarda?</summary><p>Tu huella <b>nunca sale de tu teléfono</b> ni se guarda en CREDIBARRIO. Tu teléfono la compara con la que tiene registrada y, si coincide, firma con una llave segura que vive dentro del teléfono (el estándar de las llaves de acceso). ' +
         'En tu cuenta' + (esCliB ? ' y en la de tus negocios' : '') + ' queda solo la <b>llave pública</b>: con ella se comprueba que fuiste tú, pero nadie puede firmar con ella.</p>' +
         (esCliB ? '<p>Cuando el negocio registre una compra con fiado, te llega la solicitud a tu teléfono y la autorizas con tu huella. También puedes usarla al autorizar una compra desde «Compras».</p>'
-          : '<p>Funciona en el teléfono o tablet donde la actives: donde se pida la clave del administrador aparecerá «👆 Usar mi huella».</p>') + '</details>' +
-      (huellaPosible() ? '<label class="terminos hu-acepto"><input type="checkbox" id="hu-acepto"><span>Acepto, de forma voluntaria, usar la huella de este teléfono ' + (esCliB ? 'para autorizar mis compras con pago diferido.' : 'para confirmar las acciones del administrador del negocio.') + '</span></label>' +
+          : '<p>Funciona en el teléfono o tablet donde la actives, en el sitio o en la app instalada (cada uno se activa por separado): donde se pida ' + (esTrab ? 'tu clave' : 'la clave del administrador') + ' aparecerá «👆 Usar mi huella».</p>') + '</details>' +
+      (huellaPosible() ? '<label class="terminos hu-acepto"><input type="checkbox" id="hu-acepto"><span>Acepto, de forma voluntaria, usar la huella de este teléfono ' + (esCliB ? 'para autorizar mis compras con pago diferido.' : esTrab ? 'para confirmar las acciones de mi cuenta de trabajador.' : 'para confirmar las acciones del administrador del negocio.') + '</span></label>' +
           '<p class="mdl-error" id="hu-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-btn" id="hu-activar">👆 ' + (hs.length ? 'Agregar este teléfono' : 'Activar con mi huella') + '</button></div>'
-        : '<p class="perfil-nota">Para activarla, abre CREDIBARRIO desde el sitio publicado en tu teléfono con lector de huella.</p>') + '</div>';
+        : '<p class="perfil-nota">Para activarla, abre CREDIBARRIO en tu teléfono con lector de huella (la app instalada o el sitio publicado).</p>') + '</div>';
   }
   document.addEventListener("click", function (e) {
     if (!e.target.closest) return;
@@ -11030,20 +11170,22 @@
     if (act && (esCliB ? CLIENTE : NEGOCIO.id)) {
       var err = document.getElementById("hu-err"); err.textContent = "";
       if (!document.getElementById("hu-acepto").checked) { err.textContent = "Marca la casilla para aceptar el uso voluntario de tu huella."; return; }
-      var cta = DB.miCuenta();
+      var tr = trabajador(), cta = tr ? { id: tr.id, nombre: tr.nombre || tr.id, apellido: "" } : DB.miCuenta();
       act.disabled = true;
       if (hayLectorHuella === false) { act.disabled = false; err.textContent = "Este dispositivo no tiene un lector de huella disponible (o no tiene una huella o bloqueo de pantalla configurado en sus ajustes)."; return; }
       // Se pide la huella en el mismo toque (sin esperar nada antes): así lo exigen iPhone y otros navegadores
       crearHuella({ id: cta.id, nombre: cta.nombre, apellido: cta.apellido || "" }, huellasDeCuenta()).then(function (h) {
-        if (esCliB) DB.registrarHuella(CLIENTE.id, h); else DB.registrarHuellaDueno(h);
+        if (esCliB) DB.registrarHuella(CLIENTE.id, h); else if (tr) DB.registrarHuellaTrabajador(h); else DB.registrarHuellaDueno(h);
         cargarSesion(); redibujarSeguridad();
         var ok = document.getElementById("seg-ok");
-        if (ok) { ok.textContent = "✓ Huella activada en " + h.dispositivo + (esCliB ? ". Tus negocios ya pueden pedirte autorizar las compras fiadas con tu huella." : ". Donde se pida la clave del administrador verás «Usar mi huella»."); ok.hidden = false; }
+        if (ok) { ok.textContent = "✓ Huella activada en " + h.dispositivo + (esCliB ? ". Tus negocios ya pueden pedirte autorizar las compras fiadas con tu huella." : ". Donde se pida " + (tr ? "tu clave" : "la clave del administrador") + " verás «Usar mi huella»."); ok.hidden = false; }
       }).catch(function (ex) { act.disabled = false; err.textContent = errorHuella(ex); });
     }
     if (qu && (esCliB ? CLIENTE : NEGOCIO.id)) {
       if (!confirm(esCliB ? "¿Quitar la firma con huella de este teléfono? Tus negocios ya no podrán pedirte autorizar con ella (podrás firmar en pantalla como siempre)." : "¿Quitar la huella de este teléfono? Las acciones del administrador volverán a pedir solo la clave.")) return;
-      if (esCliB) DB.quitarHuella(CLIENTE.id, qu.getAttribute("data-hu-quitar")); else DB.quitarHuellaDueno(qu.getAttribute("data-hu-quitar"));
+      var quitarId = qu.getAttribute("data-hu-quitar");
+      if (esCliB) DB.quitarHuella(CLIENTE.id, quitarId); else if (trabajador()) DB.quitarHuellaTrabajador(quitarId); else DB.quitarHuellaDueno(quitarId);
+      if (huellaApp() && huellaApp().quitar) { try { huellaApp().quitar(quitarId); } catch (e) {} }   // borra también la llave guardada en este teléfono
       cargarSesion(); redibujarSeguridad();
     }
     if (pe && NEGOCIO.id) {
@@ -11063,8 +11205,8 @@
   }
   // Agrega «👆 Usar mi huella» junto al campo de la clave del administrador (si el dueño la activó y el equipo tiene lector)
   function huellaAdmin(inp, errEl) {
-    if (!inp || rol !== "negocio" || !huellaPosible() || trabajador()) return;   // la huella registrada es la del administrador
-    var hs = huellasDeCuenta();
+    if (!inp || rol !== "negocio" || !huellaPosible()) return;
+    var hs = huellasDeAqui(huellasDeCuenta());   // la del administrador o, con cuenta de trabajador, la suya (29-nov-2026)
     if (!hs.length) return;
     var b = document.createElement("button");
     b.type = "button"; b.className = "rc-sec hu-admin-btn";
@@ -11081,7 +11223,8 @@
         var f = inp.closest("form"); if (f && f.requestSubmit) f.requestSubmit(); else if (f) f.dispatchEvent(new Event("submit", { cancelable: true }));
       }).catch(function (ex) { b.disabled = false; if (errEl) errEl.textContent = errorHuella(ex); });
     });
-  }  function comprasPorFirmarCli() { return CLIENTE ? comprasDeCliente(CLIENTE).filter(function (o) { return o.x.firmaPendiente && !o.x.firma; }) : []; }
+  }
+  function comprasPorFirmarCli() { return CLIENTE ? comprasDeCliente(CLIENTE).filter(function (o) { return o.x.firmaPendiente && !o.x.firma; }) : []; }
   // ===================== Autorizaciones: todo lo firmado y lo que falta por firmar (auditoría, puntos 1, 7 y 14) =====================
   // Una sola función arma lo que muestra la sección, el texto de arriba y el contador del menú, para las dos cuentas:
   // aumentos de cupo (por firmar, firmados, anulados) y compras fiadas (por firmar y firmadas, con su folio CF-…).
@@ -11215,8 +11358,27 @@
   function b64u(buf) { var s = ""; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
   function desdeB64u(t) { t = String(t || "").replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
   function sha256(datos) { return crypto.subtle.digest("SHA-256", typeof datos === "string" ? new TextEncoder().encode(datos) : datos).then(function (b) { return new Uint8Array(b); }); }
-  function huellaPosible() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext); }
+  // (29-nov-2026) Dentro de la APK el WebView no trae WebAuthn: la app instala window.CrediHuella, que usa el lector de
+  // huella del teléfono y responde con el mismo formato (android-app/.../MainActivity.java, «Huella dentro de la app»).
+  function huellaApp() { return window.CrediHuella && typeof window.CrediHuella.firmar === "function" ? window.CrediHuella : null; }
+  var pedidosApp = {};
+  window.__crediHuella = function (pedido, datos, error) {
+    var p = pedidosApp[pedido]; if (!p) return;
+    delete pedidosApp[pedido];
+    if (error) { var ex = new Error(""); ex.name = error; p.no(ex); } else p.si(JSON.parse(datos));
+  };
+  function pedirApp(metodo, args) {
+    return new Promise(function (si, no) {
+      var id = "h" + Date.now() + Math.random().toString(36).slice(2, 7);
+      pedidosApp[id] = { si: si, no: no };
+      try { huellaApp()[metodo].apply(huellaApp(), [id].concat(args)); } catch (e) { delete pedidosApp[id]; no(e); }
+    });
+  }
+  // Solo las llaves de este sitio (o de esta app): una huella activada en el navegador no sirve dentro de la app y al revés
+  function huellasDeAqui(hs) { return (hs || []).filter(function (h) { return !h.rpId || h.rpId === location.hostname; }); }
+  function huellaPosible() { return !!huellaApp() || !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext); }
   function lectorHuella() {
+    if (huellaApp()) { try { return Promise.resolve(!!huellaApp().disponible()); } catch (e) { return Promise.resolve(false); } }
     if (!huellaPosible() || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return Promise.resolve(false);
     return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
   }
@@ -11264,6 +11426,11 @@
   // ese gestor. Si aun así el teléfono responde con ese error, se reintenta una vez de la forma anterior.
   function crearHuella(c, ya) {
     ya = ya || [];
+    if (huellaApp()) {
+      return pedirApp("crear", [(c.nombre + " " + (c.apellido || "")).trim() || c.id]).then(function (h) {
+        return { id: h.id, clave: h.clave, alg: -7, rpId: location.hostname, dispositivo: nombreDispositivo() + " (app)" };
+      });
+    }
     function pedir(residente, excluir) {
       return navigator.credentials.create({ publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)),
@@ -11287,6 +11454,9 @@
   }
   // Firma: el teléfono pide la huella y firma el «desafío» (resumen SHA-256 de la compra)
   function firmarConHuella(huellas, desafio) {
+    huellas = huellasDeAqui(huellas);
+    if (!huellas.length) { var sin = new Error("La huella está activada en otro teléfono o en el navegador, no aquí. Actívala también en este equipo (Mi cuenta › Ajustes de seguridad) o usa tu clave."); sin.name = "Error"; return Promise.reject(sin); }
+    if (huellaApp()) return pedirApp("firmar", [JSON.stringify(huellas.map(function (h) { return h.id; })), location.hostname, location.origin, desafio]);
     return navigator.credentials.get({ publicKey: { challenge: desdeB64u(desafio), rpId: location.hostname, userVerification: "required", timeout: 60000,
       allowCredentials: huellas.map(function (h) { return { type: "public-key", id: desdeB64u(h.id) }; }) } }).then(function (a) {
       return { credencial: b64u(a.rawId), datosAutenticador: b64u(a.response.authenticatorData), datosCliente: b64u(a.response.clientDataJSON), firma: b64u(a.response.signature), desafio: desafio };
@@ -13006,8 +13176,9 @@
     var editando = !paraNegocio && pkEditando && pkEditando.id === p.id;
     if (paraNegocio && abierto) {
       if (p.estado === "solicitado") acc = '<button type="button" class="rc-btn" data-pk="preparacion" data-pk-id="' + esc(p.id) + '">👩‍🍳 Recibir y preparar</button>';
-      if (p.estado === "preparacion") acc = '<button type="button" class="rc-btn' + (faltan ? ' pk-falta' : '') + '" data-pk="listo" data-pk-id="' + esc(p.id) + '">✅ Listo para retiro' + (faltan ? ' (faltan ' + faltan + ')' : '') + '</button>';
-      if (p.estado === "listo") acc = '<button type="button" class="rc-btn" data-pk="retirado" data-pk-id="' + esc(p.id) + '">🤝 Entregado y cobrado (' + pesos(p.total) + ' en efectivo)</button>';
+      // (auditoría 28-nov-2026) «Listo» solo con todo recolectado; la entrega se cobra en la caja (con el medio de pago real)
+      if (p.estado === "preparacion") acc = '<button type="button" class="rc-btn' + (faltan ? ' pk-falta" disabled title="Marca cada producto recolectado en la lista para habilitarlo' : '') + '" data-pk="listo" data-pk-id="' + esc(p.id) + '">' + (faltan ? 'Faltan ' + faltan + ' por recolectar' : 'Listo para retiro') + '</button>';
+      if (p.estado === "listo") acc = '<button type="button" class="rc-btn" data-pk="retirado" data-pk-id="' + esc(p.id) + '">Entregar en caja · ' + pesos(p.total) + '</button>';
       acc += '<button type="button" class="rc-sec" data-pk="cancelado" data-pk-id="' + esc(p.id) + '">Cancelar pedido</button>';
     }
     if (!paraNegocio && !editando) {
@@ -13077,18 +13248,10 @@
         } else {
           if (estado === "cancelado") { var motivo = prompt("¿Por qué se cancela el pedido " + id + "? (el cliente verá este motivo)", "Sin stock"); if (motivo === null) return; extra.motivo = motivo; }
           var faltan = p.items.filter(function (z) { return !z.recogido; }).length;
-          if (estado === "listo" && faltan && !confirm("Faltan " + faltan + " producto" + (faltan === 1 ? "" : "s") + " por marcar como recolectado" + (faltan === 1 ? "" : "s") + ". ¿Marcar el pedido listo para retiro de todas formas?")) return;
-          if (estado === "retirado") {
-            // (28-nov-2026) El cobro del pedido entra a la caja: tiene que haber una sesión de caja abierta para que quede en
-            // el arqueo de quien lo entregó (antes se cobraba «suelto», sin cajero, y ese efectivo no aparecía en ningún arqueo)
-            if (!cajaAbierta()) throw new Error("Para entregar y cobrar el pedido " + id + ", primero abre la caja: en Turno asígnate un punto de venta. Así el cobro queda en tu sesión de caja y en tu arqueo.");
-            if (!confirm("¿El cliente retiró el pedido " + id + " y pagó " + pesos(p.total) + " en efectivo?")) return;
-            // (20-nov-2026) Antes de registrar la venta se mira el pedido tal como está ahora en la base: si mientras tanto
-            // se anuló (plazo de retiro vencido) o ya se entregó en otro equipo, no se crea una venta suelta ni se descuenta stock
-            var fresco = window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id).filter(function (x) { return x.id === id; })[0];
-            if (!fresco || fresco.estado !== "listo") { redibujarPedidos(); throw new Error("El pedido " + id + (fresco && fresco.estado === "cancelado" ? " se anuló (" + (fresco.motivo || "cancelado") + ")" : fresco && fresco.estado === "retirado" ? " ya fue entregado" : " ya no está disponible") + ". No se registró ninguna venta."); }
-            extra.ventaId = entregarPedido(fresco).id;
-          }
+          if (estado === "listo" && faltan) throw new Error("Faltan " + faltan + (faltan === 1 ? " producto" : " productos") + " por recolectar: márcalos en la lista antes de dejar el pedido listo para retiro.");
+          // (auditoría 28-nov-2026) La entrega se hace en la caja: allí se elige el medio de pago (efectivo, tarjeta,
+          // transferencia, fiado…), queda en el arqueo del cajero y se emite la boleta. Al cobrar, el pedido queda «Retirado».
+          if (estado === "retirado") { cargarPedidoEnCaja(id); return; }
           window.CREDI_DB.cambiarEstadoPedido(NEGOCIO.id, id, estado, quienNegocio(), extra);
         }
       } catch (ex) { alert(ex.message); return; }
@@ -13240,23 +13403,6 @@
         : '<div class="perfil-vacio">Todavía no hay ventas de retiro en tienda. Al entregar y cobrar un pedido, la venta aparece aquí y en el Historial de ventas.</div>') +
       '</section>';
   }
-  function entregarPedido(p) {
-    var c = clientes.filter(function (x) { return x.id === p.clienteId; })[0], quien = cajaAbierta() ? cajeroDeVenta() : "Pedido pickup";
-    // (28-nov-2026) Como toda venta de caja: queda con el ID de quien la entregó y su sesión de caja
-    var mpE = cajaAbierta() ? miPuesto() : null;
-    var venta = { id: nuevoFolio("V"), fecha: new Date(), total: p.total, medio: "Efectivo", asistente: quien, asistenteId: mpE ? (mpE.trabajadorId || "") : "", sesionCaja: mpE ? sesionDePuesto(mpE) : "", puesto: mpE ? mpE.n : 0, pickup: p.id,
-      items: p.items.map(function (z) { return { nombre: z.nombre, sku: z.sku, cantidad: z.cantidad, valor: z.valor }; }), efectivo: { monto: p.total, paga: p.total, vuelto: 0 } };
-    if (c) { var d = generarDatos(c); d.compras.push(venta); d.compras.sort(function (a, b) { return b.fecha.getTime() - a.fecha.getTime(); }); recalcular(d); guardarMovs(c); }
-    else { MOSTRADOR.unshift(venta); guardarMostrador(); }
-    venta.items.forEach(function (z) {
-      var pr = INVENTARIO.filter(function (x) { return x.sku === z.sku; })[0]; if (!pr) return;
-      pr.stock = redCant((Number(pr.stock) || 0) - z.cantidad);
-      salirFIFO(pr, z.cantidad);
-      anotarBitacora(pr, "Pedido pickup " + p.id + " (venta " + venta.id + "): se descontaron " + z.cantidad + " unidades (quedan " + pr.stock + ").");
-    });
-    guardarInv();
-    return venta;
-  }
   function iniciarPedidos() {
     contenido.querySelectorAll("[data-pk-filtro]").forEach(function (b) { b.addEventListener("click", function () { pkFiltro = b.getAttribute("data-pk-filtro"); dibujar("pedidos"); }); });
     // (19-nov-2026) Filtro por estado y búsqueda, en vez de los botones sueltos
@@ -13389,6 +13535,23 @@
       '<div class="campo"><label for="cc-cuotas">¿En cuántas cuotas?</label><select id="cc-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (fp && fp.cuotas === n ? " selected" : "") + '>' + n + (n === 1 ? ' cuota' : ' cuotas') + ' de ' + pesos(Math.round(monto / n)) + '</option>'; }).join("") + '</select></div>' +
       '<p class="campo-ayuda">Pagos ' + PERIODO_BASE.toLowerCase() + 'es, sin intereses ni recargos. En el siguiente paso firmas el consentimiento con tu RUT y tu firma.</p>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cc-seguir">Continuar a la firma</button></div>', "mdl-chica");
+    // (auditoría 28-nov-2026) CUOTAS EN VIVO entre el teléfono y la caja: lo que el cliente elige aquí llega solo al selector
+    // de cuotas de la caja, y si el cajero cambia las cuotas mientras este formulario está abierto, aquí se actualiza.
+    var selCuo = m.el.querySelector("#cc-cuotas"), ayudaCuo = m.el.querySelector(".campo-ayuda"), fpVisto = fp ? fp.fecha : "";
+    selCuo.addEventListener("change", function () {
+      try { window.CREDI_DB.actualizarVentaActiva(v.id, { cuotasCliente: { n: parseInt(selCuo.value, 10) || 1, fecha: new Date().toISOString() } }); } catch (e) {}
+    });
+    function cuotasDesdeCaja() {
+      if (!selCuo.isConnected) { window.removeEventListener("storage", cuotasDesdeCaja); return; }
+      var v2 = window.CREDI_DB.ventaActiva(v.id), f2 = v2 && v2.fiadoPropuesto;
+      if (!f2 || f2.fecha === fpVisto) return;
+      fpVisto = f2.fecha;
+      if (String(f2.cuotas) !== selCuo.value && [].some.call(selCuo.options, function (o) { return o.value === String(f2.cuotas); })) {
+        selCuo.value = String(f2.cuotas);
+        if (ayudaCuo) ayudaCuo.textContent = "El cajero cambió el plazo a " + f2.cuotas + (f2.cuotas === 1 ? " cuota" : " cuotas") + ". Puedes cambiarlo si prefieres otro plazo.";
+      }
+    }
+    window.addEventListener("storage", cuotasDesdeCaja);
     m.el.querySelector("#cc-seguir").addEventListener("click", function () {
       var cuotas = parseInt(m.el.querySelector("#cc-cuotas").value, 10) || 1;
       m.cerrar();
@@ -15051,36 +15214,36 @@
   VISTAS_EXTRA["cliente:reputacion-cli"] = { html: vistaReputacionCli, ini: iniciarReputacionCli };
 
   var CSS_TARJETA =
-    '.tj{container-type:inline-size;width:85.6mm;aspect-ratio:85.6/54;position:relative;border-radius:3.7% / 5.9%;overflow:hidden;box-sizing:border-box;font-family:"Montserrat","Segoe UI",Arial,sans-serif;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    // (29-nov-2026) Tarjeta moderna: fondo de la marca plano (azul a tinta), sin chip ni icono de pago sin contacto
+    // (es una tarjeta de identificación: lo que se usa es el QR, que pasa a ser la pieza principal), letra Inter.
+    '.tj{container-type:inline-size;width:85.6mm;aspect-ratio:85.6/54;position:relative;border-radius:3.7% / 5.9%;overflow:hidden;box-sizing:border-box;font-family:"Inter","Segoe UI",Arial,sans-serif;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.tj *{box-sizing:border-box}' +
-    '.tj-frente{background:radial-gradient(120% 140% at 100% 0%,#7B86F0 0%,rgba(76,141,255,0) 55%),radial-gradient(90% 120% at 0% 100%,#0E2A66 0%,rgba(14,42,102,0) 60%),linear-gradient(135deg,#3443C4 0%,#2A2F8F 55%,#1B1F5E 100%)}' +
-    '.tj-frente::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.05) 0 1.2cqw,rgba(255,255,255,0) 1.2cqw 2.6cqw);mix-blend-mode:screen}' +
-    '.tj-frente::after{content:"";position:absolute;width:80cqw;height:80cqw;right:-38cqw;bottom:-52cqw;border-radius:50%;border:.6cqw solid rgba(255,255,255,.12)}' +
-    '.tj-cab{position:absolute;left:6cqw;right:6cqw;top:5.2cqw;display:flex;align-items:center;justify-content:space-between;z-index:1}' +
-    '.tj-logo{height:5.2cqw;width:34cqw;background:#fff;-webkit-mask:var(--tj-logo) left center/contain no-repeat;mask:var(--tj-logo) left center/contain no-repeat}' +
-    '.tj-logo-txt{font-weight:800;font-size:4.6cqw;letter-spacing:.02em}' +
-    '.tj-tipo{font-size:2.3cqw;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.85}' +
-    '.tj-chip{position:absolute;left:6cqw;top:16cqw;width:10.5cqw;height:8cqw;border-radius:1.6cqw;background:linear-gradient(135deg,#F7E3A1,#C9A24B 55%,#EED58F);box-shadow:inset 0 0 0 .25cqw rgba(0,0,0,.18);z-index:1}' +
-    '.tj-chip::before{content:"";position:absolute;inset:1.6cqw 3.2cqw;border:.25cqw solid rgba(0,0,0,.22);border-radius:.8cqw}' +
-    '.tj-sin-contacto{position:absolute;left:18.5cqw;top:17.4cqw;width:5cqw;height:5cqw;z-index:1;opacity:.85}' +
-    '.tj-titular{position:absolute;left:6cqw;top:28cqw;right:36cqw;z-index:1}' +
-    '.tj-et{font-size:2cqw;letter-spacing:.14em;text-transform:uppercase;opacity:.7;font-weight:600}' +
-    '.tj-nombre{font-size:4.6cqw;font-weight:700;letter-spacing:.03em;text-transform:uppercase;line-height:1.15;margin-top:.6cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.tj-id{font-size:3cqw;font-weight:600;letter-spacing:.12em;margin-top:1cqw;opacity:.92}' +
-    '.tj-qr{position:absolute;right:6cqw;top:15cqw;width:26cqw;height:26cqw;background:#fff;border-radius:2.4cqw;padding:1.6cqw;z-index:1;box-shadow:0 1cqw 3cqw rgba(0,0,0,.25)}' +
+    '.tj-frente{background:linear-gradient(150deg,#2526C4 0%,#1B1CA8 45%,#0E1033 100%)}' +
+    '.tj-frente::before{content:"";position:absolute;width:70cqw;height:70cqw;left:-24cqw;top:-40cqw;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}' +
+    '.tj-cab{position:absolute;left:6cqw;right:6cqw;top:5.4cqw;display:flex;align-items:center;justify-content:space-between;z-index:1}' +
+    '.tj-logo{height:4.8cqw;width:32cqw;background:#fff;-webkit-mask:var(--tj-logo) left center/contain no-repeat;mask:var(--tj-logo) left center/contain no-repeat}' +
+    '.tj-logo-txt{font-weight:800;font-size:4.4cqw;letter-spacing:.02em}' +
+    '.tj-tipo{font-size:2.1cqw;font-weight:600;letter-spacing:.04em;padding:.9cqw 2.2cqw;border-radius:99cqw;background:rgba(255,255,255,.14);border:.2cqw solid rgba(255,255,255,.22)}' +
+    '.tj-titular{position:absolute;left:6cqw;top:17cqw;right:46cqw;z-index:1}' +
+    '.tj-et{font-size:2cqw;letter-spacing:.04em;opacity:.7;font-weight:500}' +
+    '.tj-nombre{font-size:4.6cqw;font-weight:700;letter-spacing:-.01em;line-height:1.15;margin-top:.8cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.tj-id{display:inline-block;font-size:2.6cqw;font-weight:600;letter-spacing:.08em;margin-top:1.6cqw;padding:.6cqw 1.8cqw;border-radius:1.2cqw;background:rgba(255,255,255,.12);font-variant-numeric:tabular-nums}' +
+    '.tj-uso{position:absolute;left:6cqw;right:46cqw;top:36.5cqw;display:flex;align-items:center;gap:1.6cqw;font-size:2.15cqw;line-height:1.3;opacity:.82;z-index:1}' +
+    '.tj-uso svg{flex:none;width:4.2cqw;height:4.2cqw}' +
+    '.tj-qr{position:absolute;right:6cqw;top:13.2cqw;width:34cqw;height:34cqw;background:#fff;border-radius:3cqw;padding:2cqw;z-index:1;box-shadow:0 1.4cqw 4cqw rgba(5,8,40,.35)}' +
     '.tj-qr img{width:100%;height:100%;display:block;image-rendering:pixelated}' +
-    '.tj-pie{position:absolute;left:0;right:0;bottom:0;height:15.5cqw;background:#fff;color:#0B1B3A;display:flex;align-items:center;gap:3cqw;padding:0 6cqw;z-index:1}' +
-    '.tj-barra{flex:1 1 auto;height:8.4cqw;display:flex;flex-direction:column;justify-content:center}' +
-    '.tj-barra svg{width:100%;height:6.6cqw;display:block}' +
+    '.tj-pie{position:absolute;left:0;right:0;bottom:0;height:13cqw;background:#fff;color:#0E1033;display:flex;align-items:center;gap:3cqw;padding:0 6cqw;z-index:1}' +
+    '.tj-barra{flex:1 1 auto;height:8cqw;display:flex;flex-direction:column;justify-content:center}' +
+    '.tj-barra svg{width:100%;height:6.2cqw;display:block}' +
     '.tj-num{flex:none;text-align:right}' +
-    '.tj-num b{display:block;font-size:3.3cqw;letter-spacing:.1em;font-weight:800}' +
-    '.tj-num small{display:block;font-size:1.9cqw;color:#5B6B85;letter-spacing:.06em}' +
+    '.tj-num b{display:block;font-size:3.1cqw;letter-spacing:.08em;font-weight:700;font-variant-numeric:tabular-nums}' +
+    '.tj-num small{display:block;font-size:1.9cqw;color:#5B6480;letter-spacing:.02em}' +
     '.tj-bloq{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(15,23,42,.55)}' +
     '.tj-bloq span{transform:rotate(-12deg);border:.6cqw solid #FF6B6B;color:#FF6B6B;background:rgba(255,255,255,.92);font-weight:800;font-size:6cqw;letter-spacing:.12em;padding:1cqw 4cqw;border-radius:1.6cqw}' +
     '.tj-reverso{background:linear-gradient(180deg,#F7F9FC,#EEF2F8);color:#0B1B3A}' +
-    '.tj-banda{position:absolute;left:0;right:0;top:6cqw;height:9cqw;background:linear-gradient(90deg,#1B1F5E,#3443C4)}' +
+    '.tj-banda{position:absolute;left:0;right:0;top:6cqw;height:9cqw;background:linear-gradient(90deg,#0E1033,#1B1CA8)}' +
     '.tj-rev-cuerpo{position:absolute;left:6cqw;right:6cqw;top:19cqw;bottom:5cqw;display:grid;grid-template-columns:1fr 26cqw;gap:4cqw}' +
-    '.tj-rev-cuerpo h4{margin:0 0 1cqw;font-size:2.9cqw;font-weight:800;color:#2A2F8F}' +
+    '.tj-rev-cuerpo h4{margin:0 0 1cqw;font-size:2.9cqw;font-weight:700;color:#1B1CA8}' +
     '.tj-rev-cuerpo p{margin:0 0 1.4cqw;font-size:2.15cqw;line-height:1.35;color:#24324A}' +
     '.tj-firma{align-self:start;border-radius:1.2cqw;background:repeating-linear-gradient(135deg,#fff 0 1cqw,#F1F4F9 1cqw 2cqw);border:.25cqw solid #D5DCE8;height:9cqw;display:flex;align-items:flex-end;padding:1cqw 1.4cqw;font-size:1.8cqw;color:#7A879C}' +
     '.tj-emisor{font-size:2cqw;line-height:1.35;color:#3B4A63}' +
@@ -15090,9 +15253,8 @@
   function tarjetaFrenteHtml(d) {
     var logo = varCss("--logo-marca");
     return '<div class="tj tj-frente" style="' + (logo ? '--tj-logo:' + esc(logo) : '') + '"><div class="tj-cab">' + (logo ? '<span class="tj-logo" aria-label="CREDIBARRIO"></span>' : '<span class="tj-logo-txt">CREDIBARRIO</span>') + '<span class="tj-tipo">Tarjeta cliente</span></div>' +
-      '<span class="tj-chip" aria-hidden="true"></span>' +
-      '<svg class="tj-sin-contacto" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 7a7 7 0 0 1 0 10M12 4.5a11 11 0 0 1 0 15M4.5 9.5a3.5 3.5 0 0 1 0 5"/></svg>' +
-      '<div class="tj-titular"><div class="tj-et">Titular</div><div class="tj-nombre" style="font-size:' + Math.max(2.5, Math.min(4.6, 56 / (0.8 * Math.max(1, String(d.nombre).length)))).toFixed(2) + 'cqw">' + esc(d.nombre) + '</div><div class="tj-id">ID ' + esc(d.id) + '</div></div>' +
+      '<div class="tj-titular"><div class="tj-et">Titular</div><div class="tj-nombre" style="font-size:' + Math.max(2.5, Math.min(4.6, 44 / (0.62 * Math.max(1, String(d.nombre).length)))).toFixed(2) + 'cqw">' + esc(d.nombre) + '</div><div class="tj-id">ID ' + esc(d.id) + '</div></div>' +
+      '<div class="tj-uso"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg><span>Escanea el código en la caja</span></div>' +
       '<div class="tj-qr">' + (d.qr ? '<img src="' + d.qr + '" alt="Código QR de la tarjeta">' : '') + '</div>' +
       '<div class="tj-pie"><div class="tj-barra">' + svgBarras(d.numero, 300, 60) + '</div><div class="tj-num"><b>' + esc(d.numero) + '</b><small>N.º de tarjeta</small></div></div>' +
       (d.estado === "bloqueada" ? '<div class="tj-bloq"><span>BLOQUEADA</span></div>' : '') + '</div>';
@@ -15103,7 +15265,7 @@
       '<p>Solo identifica al titular: las compras con pago diferido se firman en pantalla o con huella.</p>' +
       '<p><b>¿La perdió?</b> Bloquéela en CREDIBARRIO › Mi tarjeta o avise a su negocio.</p></div>' +
       '<div><div class="tj-firma">Firma del titular</div><div class="tj-emisor" style="margin-top:2.4cqw">' + (d.emisor ? 'Emitida por<br><b>' + esc(d.emisor) + '</b>' + (d.emisorTel ? '<br>' + esc(d.emisorTel) : '') : 'Válida en tus negocios<br><b>CREDIBARRIO</b>') + '</div></div></div>' +
-      '<div class="tj-rev-pie"><span>Personal e intransferible</span><span>credibarrio.netlify.app</span></div></div>';
+      '<div class="tj-rev-pie"><span>Personal e intransferible</span><span>credibarriochile.netlify.app</span></div></div>';
   }
   function datosTarjeta(clienteId, emisor) {
     var t = window.CREDI_DB.tarjetaDe(clienteId);
@@ -15870,7 +16032,6 @@
   document.addEventListener("fullscreenchange", function () {
     if (document.fullscreenElement === contenido) return;
     contenido.classList.remove("ld-completa");
-    var b = document.getElementById("ld-full"); if (b) b.textContent = "⛶ Pantalla completa";
   });
   // ===================== Primer negocio: se registra apenas se crea la cuenta (obligatorio) =====================
   // Giros: actividades económicas del SII (clasificación CIIU4.CL) más comunes en el comercio de barrio.
@@ -17249,7 +17410,7 @@
         else if (k === "ventas-producto") filas = [["SKU", "Producto", "Categoría", "Unidades vendidas", "Monto vendido", "Última venta"]].concat(INVENTARIO.map(function (p) { var s = v[p.sku] || v[p.nombre] || { u: 0, m: 0, ult: null }; return [p.sku, p.nombre, p.categoria || "", s.u, s.m, s.ult ? fechaCorta(s.ult) : ""]; }).sort(function (a, b) { return b[3] - a[3]; }));
         else if (k === "sin-movimiento") { var h = Date.now() - 30 * 86400000; filas = [["SKU", "Producto", "Stock", "Última venta"]].concat(INVENTARIO.filter(function (p) { var s = v[p.sku] || v[p.nombre]; return !p.inactivo && (Number(p.stock) || 0) > 0 && (!s || !s.ult || s.ult.getTime() < h); }).map(function (p) { var s = v[p.sku] || v[p.nombre]; return [p.sku, p.nombre, Number(p.stock) || 0, s && s.ult ? fechaCorta(s.ult) : "Nunca"]; })); }
         else if (k === "stock-critico") filas = [["SKU", "Producto", "Categoría", "Stock", "Mínimo", "Estado"]].concat(INVENTARIO.filter(function (p) { return !p.inactivo && stockDisponible(p) <= min; }).map(function (p) { var s = stockDisponible(p); return [p.sku, p.nombre, p.categoria || "", s, min, s <= 0 ? "Agotado" : "Stock bajo"]; }));
-        else { filas = [["Recepción", "Fecha", "Proveedor", "Documento", "SKU", "Producto", "Cantidad", "Costo"]]; (NEGOCIO.recepciones || []).forEach(function (r) { (r.items || []).forEach(function (z) { filas.push([r.id, fechaCorta(new Date(r.fecha)), r.proveedor || "", r.documento ? (r.documento.tipo + " " + (r.documento.numero || "")).trim() : "", z.sku, z.nombre || "", z.cantidad, z.costo]); }); }); }
+        else { filas = [["Recepción", "Fecha", "Proveedor", "Documento", "SKU", "Producto", "Cantidad", "Costo"]]; (NEGOCIO.recepciones || []).slice().sort(function (a, b) { return new Date(b.fecha) - new Date(a.fecha); }).forEach(function (r) { (r.items || []).forEach(function (z) { filas.push([r.id, fechaCorta(new Date(r.fecha)), r.proveedor || "", r.documento ? (r.documento.tipo + " " + (r.documento.numero || "")).trim() : "", z.sku, z.nombre || "", z.cantidad, z.costo]); }); }); }
         if (b.getAttribute("data-inf-fmt") !== "pdf") { bajarCsv(k + "-" + id, filas); return; }
         // PDF: el mismo generador de documentos del sitio (logo, datos del negocio, totales y N.º de documento)
         var cols = filas[0], cuerpo = filas.slice(1), esP = function (i) { return /costo|precio|valor|monto/i.test(cols[i]); };
@@ -17943,10 +18104,12 @@
     var oscuro = t === "oscuro" || (t === "auto" && mqOscuro && mqOscuro.matches);
     raizDoc.setAttribute("data-credi-modo", oscuro ? "oscuro" : "claro");
     raizDoc.setAttribute("data-menu-lado", l === "derecha" ? "derecha" : "izquierda");
-    // La franja del reloj y la batería: azul parejo dentro del perfil en teléfono y tablet (js/responsive.js hace lo mismo)
+    // La franja del reloj y la batería: gris niebla dentro del perfil en teléfono y tablet (js/responsive.js hace lo mismo)
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", oscuro ? "#14172B"
-      : (document.body.classList.contains("ver-perfil") && window.innerWidth <= 839 ? "#111184" : "#EEF1F6"));
+      : (window.innerWidth > 839 ? "#EEF1F6"
+        : document.body.classList.contains("ver-perfil") ? "#F4F5F8"
+        : /(^| )ver-(pagina|registro)( |$)/.test(document.body.className) ? "#EEF1F6" : "#1B1CA8"));   // portada: el azul del panel
   }
   if (mqOscuro && mqOscuro.addEventListener) mqOscuro.addEventListener("change", function () { aplicarApariencia(); });
   function aplicarNotif() {
@@ -18769,7 +18932,8 @@
     ["[data-pk]", ["pedidos.gestionar"]]
   ];
   // La boleta de la venta que se acaba de cobrar siempre se puede imprimir (punto 6)
-  var TRAB_LIBRE = "#cx-ticket, [data-boleta-libre]";
+  // (29-nov-2026) #seg: los ajustes de seguridad son de la propia cuenta del trabajador (su clave y su huella)
+  var TRAB_LIBRE = "#cx-ticket, [data-boleta-libre], #seg";
   function permisosDeAccion(ctl) {
     for (var i = 0; i < PERMISO_ACCION.length; i++) if (ctl.closest && ctl.closest(PERMISO_ACCION[i][0])) return PERMISO_ACCION[i][1];
     return null;
@@ -19134,12 +19298,16 @@
 
       var filas = "";
       // Las ventas del día, resaltadas y con su propio encabezado separador
+      // (auditoría 28-nov-2026) Las anuladas no se cuentan como ventas del día: se informan aparte, junto con las
+      // anulaciones HECHAS hoy (aunque la venta fuera de otro día), para saber de un vistazo cuántas se anularon.
+      var nVigHoy = vigL(hoyL).length, anulHechasHoy = anulacionesEntre(h0, new Date(Date.now() + 60000));
+      var txtAnulHoy = anulHechasHoy.length ? ' · <b class="hv-anu-cuenta">' + anulHechasHoy.length + (anulHechasHoy.length === 1 ? ' anulación hoy' : ' anulaciones hoy') + ' (' + pesos(anulHechasHoy.reduce(function (s, a) { return s + (Number(a.venta && a.venta.total) || 0); }, 0)) + ')</b>' : '';
       if (hoyL.length) {
         filas += '<tr class="hv-sep hv-sep-hoy"><td colspan="6"><b>★ Ventas de hoy</b>' +
-          '<span>' + hoyL.length + (hoyL.length === 1 ? " venta" : " ventas") + ' · ' + pesos(totalHoy) + '</span></td></tr>';
+          '<span>' + nVigHoy + (nVigHoy === 1 ? " venta" : " ventas") + ' · ' + pesos(totalHoy) + txtAnulHoy + '</span></td></tr>';
         filas += hoyL.map(function (v) { return hvFilaVenta(v, true); }).join("");
       } else {
-        filas += '<tr class="hv-sep hv-sep-hoy"><td colspan="6"><b>★ Ventas de hoy</b><span>Todavía no hay ventas hoy</span></td></tr>';
+        filas += '<tr class="hv-sep hv-sep-hoy"><td colspan="6"><b>★ Ventas de hoy</b><span>Todavía no hay ventas hoy' + txtAnulHoy + '</span></td></tr>';
       }
       // Y después, el resto del historial dentro del mismo registro
       if (resto.length) {
@@ -19774,7 +19942,7 @@
       return '<tr><td><b class="id-cli">' + esc(x.id) + '</b><small>' + horaDe(x.fecha) + ' h' + (dev ? ' · ' + dev + (dev === 1 ? ' devolución' : ' devoluciones') : '') + '</small></td>' +
         '<td>' + esc(cli) + '<small>' + esc(x.asistente || "—") + '</small></td><td>' + esc(mediosPagados(x) || x.medio || "") + (creditoDe(x) ? '<small>fiado ' + pesos(creditoDe(x)) + '</small>' : '') + '</td>' +
         '<td class="num"><b>' + pesos(x.total) + '</b></td>' +
-        '<td class="vtc-acc"><button type="button" class="rc-sec" data-vtc-ver="' + esc(x.id) + '">Ver</button><button type="button" class="rc-sec" data-reimprimir="' + esc(x.id) + '">🖨</button>' +
+        '<td class="vtc-acc"><button type="button" class="rc-sec" data-vtc-ver="' + esc(x.id) + '">Ver</button><button type="button" class="rc-sec" data-reimprimir="' + esc(x.id) + '" title="Reimprimir boleta" aria-label="Reimprimir boleta"><svg class="vtc-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v7h-3"/><rect x="7" y="14" width="10" height="7" rx="1"/></svg></button>' +
         '<button type="button" class="rc-sec" data-vtc-accion data-devolver="' + esc(x.id) + '">Devolver o cambiar</button><button type="button" class="rc-sec mc-rojo" data-vtc-accion data-anular-venta="' + esc(x.id) + '">Anular</button></td></tr>';
     }).join("") + anul.map(function (a) {
       var x = a.venta;
@@ -20151,7 +20319,8 @@
     var cerrado = p.estado === "retirado" || p.estado === "cancelado", faltan = p.items.filter(function (z) { return !z.recogido; }).length;
     var aviso = p.estado === "retirado" ? '<p class="rt-aviso mal">✓ Este pedido ya se entregó' + (p.ventaId ? ' (venta <b>' + esc(p.ventaId) + '</b>)' : '') + '. No se puede cobrar de nuevo.</p>'
       : p.estado === "cancelado" ? '<p class="rt-aviso mal">✖ Este pedido está anulado' + (p.motivo ? ': ' + esc(p.motivo) : '') + '. No se puede entregar.</p>'
-      : p.estado !== "listo" ? '<p class="rt-aviso">⚠ Aún no está marcado «Listo para retiro»' + (faltan ? ': faltan ' + faltan + (faltan === 1 ? ' producto' : ' productos') + ' por recolectar' : '') + '. Puedes entregarlo igual si ya tienes todo.</p>'
+      // (auditoría 28-nov-2026) Solo se entrega lo que está «Listo» y con todo recolectado: la bolsa completa, sin excepciones
+      : p.estado !== "listo" || faltan ? '<p class="rt-aviso mal">Todavía no se puede entregar: ' + (faltan ? 'faltan <b>' + faltan + (faltan === 1 ? ' producto' : ' productos') + '</b> por recolectar' : 'el pedido aún no está marcado «Listo para retiro»') + '. Termina la recolección en <b>Pedidos</b> y vuelve a escanear el QR.</p>'
       : '<p class="rt-aviso ok">✅ Listo para retiro: revisa la bolsa con el cliente y cobra.</p>';
     var m = abrirModal('<div class="fl-cab"><div><h2>🛍 Retiro del pedido ' + esc(p.id) + '</h2>' +
         '<p class="mdl-p"><b>' + esc(p.cliente) + '</b>' + (p.telefono ? ' · ' + esc(p.telefono) : '') + ' · ' + esc(PK_NOMBRE[p.estado] || p.estado) + '</p></div>' +
@@ -20164,7 +20333,10 @@
         }).join("") + '</tbody><tfoot><tr><th colspan="3">Total a cobrar</th><th class="num">' + pesos(p.total) + '</th><th></th></tr></tfoot></table></div>' +
       (p.nota ? '<p class="mdl-p">📝 Nota del cliente: ' + esc(p.nota) + '</p>' : '') +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button>' +
-        (cerrado ? '' : '<button type="button" class="rc-btn" id="rt-cobrar">🧾 Cobrar y entregar · ' + pesos(p.total) + '</button>') + '</div>', "mdl-ancha mdl-retiro");
+        (cerrado ? '' : p.estado !== "listo" || faltan ? '<button type="button" class="rc-btn" id="rt-ir-pedidos">Ir a Pedidos a recolectar</button>'
+          : '<button type="button" class="rc-btn" id="rt-cobrar">Continuar en caja · ' + pesos(p.total) + '</button>') + '</div>', "mdl-ancha mdl-retiro");
+    var bip = m.el.querySelector("#rt-ir-pedidos");
+    if (bip) bip.addEventListener("click", function () { m.cerrar(); window.CREDI_IR("perfil-pedidos"); });
     var bc = m.el.querySelector("#rt-cobrar");
     if (bc) bc.addEventListener("click", function () { m.cerrar(); cargarPedidoEnCaja(p.id); });
     return true;
@@ -20173,6 +20345,8 @@
     var p = pedidoDelNegocio(pedidoId);
     if (!p) { alert("Ese pedido no es de este negocio o ya no existe."); return false; }
     if (p.estado === "retirado" || p.estado === "cancelado") { alert("El pedido " + p.id + " ya está cerrado (" + (PK_NOMBRE[p.estado] || p.estado) + ")."); return false; }
+    var faltanC = p.items.filter(function (z) { return !z.recogido; }).length;
+    if (p.estado !== "listo" || faltanC) { alert("El pedido " + p.id + " todavía no se puede entregar: " + (faltanC ? "faltan " + faltanC + (faltanC === 1 ? " producto" : " productos") + " por recolectar." : "aún no está listo para retiro.")); return false; }
     if (!cajaAbierta()) { alert("Para cobrar el pedido, primero abre la caja: asigna un cajero a un punto de venta."); window.CREDI_IR("perfil-caja"); return false; }
     if (cx.items && cx.items.length && cx.pedido !== p.id && !confirm("La caja tiene otra venta en curso. ¿La reemplazas por el pedido " + p.id + "?")) return false;
     cx = { items: p.items.map(function (z) { var o = { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }),
@@ -20181,7 +20355,7 @@
       var inp = document.getElementById("cx-cli");
       if (inp && p.clienteId) { inp.value = p.clienteId; inp.dispatchEvent(new Event("input")); }
       var b = document.getElementById("cx-busca");
-      if (b) { b.className = "vt-busca ok"; b.textContent = "🛍 Retiro del pedido " + p.id + " de " + p.cliente + ": " + p.items.length + (p.items.length === 1 ? " producto" : " productos") + " por " + pesos(p.total) + ". Elige el medio de pago y cobra: el pedido queda entregado."; }
+      if (b) { b.className = "vt-busca ok"; b.textContent = "Retiro del pedido " + p.id + " de " + p.cliente + ": " + p.items.length + (p.items.length === 1 ? " producto" : " productos") + " por " + pesos(p.total) + ". Elige el medio de pago y cobra: al confirmar, el pedido queda entregado."; }
     };
     if (secActual !== "caja") { window.CREDI_IR("perfil-caja"); setTimeout(listo, 300); }
     else { dibujar("caja"); setTimeout(listo, 150); }

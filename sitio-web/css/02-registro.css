@@ -1,8 +1,13 @@
 /* ===== Registro de usuarios ===== */
 #vista-registro, #vista-perfil { display: none; }
 body.ver-registro > :not(#vista-registro):not(#ia-widget):not(#ajustes-pop):not(#bienvenida):not(#publicidad) { display: none !important; }
-body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo):not(.flotante) { display: none; }
+body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo):not(.flotante):not(.foto-lupa):not(.gs-atras):not(.gs-refrescar) { display: none; }   /* (29-nov-2026) visor de fotos y gestos táctiles: deben verse en la app */
 body.ver-registro, body.ver-perfil { display: block; gap: 0; padding: 0; }
+/* (29-nov-2026) Refrescar dentro del perfil: mientras llega la nube no se ve el inicio, solo el fondo del perfil con una rueda (ver js/tema-inicial.js) */
+html[data-arranque="perfil"] body { background: var(--fondo); }
+html[data-arranque="perfil"] body > * { visibility: hidden !important; }
+html[data-arranque="perfil"]::after { content: ""; position: fixed; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid rgba(27, 28, 168, .18); border-top-color: #1B1CA8; border-radius: 50%; animation: arranque-gira .8s linear infinite; z-index: 99999; }
+@keyframes arranque-gira { to { transform: rotate(360deg); } }
 body.ver-registro > #vista-registro { display: block; width: 100%; }
 body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dvh; background: var(--fondo); }
 #vista-registro [hidden] { display: none !important; }

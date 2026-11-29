@@ -1,3 +1,5 @@
+/* (29-nov-2026) Inter: letra de interfaz de la app (textos y cifras). Montserrat sigue en la portada y las páginas. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
 /* ===================== CREDIBARRIO · Renovación (9 de noviembre de 2026) ===================== *
    Vidrio translúcido sobre un fondo pastel lila y celeste con esferas de luz; color principal índigo y
    acento rosado para los contadores. Menú lateral sin panel: ícono + texto, la sección actual en índigo con
@@ -1293,8 +1295,8 @@ html.notif-basico .avisos .aviso p a { display: none; }
    (blanco → gris casi negro, texto oscuro → texto claro); fotos, logos, imágenes y superficies que ya son de color
    azul profundo se vuelven a invertir para conservar sus colores reales. Las sombras se quitan: invertidas serían halos claros. */
 html[data-credi-modo="oscuro"] { filter: invert(1) hue-rotate(180deg) contrast(.9); background: #FFFFFF; }
-html[data-credi-modo="oscuro"] :is(img, video, canvas, iframe, picture, .inv-emoji, .ico-punto, .pd-emoji, .fp-emoji, .bienvenida, #publicidad, .hoy-principal) { filter: invert(1) hue-rotate(180deg); }
-html[data-credi-modo="oscuro"] .hoy-principal :is(img, video, canvas, picture) { filter: none; }
+/* (29-nov-2026) «Vendido hoy» ya no es azul: se invierte como todo (en modo noche se ve como tarjeta clara) */
+html[data-credi-modo="oscuro"] :is(img, video, canvas, iframe, picture, .inv-emoji, .ico-punto, .pd-emoji, .fp-emoji, .bienvenida, #publicidad) { filter: invert(1) hue-rotate(180deg); }
 html[data-credi-modo="oscuro"] body *:not(#_):not(#__):not(#___) { box-shadow: none !important; text-shadow: none !important; }
 /* Las pantallas nuevas de Inventario y Tienda ocupan todo el ancho (no van en dos columnas) */
 @media (min-width: 1280px) { html body .fx-raiz > :has(.cat2-grid, .inf-grid, .tn-lista, .inv2-filtros):not(#_) { column-span: all; } }
@@ -2210,10 +2212,18 @@ html[data-credi-modo] body #perfil-contenido :is(.et-no, .est-no, .et-venc):not(
 /* --- Teléfono: la fila de acciones rápidas del Resumen, en píldoras sobre el azul --- */
 @media (max-width: 839px) {
   html[data-credi-modo] body #perfil-contenido .hoy:not(#_) { background: #FFFFFF !important; }
-  html[data-credi-modo] body #perfil-contenido .hoy .hoy-acc :is(button, a):not(#_) { border-radius: 999px !important; }
   /* El saludo y la fecha, más grandes y con más aire: lo primero que se lee */
   html[data-credi-modo] body #perfil-contenido .hoy-t:not(#_) { letter-spacing: -.03em; }
 }
+/* (29-nov-2026) Acciones rápidas del Resumen («Abrir caja» y «Buscar»): el dueño las sentía como pelotas y
+   «Abrir caja» muy oscuro. Ahora son rectángulos con el radio de los controles (12 px) y «Abrir caja» va en
+   azul suave con letra de la marca, en todas las pantallas. */
+html[data-credi-modo] body #vista-perfil #perfil-contenido .hoy .hoy-acc :is(button, a):not(#_):not(#__):not(#___):not(#____) { border-radius: var(--ds-radio-control, 12px) !important; }
+html[data-credi-modo] body #vista-perfil #perfil-contenido .hoy .hoy-acc a.rc-btn:not(#_):not(#__):not(#___):not(#____) {
+  background: #E9EAFB !important; color: #1B1CA8 !important; border: 1px solid rgba(27, 28, 168, .14) !important; box-shadow: none !important;
+}
+html[data-credi-modo] body #vista-perfil #perfil-contenido .hoy .hoy-acc a.rc-btn:hover:not(#_):not(#__):not(#___):not(#____) { background: #DCDEF8 !important; }
+html[data-credi-modo] body #vista-perfil #perfil-contenido .hoy .hoy-acc a.rc-btn svg:not(#_):not(#__):not(#___):not(#____) { stroke: currentColor !important; }
 
 /* ====================================================================================================
    Q. PIEL DE APP DE BANCO — versión 5 (15-nov-2026)
@@ -2649,34 +2659,26 @@ html[data-credi-modo] body #perfil-contenido :is(h1, h2, h3, .sec-t, .menu-grupo
   html body .perfil .perfil-velo[hidden]:not(#_) { display: none !important; }
 
   /* El menú: un panel redondeado que nace en el botón ☰ (arriba a la izquierda) */
-  /* Mismo margen por los cuatro lados: 10 px a la izquierda, a la derecha y abajo */
+  /* (29-nov-2026) Centrado en vertical y en horizontal: mismo margen arriba y abajo (bajo la barra del ☰, que
+     sigue a la vista) y, en tablet, un ancho cómodo al medio en vez de ocupar toda la pantalla */
   html body .perfil .perfil-lateral:not(#_) {
     position: fixed !important; z-index: 9300 !important;
-    top: calc(58px + env(safe-area-inset-top, 0px)) !important; left: 10px; right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    width: auto !important; max-width: none; min-width: 0;
+    top: calc(58px + env(safe-area-inset-top, 0px)) !important; left: 0; right: 0; margin: 0 auto !important;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    width: min(460px, calc(100% - 20px)) !important; max-width: none; min-width: 0;
     height: auto !important; max-height: none !important;
     padding: 12px 10px !important; border: 1px solid rgba(18, 26, 51, .06) !important; border-right: 1px solid rgba(18, 26, 51, .06) !important;
     border-radius: 24px !important; background: #FFFFFF !important;
     box-shadow: 0 30px 60px -22px rgba(10, 14, 60, .6), 0 2px 6px rgba(10, 14, 60, .08) !important;
-    transform-origin: 24px -12px; will-change: transform, opacity; backface-visibility: hidden;
-    transform: scale(.88) translate(-6px, -14px) !important; opacity: 0; pointer-events: none;
+    transform-origin: 50% 50%; will-change: transform, opacity; backface-visibility: hidden;
+    transform: scale(.92) !important; opacity: 0; pointer-events: none;
     transition: transform .38s cubic-bezier(.22, 1, .36, 1), opacity .24s cubic-bezier(.22, 1, .36, 1) !important;
   }
   html body .perfil.menu-abierto .perfil-lateral:not(#_) { transform: none !important; opacity: 1; pointer-events: auto; }
   /* El fondo oscuro entra y sale con la misma suavidad que el panel */
   html body .perfil .perfil-velo:not(#_) { transition: opacity .28s cubic-bezier(.22, 1, .36, 1) !important; }
-  /* La flechita que apunta al botón ☰, para que se entienda de dónde salió */
-  html body .perfil .perfil-lateral:not(#_)::after {
-    content: ""; position: absolute; top: -7px; left: 20px; width: 16px; height: 16px; transform: rotate(45deg);
-    border-radius: 4px 0 0 0; background: #FFFFFF; border-left: 1px solid rgba(18, 26, 51, .06); border-top: 1px solid rgba(18, 26, 51, .06);
-  }
-  /* Con el menú a la derecha, el panel nace del mismo lado */
-  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_) {
-    transform-origin: calc(100% - 24px) -12px; transform: scale(.88) translate(6px, -14px) !important;
-  }
-  html[data-menu-lado="derecha"] body .perfil.menu-abierto .perfil-lateral:not(#_) { transform: none !important; }
-  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_)::after { left: auto; right: 20px; }
+  /* (29-nov-2026) Centrado: ya no lleva la flechita hacia el ☰ y crece desde el centro, con el menú a la izquierda o a la derecha */
+  html body .perfil .perfil-lateral:not(#_)::after { content: none !important; }
   /* Dentro del panel no va el botón de contraer: el menú se cierra tocando fuera o el ☰ */
   html body .perfil .perfil-lateral .perfil-asa:not(#_) { display: none !important; }
   /* La lista ocupa el alto que le queda y se desplaza sola */
@@ -3424,10 +3426,10 @@ html body .in-lado.der .campo-clave .ver:not(#_) { background: transparent !impo
 html body .in-lado.der .campo-ayuda:not(#_) { color: #66708C !important; font-size: .6875rem !important; line-height: 1.5 !important; }
 html body .in-lado.der .olvido:not(#_) { display: block !important; margin-top: 8px !important; color: #4152D9 !important; font-size: .75rem !important; font-weight: 600 !important; text-align: right !important; text-decoration: none !important; }
 html body .in-lado.der .olvido:hover:not(#_) { text-decoration: underline !important; }
-html body .in-lado.der button[type="submit"]:not(#_) { width: 100% !important; min-height: 48px !important; margin-top: 6px !important; border: 0 !important; border-radius: 12px !important; background: #1B1CA8 !important; background-image: none !important; color: #FFFFFF !important; font-family: inherit !important; font-size: .875rem !important; font-weight: 600 !important; letter-spacing: 0 !important; box-shadow: 0 12px 24px -14px rgba(27, 28, 168, .8) !important; }
+html body .in-lado.der button[type="submit"]:not(#_) { width: 100% !important; min-height: 48px !important; margin-top: 6px !important; border: 0 !important; border-radius: 999px !important; background: #1B1CA8 !important; background-image: none !important; color: #FFFFFF !important; font-family: inherit !important; font-size: .875rem !important; font-weight: 600 !important; letter-spacing: 0 !important; box-shadow: 0 12px 24px -14px rgba(27, 28, 168, .8) !important; }
 html body .in-lado.der button[type="submit"]:hover:not(#_) { background: #2A2FD0 !important; }
 html body .in-lado.der .o-sep:not(#_) { margin: 18px 0 12px !important; color: #66708C !important; font-size: .6875rem !important; }
-html body .in-lado.der .btn-google:not(#_) { min-height: 42px !important; margin: 0 !important; padding: 0 14px !important; border: 1px solid rgba(27, 28, 168, .14) !important; border-radius: 12px !important; background: #FFFFFF !important; box-shadow: none !important; color: #1E2A4A !important; font-size: .8125rem !important; font-weight: 600 !important; }
+html body .in-lado.der .btn-google:not(#_) { min-height: 44px !important; margin: 0 !important; padding: 0 14px !important; border: 1px solid rgba(27, 28, 168, .14) !important; border-radius: 999px !important; background: #FFFFFF !important; box-shadow: none !important; color: #1E2A4A !important; font-size: .8125rem !important; font-weight: 600 !important; }
 html body .in-lado.der .btn-google:hover:not(#_) { border-color: rgba(27, 28, 168, .35) !important; background: #FFFFFF !important; }
 html body .in-lado.der .btn-google .g-logo:not(#_) { width: 16px !important; height: 16px !important; }
 html body .in-lado.der :is(input, button, a, label):focus-visible:not(#_) { outline: 2px solid #7B63F5 !important; outline-offset: 2px !important; }
@@ -3657,20 +3659,21 @@ html body.ver-pagina #vista .rc-btn:not(.pg-oscura *):not(#_):not(#__) { backgro
    Fondo claro con brillos suaves, menú y encabezado de vidrio flotante, tarjetas blancas de sombra suave,
    tarjeta destacada con el azul de la portada y el rostro de puntos. Solo presentación: no cambia funciones.
    ===================================================================================== */
-html[data-credi-modo] body.ver-perfil:not(#_) { background: radial-gradient(55% 38% at 6% 0%, rgba(123, 99, 245, .16), rgba(123, 99, 245, 0) 70%), radial-gradient(45% 36% at 100% 8%, rgba(31, 169, 230, .14), rgba(31, 169, 230, 0) 70%), radial-gradient(50% 40% at 50% 100%, rgba(42, 47, 208, .08), rgba(42, 47, 208, 0) 70%), #F6F7FD !important; background-attachment: fixed !important; }
+html[data-credi-modo] body.ver-perfil:not(#_) { background: var(--rp-fondo, #F4F5F8) !important; background-attachment: scroll !important; }   /* (29-nov-2026) fondo plano: sin brillos violeta ni celeste */
 @media (min-width: 840px) {
   html[data-credi-modo] body.ver-perfil #vista-perfil :is(.perfil, .perfil-principal, .perfil-scroll, .perfil-contenido):not(#_):not(#__) { background: transparent !important; background-image: none !important; }
   html[data-credi-modo] body.ver-perfil .perfil-principal:not(#_):not(#__)::before { display: none !important; }
 }
 @media (max-width: 839px) {
-  html[data-credi-modo] body.ver-perfil .perfil-principal:not(#_):not(#__) { background: var(--portada-azul) !important; background-image: var(--portada-azul) !important; }
+  html[data-credi-modo] body.ver-perfil .perfil-principal:not(#_):not(#__) { background: var(--rp-fondo, #F4F5F8) !important; background-image: none !important; }
 }
 
-/* Computador: menú y encabezado flotantes */
+/* Computador: menú y encabezado ANCLADOS al borde (29-nov-2026). Antes flotaban con vidrio y sombra; ahora el menú es una
+   columna blanca de alto completo con una línea divisoria, y el encabezado una barra plana con línea inferior. */
 @media (min-width: 840px) {
-  html[data-credi-modo] body .perfil .perfil-lateral:not(#_):not(#__) { top: 14px !important; height: calc(100dvh - 28px) !important; margin: 14px 0 14px 14px !important; border: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 28px !important; background: rgba(255, 255, 255, .74) !important; -webkit-backdrop-filter: blur(18px) saturate(150%) !important; backdrop-filter: blur(18px) saturate(150%) !important; box-shadow: 0 24px 50px -30px rgba(27, 28, 168, .35) !important; }
-  html[data-credi-modo] body .perfil .perfil-principal:not(#_):not(#__) { padding-left: 20px !important; }
-  html[data-credi-modo] body .perfil-cab:not(#_):not(#__) { margin: 14px 0 0 !important; padding: 10px 14px !important; border: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 22px !important; background: rgba(255, 255, 255, .72) !important; -webkit-backdrop-filter: blur(18px) saturate(150%) !important; backdrop-filter: blur(18px) saturate(150%) !important; box-shadow: 0 24px 50px -32px rgba(27, 28, 168, .35) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral:not(#_):not(#__) { top: 0 !important; height: 100dvh !important; margin: 0 !important; border: 0 !important; border-right: 1px solid var(--rp-linea, #E6E8EF) !important; border-radius: 0 !important; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+  html[data-credi-modo] body .perfil .perfil-principal:not(#_):not(#__) { padding-left: 0 !important; }
+  html[data-credi-modo] body .perfil-cab:not(#_):not(#__) { margin: 0 !important; padding: 12px 28px !important; border: 0 !important; border-bottom: 1px solid var(--rp-linea, #E6E8EF) !important; border-radius: 0 !important; background: rgba(255, 255, 255, .92) !important; -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; box-shadow: none !important; }
 }
 
 /* Menú: sección actual como píldora azul */
@@ -3681,9 +3684,10 @@ html[data-credi-modo] body .perfil-lateral #perfil-menu a:not([aria-current="pag
 /* Tarjetas */
 html[data-credi-modo] body #perfil-contenido :is(.hoy, .perfil-tarjeta, .db-card, .tb-card, .pk-card, .neg-ficha, .sec-cab, .db-kpi, .inf-card, .cup-card, .bf-card, .pts-card, .lb-card, .perfil-vacio, .cont-caja, .rc-tabla-wrap):not(#_):not(#__) { border: 1px solid rgba(27, 28, 168, .06) !important; border-radius: 24px !important; background: rgba(255, 255, 255, .88) !important; box-shadow: 0 26px 50px -38px rgba(27, 28, 168, .4) !important; }
 
-/* Tarjeta destacada del resumen: azul de la portada con el rostro de puntos */
-html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__) { position: relative !important; overflow: hidden !important; border-radius: 24px !important; background: var(--portada-azul) !important; }
-html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__)::before { content: "" !important; position: absolute !important; inset: 0 !important; background: radial-gradient(circle, rgba(255, 255, 255, .6) 1.4px, transparent 1.9px) 0 0 / 13px 13px !important; opacity: .3 !important; -webkit-mask-image: linear-gradient(to left, #000 15%, transparent 70%) !important; mask-image: linear-gradient(to left, #000 15%, transparent 70%) !important; pointer-events: none !important; }
+/* Tarjeta destacada del resumen (29-nov-2026): tinta oscura sólida, sin degradado ni puntos. Es el dato más importante
+   del día y se distingue por contraste, no por efectos (como el saldo de las apps de banco). */
+html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__) { position: relative !important; overflow: hidden !important; border: 0 !important; border-radius: 20px !important; background: var(--rp-tinta, #11132E) !important; background-image: none !important; box-shadow: none !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__)::before { content: none !important; display: none !important; }
 html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal > *:not(#_) { position: relative !important; z-index: 1 !important; }
 
 /* Botones */
@@ -3698,9 +3702,10 @@ html[data-credi-modo] body #perfil-contenido .campo :is(input, select, textarea)
 /* Etiquetas en minúsculas: sin mayúsculas ni letras separadas */
 html[data-credi-modo] body.ver-perfil :is(.perfil-rol, .extras-tit, .menu-grupo, #perfil-contenido th, #perfil-contenido label, .tb-et, .tb-t, .tb-mes-tit, .hoy :is(span, small, i, b, em)):not(#_):not(#__) { text-transform: none !important; letter-spacing: 0 !important; }
 
-/* Celular y tablet: barra inferior flotante de vidrio */
+/* Celular y tablet: barra inferior de vidrio. (auditoría 28-nov-2026) Toca los bordes laterales e inferior (ya no queda como
+   isla flotando) y cubre la zona de gestos del teléfono: abajo ya no se asoma el azul. Conserva la transparencia. */
 @media (max-width: 839px) {
-  html[data-credi-modo] body .bm:not(#_):not(#__) { left: 12px !important; right: 12px !important; bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important; border: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 28px !important; background: rgba(255, 255, 255, .8) !important; -webkit-backdrop-filter: blur(18px) saturate(150%) !important; backdrop-filter: blur(18px) saturate(150%) !important; box-shadow: 0 24px 50px -24px rgba(27, 28, 168, .5) !important; }
+  html[data-credi-modo] body .bm:not(#_):not(#__) { left: 0 !important; right: 0 !important; bottom: 0 !important; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important; border: 0 !important; border-top: 1px solid rgba(255, 255, 255, .9) !important; border-radius: 24px 24px 0 0 !important; background: rgba(255, 255, 255, .8) !important; -webkit-backdrop-filter: blur(18px) saturate(150%) !important; backdrop-filter: blur(18px) saturate(150%) !important; box-shadow: 0 24px 50px -24px rgba(27, 28, 168, .5) !important; }
 }
 
 /* Ventanas emergentes: vidrio blanco, botones de la marca y campos como en el resto */
@@ -3766,7 +3771,7 @@ html body .perfil .perfil-lateral .perfil-logo-marca:not(#_):not(#__) { backgrou
 
 /* Tablet: el menú es un panel lateral, no ocupa todo el ancho */
 @media (min-width: 600px) and (max-width: 839px) {
-  html body .perfil .perfil-lateral:not(#_):not(#__) { right: auto !important; width: 360px !important; }
+  html body .perfil .perfil-lateral:not(#_):not(#__) { left: 0 !important; right: 0 !important; width: 420px !important; }   /* (29-nov-2026) centrado */
 }
 
 /* =====================================================================================
@@ -4030,16 +4035,6 @@ html body .tn-tienda .tn-carro-ico .tn-i:not(#_) { margin: 0; width: 20px; heigh
 html body .tn-tienda :is(.tn-cats button, .tn-sec h3, .tn-cat):not(#_):not(#__) { text-transform: lowercase !important; }
 html body .tn-tienda :is(.tn-cats button, .tn-sec h3, .tn-cat):not(#_)::first-letter { text-transform: uppercase; }
 
-/* Modo noche en el teléfono: la franja de arriba (azul de la marca) queda azul noche, no lavanda.
-   El fondo se escribe «antes de invertir» (#D4D7EB → se ve #14172B) y la barra del buscador e iconos se vuelve a invertir
-   para conservar sus iconos blancos. */
-@media (max-width: 839px) {
-  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background-color: #D4D7EB !important; }
-  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-cab:not(#_) { filter: invert(1) hue-rotate(180deg); }
-  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-cab :is(img, picture):not(#_) { filter: none; }
-  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-cab :is(.pf-resultados, .cuenta-lista, #soporte-menu, .ia-panel):not(#_) { filter: invert(1) hue-rotate(180deg); }
-  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-cab :is(.pf-resultados, .cuenta-lista, #soporte-menu, .ia-panel) img:not(#_) { filter: invert(1) hue-rotate(180deg); }
-}
 
 /* =====================================================================================================
    SISTEMA DE DISEÑO DE CREDIBARRIO (28-nov-2026) · la regla común de toda la app
@@ -4110,11 +4105,10 @@ html body :is(#vista-perfil, .mdl-velo, .cfg-velo) textarea:not(#_):not(#__):not
 html body #perfil-contenido :is(.db-card, .cont-caja) > h2:not(#_):not(#__):not(#___) { color: var(--ds-texto) !important; font-size: 1.0625rem !important; font-weight: 700 !important; letter-spacing: -.01em !important; text-transform: none !important; }
 html body #perfil-contenido :is(.db-sub, .perfil-nota):not(#_):not(#__) { color: var(--ds-texto-suave) !important; }
 
-/* 6. Teléfono y tablet chica (< 840 px): solo el encabezado es azul; debajo, todo el fondo es claro y parejo
-   (antes el azul asomaba entre contenedores y a los costados, como un borde). Los contenedores nunca se aplastan. */
+/* 6. Teléfono y tablet chica (< 840 px): (29-nov-2026) el encabezado ya no es azul: es del mismo gris niebla del fondo,
+   como en las apps modernas. Los contenedores nunca se aplastan. */
 @media (max-width: 839px) {
-  html[data-credi-modo] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background: linear-gradient(#1B1CA8 0 150px, #F3F5FC 150px) !important; }
-  html[data-credi-modo="oscuro"] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background: linear-gradient(#D4D7EB 0 150px, #F3F5FC 150px) !important; }
+  html[data-credi-modo] body.ver-perfil .perfil-principal:not(#_):not(#__):not(#___) { background: var(--rp-fondo, #F4F5F8) !important; }
 }
 html body #perfil-contenido > *:not(#_):not(#__):not(#___) { flex-shrink: 0 !important; min-width: 0; }
 
@@ -4190,7 +4184,7 @@ html body .esc-video video::-webkit-media-controls, html body .esc-video video::
   html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___) { left: 10px !important; right: 10px !important; width: auto !important; max-width: none !important; border-radius: 24px !important; }
 }
 @media (min-width: 600px) and (max-width: 839px) {
-  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___) { left: auto !important; width: 360px !important; }
+  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___) { left: 0 !important; right: 0 !important; width: 420px !important; }   /* (29-nov-2026) centrado */
 }
 /* (28-nov-2026) Resumen: el gráfico de los últimos 7 días usa el mismo componente que «Reportes e informes de ventas»
    (.rv-graf), con el monto sobre cada barra y «Hoy» destacada en azul. Reemplaza las barras redondeadas con degradado. */
@@ -4248,3 +4242,343 @@ html[data-credi-modo] body :is(.mdl, #perfil-contenido, .cfg-velo) .rc-link:not(
   background: none !important; box-shadow: none !important; color: var(--ds-marca, #1B1CA8) !important; font: inherit; font-weight: 600 !important;
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; vertical-align: baseline;
 }
+/* (auditoría 28-nov-2026) Indicador de desplazamiento (responsive.js): tablas más anchas que su caja muestran un
+   difuminado con flecha en el borde donde hay contenido escondido, y la barra de desplazamiento siempre visible */
+.sx-marco { position: relative; min-width: 0; max-width: 100%; }
+.sx-marco > :first-child { scrollbar-width: thin; scrollbar-color: rgba(27, 28, 168, .35) transparent; }
+.sx-marco > :first-child::-webkit-scrollbar { height: 8px; }
+.sx-marco > :first-child::-webkit-scrollbar-thumb { border-radius: 8px; background: rgba(27, 28, 168, .3); }
+.sx-flecha { position: absolute; top: 0; bottom: 10px; z-index: 3; display: none; align-items: center; width: 56px; padding: 0; border: 0; cursor: pointer; }
+.sx-flecha svg { width: 30px; height: 30px; padding: 6px; border-radius: 50%; fill: none; stroke: var(--ds-marca, #1B1CA8); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  background: var(--ds-superficie, #FFFFFF); box-shadow: 0 2px 10px rgba(14, 16, 51, .18); }
+.sx-der { right: 0; justify-content: flex-end; padding-right: 6px; background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95) 70%); border-radius: 0 12px 12px 0; }
+.sx-izq { left: 0; justify-content: flex-start; padding-left: 6px; background: linear-gradient(270deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .95) 70%); border-radius: 12px 0 0 12px; }
+.sx-izq svg { transform: rotate(180deg); }
+.sx-hay-der > .sx-der, .sx-hay-izq > .sx-izq { display: flex; animation: sx-aparece .25s ease-out; }
+.sx-hay-der > .sx-der svg { animation: sx-empuja 1.6s ease-in-out 2; }
+@keyframes sx-aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sx-empuja { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .sx-hay-der > .sx-der, .sx-hay-izq > .sx-izq, .sx-hay-der > .sx-der svg { animation: none; } }
+/* «Ventas del turno»: los botones de cada venta en una fila compacta que no estira la tabla */
+.mdl-vtc .vtc-tabla td:last-child { white-space: nowrap; }
+/* Confirmación de cobro (caja y Registrar ventas) */
+.cx-conf { display: grid; gap: 0; margin: 14px 0 18px; border: 1px solid var(--ds-linea, rgba(27, 28, 168, .08)); border-radius: var(--ds-radio-control, 12px); overflow: hidden; }
+.cx-conf > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; }
+.cx-conf > div + div { border-top: 1px solid var(--ds-linea, rgba(27, 28, 168, .08)); }
+.cx-conf dt { color: var(--ds-texto-suave, #5B6480); }
+.cx-conf dd { margin: 0; text-align: right; color: var(--ds-texto, #0E1033); }
+.cx-conf > div:first-child dd b { font-size: 1.25rem; }
+.mdl-vtc .vtc-tabla td > small { display: block; margin-top: 2px; }
+.mdl-vtc .vtc-acc { display: flex; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }
+.mdl-vtc .vtc-acc .rc-sec:not(#_):not(#__):not(#___) { min-height: 36px !important; padding: 0 12px !important; }
+.mdl-vtc .vtc-ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; vertical-align: middle; }
+/* (auditoría 28-nov-2026) Cabecera del perfil: los cuatro accesos (avisos, aplicaciones, IA y cuenta) con el MISMO módulo:
+   círculo de 40 px, mismo fondo suave, íconos de línea de 20 px y la misma separación. Antes la IA era un disco oscuro con
+   la palabra «IA» (69 px de ancho) junto a íconos sueltos sin fondo, y se veía desordenado. */
+html body .perfil-cab :is(#perfil-notif, #perfil-extras-btn, #ia-btn):not(#_):not(#__) {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; min-width: 40px; padding: 0; gap: 0; border: 0; border-radius: 50%;
+  background: var(--ds-marca-suave, rgba(27, 28, 168, .06)) !important; color: var(--ds-texto, #0E1033);
+}
+html body .perfil-cab :is(#perfil-notif, #perfil-extras-btn, #ia-btn):hover:not(#_):not(#__) { background: rgba(27, 28, 168, .12) !important; }
+/* Sobre el azul del teléfono y la tablet: el mismo módulo, en vidrio claro y con íconos blancos */
+@media (max-width: 839px) {
+  html[data-credi-modo] body .perfil-cab :is(#perfil-notif, #perfil-extras-btn, #ia-btn):not(#_):not(#__) { background: rgba(255, 255, 255, .14) !important; color: #FFFFFF !important; }
+  html[data-credi-modo] body .perfil-cab :is(#perfil-notif, #perfil-extras-btn, #ia-btn):hover:not(#_):not(#__) { background: rgba(255, 255, 255, .24) !important; }
+  html body .perfil-cab #perfil-cuenta-btn:not(#_):not(#__) { background: rgba(255, 255, 255, .14) !important; }
+}
+html body .perfil-cab :is(#perfil-notif, #perfil-extras-btn) > svg:not(#_):not(#__) { width: 20px; height: 20px; }
+html body .perfil-cab #ia-btn .ia-logo:not(#_):not(#__) { width: 26px; height: 26px; }
+html body .perfil-cab #ia-btn .ia-logo svg:not(#_):not(#__) { width: 19px; height: 19px; }
+html body .perfil-cab #ia-btn .ia-txt:not(#_):not(#__) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* La foto o logo de la cuenta se dibuja a 32 px DENTRO del mismo módulo de 40 px (antes llenaba el círculo de borde a borde
+   y se veía más grande que los otros tres), y los cuatro módulos son círculos (otra regla los dejaba cuadrados redondeados) */
+html body .perfil-cab :is(#perfil-notif, #perfil-extras-btn, #ia-btn, #perfil-cuenta-btn):not(#_):not(#__) { border-radius: 50% !important; }
+html body .perfil-cab #perfil-cuenta-btn:not(#_):not(#__) { padding: 4px !important; border: 0 !important; background: var(--ds-marca-suave, rgba(27, 28, 168, .06)) !important; box-shadow: none !important; }
+html body .perfil-cab #perfil-cuenta-btn > span:not(#_):not(#__), html body .perfil-cab #perfil-cuenta-btn img:not(#_):not(#__) { border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, var(--marca), #8C7BEA); }
+
+/* Teléfono, tablet y app (29-nov-2026): la cabecera es una pieza fija del color del fondo (antes azul, con dos esquinas
+   curvas). Al desplazar, el contenido pasa por debajo y se oculta, como en las apps nativas. */
+@media (max-width: 839px) {
+  html[data-credi-modo] body .perfil-cab:not(#_):not(#__) { position: relative !important; z-index: 30; margin: 0 !important; border-radius: 0 !important; padding-left: 16px !important; padding-right: 16px !important; background: var(--rp-fondo, #F4F5F8) !important; }
+  html[data-credi-modo] body #perfil-contenido:not(#_):not(#__) { margin-top: 0; border-radius: 0; padding-top: 8px !important; background: transparent !important; }
+  html[data-credi-modo] body .perfil-scroll:not(#_):not(#__) { background: var(--rp-fondo, #F4F5F8); }
+}
+/* (28-nov-2026) Resumen: la tarjeta «Vendido hoy» y el gráfico «Últimos 7 días» ~30 % más bajos (310 px → ~215 px).
+   El gráfico fijaba la altura de la fila y la tarjeta azul se estiraba para igualarlo. */
+html body .hoy-graf .rv-graf.con-valores:not(#_):not(#__) { height: 104px; margin-top: 6px; padding-top: 16px; }
+html body .hoy-graf .hoy-graf-cab:not(#_):not(#__) { margin-bottom: 0; }
+html body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__) { padding: 16px 20px !important; }
+html body #perfil-contenido .hoy-principal .hoy-chips:not(#_):not(#__) { margin-top: 8px !important; }
+html body #perfil-contenido .hoy-principal .hoy-chip:not(#_):not(#__) { padding: 6px 11px !important; }
+html body #perfil-contenido .hoy-principal .hoy-chip :is(i, em):not(#_):not(#__) { line-height: 1.25; }
+html body #perfil-contenido .hoy-principal .hoy-chip b:not(#_):not(#__) { line-height: 1.2; }
+html body #perfil-contenido .hoy-principal > small:not(#_):not(#__) { line-height: 1.35; }
+
+/* =====================================================================================================
+   REDISEÑO PROFESIONAL DE LA APP (29-nov-2026) · informe en informe-rediseno/INFORME-REDISENO-2026-11-29.md
+   Ideas tomadas de las referencias del dueño (Flipex, AlignUI, Untitled UI, HopOn, Glo, factura, boletos):
+   - Fondo plano gris niebla; el orden lo dan tarjetas blancas con línea fina (nada de brillos ni degradados).
+   - Lo fijo va anclado (menú, barra superior, barra inferior); solo flota lo temporal (menús, ventanas).
+   - Tres colores con función: azul = acción · tinta = dato destacado · gris = lo secundario.
+   - Inter con números de ancho fijo para leer cifras y tablas.
+   La portada NO se toca: todo lo de aquí vive dentro de la app (body.ver-perfil) y sus ventanas.
+   ===================================================================================================== */
+:root {
+  --rp-fondo: #F4F5F8; --rp-linea: #E6E8EF; --rp-tinta: #11132E; --rp-gris: #EEF0F4; --rp-gris-hover: #E4E7EE;
+  --rp-texto: #0E1033; --rp-suave: #5B6480; --rp-tenue: #8A91A8;
+  --rp-fuente-app: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --rp-sombra: 0 1px 2px rgba(16, 24, 40, .04);
+}
+
+/* 1. Tipografía de la app */
+html body.ver-perfil, html body.ver-perfil .mdl-velo, html body.ver-perfil .cfg-velo { --fuente: var(--rp-fuente-app); --fuente-titulo: var(--rp-fuente-app); --serif: var(--rp-fuente-app); font-family: var(--rp-fuente-app); font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+html body.ver-perfil :is(#perfil-contenido, .mdl, .bm) :is(b, strong, td, .val, .num):not(#_):not(#__) { font-variant-numeric: tabular-nums; }
+
+/* 2. Menú lateral: blanco, sección activa con barra de la marca a la izquierda */
+html[data-credi-modo] body .perfil .perfil-lateral:not(#_):not(#__):not(#___):not(#____) { background: #FFFFFF !important; }
+html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a:not(#_):not(#__):not(#___) { color: #3A4056 !important; }
+html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a:not([aria-current="page"]):hover:not(#_):not(#__):not(#___) { background: #F6F7FA !important; color: var(--rp-texto) !important; }
+html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___) { position: relative !important; border-color: transparent !important; background: #F0F1F8 !important; color: var(--rp-texto) !important; font-weight: 600 !important; box-shadow: none !important; }
+html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___)::before { content: "" !important; position: absolute !important; left: -12px !important; top: 9px !important; bottom: 9px !important; width: 3px !important; border-radius: 0 3px 3px 0 !important; background: var(--ds-marca) !important; }
+html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg:not(#_):not(#__):not(#___) { color: var(--ds-marca) !important; }
+html body .perfil .perfil-lateral #perfil-menu .menu-grupo:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; font-size: .6875rem !important; font-weight: 600 !important; letter-spacing: .02em !important; }
+html body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__):not(#___) { border-top-color: var(--rp-linea) !important; }
+html body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) { border-bottom-color: var(--rp-linea) !important; }
+html body .perfil:not(.contraido) .perfil-lateral .perfil-rol:not(#_):not(#__):not(#___) { border-top-color: var(--rp-linea) !important; }
+html body .perfil:not(.contraido) .perfil-lateral #perfil-nombre-btn:not(#_):not(#__):not(#___) { border-color: var(--rp-linea) !important; background: var(--rp-fondo) !important; box-shadow: none !important; }
+
+/* 3. Barra superior: buscador gris y botones en círculos de línea fina (computador, tablet y teléfono) */
+html[data-credi-modo] body .perfil-cab #pf-buscar:not(#_):not(#__):not(#___) { border: 1px solid transparent !important; background: var(--rp-gris) !important; box-shadow: none !important; }
+html[data-credi-modo] body .perfil-cab #pf-buscar:focus-within:not(#_):not(#__):not(#___) { border-color: var(--ds-marca) !important; background: #FFFFFF !important; }
+html[data-credi-modo] body .perfil-cab #pf-buscar :is(input, svg, button):not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; background: transparent !important; }
+html[data-credi-modo] body .perfil-cab #pf-buscar input::placeholder { color: var(--rp-tenue) !important; }
+html[data-credi-modo] body .perfil-cab :is(.perfil-hamb, #perfil-extras-btn, #perfil-notif):not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; border-radius: 50% !important; background: #FFFFFF !important; color: var(--rp-texto) !important; box-shadow: none !important; }
+html[data-credi-modo] body .perfil-cab :is(.perfil-hamb, #perfil-extras-btn, #perfil-notif):hover:not(#_):not(#__):not(#___) { background: var(--rp-gris) !important; }
+html[data-credi-modo] body .perfil-cab :is(.perfil-hamb, #perfil-extras-btn, #perfil-notif) svg:not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; stroke: currentColor !important; }
+html[data-credi-modo] body .perfil-cab #perfil-cuenta-btn:not(#_):not(#__):not(#___) { background: transparent !important; }
+@media (max-width: 839px) {
+  /* Teléfono: el buscador cerrado es un círculo blanco más, igual que los otros botones */
+  html[data-credi-modo] body .perfil-cab #pf-buscar:not(:focus-within):not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; background: #FFFFFF !important; }
+  html[data-credi-modo] body .perfil-cab #pf-buscar:not(:focus-within) .pf-lupa:not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; }
+  html[data-credi-modo] body .perfil-cab:not(#_):not(#__):not(#___) { padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important; padding-bottom: 10px !important; }
+}
+
+/* 4. Tarjetas: blancas, línea fina, sombra casi nula. Una sola regla para todos los contenedores */
+html[data-credi-modo] body #perfil-contenido :is(.perfil-tarjeta, .db-card, .tb-card, .pk-card, .neg-ficha, .sec-cab, .db-kpi, .inf-card, .cup-card, .bf-card, .pts-card, .lb-card, .perfil-vacio, .cont-caja, .tnc, .cat2, .db-ficha, .au-item):not(#_):not(#__):not(#___):not(#____) { border: 1px solid var(--rp-linea) !important; border-radius: 20px !important; background: #FFFFFF !important; box-shadow: var(--rp-sombra) !important; }
+html[data-credi-modo] body #perfil-contenido .rc-tabla-wrap:not(#_):not(#__):not(#___):not(#____) { border: 1px solid var(--rp-linea) !important; border-radius: 16px !important; background: #FFFFFF !important; box-shadow: var(--rp-sombra) !important; }
+html[data-credi-modo] body #perfil-contenido .sec-cab :is(h1, h2):not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
+
+/* 5. Resumen sin «cajas dentro de cajas»: el saludo va sobre el fondo y cada dato es su propia tarjeta blanca */
+html[data-credi-modo] body #perfil-contenido .hoy:not(#_):not(#__):not(#___):not(#____) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-cab b:not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; font-size: 1.5rem !important; font-weight: 700 !important; letter-spacing: -.025em !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-cab span:not(#_):not(#__):not(#___) { color: var(--rp-suave) !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal):not(#_):not(#__):not(#___):not(#____),
+html[data-credi-modo] body #perfil-contenido .hoy-graf:not(#_):not(#__):not(#___):not(#____) { border: 1px solid var(--rp-linea) !important; border-radius: 18px !important; background: #FFFFFF !important; box-shadow: var(--rp-sombra) !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-graf:not(#_):not(#__):not(#___):not(#____) { padding: 16px 18px !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal) > span:not(#_):not(#__):not(#___) { color: var(--rp-suave) !important; font-size: .75rem !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal) > b:not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; font-size: 1.375rem !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal) > small:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal):hover:not(#_):not(#__):not(#___) { border-color: #D5D9E4 !important; }
+/* «Vendido hoy»: los datos secundarios son placas planas, sin borde ni vidrio */
+html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):not(#__):not(#___) { border: 0 !important; border-radius: 12px !important; background: rgba(255, 255, 255, .08) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-principal > b:not(#_):not(#__):not(#___) { color: #FFFFFF !important; font-weight: 700 !important; letter-spacing: -.03em !important; }
+
+/* 6. Botones: píldora. Principal azul; secundario gris relleno sin borde (el «Set» de HopOn) */
+html body :is(#vista-perfil, .mdl-velo, .cfg-velo) :is(.rc-btn, .rc-sec):not(.tn-agregar):not(#_):not(#__):not(#___):not(#____) { border-radius: 999px !important; padding: 0 18px !important; }
+html body :is(#vista-perfil, .mdl-velo, .cfg-velo) .rc-sec:not(.tn-agregar):not(#_):not(#__):not(#___):not(#____) { border: 1px solid transparent !important; background: var(--rp-gris) !important; color: var(--rp-texto) !important; }
+html body :is(#vista-perfil, .mdl-velo, .cfg-velo) .rc-sec:not(.tn-agregar):hover:not(:disabled):not(#_):not(#__):not(#___):not(#____) { border-color: transparent !important; background: var(--rp-gris-hover) !important; }
+/* Campos: borde gris neutro, foco azul */
+html body :is(#vista-perfil, .mdl-velo, .cfg-velo) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="search"]), select, textarea):not(#_):not(#__):not(#___):not(#____) { border: 1px solid #DADDE6 !important; background-color: #FFFFFF !important; box-shadow: none !important; }
+html body :is(#vista-perfil, .mdl-velo, .cfg-velo) :is(input, select, textarea):focus:not(#_):not(#__):not(#___):not(#____) { border-color: var(--ds-marca) !important; box-shadow: 0 0 0 3px rgba(27, 28, 168, .12) !important; }
+
+/* 7. Tablas (computador y tablet): encabezado gris claro, filas de 52 px y realce al pasar el mouse */
+@media (min-width: 641px) {
+  html body #perfil-contenido .rc-tabla th:not(#_):not(#__):not(#___) { padding: 11px 16px !important; border-bottom: 1px solid var(--rp-linea) !important; background: #F8F9FB !important; color: var(--rp-suave) !important; font-size: .75rem !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html body #perfil-contenido .rc-tabla td:not(#_):not(#__):not(#___) { padding: 14px 16px !important; border-bottom: 1px solid #EFF1F5 !important; color: var(--rp-texto); font-size: .875rem; }
+  html body #perfil-contenido .rc-tabla tbody tr:last-child td:not(#_):not(#__):not(#___) { border-bottom: 0 !important; }
+  html body #perfil-contenido .rc-tabla tbody tr:hover td:not(#_):not(#__):not(#___) { background: #FAFBFC !important; }
+}
+
+/* 8. Barra inferior (teléfono y tablet): sólida y anclada; el botón de escanear en azul plano */
+@media (max-width: 839px) {
+  html[data-credi-modo] body .bm:not(#_):not(#__):not(#___) { border-top: 1px solid var(--rp-linea) !important; border-radius: 0 !important; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+  html[data-credi-modo] body .bm .bm-it:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; }
+  html[data-credi-modo] body .bm .bm-it[aria-current="page"]:not(#_):not(#__):not(#___) { background: transparent !important; color: var(--rp-texto) !important; }
+  html[data-credi-modo] body .bm .bm-it[aria-current="page"] svg:not(#_):not(#__):not(#___) { padding: 3px 14px; border-radius: 999px; background: rgba(27, 28, 168, .09); color: var(--ds-marca) !important; box-sizing: content-box; }
+  html[data-credi-modo] body .bm .bm-qr:not(#_):not(#__):not(#___) { background: var(--ds-marca) !important; background-image: none !important; box-shadow: 0 6px 16px -8px rgba(27, 28, 168, .7) !important; }
+}
+
+/* 9. Tablas en el teléfono: cada fila es una ficha compacta de dos columnas (etiqueta arriba, dato abajo).
+   Antes cada dato ocupaba una fila completa y un cliente llenaba la pantalla. */
+@media (max-width: 640px) {
+  html body #perfil-contenido .rc-tabla-wrap:not(#_):not(#__):not(#___):not(#____) { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody tr:not([hidden]):not(#_):not(#__):not(#___) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; margin: 0 0 10px !important; padding: 14px 16px !important; border: 1px solid var(--rp-linea) !important; border-radius: 16px !important; background: #FFFFFF !important; box-shadow: var(--rp-sombra) !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px; width: auto; min-width: 0; padding: 0 !important; border: 0 !important; text-align: left !important; color: var(--rp-texto); font-size: .875rem; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:not(#_):not(#__):not(#___)::before { flex: none !important; padding: 0 !important; color: var(--rp-tenue) !important; font-size: .6875rem !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:is([data-et=""], .rc-col-cfg, .db-acc-col, :has(> button, > .rc-btn, > .rc-sec)):not(#_):not(#__):not(#___) { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 10px !important; border-top: 1px solid #EFF1F5 !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:is(.rc-col-cfg, .db-acc-col, :has(> button, > .rc-btn, > .rc-sec)):not(#_):not(#__):not(#___)::before { margin-right: auto; }
+}
+
+/* 10. Computador: el contenido respira 28 px a los lados, alineado con la barra superior */
+@media (min-width: 840px) {
+  html body .perfil #perfil-contenido:not(#_):not(#__):not(#___) { padding: 24px 28px 40px !important; }
+  html[data-menu-lado="derecha"] body .perfil .perfil-principal:not(#_):not(#__):not(#___) { padding-right: 0 !important; }
+  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___):not(#____) { border-right: 0 !important; border-left: 1px solid var(--rp-linea) !important; }
+}
+/* «Ver detalle» y chips del tablero: mismo botón secundario gris */
+html body #perfil-contenido :is(.tb-ver, .db-chip):not(#_):not(#__):not(#___) { border: 1px solid transparent !important; border-radius: 999px !important; background: var(--rp-gris) !important; color: var(--rp-texto) !important; box-shadow: none !important; }
+html body #perfil-contenido :is(.tb-ver, .db-chip):hover:not(#_):not(#__):not(#___) { background: var(--rp-gris-hover) !important; }
+/* «Vendido hoy»: cifra grande y los dos datos secundarios lado a lado */
+html[data-credi-modo] body #perfil-contenido .hoy-principal > b:not(#_):not(#__):not(#___):not(#____) { font-size: clamp(2rem, 6vw, 2.5rem) !important; line-height: 1.1 !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chips:not(#_):not(#__):not(#___) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):not(#__):not(#___):not(#____) { width: auto !important; min-width: 0 !important; }
+/* Fichas del teléfono: la etiqueta ocupa su línea y las partes del dato (punto, nombre, chip) van en fila */
+@media (max-width: 640px) {
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:not([data-et=""]):not(.rc-col-cfg):not(.db-acc-col):not(#_):not(#__):not(#___):not(#____) { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; gap: 4px 6px !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:not(#_):not(#__):not(#___):not(#____)::before { flex: 0 0 100% !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td :is(.estado-det, small):not(#_):not(#__):not(#___) { flex: 0 0 100%; grid-column: auto !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td > *:not(#_):not(#__):not(#___):not(#____) { grid-column: auto !important; margin: 0 !important; }
+}
+/* Barra de herramientas de las listas (registrar, filtros, cantidad por página): una tarjeta más */
+html[data-credi-modo] body #perfil-contenido .barra-herr:not(#_):not(#__):not(#___):not(#____) { padding: 16px 20px !important; border: 1px solid var(--rp-linea) !important; border-radius: 20px !important; background: #FFFFFF !important; box-shadow: var(--rp-sombra) !important; }
+@media (max-width: 640px) {
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody tr:not([hidden]):not(#_):not(#__):not(#___):not(#____) { align-items: start !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:not(#_):not(#__):not(#___):not(#____) { align-self: start !important; height: auto !important; }
+  /* La celda con el nombre (enlace a la ficha) encabeza la ficha, a lo ancho */
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:has(> :is(.rc-lin, [class^="rc-link"])):not(#_):not(#__):not(#___):not(#____) { grid-column: 1 / -1; order: -1; font-size: 1rem; font-weight: 600; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td > :is(.rc-lin, [class^="rc-link"]):not(#_):not(#__):not(#___):not(#____) { padding: 0 !important; margin: 0 !important; text-align: left !important; }
+}
+@media (max-width: 640px) {
+  /* Fila de acciones: «Opciones» a la izquierda y los botones a la derecha, en la misma línea */
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:is(.rc-col-cfg, .db-acc-col, :has(> button, > .rc-btn, > .rc-sec)):not(#_):not(#__):not(#___):not(#____)::before { flex: 1 1 auto !important; align-self: center !important; }
+  html body #perfil-contenido .rc-tabla:not(.den-tabla) tbody td:is(.rc-col-cfg, .db-acc-col):not(#_):not(#__):not(#___):not(#____) { border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; box-shadow: none !important; background: transparent !important; }
+}
+
+/* 11. Gestos táctiles (js/responsive.js): flecha de «volver» que sigue al dedo y rueda de «refrescar» */
+.gs-atras { position: fixed; z-index: 9500; top: 0; left: -8px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--rp-linea); border-radius: 50%; background: #FFFFFF; color: var(--rp-texto); box-shadow: 0 8px 24px -10px rgba(16, 24, 40, .35); opacity: 0; pointer-events: none; transition: opacity .15s, background-color .15s, color .15s; }
+.gs-atras svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gs-atras.listo { border-color: var(--ds-marca); background: var(--ds-marca); color: #FFFFFF; }
+.gs-refrescar { position: fixed; z-index: 9500; top: calc(56px + env(safe-area-inset-top, 0px)); left: 50%; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--rp-linea); border-radius: 50%; background: #FFFFFF; color: var(--rp-suave); box-shadow: 0 8px 24px -10px rgba(16, 24, 40, .35); opacity: 0; pointer-events: none; transform: translate(-50%, 0); transition: opacity .15s, color .15s; }
+.gs-refrescar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.gs-refrescar.listo, .gs-refrescar.girando { color: var(--ds-marca); }
+.gs-refrescar.girando { opacity: 1 !important; animation: gs-gira .7s linear infinite; }
+@keyframes gs-gira { from { transform: translate(-50%, 70px) rotate(0); } to { transform: translate(-50%, 70px) rotate(360deg); } }
+/* La app maneja su propio «tirar para refrescar»: el navegador no agrega el suyo encima */
+html body.ver-perfil { overscroll-behavior-y: contain; }
+@media (prefers-reduced-motion: reduce) { .gs-refrescar.girando { animation: none; } }
+
+/* 12. Cupones como ticket: muescas a los costados y línea punteada (referencias «Mis cupones» y boleto) */
+html body #perfil-contenido :is(.cup-t, .pts-cupon):not(#_):not(#__):not(#___) {
+  position: relative; border: 0 !important; border-radius: 16px !important; background: #FFFFFF !important; box-shadow: none !important;
+  -webkit-mask: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 9px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 9px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  filter: drop-shadow(0 0 0.5px rgba(16, 24, 40, .35));
+}
+html body #perfil-contenido .cup-t .cup-cod:not(#_):not(#__):not(#___) { display: block; margin: 10px 0 8px; padding: 10px 0 0; border-top: 1.5px dashed #D5D9E4; color: var(--rp-texto); font-size: 1.375rem; font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+html body #perfil-contenido .cup-t .cup-neg:not(#_):not(#__):not(#___) { color: var(--rp-suave); font-size: .75rem; font-weight: 600; }
+html body #perfil-contenido .pts-cupon .pts-cupon-qr:not(#_):not(#__):not(#___) { padding-right: 14px; border-right: 1.5px dashed #D5D9E4; }
+
+/* 13. Ventanas: velo oscuro y limpio (sin desenfoque fuerte), hoja blanca de borde fino */
+html[data-credi-modo] body .mdl-velo:not(#_):not(#__):not(#___) { background: rgba(14, 16, 51, .38) !important; -webkit-backdrop-filter: blur(2px) !important; backdrop-filter: blur(2px) !important; }
+html[data-credi-modo] body .mdl:not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; border-radius: 24px !important; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 24px 60px -20px rgba(16, 24, 40, .35) !important; }
+html[data-credi-modo] body .mdl h2:not(#_):not(#__) { color: var(--rp-texto) !important; font-size: 1.1875rem !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
+html[data-credi-modo] body .mdl label:not(#_):not(#__):not(#___) { color: var(--rp-suave) !important; font-weight: 500 !important; }
+@media (max-width: 760px) {
+  html[data-credi-modo] body .mdl-velo:not(:has(> .pn-mdl)) > .mdl:not(#_):not(#__):not(#___) { border-bottom: 0 !important; border-radius: 24px 24px 0 0 !important; box-shadow: 0 -12px 40px -16px rgba(16, 24, 40, .3) !important; }
+  html[data-credi-modo] body .mdl-velo:not(:has(> .pn-mdl)) > .mdl:not(#_):not(#__):not(#___)::before { width: 36px; height: 4px; margin-left: -18px; background: #D5D9E4; }
+}
+
+/* 14. Chips de estado: punto de color y fondo suave, todos con la misma forma */
+html body #perfil-contenido :is(.act-chip, .estado-chip):not(#_):not(#__):not(#___) { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px !important; border: 0 !important; border-radius: 999px !important; font-size: .75rem !important; font-weight: 600 !important; line-height: 1.4 !important; }
+
+/* 15. Menús desplegables del encabezado (cuenta, extras, resultados): tarjeta blanca con línea fina */
+html[data-credi-modo] body .perfil-cab :is(.cuenta-lista, .pf-resultados):not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; border-radius: 18px !important; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 20px 48px -18px rgba(16, 24, 40, .3) !important; }
+
+/* 16. Hoja «Más funciones»: una sola agarradera, grupos en minúsculas y nombres sin cortar palabras a la mitad */
+html body .mdl .bm-asa:not(#_):not(#__) { display: none !important; }
+html body .mdl .bm-g:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; font-size: .75rem !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; }
+html body .mdl .bm-ap span:not(#_):not(#__):not(#___) { overflow-wrap: normal !important; word-break: normal !important; -webkit-hyphens: auto; hyphens: auto; color: var(--rp-texto) !important; font-weight: 500 !important; }
+html body .mdl .bm-ap i:not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; background: #FFFFFF !important; box-shadow: none !important; }
+@media (max-width: 760px) {
+  /* La agarradera se dibuja dentro de la hoja (antes quedaba arriba de la pantalla, sobre el encabezado) */
+  html[data-credi-modo] body .mdl-velo:not(:has(> .pn-mdl)) > .mdl:not(#_):not(#__):not(#___):not(#____) { position: relative !important; }
+}
+html body .mdl .bm-ap span:not(#_):not(#__):not(#___):not(#____) { font-size: .6875rem !important; letter-spacing: -.005em !important; overflow-wrap: break-word !important; }
+
+/* 17. PORTADA (29-nov-2026, autorizado por el dueño): los textos chicos pasan a Inter, la misma letra de la app.
+   El titular «Fiado ordenado, barrio fuerte.» y el título del formulario siguen en Montserrat: la portada conserva su carácter.
+   Los botones «Ingresar» y «Google» pasaron a píldora en el bloque PORTADA (arriba), como en la app. */
+html body .inicio :is(.saludo, .in-sub, .in-virtudes li, .in-eco span, footer.pie a):not(#_):not(#__),
+html body .in-lado.der :is(.selector label, .campo label, .campo input, .campo-ayuda, .campo-clave .ver, .olvido, .form-error, button, .o-sep, .acceso-registro):not(#_):not(#__) { font-family: var(--rp-fuente-app) !important; font-feature-settings: "cv11", "ss01"; }
+html body .in-lado.der .selector:not(#_):not(#__) { border-radius: 999px !important; }
+html body .in-lado.der .selector label:not(#_):not(#__) { border-radius: 999px !important; }
+
+/* 18. Menús flotantes SIEMPRE por encima de la ventana desde la que se abren (29-nov-2026).
+   Antes «Descargar ▾» y los demás menús salían a la capa 9000 y las ventanas están en la 9500: quedaban detrás, borrosos e
+   imposibles de tocar. Mientras haya una ventana abierta, cualquier menú flotante sube por encima de ella. */
+html body:has(.mdl-velo, .cfg-velo, .cs-velo) :is(.flotante, .rc-pop):not(#_):not(#__) { z-index: 9700 !important; }
+.flotante.dl-op, html body .dl-op.flotante:not(#_) { border: 1px solid var(--rp-linea) !important; border-radius: 14px !important; background: #FFFFFF !important; box-shadow: 0 20px 48px -18px rgba(16, 24, 40, .35) !important; }
+html body .dl-op button:not(#_):not(#__) { min-height: 38px; font-size: .8125rem !important; font-weight: 500 !important; color: var(--rp-texto) !important; }
+html body .dl-op button:hover:not(#_):not(#__) { background: var(--rp-gris) !important; }
+
+/* 19. Computador: la barra superior llega a los dos bordes de la pantalla (menú a la izquierda o a la derecha).
+   Quedaba un margen de 14 px del diseño flotante anterior. */
+@media (min-width: 840px) {
+  html body .perfil .perfil-principal:not(#_):not(#__):not(#___):not(#____) { padding-left: 0 !important; padding-right: 0 !important; }
+}
+
+/* 20. Ventanas de detalle (ficha de producto, indicadores, ventas): cifras en una franja gris con divisiones y etiquetas
+   en minúscula, como en la app (antes en MAYÚSCULAS separadas). */
+html body .mdl :is(.mdl-kpis .et, th, .cj-sub, .neg-datos th):not(#_):not(#__):not(#___) { text-transform: none !important; letter-spacing: 0 !important; }
+html body .mdl .mdl-kpis:not(#_):not(#__):not(#___) { gap: 0 !important; margin: 14px 0 !important; padding: 0 !important; border: 1px solid var(--rp-linea) !important; border-radius: 16px !important; background: #F8F9FB !important; overflow: hidden; }
+html body .mdl .mdl-kpis > div:not(#_):not(#__):not(#___) { padding: 14px 16px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+html body .mdl .mdl-kpis > div + div:not(#_):not(#__):not(#___) { border-left: 1px solid var(--rp-linea) !important; }
+html body .mdl .mdl-kpis .et:not(#_):not(#__):not(#___) { color: var(--rp-suave) !important; font-size: .75rem !important; font-weight: 500 !important; }
+html body .mdl .mdl-kpis .val:not(#_):not(#__):not(#___) { font-size: 1.25rem !important; font-weight: 700 !important; letter-spacing: -.02em !important; }
+html body .mdl .neg-datos th:not(#_):not(#__):not(#___) { color: var(--rp-suave) !important; font-size: .8125rem !important; font-weight: 500 !important; }
+html body .mdl .neg-datos :is(th, td):not(#_):not(#__):not(#___) { border-bottom: 1px solid #EFF1F5 !important; }
+html body .mdl .cj-sub:not(#_):not(#__):not(#___) { color: var(--rp-suave) !important; font-size: .75rem !important; font-weight: 600 !important; }
+html body .mdl .fp-barra:not(#_):not(#__) { border: 1px solid var(--rp-linea) !important; border-radius: 14px !important; }
+
+/* Ficha de producto: foto grande arriba del código de barra; al tocarla se amplía */
+html body .mdl .fp-etq:not(#_) { display: flex; flex-direction: column; gap: 8px; }
+html body .mdl .fp-foto:not(#_):not(#__):not(#___) { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; margin: 0 0 6px; padding: 0 !important; overflow: hidden; border: 1px solid var(--rp-linea) !important; border-radius: 16px !important; background: #F8F9FB !important; box-shadow: none !important; cursor: zoom-in; }
+html body .mdl .fp-foto img:not(#_) { width: 100%; height: 100%; object-fit: contain; }
+html body .mdl .fp-foto-lupa:not(#_) { position: absolute; right: 10px; bottom: 10px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, .92); border: 1px solid var(--rp-linea); color: var(--rp-texto); }
+html body .mdl .fp-foto-lupa svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+html body .mdl .fp-foto:hover .fp-foto-lupa:not(#_) { background: var(--ds-marca); color: #FFFFFF; border-color: var(--ds-marca); }
+html body .mdl .fp-foto.sin-foto:not(#_):not(#__):not(#___) { gap: 6px; align-content: center; border-style: dashed !important; color: var(--rp-suave); font-size: .8125rem; cursor: pointer; }
+html body .mdl .fp-foto-emoji:not(#_) { font-size: 3rem; line-height: 1; }
+/* Visor de foto a pantalla completa */
+.foto-lupa { position: fixed; inset: 0; z-index: 9900; display: grid; place-items: center; align-content: center; gap: 12px; padding: 24px; background: rgba(8, 10, 30, .9); cursor: zoom-out; animation: foto-entra .18s ease; }
+.foto-lupa img { max-width: min(92vw, 900px); max-height: 80vh; object-fit: contain; border-radius: 16px; background: #FFFFFF; }
+.foto-lupa p { margin: 0; color: #FFFFFF; font-size: .9375rem; font-weight: 600; }
+.foto-lupa-x { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); right: 14px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #FFFFFF; font-size: 1.75rem; line-height: 1; cursor: pointer; }
+@keyframes foto-entra { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .foto-lupa { animation: none; } }
+
+/* 21. Boleta en pantalla, como ticket moderno (referencias «Thank you» y boleto de tren). Solo cambia cómo se VE en la
+   pantalla: el ticket impreso de 80 mm no cambia. Letra Inter, esquinas redondeadas, borde inferior dentado, líneas
+   punteadas suaves y el TOTAL en tinta con esquinas redondas (antes bandas negras duras). */
+html body .tk-pantalla:not(#_):not(#__) {
+  max-width: 340px; padding: 24px 20px 30px; border: 0; border-radius: 20px 20px 0 0; background: #FFFFFF;
+  font-family: var(--rp-fuente-app); color: var(--rp-texto); box-shadow: none;
+  -webkit-mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 0 / 22px 100% repeat-x;
+  mask: radial-gradient(circle 7px at 50% 100%, transparent 98%, #000) 0 0 / 22px 100% repeat-x;
+  filter: drop-shadow(0 0 .5px rgba(16, 24, 40, .4)) drop-shadow(0 14px 22px rgba(16, 24, 40, .12));
+}
+html body .tk-pantalla .tk-n:not(#_) { font-size: 17px; font-weight: 700; }
+html body .tk-pantalla :is(.tk-sub, .tk-p, .tk-cuenta):not(#_) { color: var(--rp-suave); }
+html body .tk-pantalla .tk-l:not(#_) { border-top: 1.5px dashed #D5D9E4; margin: 12px 0; }
+html body .tk-pantalla .tk-l2:not(#_) { border-top: 1px solid var(--rp-linea); margin: 12px 0; }
+html body .tk-pantalla .tk-banda:not(#_) { margin: 12px 0 6px; padding: 6px 0; border-radius: 999px; background: var(--rp-gris); color: var(--rp-texto); font-weight: 700; letter-spacing: .12em; }
+html body .tk-pantalla .tk-id:not(#_) { font-size: 20px; font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+html body .tk-pantalla .tk-meta td:first-child:not(#_) { font-weight: 500; color: var(--rp-suave); }
+html body .tk-pantalla .tk-it2 td:not(#_) { border-bottom: 1px solid #EFF1F5 !important; color: var(--rp-suave); }
+html body .tk-pantalla .tk-t td:not(#_) { padding: 10px 12px !important; background: var(--rp-tinta) !important; color: #FFFFFF; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+html body .tk-pantalla .tk-t td:first-child:not(#_) { border-radius: 12px 0 0 12px; }
+html body .tk-pantalla .tk-t td:last-child:not(#_) { border-radius: 0 12px 12px 0; }
+html body .tk-pantalla .tk-sec:not(#_) { color: var(--rp-suave); font-weight: 700; letter-spacing: .1em; }
+html body .tk-pantalla .tk-nota:not(#_) { border: 0; border-radius: 12px; background: #F8F9FB; color: var(--rp-suave); }
+html body .tk-pantalla .tk-gracias:not(#_) { font-size: 15px; font-weight: 700; }
+html[data-credi-modo="oscuro"] body .tk-pantalla:not(#_):not(#__) { filter: none; }

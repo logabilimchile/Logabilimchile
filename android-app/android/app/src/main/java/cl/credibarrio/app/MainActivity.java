@@ -1,6 +1,7 @@
 package cl.credibarrio.app;
 
 import android.content.ContentValues;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,17 +16,51 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.biometric.BiometricManager;
+import androidx.biometric.BiometricPrompt;
+import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+
 import com.getcapacitor.BridgeActivity;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.PrivateKey;
+import java.security.PublicKey;
+import java.security.SecureRandom;
+import java.security.Signature;
+import java.security.spec.ECGenParameterSpec;
 
 /**
  * Dentro de la app (WebView) los enlaces de descarga y la impresión del navegador no hacen nada:
  * el WebView no sabe guardar un archivo ni abrir el diálogo de impresión. Aquí se le enseña.
  * El sitio llama a window.CrediDescargas.guardar(...) y .imprimir(...) cuando existen
  * (ver js/perfil.js, «Descargas e impresión dentro de la app»); en el navegador sigue todo igual.
+ *
+ * (29-nov-2026) Además:
+ *  - window.CrediApp.barra(color, clara): el sitio pinta la franja del reloj/batería del mismo color que su
+ *    encabezado (ver js/responsive.js, «Franja del reloj»).
+ *  - Botón o gesto «atrás» del teléfono: primero se le pregunta al sitio (window.CREDI_ATRAS), que cierra la
+ *    ventana o el menú abierto, o vuelve a la pantalla anterior. Solo cuando ya no hay adónde volver pide
+ *    tocar atrás otra vez para salir (antes sacaba de la app al primer toque).
+ *  - window.CrediHuella: la huella dentro de la app. El WebView no trae el lector de huella para páginas (la API
+ *    WebAuthn del navegador), así que aquí se usa el lector del teléfono (BiometricPrompt) con una llave guardada en el
+ *    almacén seguro de Android que solo firma después de poner el dedo. La respuesta tiene el mismo formato que la del
+ *    navegador (datos del autenticador, datos del cliente y firma ES256), así js/perfil.js la verifica igual.
  */
 public class MainActivity extends BridgeActivity {
 
@@ -36,6 +71,209 @@ public class MainActivity extends BridgeActivity {
       getBridge().getWebView().addJavascriptInterface(new PuenteArchivos(), "CrediDescargas");
     } catch (Exception e) {
       // Si el puente no se puede instalar, la app sigue funcionando: solo no descarga ni imprime.
+    }
+    try {
+      getBridge().getWebView().addJavascriptInterface(new PuenteApp(), "CrediApp");
+    } catch (Exception e) {
+      // Sin este puente la franja del reloj queda con el color del tema
+    }
+    try {
+      getBridge().getWebView().addJavascriptInterface(new PuenteHuella(), "CrediHuella");
+    } catch (Exception e) {
+      // Sin este puente la huella no se ofrece dentro de la app (la clave sigue funcionando)
+    }
+    getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+      @Override
+      public void handleOnBackPressed() { atras(); }
+    });
+  }
+
+  private long ultimoAtras = 0;
+
+  private void atras() {
+    WebView w = null;
+    try { w = getBridge().getWebView(); } catch (Exception e) {}
+    if (w == null) { salir(); return; }
+    w.evaluateJavascript("(function(){try{return !!(window.CREDI_ATRAS&&window.CREDI_ATRAS());}catch(e){return false;}})()", resultado -> {
+      if ("true".equals(resultado)) return;   // el sitio ya volvió atrás o cerró algo
+      salir();
+    });
+  }
+
+  /** En la primera pantalla: un toque avisa, el segundo (antes de 2 segundos) sale. */
+  private void salir() {
+    long ahora = System.currentTimeMillis();
+    if (ahora - ultimoAtras < 2000) { ultimoAtras = 0; moveTaskToBack(true); return; }
+    ultimoAtras = ahora;
+    Toast.makeText(this, "Toca atrás otra vez para salir", Toast.LENGTH_SHORT).show();
+  }
+
+  // ===================== Huella dentro de la app =====================
+  // El sitio llama a CrediHuella.crear(pedido, nombre) o .firmar(pedido, idsJson, rpId, origen, desafio) y recibe la
+  // respuesta en window.__crediHuella(pedido, datosJson, error). La llave privada nunca sale del teléfono.
+  private static final String ALMACEN = "AndroidKeyStore";
+
+  private static String b64u(byte[] b) { return Base64.encodeToString(b, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP); }
+
+  private void responderHuella(final String pedido, final String datos, final String error) {
+    runOnUiThread(new Runnable() {
+      public void run() {
+        try {
+          String js = "window.__crediHuella&&window.__crediHuella(" + JSONObject.quote(pedido) + "," + (datos == null ? "null" : JSONObject.quote(datos)) + "," + (error == null ? "null" : JSONObject.quote(error)) + ")";
+          getBridge().getWebView().evaluateJavascript(js, null);
+        } catch (Exception e) {
+          // la página se cerró mientras se pedía la huella
+        }
+      }
+    });
+  }
+
+  /** Muestra el lector de huella y, si el dedo coincide, firma «datos» con la llave «alias». */
+  private void pedirDedo(final String titulo, final String subtitulo, final String alias, final byte[] datos, final Firmado alTerminar) {
+    runOnUiThread(new Runnable() {
+      public void run() {
+        try {
+          KeyStore ks = KeyStore.getInstance(ALMACEN); ks.load(null);
+          PrivateKey llave = (PrivateKey) ks.getKey(alias, null);
+          if (llave == null) { alTerminar.listo(null, "NotAllowedError"); return; }
+          Signature firma = Signature.getInstance("SHA256withECDSA");
+          firma.initSign(llave);
+          BiometricPrompt bp = new BiometricPrompt(MainActivity.this, ContextCompat.getMainExecutor(MainActivity.this), new BiometricPrompt.AuthenticationCallback() {
+            @Override public void onAuthenticationSucceeded(@NonNull BiometricPrompt.AuthenticationResult r) {
+              try {
+                Signature s = r.getCryptoObject().getSignature();
+                s.update(datos);
+                alTerminar.listo(s.sign(), null);
+              } catch (Exception e) { alTerminar.listo(null, "UnknownError"); }
+            }
+            @Override public void onAuthenticationError(int codigo, @NonNull CharSequence texto) { alTerminar.listo(null, "NotAllowedError"); }
+          });
+          BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+            .setTitle(titulo).setSubtitle(subtitulo).setNegativeButtonText("Cancelar")
+            .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG).build();
+          bp.authenticate(info, new BiometricPrompt.CryptoObject(firma));
+        } catch (android.security.keystore.KeyPermanentlyInvalidatedException e) {
+          alTerminar.listo(null, "InvalidStateError");   // se cambiaron las huellas del teléfono: hay que activarla de nuevo
+        } catch (Exception e) {
+          alTerminar.listo(null, "UnknownError");
+        }
+      }
+    });
+  }
+
+  private interface Firmado { void listo(byte[] firma, String error); }
+
+  public class PuenteHuella {
+    /** ¿El teléfono tiene lector de huella con al menos una huella registrada? */
+    @JavascriptInterface
+    public boolean disponible() {
+      try { return BiometricManager.from(MainActivity.this).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS; }
+      catch (Exception e) { return false; }
+    }
+
+    /** Crea la llave de este teléfono y pide el dedo una vez para confirmar. Devuelve { id, clave } (llave pública SPKI). */
+    @JavascriptInterface
+    public void crear(final String pedido, final String nombre) {
+      try {
+        byte[] r = new byte[16]; new SecureRandom().nextBytes(r);
+        final String alias = "credi-" + b64u(r);
+        KeyGenParameterSpec.Builder b = new KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
+          .setAlgorithmParameterSpec(new ECGenParameterSpec("secp256r1"))
+          .setDigests(KeyProperties.DIGEST_SHA256)
+          .setUserAuthenticationRequired(true);
+        if (Build.VERSION.SDK_INT >= 30) b.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG);
+        if (Build.VERSION.SDK_INT >= 24) b.setInvalidatedByBiometricEnrollment(true);
+        KeyPairGenerator g = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, ALMACEN);
+        g.initialize(b.build());
+        final PublicKey pub = g.generateKeyPair().getPublic();
+        byte[] prueba = new byte[32]; new SecureRandom().nextBytes(prueba);
+        pedirDedo("Activar la huella", nombre == null || nombre.isEmpty() ? "CREDIBARRIO" : nombre, alias, prueba, new Firmado() {
+          public void listo(byte[] firma, String error) {
+            if (error != null) { borrar(alias); responderHuella(pedido, null, error); return; }
+            try {
+              JSONObject o = new JSONObject();
+              o.put("id", b64u(alias.getBytes(StandardCharsets.UTF_8)));
+              o.put("clave", b64u(pub.getEncoded()));
+              o.put("alg", -7);
+              responderHuella(pedido, o.toString(), null);
+            } catch (Exception e) { responderHuella(pedido, null, "UnknownError"); }
+          }
+        });
+      } catch (Exception e) {
+        responderHuella(pedido, null, "NotSupportedError");
+      }
+    }
+
+    /** Firma el desafío de una compra o acción con la huella, en el formato de WebAuthn. */
+    @JavascriptInterface
+    public void firmar(final String pedido, final String idsJson, final String rpId, final String origen, final String desafio) {
+      try {
+        KeyStore ks = KeyStore.getInstance(ALMACEN); ks.load(null);
+        JSONArray ids = new JSONArray(idsJson == null ? "[]" : idsJson);
+        String credId = null, alias = null;
+        for (int i = 0; i < ids.length() && alias == null; i++) {
+          String id = ids.optString(i, "");
+          String a;
+          try { a = new String(Base64.decode(id, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP), StandardCharsets.UTF_8); } catch (Exception e) { continue; }
+          if (a.startsWith("credi-") && ks.containsAlias(a)) { alias = a; credId = id; }
+        }
+        if (alias == null) { responderHuella(pedido, null, "NotAllowedError"); return; }
+        MessageDigest sha = MessageDigest.getInstance("SHA-256");
+        byte[] rp = sha.digest(rpId.getBytes(StandardCharsets.UTF_8));
+        ByteArrayOutputStream ad = new ByteArrayOutputStream();
+        ad.write(rp); ad.write(0x05); ad.write(new byte[] { 0, 0, 0, 0 });   // presencia + huella verificada, contador 0
+        final byte[] datosAut = ad.toByteArray();
+        JSONObject cd = new JSONObject();
+        cd.put("type", "webauthn.get"); cd.put("challenge", desafio); cd.put("origin", origen);
+        final byte[] datosCli = cd.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] hashCli = MessageDigest.getInstance("SHA-256").digest(datosCli);
+        ByteArrayOutputStream firmar = new ByteArrayOutputStream();
+        firmar.write(datosAut); firmar.write(hashCli);
+        final String cred = credId;
+        pedirDedo("Confirmar con tu huella", "CREDIBARRIO", alias, firmar.toByteArray(), new Firmado() {
+          public void listo(byte[] firma, String error) {
+            if (error != null) { responderHuella(pedido, null, error); return; }
+            try {
+              JSONObject o = new JSONObject();
+              o.put("credencial", cred);
+              o.put("datosAutenticador", b64u(datosAut));
+              o.put("datosCliente", b64u(datosCli));
+              o.put("firma", b64u(firma));
+              o.put("desafio", desafio);
+              responderHuella(pedido, o.toString(), null);
+            } catch (Exception e) { responderHuella(pedido, null, "UnknownError"); }
+          }
+        });
+      } catch (Exception e) {
+        responderHuella(pedido, null, "UnknownError");
+      }
+    }
+
+    /** Borra la llave de este teléfono (al quitar la huella de la cuenta). */
+    @JavascriptInterface
+    public void quitar(String id) {
+      try { borrar(new String(Base64.decode(id, Base64.URL_SAFE | Base64.NO_PADDING | Base64.NO_WRAP), StandardCharsets.UTF_8)); } catch (Exception e) {}
+    }
+  }
+
+  private void borrar(String alias) {
+    try { if (alias != null && alias.startsWith("credi-")) { KeyStore ks = KeyStore.getInstance(ALMACEN); ks.load(null); ks.deleteEntry(alias); } } catch (Exception e) {}
+  }
+
+  public class PuenteApp {
+    /** Color de la franja de arriba (#RRGGBB) y si sus iconos van oscuros (fondo claro). */
+    @JavascriptInterface
+    public void barra(final String color, final boolean clara) {
+      runOnUiThread(new Runnable() {
+        public void run() {
+          try {
+            getWindow().setStatusBarColor(Color.parseColor(color));
+            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(clara);
+          } catch (Exception e) {
+            // color no válido: queda como estaba
+          }
+        }
+      });
     }
   }
 

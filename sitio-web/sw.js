@@ -9,24 +9,28 @@
 //     app o tras un minuto sin uso; nunca con una venta en curso). Ver responsive.js.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquí.
 // - Al publicar, se cambia VERSION: es lo que le dice a la app que hay una versión nueva.
-var VERSION = "credibarrio-v83-2026-11-28";
+var VERSION = "credibarrio-v91-2026-11-29";
 
 var ARCHIVOS = [
   "./", "index.html", "base-de-datos.html", "manifest.webmanifest", "favicon.png",
-  "img/app/icono-192.png", "img/app/icono-512.png", "img/app/icono-maskable-512.png", "img/app/apple-touch-icon.png",
+  "img/app/favicon-32.png", "img/app/icono-192.png", "img/app/icono-512.png", "img/app/icono-maskable-512.png", "img/app/apple-touch-icon.png",
   "img/logo-correo.png", "img/rostro-halftone.webp",
   "css/01-base.css", "css/02-registro.css", "css/04-perfil.css", "css/05-perfil-tablero.css", "css/06-ventas-inventario.css",
-  "css/07-ajustes-visuales.css", "css/08-paginas.css", "css/09-diseno.css", "css/11-bienvenida.css", "css/12-esencia.css",
+  "css/07-ajustes-visuales.css", "css/08-paginas.css", "css/09-diseno.css", "css/10-bd.css", "css/11-bienvenida.css", "css/12-esencia.css",
   "css/13-v4.css", "css/14-responsive.css", "css/15-renovacion.css",
   "js/tema-inicial.js", "js/db.js", "js/bienvenida.js", "js/saludo.js", "js/comunas.js", "js/registro.js",
   "js/config-correo.js", "js/correo-bienvenida.js", "js/verificar.js", "js/contrato.js", "js/perfil.js", "js/paginas.js",
-  "js/navegacion.js", "js/responsive.js", "js/sonidos.js", "js/soporte.js"
+  "js/navegacion.js", "js/responsive.js", "js/sonidos.js", "js/soporte.js", "js/propuesta-cifrada.js"
 ];
+// (auditoría 28-nov-2026) Faltaban css/10-bd.css, js/propuesta-cifrada.js (los usa base-de-datos.html) y el ícono de 32 px:
+// sin internet, la base de datos abría sin estilos y la pestaña sin ícono.
 // Librerías externas que el sitio necesita (se guardan tal como llegan): Firebase para abrir, y las del QR y el lector de
 // códigos para que la caja y las tarjetas funcionen sin internet. Si alguna no se puede bajar, la versión igual se instala.
 var EXTERNOS = [
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js",
+  // (auditoría 28-nov-2026) index.html también carga el de inicio de sesión con Google: sin él, sin señal, la consola marcaba error
+  "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
   "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js",
   "https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"
 ];

@@ -100,13 +100,4 @@ idNegocio.addEventListener("invalid", function () {
 });
 }
 
-// Inicio: «Ingresar» lleva a la tarjeta de ingreso y pone el cursor en el primer campo
-var irIngreso = document.getElementById("in-ir-ingreso");
-if (irIngreso) irIngreso.addEventListener("click", function (e) {
-e.preventDefault();
-var acc = document.querySelector(".inicio .acceso");
-if (acc) acc.scrollIntoView({ behavior: "smooth", block: "center" });
-var cliente = document.getElementById("rol-cliente");
-var campo = document.getElementById(cliente && cliente.checked ? "cliente-id" : "negocio-id");
-if (campo) setTimeout(function () { campo.focus({ preventScroll: true }); }, 350);
-});
+// (auditoría 28-nov-2026) Se quitó el atajo del botón «Ingresar» (#in-ir-ingreso): ese botón ya no existe en la portada.

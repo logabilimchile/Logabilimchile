@@ -37,11 +37,18 @@
   var meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) return;
   function pintar() {
-    // (14-nov-2026) En el teléfono y la tablet el perfil tiene el azul parejo del ícono: la franja del reloj y la
-    // batería va del mismo color exacto, sin degradado, para que se vea como una sola superficie.
+    // (29-nov-2026) En el teléfono y la tablet el encabezado del perfil es gris niebla (#F4F5F8): la franja del reloj y
+    // la batería va del mismo color exacto, para que se vea como una sola superficie.
     if (document.body && document.body.classList.contains("ver-perfil") &&
         window.innerWidth <= 839 && document.documentElement.getAttribute("data-credi-modo") !== "oscuro") {
-      meta.setAttribute("content", "#111184");
+      meta.setAttribute("content", "#F4F5F8");
+      return;
+    }
+    // (29-nov-2026) En la portada (teléfono y tablet) arriba se ve el panel azul: la franja del reloj va en ese azul
+    var b = document.body;
+    if (b && window.innerWidth <= 839 && !b.classList.contains("ver-perfil") && !b.classList.contains("ver-pagina") &&
+        !b.classList.contains("ver-registro") && document.documentElement.getAttribute("data-credi-modo") !== "oscuro") {
+      meta.setAttribute("content", "#1B1CA8");
       return;
     }
     var c = getComputedStyle(document.body || document.documentElement).backgroundColor;
@@ -168,14 +175,16 @@
     if (!s.error || s.error.fecha === errorVisto) return false;
     errorVisto = s.error.fecha;
     // (28-nov-2026) Un mismo rechazo (mismo código y mismo dato) se avisa una sola vez por sesión: no cada vez que se guarda
-    var motivo = s.error.codigo + "|" + (s.error.dato || "");
+    // La nube cerrada se avisa una sola vez, aunque la rechacen todas las colecciones
+    var motivo = s.error.codigo === "nube-cerrada" ? "nube-cerrada" : s.error.codigo + "|" + (s.error.dato || "");
     if (motivosVistos[motivo]) return false;
     motivosVistos[motivo] = 1;
     var e = caja(); clearTimeout(ocultar);
     // (28-nov-2026) El sitio ya reintentó solo 3 veces antes de mostrar esto. Aviso con el diseño del sitio, el código del
     // error (para soporte) y dos acciones: «Reintentar» (vuelve a enviar lo pendiente) y cerrar.
     var txt = { "permission-denied": "La nube no aceptó el cambio (permisos).", "invalid-argument": "La nube no aceptó el formato del cambio.",
-      "unauthenticated": "Tu sesión en la nube venció: cierra sesión y vuelve a entrar.", "preparar": "No se pudo preparar el envío." }[s.error.codigo] || "Parece un problema de conexión.";
+      "unauthenticated": "Tu sesión en la nube venció: cierra sesión y vuelve a entrar.", "preparar": "No se pudo preparar el envío.",
+      "nube-cerrada": "La nube no está dando acceso (reglas de Firebase vencidas o cerradas): nada se comparte en vivo entre equipos hasta que el administrador publique las reglas." }[s.error.codigo] || "Parece un problema de conexión.";
     e.innerHTML = '<svg class="sync-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 7.97"/><path d="M12 12v4M12 19.5v.01"/></svg>' +
       '<div class="sync-txt"><b>No se pudo guardar en la nube</b><span>El último cambio quedó guardado en este equipo. ' + txt + ' <small>Código: ' + String(s.error.codigo).replace(/[<>&"]/g, "") + (s.error.dato ? ' · dato: ' + String(s.error.dato).replace(/[<>&"]/g, "") : '') + '</small></span></div>' +
       '<div class="sync-acc"><button type="button" class="sync-reintentar">Reintentar</button><button type="button" class="sync-cerrar" aria-label="Cerrar el aviso">×</button></div>';
@@ -219,4 +228,277 @@
   }
   window.addEventListener("credi-sync", function (e) { pintar(e.detail); });
   if (window.CREDI_DB && window.CREDI_DB.listo) window.CREDI_DB.listo.then(function () { if (window.CREDI_DB.estadoSync) pintar(window.CREDI_DB.estadoSync()); });
-})();
+})();
+// (auditoría 28-nov-2026) INDICADOR DE DESPLAZAMIENTO. Las tablas y listas más anchas que su caja (por ejemplo «Ventas del
+// turno», con los botones Anular o Devolver fuera de la vista) escondían información sin avisar. Ahora, cuando hay más
+// contenido hacia un lado, aparece en ese borde un difuminado con una flecha que desplaza la tabla, y la barra de
+// desplazamiento queda visible. Vale para todo el sitio (perfil, ventanas y páginas): se detectan solas al dibujarse.
+(function () {
+  var SEL = ".rc-tabla-wrap, .vd-tabla-wrap, .bd-tabla-caja, .db-meses-wrap, .dl-lista, [data-desliza]";
+  var FLECHA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  function marcar(el) {
+    if (el.parentNode && el.parentNode.classList && el.parentNode.classList.contains("sx-marco")) return el.parentNode;
+    var marco = document.createElement("div");
+    marco.className = "sx-marco";
+    el.parentNode.insertBefore(marco, el);
+    marco.appendChild(el);
+    ["izq", "der"].forEach(function (lado) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "sx-flecha sx-" + lado; b.tabIndex = -1;
+      b.setAttribute("aria-label", lado === "der" ? "Ver más a la derecha" : "Ver más a la izquierda");
+      b.innerHTML = FLECHA;
+      b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); el.scrollBy({ left: (lado === "der" ? 1 : -1) * Math.max(160, el.clientWidth * .7), behavior: "smooth" }); });
+      marco.appendChild(b);
+    });
+    el.addEventListener("scroll", function () { estado(el); }, { passive: true });
+    return marco;
+  }
+  function estado(el) {
+    var marco = el.parentNode; if (!marco || !marco.classList.contains("sx-marco")) return;
+    var max = el.scrollWidth - el.clientWidth;
+    marco.classList.toggle("sx-hay-izq", max > 2 && el.scrollLeft > 2);
+    marco.classList.toggle("sx-hay-der", max > 2 && el.scrollLeft < max - 2);
+  }
+  var pendiente = false;
+  function revisar() {
+    pendiente = false;
+    document.querySelectorAll(SEL).forEach(function (el) {
+      if (!el.parentNode || el.closest(".sx-flecha")) return;
+      // Solo se envuelve lo que de verdad se desborda (o ya está envuelto); lo demás queda intacto
+      var ya = el.parentNode.classList && el.parentNode.classList.contains("sx-marco");
+      if (!ya && el.scrollWidth - el.clientWidth <= 2) return;
+      marcar(el); estado(el);
+    });
+  }
+  function programar() { if (!pendiente) { pendiente = true; requestAnimationFrame(revisar); } }
+  new MutationObserver(programar).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("resize", programar);
+  programar();
+})();
+// ===================== App instalada: franja del reloj y botón «atrás» (29-nov-2026) =====================
+// Franja del reloj: la barra de arriba del teléfono (hora, batería, señal) toma el color de lo que se ve
+// pegado arriba de la pantalla (el encabezado del inicio, del perfil o de cada página, en modo claro u oscuro).
+// Solo en la app (android-app/MainActivity.java instala window.CrediApp); en el navegador no hace nada.
+(function () {
+  if (!window.CrediApp || typeof window.CrediApp.barra !== "function") return;
+  var ultimo = "";
+  function rgba(txt) {
+    var m = /rgba?\(([^)]+)\)/.exec(txt || ""); if (!m) return null;
+    var p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  }
+  // Color real de un punto: se suman las capas semitransparentes (encabezados de vidrio) hasta llegar a una opaca
+  function colorEn(x, y) {
+    var el = document.elementFromPoint(x, y), capas = [];
+    for (; el && el.nodeType === 1; el = el.parentElement) {
+      var c = rgba(getComputedStyle(el).backgroundColor);
+      if (c && c.a > 0) { capas.push(c); if (c.a >= .99) break; }
+    }
+    var oscuro = document.documentElement.getAttribute("data-credi-modo") === "oscuro";
+    var r = oscuro ? 17 : 255, g = oscuro ? 17 : 255, b = oscuro ? 17 : 255;
+    for (var i = capas.length - 1; i >= 0; i--) {
+      var k = capas[i];
+      r = k.r * k.a + r * (1 - k.a); g = k.g * k.a + g * (1 - k.a); b = k.b * k.a + b * (1 - k.a);
+    }
+    return [r, g, b].map(function (v) { return Math.round(v); });
+  }
+  function pintar() {
+    var c = colorEn(Math.round(window.innerWidth / 2), 2);
+    var hex = "#" + c.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("");
+    if (hex === ultimo) return;
+    ultimo = hex;
+    var claro = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150;   // fondo claro → iconos oscuros
+    try { window.CrediApp.barra(hex, claro); } catch (e) {}
+  }
+  var pendiente = false;
+  function programar() { if (!pendiente) { pendiente = true; requestAnimationFrame(function () { pendiente = false; pintar(); }); } }
+  new MutationObserver(programar).observe(document.documentElement, { attributes: true, subtree: true, childList: true, attributeFilter: ["class", "hidden", "style", "data-credi-modo"] });
+  window.addEventListener("hashchange", function () { programar(); setTimeout(programar, 400); });
+  window.addEventListener("resize", programar);
+  document.addEventListener("scroll", programar, true);
+  programar();
+})();
+
+// Botón o gesto «atrás» del teléfono dentro de la app. MainActivity.java pregunta a window.CREDI_ATRAS():
+// devuelve true si la app lo resolvió (cerró algo o volvió a la pantalla anterior) y false cuando ya está en la
+// primera pantalla (el Resumen del perfil o el inicio sin sesión); entonces el teléfono pide otro toque para salir.
+(function () {
+  function visible(el) { return !!(el && !el.hidden && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden"); }
+  var VENTANAS = ".mdl-velo, .cfg-velo, .foto-lupa, #ia-panel";
+  window.CREDI_ATRAS = function () {
+    // 1. Una ventana abierta: se cierra (igual que la tecla Escape; el chat de soporte, con su botón ✕)
+    var abiertas = Array.prototype.filter.call(document.querySelectorAll(VENTANAS), visible);
+    if (abiertas.length) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }
+    if (visible(document.getElementById("soporte-panel")) && document.getElementById("sp-cerrar")) { document.getElementById("sp-cerrar").click(); return true; }
+    // 2. El menú lateral abierto: se cierra
+    var raiz = document.querySelector(".perfil");
+    if (raiz && raiz.classList.contains("menu-abierto")) { var h = document.getElementById("perfil-hamb"); if (h) { h.click(); return true; } }
+    var b = document.body.classList, hash = location.hash.replace(/^#/, "");
+    // 3. En el perfil: a la pantalla anterior; si no hay, al Resumen. En el Resumen ya no hay adónde volver.
+    if (b.contains("ver-perfil")) {
+      if (hash === "perfil-resumen" || hash === "perfil" || hash === "") return false;
+      if (history.length > 1) history.back(); else if (window.CREDI_IR) window.CREDI_IR("perfil-resumen");
+      return true;
+    }
+    // 4. Páginas y registro: de vuelta al inicio (o al perfil si hay sesión)
+    if (b.contains("ver-pagina") || b.contains("ver-registro") || hash) {
+      if (history.length > 1) history.back(); else if (window.CREDI_IR) window.CREDI_IR("");
+      return true;
+    }
+    return false;
+  };
+})();
+// ===================== Gestos táctiles (29-nov-2026) =====================
+// En el teléfono, la tablet y la app instalada los gestos de siempre tienen efecto, como en una app nativa:
+//  1. Deslizar desde el borde izquierdo hacia la derecha → volver a la pantalla anterior
+//     (en el Resumen, que es la primera pantalla de la app, abre el menú).
+//  2. Tirar hacia abajo estando arriba del todo → refrescar (trae lo último de la nube, como el logo del inicio).
+//     Con una venta en curso en la caja no recarga la página: solo vuelve a dibujar la sección.
+//  3. Con el menú abierto, deslizarlo hacia su borde → se cierra.
+//  4. Ventana en forma de hoja (teléfono): bajarla desde arriba → se cierra (igual que la tecla Escape).
+// Cada gesto acompaña al dedo y vibra suave al pasar el punto en que se activa. No actúa sobre campos de texto, firmas,
+// mapas, ni nada marcado con data-sin-gestos. Solo con el dedo (el mouse y el lápiz no cambian).
+(function () {
+  if (!("ontouchstart" in window) && !(navigator.maxTouchPoints > 0)) return;
+  var BORDE = 24, UMBRAL_ATRAS = 90, UMBRAL_REFRESCAR = 80, UMBRAL_MENU = 70, UMBRAL_HOJA = 110;
+  var EXCLUIR = "input, textarea, select, canvas, [contenteditable], .mp-lienzo, .maplibregl-map, .rv-graf, [data-sin-gestos], .tk-pantalla";
+  var g = null, flecha = null, rueda = null;
+
+  function vibrar() { if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} } }
+  function raiz() { return document.querySelector(".perfil"); }
+  function menuAbierto() { var r = raiz(); return !!(r && r.classList.contains("menu-abierto")); }
+  function ladoDerecho() { return document.documentElement.getAttribute("data-menu-lado") === "derecha"; }
+  function hojaAbierta() { var v = document.querySelectorAll(".mdl-velo"); return v.length ? v[v.length - 1] : null; }
+  function scroller() { return document.getElementById("perfil-scroll"); }
+  function arriba() {
+    var s = scroller(), d = document.scrollingElement || document.documentElement;
+    return (!s || s.scrollTop <= 0) && d.scrollTop <= 0;
+  }
+  function seccionActual() { var m = /^#perfil-(.+)$/.exec(location.hash); return m ? m[1] : ""; }
+
+  function crearFlecha() {
+    if (flecha) return flecha;
+    flecha = document.createElement("div");
+    flecha.className = "gs-atras"; flecha.setAttribute("aria-hidden", "true");
+    flecha.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>';
+    document.body.appendChild(flecha);
+    return flecha;
+  }
+  function crearRueda() {
+    if (rueda) return rueda;
+    rueda = document.createElement("div");
+    rueda.className = "gs-refrescar"; rueda.setAttribute("aria-hidden", "true");
+    rueda.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v4.5h-4.5"/></svg>';
+    document.body.appendChild(rueda);
+    return rueda;
+  }
+
+  function atras() {
+    var enPerfil = document.body.classList.contains("ver-perfil");
+    if (enPerfil && (seccionActual() === "resumen" || seccionActual() === "" || history.length <= 1)) {
+      var h = document.getElementById("perfil-hamb");
+      if (h && getComputedStyle(h).display !== "none") h.click();
+      return;
+    }
+    if (history.length > 1) history.back();
+  }
+  function refrescar() {
+    var r = crearRueda();
+    r.classList.add("girando");
+    var ocupado = false;
+    try { ocupado = !!(window.CREDI_OCUPADO && window.CREDI_OCUPADO()); } catch (e) {}
+    if (ocupado && window.CREDI_PERFIL_IR && seccionActual()) {
+      window.CREDI_PERFIL_IR(seccionActual());
+      setTimeout(function () { r.classList.remove("girando", "listo"); r.style.cssText = ""; }, 500);
+      return;
+    }
+    setTimeout(function () { location.reload(); }, 250);
+  }
+
+  document.addEventListener("touchstart", function (e) {
+    if (e.touches.length !== 1) { g = null; return; }
+    var t = e.touches[0], obj = e.target;
+    if (obj.closest && obj.closest(EXCLUIR)) { g = null; return; }
+    g = { x: t.clientX, y: t.clientY, tipo: null, dx: 0, dy: 0, paso: false, obj: obj };
+    var hoja = hojaAbierta();
+    if (hoja) {
+      var caja = hoja.querySelector(".mdl");
+      if (caja && caja.contains(obj) && caja.scrollTop <= 0 && window.innerWidth <= 760) { g.tipo = "hoja?"; g.caja = caja; }
+      return;
+    }
+    if (menuAbierto()) { g.tipo = "menu?"; g.menu = document.getElementById("perfil-lateral"); return; }
+    if (t.clientX <= BORDE) { g.tipo = "atras?"; return; }
+    if (document.body.classList.contains("ver-perfil") && arriba()) g.tipo = "refrescar?";
+  }, { passive: true });
+
+  document.addEventListener("touchmove", function (e) {
+    if (!g || !g.tipo) return;
+    var t = e.touches[0];
+    g.dx = t.clientX - g.x; g.dy = t.clientY - g.y;
+    // Se decide el gesto al moverse 10 px: si va en otra dirección, se suelta y la página se desplaza como siempre
+    if (g.tipo.slice(-1) === "?") {
+      if (Math.abs(g.dx) < 10 && Math.abs(g.dy) < 10) return;
+      var horiz = Math.abs(g.dx) > Math.abs(g.dy);
+      var base = g.tipo.slice(0, -1);
+      if (base === "atras" && horiz && g.dx > 0) g.tipo = "atras";
+      else if (base === "menu" && horiz && (ladoDerecho() ? g.dx > 0 : g.dx < 0)) g.tipo = "menu";
+      else if (base === "refrescar" && !horiz && g.dy > 0 && arriba()) g.tipo = "refrescar";
+      else if (base === "hoja" && !horiz && g.dy > 0) g.tipo = "hoja";
+      else { g = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+    var d, lim;
+    if (g.tipo === "atras") {
+      d = Math.max(0, g.dx); lim = d >= UMBRAL_ATRAS;
+      var f = crearFlecha();
+      f.style.transform = "translate(" + Math.min(d * .5, 56) + "px, " + (g.y - 22) + "px) scale(" + (lim ? 1.1 : 1) + ")";
+      f.style.opacity = String(Math.min(1, d / UMBRAL_ATRAS));
+      f.classList.toggle("listo", lim);
+    } else if (g.tipo === "menu" && g.menu) {
+      d = Math.abs(g.dx); lim = d >= UMBRAL_MENU;
+      g.menu.style.setProperty("transition", "none", "important");
+      g.menu.style.setProperty("transform", "translateX(" + (ladoDerecho() ? d : -d) + "px)", "important");
+    } else if (g.tipo === "refrescar") {
+      d = Math.max(0, g.dy); lim = d >= UMBRAL_REFRESCAR;
+      var r = crearRueda(), baja = Math.min(d * .5, 70);
+      r.style.transform = "translate(-50%, " + baja + "px) rotate(" + (d * 3) + "deg)";
+      r.style.opacity = String(Math.min(1, d / UMBRAL_REFRESCAR));
+      r.classList.toggle("listo", lim);
+    } else if (g.tipo === "hoja" && g.caja) {
+      d = Math.max(0, g.dy); lim = d >= UMBRAL_HOJA;
+      g.caja.style.setProperty("transition", "none", "important");
+      g.caja.style.setProperty("transform", "translateY(" + d + "px)", "important");
+    }
+    if (lim && !g.paso) vibrar();
+    g.paso = !!lim;
+  }, { passive: false });
+
+  function soltar() {
+    if (!g || !g.tipo || g.tipo.slice(-1) === "?") { g = null; return; }
+    var hecho = g.paso, tipo = g.tipo, menu = g.menu, caja = g.caja;
+    if (flecha) { flecha.style.opacity = "0"; flecha.classList.remove("listo"); }
+    if (tipo === "menu" && menu) {
+      menu.style.removeProperty("transition");
+      if (hecho) { var h = document.getElementById("perfil-hamb"); if (h) h.click(); }
+      setTimeout(function () { menu.style.removeProperty("transform"); }, hecho ? 0 : 10);
+    }
+    if (tipo === "hoja" && caja) {
+      caja.style.setProperty("transition", "transform .2s ease", "important");
+      if (hecho) {
+        caja.style.setProperty("transform", "translateY(100%)", "important");
+        setTimeout(function () { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); }, 180);
+      } else {
+        caja.style.setProperty("transform", "translateY(0)", "important");
+        setTimeout(function () { caja.style.removeProperty("transform"); caja.style.removeProperty("transition"); }, 220);
+      }
+    }
+    if (tipo === "refrescar") {
+      if (hecho) refrescar();
+      else if (rueda) { rueda.style.opacity = "0"; rueda.classList.remove("listo"); }
+    }
+    if (tipo === "atras" && hecho) atras();
+    g = null;
+  }
+  document.addEventListener("touchend", soltar, { passive: true });
+  document.addEventListener("touchcancel", function () { if (g) { g.paso = false; soltar(); } }, { passive: true });
+})();
