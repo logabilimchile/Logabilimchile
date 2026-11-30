@@ -15,7 +15,11 @@
   // primer instante; js/navegacion.js quita la marca apenas muestra la vista que corresponde.
   try {
     var s = JSON.parse(localStorage.getItem("credi_sesion_activa") || "null"), h = location.hash;
-    if (s && s.id && Date.now() - (s.ultimo || 0) <= 3 * 86400000 && (h === "" || h === "#" || /^#perfil/.test(h)))
+    if (s && s.id && Date.now() - (s.ultimo || 0) <= 3 * 86400000 && (h === "" || h === "#" || /^#perfil/.test(h))) {
       document.documentElement.setAttribute("data-arranque", "perfil");
+      // (29-nov-2026) La franja del reloj va del gris del esqueleto de carga desde el primer instante (no azul)
+      var mt = document.querySelector('meta[name="theme-color"]');
+      if (mt && !oscuro) mt.setAttribute("content", "#F4F5F8");
+    }
   } catch (e) {}
 })();

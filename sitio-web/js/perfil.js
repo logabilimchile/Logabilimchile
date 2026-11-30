@@ -3102,6 +3102,28 @@
     foco.focus({ preventScroll: true });
     return { el: caja, cerrar: cerrar };
   }
+  // (29-nov-2026) En teléfono y tablet los menús del encabezado (Extras, Asistente IA y la foto de la cuenta) se abren en
+  // la misma hoja que sube desde abajo que usa «Más funciones»: todo lo que se despliega en la app tiene una sola forma.
+  // El elemento se traslada a la hoja mientras está abierta y vuelve a su lugar al cerrarla (como «Opciones de la caja»).
+  // Si alguien lo oculta desde fuera (otro menú, el botón atrás), la hoja también se cierra.
+  function hojaMovil() { return window.innerWidth <= 839; }
+  function abrirEnHoja(el, alCerrar) {
+    var casa = el.parentNode, sig = el.nextSibling;
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div>', "bm-hoja hoja-menu hoja-" + el.id);
+    m.el.appendChild(el); el.hidden = false;
+    var velo = m.el.parentNode, capa = velo.parentNode;
+    var moA = new MutationObserver(function () { if (el.hidden) m.cerrar(); });
+    var moV = new MutationObserver(function () {
+      if (velo.isConnected) return;
+      moV.disconnect(); moA.disconnect();
+      el.hidden = true;
+      casa.insertBefore(el, sig && sig.parentNode === casa ? sig : null);
+      alCerrar();
+    });
+    moA.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+    moV.observe(capa, { childList: true });
+    return m.cerrar;
+  }
 
   // (auditoría 28-nov-2026) Ventana de confirmación del cobro: resumen (total, medios, vuelto, cliente) y dos botones.
   // «Confirmar y generar venta» es el único que registra; Escape, «Volver» o tocar fuera no hacen nada.
@@ -5180,7 +5202,7 @@
   });
 
   // Franja «Hoy»: lo más importante del día y accesos rápidos
-  function hoyHtml() {
+  function hoyHtml(ficha) {
     var h0 = new Date(); h0.setHours(0, 0, 0, 0);
     var hoy = todasLasVentas().filter(function (o) { return o.x.fecha >= h0; });
     // (20-nov-2026) Lo vendido hoy es neto de devoluciones, igual que la comparación con ayer y el balance del día: antes el
@@ -5236,14 +5258,14 @@
         '<span class="hoy-chip ' + vs.cls + '"><i>Contra ayer</i><b>' + vs.flecha + " " + (vs.d === 0 ? pesos(0) : (vs.d > 0 ? "+" : "−") + pesos(Math.abs(vs.d))) + '</b>' +
           '<em>' + (vs.pct === null ? "ayer a esta hora no había ventas" : "a esta misma hora de ayer: " + pesos(bal.ayerAEstaHora.total)) + '</em></span>' +
       '</span></button>';
+    // (29-nov-2026) Orden del encabezado: saludo, fecha y, debajo, la ficha del negocio. Sin el «Cajero de turno».
     return '<section class="hoy"><div class="hoy-cab"><div><b>' + saludo + (nomS ? ', ' + esc(nomS) : '') + '</b><span>' + esc(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) +
-      (NEGOCIO.turno ? " · Cajero de turno: " + esc(NEGOCIO.turno.cajero) : "") + '</span></div>' +
-      '<div class="hoy-acc"><a class="rc-btn" href="#perfil-caja" data-perfil="caja">🧾 Abrir caja</a><button type="button" class="rc-sec permitir" id="hoy-buscar">🔎 Buscar <kbd>Ctrl K</kbd></button></div></div>' +
+      '</span></div>' +
+      '</div>' + (ficha || '') +
       '<div class="hoy-cuerpo"><div class="hoy-grid">' + bloque + tarjetas.map(function (t) {
         return '<a class="hoy-t" href="#perfil-' + t[3] + '" data-perfil="' + t[3] + '"><span>' + t[0] + '</span><b>' + t[1] + '</b><small>' + t[2] + '</small></a>';
       }).join("") + '</div>' + grafico7Dias() + '</div></section>';
   }
-  contenido.addEventListener("click", function (e) { if (e.target.closest("#hoy-buscar")) abrirPaleta(); });
   // Recuerda si la ficha del negocio quedó abierta o contraída
   contenido.addEventListener("toggle", function (e) {
     if (e.target.classList && e.target.classList.contains("neg-ficha")) { try { localStorage.setItem("credi_ficha_negocio", e.target.open ? "1" : "0"); } catch (er) {} }
@@ -5257,7 +5279,7 @@
     try { abierta = localStorage.getItem("credi_ficha_negocio") === "1"; } catch (e) {}
     var hs = NEGOCIO.horarios, diaHoy = new Date().getDay() || 7, hoyH = hs ? hs.filter(function (x) { return x.dia === diaHoy; })[0] : null, ab = abiertoAhora(hs);
     var horarioHoy = hoyH ? (hoyH.cerrado ? "Hoy cerrado" : "Hoy " + hoyH.abre + " a " + hoyH.cierra + " h") : (NEGOCIO.horario || "Horario sin definir");
-    h += '<details class="neg-ficha"' + (abierta ? " open" : "") + '><summary class="neg-resumen">' +
+    var ficha = '<details class="neg-ficha"' + (abierta ? " open" : "") + '><summary class="neg-resumen">' +
         '<div class="neg-logo" role="img" aria-label="Logo del negocio"' + (NEGOCIO.foto ? ' style="background-image:url(' + esc(NEGOCIO.foto) + ')"' : '') + '></div>' +
         '<div class="neg-res-txt"><b>' + esc(NEGOCIO.nombre) + '</b><span>RUT ' + dato(NEGOCIO.rut) + ' · ID ' + dato(NEGOCIO.id) + '</span></div>' +
         '<div class="neg-res-hora">' + (ab == null ? '' : '<span class="estado-chip ' + (ab ? "aldia" : "neutro") + '">' + (ab ? "Abierto ahora" : "Cerrado ahora") + '</span>') + '<small>' + esc(horarioHoy) + '</small></div>' +
@@ -5276,7 +5298,7 @@
     // (14-nov-2026) Si el negocio aún no dice qué vende, se le pregunta aquí (el menú se adapta a su respuesta)
     // (28-nov-2026) Ya no: el tipo se elige al registrar el negocio y se cambia solo en Configuración › Mi negocio.
     // Mientras no lo haya elegido, el menú muestra todas las herramientas (productos y servicios).
-    h += hoyHtml();
+    h += hoyHtml(ficha);
     try { h += sucursalesHtml(); } catch (e) {}
 
     // Barra del tablero ordenada como una tabla: cada celda con su título y su control, del mismo alto
@@ -5293,6 +5315,88 @@
     return h;
   }
 
+  // ===================== Tablero en modo app (29-nov-2026) =====================
+  // El dueño: en la app los indicadores no van como acordeón sino como las casillas de «Hoy» (título, cifra y bajada),
+  // agrupados por tipo de información, cada grupo en una fila con desplazamiento horizontal. «Ver todos» abre una hoja
+  // desde abajo (como «Más») con los indicadores del tablero en dos columnas. Tocar uno abre su detalle.
+  // «Otros indicadores» es independiente: un botón al final que abre la hoja para sumar los que no están en el tablero.
+  var TBA_GRUPOS = [["ventas", "Ventas"], ["credito", "Crédito y cobranza"], ["clientes", "Clientes"], ["inventario", "Inventario"], ["finanzas", "Finanzas"], ["ia", "Recomendaciones"]];
+  var TBA_VENTAS = { "vendido-mes": 1, "ticket": 1, "crecimiento": 1, "contado-fiado": 1, "medios": 1, "producto-top": 1, "meta-ventas": 1 };
+  function tbaGrupo(m) {
+    if (TBA_VENTAS[m.id]) return "ventas";
+    if (m.g === "fin-ind") return "finanzas";
+    return TBA_GRUPOS.some(function (g) { return g[0] === m.g; }) ? m.g : "finanzas";
+  }
+  function tbaCasilla(m, dat) {
+    var d = {};
+    try { d = m.calc(dat) || {}; } catch (e) {}
+    return '<button type="button" class="tba-t" data-tba-ver="' + esc(m.id) + '"><span>' + esc(m.t) + '</span><b>' + esc(d.valor == null ? "—" : String(d.valor)) + '</b>' +
+      (d.sub ? '<small>' + esc(d.sub) + '</small>' : '') + '</button>';
+  }
+  // Agrupa una lista de indicadores: [[nombre del grupo, [métricas]], …] en el orden de TBA_GRUPOS
+  function tbaAgrupar(lista) {
+    return TBA_GRUPOS.map(function (g) {
+      return [g[1], lista.filter(function (m) { return tbaGrupo(m) === g[0]; })];
+    }).filter(function (g) { return g[1].length; });
+  }
+  function tbAppHtml(dat) {
+    var visibles = tablero.filter(function (x) { return !x.off; }).map(function (x) { return metricaDe(x.id); }).filter(Boolean);
+    var h = '<div class="tba-cab"><h2>Indicadores</h2>' + (visibles.length ? '<button type="button" class="tba-todos" data-tba-todos>Ver todos</button>' : '') + '</div>';
+    if (!visibles.length) h += '<p class="perfil-vacio">No hay indicadores en el tablero. Súmalos con «Otros indicadores».</p>';
+    h += tbaAgrupar(visibles).map(function (g) {
+      return '<section class="tba-grupo"><h3>' + esc(g[0]) + '</h3><div class="tba-fila">' + g[1].map(function (m) { return tbaCasilla(m, dat); }).join("") + '</div></section>';
+    }).join("");
+    // «Otros indicadores» va aparte: no es un indicador más, es el botón para sumar al tablero los que no están
+    var nOcultos = tablero.filter(function (x) { return x.off; }).length;
+    return h + '<button type="button" class="tba-otros" data-tba-otros><span><b>Otros indicadores</b><small>' +
+      (nOcultos ? nOcultos + (nOcultos === 1 ? " indicador disponible" : " indicadores disponibles") + " para sumar al tablero" : "Todos los indicadores ya están en el tablero") +
+      '</small></span><i aria-hidden="true">+</i></button>';
+  }
+  // Hoja «Otros indicadores»: los que no están en el tablero, agrupados; tocar uno lo suma
+  function tbaOtros() {
+    var ocultos = tablero.filter(function (x) { return x.off; }).map(function (x) { return metricaDe(x.id); }).filter(Boolean);
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Otros indicadores</h2>' +
+      '<p class="tb-sub">Toca un indicador para sumarlo al tablero.</p>' +
+      (ocultos.length ? tbaAgrupar(ocultos).map(function (g) {
+        return '<h3 class="bm-g">' + esc(g[0]) + '</h3><div class="tba-chips">' + g[1].map(function (x) {
+          return '<button type="button" class="tb-chip" data-tba-sumar="' + esc(x.id) + '">+ ' + esc(x.t) + '</button>';
+        }).join("") + '</div>';
+      }).join("") : '<p class="perfil-vacio">Todos los indicadores ya están en el tablero.</p>') +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja hoja-tba");
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tba-sumar]"); if (!b) return;
+      var cfg = tablero.filter(function (x) { return x.id === b.getAttribute("data-tba-sumar"); })[0];
+      if (!cfg) return;
+      cfg.off = false; guardarTablero();
+      b.remove();
+      if (tbRepintar) tbRepintar();
+    });
+  }
+  function tbaVerTodos() {
+    var dat = datosTablero();
+    var visibles = tablero.filter(function (x) { return !x.off; }).map(function (x) { return metricaDe(x.id); }).filter(Boolean);
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Indicadores</h2>' + tbaAgrupar(visibles).map(function (g) {
+      return '<h3 class="bm-g">' + esc(g[0]) + '</h3><div class="tba-grilla">' + g[1].map(function (x) { return tbaCasilla(x, dat); }).join("") + '</div>';
+    }).join("") + '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja hoja-tba");
+    m.el.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-tba-ver]"); if (!b) return;
+      var id = b.getAttribute("data-tba-ver"); m.cerrar(); setTimeout(function () { abrirDetalle(id); }, 0);
+    });
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest("[data-tba-todos]")) { tbaVerTodos(); return; }
+    if (e.target.closest("[data-tba-otros]")) { tbaOtros(); return; }
+    var b = e.target.closest("#tb-grid [data-tba-ver]"); if (b) abrirDetalle(b.getAttribute("data-tba-ver"));
+  });
+  // Al girar el teléfono o cambiar el ancho de la ventana, el tablero pasa de las casillas de la app al tablero completo y viceversa
+  var tbRepintar = null;
+  try {
+    window.matchMedia("(max-width: 839px)").addEventListener("change", function () {
+      if (tbRepintar && document.getElementById("tb-grid")) tbRepintar();
+    });
+  } catch (e) {}
+
   function iniciarResumenNegocio() {
     var grid = document.getElementById("tb-grid");
     if (!grid) return;
@@ -5306,6 +5410,8 @@
 
     function pintar() {
       var dat = datosTablero();
+      grid.classList.toggle("tb-app", hojaMovil());
+      if (hojaMovil()) { grid.innerHTML = tbAppHtml(dat); return; }
       grid.innerHTML = tablero.filter(function (x) { return !x.off; }).map(function (x) {
         var m = metricaDe(x.id);
         var d = m.calc(dat);
@@ -5507,6 +5613,7 @@
       pintar();
     });
 
+    tbRepintar = pintar;
     pintar();
   }
 
@@ -12239,11 +12346,24 @@
 
   // ===================== Búsqueda rápida (Ctrl + K): secciones, clientes, productos y acciones =====================
   var invBuscaInicial = "";
-  function abrirPaleta() {
+  // (29-nov-2026) También la abre el buscador del encabezado en el computador, con lo que ya se escribió (inicial).
+  // Mientras se escribe deduce la búsqueda como Google: completa en gris lo que falta (Tab o → para aceptar) y
+  // muestra predicciones arriba de los resultados (lo escrito en normal y lo que falta en negrita).
+  var PAL_TIPO = { "Acciones": "Acción", "Secciones": "Sección", "Clientes": "Cliente", "Productos": "Producto", "Cajeros": "Cajero",
+    "Proveedores": "Proveedor", "Herramientas": "Herramienta", "Ayuda y páginas": "Ayuda" };
+  function abrirPaleta(inicial) {
     if (document.querySelector(".mdl-paleta")) return;
-    var m = abrirModal('<input type="search" class="pal-in" id="pal-in" placeholder="Buscar sección, cliente, producto o acción…" autocomplete="off" aria-label="Búsqueda rápida">' +
-      '<ul class="pal-lista" id="pal-lista" role="listbox"></ul><p class="pal-pie">↑ ↓ para moverte · Enter para abrir · Esc para cerrar</p>', "mdl-paleta");
+    var m = abrirModal('<div class="pal-campo"><span class="pal-fantasma" aria-hidden="true"><i></i><em></em></span>' +
+      '<input type="search" class="pal-in" id="pal-in" placeholder="Buscar sección, cliente, producto o acción…" autocomplete="off" spellcheck="false" aria-label="Búsqueda rápida"></div>' +
+      '<div class="pal-pred" id="pal-pred" aria-label="Sugerencias de búsqueda"></div>' +
+      '<ul class="pal-lista" id="pal-lista" role="listbox"></ul><p class="pal-pie">↑ ↓ para moverte · Tab completa · Enter para abrir · Esc para cerrar</p>', "mdl-paleta");
     var inp = m.el.querySelector("#pal-in"), ul = m.el.querySelector("#pal-lista"), sel = 0, res = [];
+    var pred = m.el.querySelector("#pal-pred"), fantasma = m.el.querySelector(".pal-fantasma"), completar = "";
+    if (inicial) inp.value = inicial;
+    // El texto gris calza letra por letra con el campo: misma letra, tamaño y margen
+    var csIn = getComputedStyle(inp);
+    fantasma.style.font = csIn.font; fantasma.style.letterSpacing = csIn.letterSpacing;
+    fantasma.style.paddingLeft = (parseFloat(csIn.paddingLeft) + parseFloat(csIn.borderLeftWidth)) + "px";
     var ir = function (h) { m.cerrar(); if (h !== "perfil-" + secActual) recordarOrigen(); if (window.CREDI_IR) window.CREDI_IR(h); else location.hash = "#" + h; };
     var base = MENU[rol].map(function (s) { return { t: s.t, d: "Sección", ico: s.i, ir: function () { ir("perfil-" + s.id); } }; });
     if (rol === "negocio") {
@@ -12254,22 +12374,53 @@
     }
     function buscarP(t) {
       t = t.trim().toLowerCase();
-      var l = base.filter(function (x) { return !t || x.t.toLowerCase().indexOf(t) >= 0; });
-      if (t && rol === "negocio") {
-        clientes.forEach(function (c, i) {
-          if (c.eliminadoEn) return;
-          if ((c.nombre + " " + c.apellido + " " + c.id + " " + c.rut).toLowerCase().indexOf(t) >= 0 || (limpiarRut(t).length >= 4 && limpiarRut(c.rut).indexOf(limpiarRut(t)) >= 0))
-            l.push({ t: c.nombre + " " + c.apellido, d: "Cliente · " + c.id, ico: "clientes", ir: function () { ir("perfil-cliente-" + i); } });
+      var l = base.filter(function (x) { return !t || normB(x.t).indexOf(normB(t)) >= 0; });
+      // Con texto: los mismos resultados del buscador del encabezado (secciones, clientes, productos, cajeros, ayuda…)
+      if (t) {
+        var vistos = {}; l.forEach(function (x) { vistos[normB(x.t)] = 1; });
+        resultadosBusqueda(t).forEach(function (o) {
+          if (vistos[normB(o.t)]) return; vistos[normB(o.t)] = 1;
+          l.push({ t: o.t, d: PAL_TIPO[o.grupo] || o.grupo, ico: ICONOS[o.ico] ? o.ico : "documento", ir: function () { guardarReciente(inp.value); m.cerrar(); o.ir(); } });
         });
-        INVENTARIO.forEach(function (p) {
-          if ((p.nombre + " " + p.sku + " " + (p.barra || "")).toLowerCase().indexOf(t) >= 0)
-            l.push({ t: p.nombre, d: "Producto · " + pesos(p.valor) + " · disponibles " + stockDisponible(p), ico: "inventario", ir: function () { invBuscaInicial = p.nombre; ir("perfil-inventario"); } });
-        });
+        return l.slice(0, 40);
       }
       return l.slice(0, 40);
     }
+    // Predicciones: títulos de lo encontrado que tienen una palabra que empieza con lo escrito
+    function predecir(q) {
+      var nq = normB(q.trim()); completar = "";
+      if (nq.length < 1) return [];
+      var vistas = {}, l = [];
+      res.forEach(function (x) {
+        var tt = String(x.t).split(" · ")[0], n = normB(tt);
+        if (vistas[n] || n === nq) return;
+        var p = n.indexOf(nq) === 0 ? 0 : n.indexOf(" " + nq) >= 0 ? n.indexOf(" " + nq) + 1 : -1;
+        if (p < 0 || tt.length !== n.length) return;
+        vistas[n] = 1; l.push({ txt: tt, p: p });
+      });
+      l.sort(function (a, b) { return a.p - b.p; });
+      // Lo que falta en gris: solo si un título empieza exactamente con lo escrito
+      var q0 = inp.value;
+      if (l[0] && l[0].p === 0 && /\S$/.test(q0) && normB(l[0].txt.slice(0, q0.length)) === normB(q0)) completar = l[0].txt.slice(q0.length);
+      return l.slice(0, 5);
+    }
+    function pintarPred() {
+      var l = predecir(inp.value), q = inp.value.trim();
+      pred.innerHTML = l.map(function (x) {
+        return '<button type="button" class="pal-p" data-pal-p="' + esc(x.txt) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>' +
+          '<span>' + esc(x.txt.slice(0, x.p)) + esc(x.txt.slice(x.p, x.p + q.length)) + '<b>' + esc(x.txt.slice(x.p + q.length)) + '</b></span></button>';
+      }).join("");
+      pred.hidden = !l.length;
+      fantasma.firstChild.textContent = completar ? inp.value : "";
+      fantasma.lastChild.textContent = completar;
+    }
+    function aceptarCompletar() {
+      if (!completar) return false;
+      inp.value += completar; sel = 0; pintarP(); return true;
+    }
     function pintarP() {
       res = buscarP(inp.value); sel = Math.min(sel, Math.max(0, res.length - 1));
+      pintarPred();
       ul.innerHTML = res.map(function (x, i) {
         return '<li role="option" data-pal="' + i + '" aria-selected="' + (i === sel) + '"><span class="pal-ico">' + icono(x.ico || "resumen") + '</span><b>' + esc(x.t) + '</b><small>' + esc(x.d) + '</small></li>';
       }).join("") || '<li class="pal-nada">Sin resultados.</li>';
@@ -12280,8 +12431,13 @@
       if (e.key === "ArrowDown") { sel = Math.min(res.length - 1, sel + 1); pintarP(); e.preventDefault(); }
       else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); pintarP(); e.preventDefault(); }
       else if (e.key === "Enter" && res[sel]) { e.preventDefault(); res[sel].ir(); }
+      else if ((e.key === "Tab" || (e.key === "ArrowRight" && inp.selectionStart === inp.value.length)) && completar) { e.preventDefault(); aceptarCompletar(); }
     });
     ul.addEventListener("click", function (e) { var li = e.target.closest("[data-pal]"); if (li) res[+li.getAttribute("data-pal")].ir(); });
+    pred.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-pal-p]"); if (!b) return;
+      inp.value = b.getAttribute("data-pal-p"); sel = 0; pintarP(); inp.focus();
+    });
     pintarP();
     setTimeout(function () { inp.focus(); }, 30);
   }
@@ -12489,6 +12645,66 @@
       '<div class="bm-grilla bm-grilla-pie"><button type="button" class="bm-ap" data-config-abrir="cuenta"><i>' + icono("config") + '</i><span>Configuración</span></button></div>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja");
     m.el.addEventListener("click", function (e) { if (e.target.closest("a[data-perfil], [data-config-abrir]")) setTimeout(m.cerrar, 0); });
+  }
+  // ===================== Contenedores plegables en teléfono y tablet (29-nov-2026) =====================
+  // El dueño: en la app no conviene ver todos los contenedores abiertos a la vez. Cuando una sección tiene varias
+  // tarjetas con título (o el Resumen sus indicadores), la primera queda abierta y las demás se muestran solo con su
+  // título y su bajada corta; al tocar el título se expanden. Lo abierto se recuerda mientras se usa el sitio, así
+  // no se vuelve a plegar cuando la sección se redibuja. Solo se ve plegado hasta 839 px (css/15-renovacion.css,
+  // sección 22); en el computador todo sigue abierto. La Caja no se pliega: todo su contenido se usa a la vez.
+  var PL_ABIERTAS = {};
+  function plCabeza(card) {
+    if (card.classList.contains("tb-card")) return card.querySelector(":scope > .tb-cab");
+    var h = card.querySelector("h2, h3"); if (!h) return null;
+    var cab = h; while (cab.parentElement && cab.parentElement !== card) cab = cab.parentElement;
+    // El título tiene que estar al comienzo de la tarjeta (no un subtítulo perdido dentro de una lista)
+    return cab.parentElement === card && [].indexOf.call(card.children, cab) <= 1 ? cab : null;
+  }
+  function plCambiar(card, abrir) {
+    card.classList.toggle("pl-cerrada", !abrir);
+    var cab = card.querySelector(":scope > .pl-cab"); if (cab) cab.setAttribute("aria-expanded", String(abrir));
+    PL_ABIERTAS[card.getAttribute("data-pl")] = abrir;
+  }
+  function plegarContenedores() {
+    if (!contenido || contenido.querySelector(".cx-envoltura, .cx")) return;
+    var sec = (location.hash || "").replace(/^#perfil-?/, "") || "resumen";
+    ["db-card", "tb-card"].forEach(function (tipo) {
+      var lista = [].filter.call(contenido.getElementsByClassName(tipo), function (c) {
+        return !c.parentElement.closest(".db-card, .tb-card, .sii-sec") && plCabeza(c);
+      });
+      if (lista.length < 2) return;
+      lista.forEach(function (card, i) {
+        if (card.hasAttribute("data-pl")) return;
+        var cab = plCabeza(card), tit = (cab.querySelector("h2, h3, .tb-t") || cab).textContent.trim().slice(0, 60);
+        card.setAttribute("data-pl", sec + "|" + tit);
+        cab.classList.add("pl-cab");
+        cab.setAttribute("role", "button"); cab.setAttribute("tabindex", "0");
+        if (!cab.querySelector(":scope > .pl-flecha")) cab.insertAdjacentHTML("beforeend", '<span class="pl-flecha" aria-hidden="true"></span>');
+        // La bajada corta que sigue al título queda a la vista como resumen
+        var sig = cab.nextElementSibling;
+        if (sig && sig.tagName === "P" && sig.textContent.trim().length <= 180) sig.classList.add("pl-res");
+        var guardado = PL_ABIERTAS[sec + "|" + tit];
+        plCambiar(card, guardado === undefined ? i === 0 : guardado);
+      });
+    });
+  }
+  if (contenido) {
+    var plPend = false;
+    new MutationObserver(function () {
+      if (plPend) return; plPend = true;
+      requestAnimationFrame(function () { plPend = false; plegarContenedores(); });
+    }).observe(contenido, { childList: true, subtree: true });
+    contenido.addEventListener("click", function (e) {
+      var cab = e.target.closest(".pl-cab"); if (!cab || !hojaMovil()) return;
+      // Los botones y enlaces del título (ajustes del indicador, «Agregar»…) hacen lo suyo sin plegar
+      if (e.target.closest("button, a, input, select, textarea, label") && !e.target.closest(".pl-flecha")) return;
+      var card = cab.parentElement; plCambiar(card, card.classList.contains("pl-cerrada"));
+    });
+    contenido.addEventListener("keydown", function (e) {
+      if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("pl-cab") && hojaMovil()) {
+        e.preventDefault(); var card = e.target.parentElement; plCambiar(card, card.classList.contains("pl-cerrada"));
+      }
+    });
   }
   // Espera a que aparezca un campo de la sección recién abierta y lo rellena (para llegar con el cliente ya elegido)
   function bmAlAparecer(id, hacer) {
@@ -13031,8 +13247,43 @@
     abrirMenu(false);
     o.ir();
   }
-  pfEntrada.addEventListener("input", pintarBusqueda);
-  pfEntrada.addEventListener("focus", pintarBusqueda);
+  // (29-nov-2026) En el computador el buscador del encabezado abre la búsqueda rápida (Ctrl + K) al centro de la
+  // pantalla, con lo que se alcanzó a escribir. (29-nov-2026) En el teléfono, la tablet y la app también: es la misma
+  // búsqueda rápida y allí se abre como hoja, igual que con Ctrl + K.
+  function pfComoPaleta() { return true; }
+  function pfCentrar() { return window.innerWidth >= 840; }
+  function pfAPaleta() {
+    var v = pfEntrada.value; pfEntrada.value = ""; cerrarBusqueda(); pfEntrada.blur();
+    abrirPaleta(v);
+  }
+  pfEntrada.addEventListener("input", function () { if (pfComoPaleta()) pfAPaleta(); else pintarBusqueda(); });
+  pfEntrada.addEventListener("focus", function () { if (pfComoPaleta()) pfAPaleta(); else pintarBusqueda(); });
+  // Centro del buscador = centro de TODA la pantalla (el encabezado empieza después del menú lateral). Se usa el espacio
+  // libre entre el borde y los iconos del encabezado; si no alcanza, se centra en ese espacio libre.
+  (function () {
+    var cab = document.querySelector(".perfil-cab"), caja = document.getElementById("pf-buscar");
+    if (!cab || !caja) return;
+    function centrar() {
+      if (!pfCentrar() || !cab.offsetWidth) return;
+      var rc = cab.getBoundingClientRect(), izq = Infinity, der = -Infinity;
+      [].forEach.call(cab.children, function (h) {
+        if (h === caja || !h.offsetWidth || getComputedStyle(h).position === "fixed") return;
+        var r = h.getBoundingClientRect(); izq = Math.min(izq, r.left); der = Math.max(der, r.right);
+      });
+      var centro = window.innerWidth / 2, libre;
+      if (izq === Infinity) libre = [rc.left + 24, rc.right - 24];
+      else if (izq >= centro - 40) libre = [rc.left + 24, izq - 20];          // iconos a la derecha
+      else libre = [der + 20, rc.right - 24];                                  // menú a la derecha: iconos a la izquierda
+      var medio = Math.min(centro - libre[0], libre[1] - centro);
+      if (medio < 160) { centro = (libre[0] + libre[1]) / 2; medio = (libre[1] - libre[0]) / 2; }
+      cab.style.setProperty("--pf-x", Math.round(centro - rc.left) + "px");
+      cab.style.setProperty("--pf-w", Math.round(Math.max(120, Math.min(560, medio * 2))) + "px");
+    }
+    window.addEventListener("resize", centrar);
+    if (window.ResizeObserver) new ResizeObserver(centrar).observe(cab);
+    window.addEventListener("hashchange", function () { setTimeout(centrar, 60); });
+    setTimeout(centrar, 0);
+  })();
   pfEntrada.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); if (pfRes.length) elegirResultado(0); else if (pfEntrada.value.trim()) pintarBusqueda(); }
     if (e.key === "Escape") { cerrarBusqueda(); pfEntrada.blur(); }
@@ -13071,7 +13322,6 @@
       rec.onresult = function (ev) {
         var t = ""; for (var i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript;
         pfEntrada.value = t.replace(/[.¿?¡!]+$/g, "").trim();
-        pintarBusqueda();
       };
       rec.onerror = function (ev) {
         pfEntrada.placeholder = ev.error === "not-allowed" ? "Permite el micrófono en el navegador para buscar por voz" : "No te escuchamos bien. Inténtalo de nuevo.";
@@ -13079,7 +13329,7 @@
       rec.onend = function () {
         escuchando = false; pfVoz.classList.remove("escuchando"); pfVoz.setAttribute("aria-label", "Buscar por voz");
         setTimeout(function () { pfEntrada.placeholder = "Buscar en CREDIBARRIO: secciones, clientes, productos…"; }, 2500);
-        if (pfEntrada.value.trim()) { pfEntrada.focus(); pintarBusqueda(); }
+        if (pfEntrada.value.trim()) pfAPaleta();
       };
       try { rec.start(); } catch (e) {}
     });
@@ -16056,7 +16306,10 @@
     var pens = document.createElement("div"); pens.className = "ia-msg bot pensando"; pens.innerHTML = '<div class="ia-burbuja"><i></i><i></i><i></i></div>'; iaMsj.appendChild(pens); iaMsj.scrollTop = iaMsj.scrollHeight;
     setTimeout(function () { pens.remove(); var r = iaResponder(q); iaPintarMensaje("bot", r.txt, r.links); }, 420);
   }
+  var iaHoja = null;   // en teléfono y tablet el asistente se abre en la hoja de abajo (ver abrirEnHoja)
   function iaAbrir(si) {
+    if (si && hojaMovil() && !iaHoja) iaHoja = abrirEnHoja(iaPanel, function () { iaHoja = null; iaBtn.setAttribute("aria-expanded", "false"); });
+    else if (!si && iaHoja) iaHoja();
     iaPanel.hidden = !si; iaBtn.setAttribute("aria-expanded", String(si));
     if (si) {
       if (!iaMsj.children.length) { iaPintarMensaje("bot", "¡Hola! Soy el <b>asistente de CREDIBARRIO</b>. Aprendo leyendo todo el contenido del sitio y los datos de tu cuenta, así que siempre estoy al día. ¿En qué te ayudo?"); }
@@ -16479,7 +16732,12 @@
 
   // Menú «Mi cuenta»: Ajustes, Soporte, Ayuda y, al final, Cerrar sesión
   var cuentaBtn = document.getElementById("perfil-cuenta-btn"), cuentaLista = document.getElementById("perfil-cuenta-lista");
-  function abrirCuenta(si) { cuentaLista.hidden = !si; cuentaBtn.setAttribute("aria-expanded", String(si)); }
+  var cuentaHoja = null;   // en teléfono y tablet el menú de la foto se abre en la hoja de abajo (ver abrirEnHoja)
+  function abrirCuenta(si) {
+    if (si && hojaMovil() && !cuentaHoja) cuentaHoja = abrirEnHoja(cuentaLista, function () { cuentaHoja = null; cuentaBtn.setAttribute("aria-expanded", "false"); });
+    else if (!si && cuentaHoja) cuentaHoja();
+    cuentaLista.hidden = !si; cuentaBtn.setAttribute("aria-expanded", String(si));
+  }
   cuentaBtn.addEventListener("click", function (e) { e.stopPropagation(); abrirMas(false); abrirCuenta(cuentaLista.hidden); });
   cuentaLista.addEventListener("click", function (e) {
     var b = e.target.closest("[data-cuenta]");
@@ -18220,11 +18478,16 @@
 
   // ---------- Extras (los enlaces del antiguo pie de página) ----------
   var extrasBtn = document.getElementById("perfil-extras-btn"), extrasLista = document.getElementById("perfil-extras-lista");
-  function abrirExtras(si) { extrasLista.hidden = !si; extrasBtn.setAttribute("aria-expanded", String(si)); }
+  var extrasHoja = null;   // en teléfono y tablet «Extras» se abre en la hoja de abajo (ver abrirEnHoja)
+  function abrirExtras(si) {
+    if (si && hojaMovil() && !extrasHoja) extrasHoja = abrirEnHoja(extrasLista, function () { extrasHoja = null; extrasBtn.setAttribute("aria-expanded", "false"); });
+    else if (!si && extrasHoja) extrasHoja();
+    extrasLista.hidden = !si; extrasBtn.setAttribute("aria-expanded", String(si));
+  }
   extrasBtn.addEventListener("click", function (e) { e.stopPropagation(); abrirCuenta(false); abrirExtras(extrasLista.hidden); });
   extrasLista.addEventListener("click", function (e) { if (e.target.closest("a")) abrirExtras(false); });
   cuentaBtn.addEventListener("click", function () { abrirExtras(false); });
-  document.addEventListener("click", function (e) { if (!extrasLista.hidden && !e.target.closest("#perfil-extras")) abrirExtras(false); });
+  document.addEventListener("click", function (e) { if (!extrasLista.hidden && !e.target.closest("#perfil-extras, #perfil-extras-lista")) abrirExtras(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !extrasLista.hidden) { abrirExtras(false); extrasBtn.focus(); } });
 
   // =====================================================================================================

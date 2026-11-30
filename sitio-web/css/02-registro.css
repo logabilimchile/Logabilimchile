@@ -3,11 +3,35 @@
 body.ver-registro > :not(#vista-registro):not(#ia-widget):not(#ajustes-pop):not(#bienvenida):not(#publicidad) { display: none !important; }
 body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo):not(.flotante):not(.foto-lupa):not(.gs-atras):not(.gs-refrescar) { display: none; }   /* (29-nov-2026) visor de fotos y gestos táctiles: deben verse en la app */
 body.ver-registro, body.ver-perfil { display: block; gap: 0; padding: 0; }
-/* (29-nov-2026) Refrescar dentro del perfil: mientras llega la nube no se ve el inicio, solo el fondo del perfil con una rueda (ver js/tema-inicial.js) */
-html[data-arranque="perfil"] body { background: var(--fondo); }
+/* (29-nov-2026) Refrescar dentro del perfil: mientras llega la nube no se ve el inicio (ver js/tema-inicial.js).
+   En vez de una rueda se ve el esqueleto de la app (#arranque-esq en index.html): bloques grises con un brillo que los
+   recorre, como en las apps, hasta que js/navegacion.js quita la marca y aparece el perfil de verdad. */
+html[data-arranque="perfil"] body { background: #F4F5F8; }
 html[data-arranque="perfil"] body > * { visibility: hidden !important; }
-html[data-arranque="perfil"]::after { content: ""; position: fixed; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 3px solid rgba(27, 28, 168, .18); border-top-color: #1B1CA8; border-radius: 50%; animation: arranque-gira .8s linear infinite; z-index: 99999; }
-@keyframes arranque-gira { to { transform: rotate(360deg); } }
+.esq { display: none; }
+html[data-arranque="perfil"] body > .esq { visibility: visible !important; position: fixed; inset: 0; z-index: 99999; display: flex !important; gap: 0; background: #F4F5F8; overflow: hidden; }
+.esq i { display: block; font-style: normal; }
+.esq .eb { border-radius: 14px; background: #E5E7EE linear-gradient(100deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, .75) 50%, rgba(255, 255, 255, 0) 65%) no-repeat;
+  background-size: 300% 100%; background-attachment: fixed; animation: esq-brillo 1.4s ease-in-out infinite; }
+@keyframes esq-brillo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.esq-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; padding: 12px 16px; }
+.esq-cab { display: flex; align-items: center; gap: 10px; }
+.esq-cab span { flex: 1; }
+.esq .esq-c { flex: none; width: 36px; height: 36px; border-radius: 50%; }
+.esq .esq-ficha { height: 68px; border-radius: 20px; }
+.esq .esq-t1 { width: 70%; height: 26px; margin-top: 6px; }
+.esq .esq-t2 { width: 42%; height: 14px; margin-top: -6px; border-radius: 8px; }
+.esq-fila { display: flex; gap: 10px; }
+.esq .esq-fila .eb { width: 120px; height: 40px; border-radius: 999px; }
+.esq .esq-grande { height: 170px; border-radius: 20px; }
+.esq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.esq .esq-grid .eb { height: 104px; border-radius: 20px; }
+.esq-pie { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; align-items: center; height: 64px; padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #FFFFFF; border-top: 1px solid #E6E8EF; }
+.esq .esq-pie .eb { width: 28px; height: 28px; border-radius: 10px; }
+/* El esqueleto es solo de la app (teléfono y tablet): en el computador el sitio aparece nítido de una vez, sin capa gris */
+@media (min-width: 840px) { html[data-arranque="perfil"] body > .esq { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .esq .eb { animation: none; } }
 body.ver-registro > #vista-registro { display: block; width: 100%; }
 body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dvh; background: var(--fondo); }
 #vista-registro [hidden] { display: none !important; }

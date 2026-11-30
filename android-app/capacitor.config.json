@@ -2,7 +2,7 @@
   "appId": "cl.credibarrio.app",
   "appName": "CREDIBARRIO",
   "webDir": "www",
-  "backgroundColor": "#111184",
+  "backgroundColor": "#F4F5F8",
   "android": { "adjustMarginsForEdgeToEdge": "auto" },
   "server": {
     "androidScheme": "https"

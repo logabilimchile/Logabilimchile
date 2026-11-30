@@ -267,7 +267,11 @@ public class MainActivity extends BridgeActivity {
       runOnUiThread(new Runnable() {
         public void run() {
           try {
-            getWindow().setStatusBarColor(Color.parseColor(color));
+            int c = Color.parseColor(color);
+            getWindow().setStatusBarColor(c);
+            // (29-nov-2026) En Android 15+ la franja puede quedar transparente y mostrar lo que hay detrás (antes el
+            // fondo azul de la ventana): se pinta también el fondo de la ventana con el mismo color.
+            getWindow().getDecorView().setBackgroundColor(c);
             WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView()).setAppearanceLightStatusBars(clara);
           } catch (Exception e) {
             // color no válido: queda como estaba
