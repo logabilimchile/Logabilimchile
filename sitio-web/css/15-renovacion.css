@@ -244,6 +244,16 @@ html body #perfil-contenido > .sec-cab.cab-unida:not(#_):not(#__):not(#___):not(
   box-shadow: none !important; margin-bottom: 0 !important; }
 html body #perfil-contenido .bajo-cab:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) {
   border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
+/* (30-nov-2026) Fila de tarjetas dentro de la caja del título (.grupo-cab: el fondo y los márgenes los copia perfil.js
+   de la caja del título). Las tarjetas quedan algo más chicas, planas y con un tinte suave, para que se lean como parte
+   de la caja y no como cajas sueltas. */
+html body #perfil-contenido .grupo-cab:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) { gap: 12px !important; }
+html body #perfil-contenido .grupo-cab > *:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) {
+  padding: 14px 16px !important; border-radius: 14px !important; min-height: 0 !important; }
+html body #perfil-contenido .grupo-cab > :not(.db-kpi:first-child):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) {
+  box-shadow: none !important; background: color-mix(in srgb, var(--ds-marca, #0064FF) 4%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--ds-marca, #0064FF) 9%, transparent) !important; }
+html body #perfil-contenido .grupo-cab > * :is(.val, b):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) { font-size: clamp(1.15rem, 1.7vw, 1.5rem) !important; line-height: 1.15 !important; }
 @supports selector(:has(*)) {
   /* Si lo que sigue es una barra de botones, el título toma su mismo fondo de vidrio */
   html[data-credi-modo] body #perfil-contenido > .sec-cab:not(#_):has(+ .barra-herr:not([hidden]), + [hidden] + .barra-herr:not([hidden]),

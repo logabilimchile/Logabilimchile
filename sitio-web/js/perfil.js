@@ -359,18 +359,23 @@
   function unirCabecera() {
     var cont = document.getElementById("perfil-contenido"); if (!cont) return;
     Array.prototype.forEach.call(cont.querySelectorAll(".cab-unida, .bajo-cab"), function (e) {
-      e.classList.remove("cab-unida", "bajo-cab"); e.style.removeProperty("margin-top");
+      e.classList.remove("cab-unida", "bajo-cab", "grupo-cab");
+      ["margin-top", "background-color", "border-color", "border-width", "border-style", "box-shadow", "padding", "border-radius"].forEach(function (p) { e.style.removeProperty(p); });
     });
     var cab = cont.querySelector(":scope > .sec-cab"); if (!cab || !cab.offsetHeight) return;
     function visible(e) { return e && !e.hidden && e.offsetHeight > 0 && getComputedStyle(e).display !== "none"; }
-    var sig = cab.nextElementSibling;
+    function conFondo(e) { var s = getComputedStyle(e); return s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none"; }
+    var sig = cab.nextElementSibling, grupo = false;
     while (sig && !visible(sig)) sig = sig.nextElementSibling;
     // Un envoltorio sin fondo (por ejemplo .fx-raiz): cuenta su primer hijo visible
+    // (30-nov-2026) …salvo que sea una fila de tarjetas (cifras, indicadores): esa fila entra completa en la caja del
+    // título, con las tarjetas algo más chicas adentro. La tienda online queda fuera (se trabajará aparte).
+    var tienda = /^#perfil-tienda/.test(location.hash);
     for (var i = 0; sig && i < 3; i++) {
-      var s = getComputedStyle(sig);
-      if (s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none") break;
-      var h = sig.firstElementChild; while (h && !visible(h)) h = h.nextElementSibling;
-      sig = h;
+      if (conFondo(sig)) break;
+      var hijos = Array.prototype.filter.call(sig.children, visible);
+      if (!tienda && hijos.length > 1 && hijos.length <= 8 && hijos.every(conFondo) && hijos[0].offsetTop === hijos[1].offsetTop) { grupo = true; break; }
+      sig = hijos[0];
     }
     if (!sig) return;
     // Posición de diseño (offset*): no la mueven las animaciones de entrada, así se une desde el primer cuadro
@@ -378,11 +383,28 @@
     var a = caja(cab), b = caja(sig);
     if (Math.abs(a.l - b.l) > 2 || Math.abs(a.w - b.w) > 2 || b.t < a.b) return;   // media pantalla o al lado: no se une
     var m = parseFloat(getComputedStyle(sig).marginTop) || 0;
+    if (grupo) {
+      // La fila toma el fondo, borde, sombra y márgenes de la caja del título (los de cada modo: claro, oscuro)
+      var c = getComputedStyle(cab), imp = function (p, v) { sig.style.setProperty(p, v, "important"); };
+      imp("background-color", c.backgroundColor); imp("border-style", "solid"); imp("border-color", c.borderTopColor);
+      imp("border-width", "0 " + c.borderRightWidth + " " + c.borderRightWidth + " " + c.borderLeftWidth);
+      imp("box-shadow", c.boxShadow); imp("border-radius", "0 0 " + c.borderTopRightRadius + " " + c.borderTopLeftRadius);
+      imp("padding", "4px " + c.paddingRight + " " + c.paddingRight + " " + c.paddingLeft);
+      sig.classList.add("grupo-cab");
+    }
     cab.classList.add("cab-unida"); sig.classList.add("bajo-cab");
     sig.style.setProperty("margin-top", (m - (b.t - a.b)) + "px", "important");
   }
   var unirPend = 0;
-  function unirLuego() { cancelAnimationFrame(unirPend); unirPend = requestAnimationFrame(unirCabecera); }
+  // (30-nov-2026) «Caja cerrada» llega hasta abajo de la pantalla (con el mismo margen de los costados), sin franja gris
+  function altoCajaCerrada() {
+    var c = document.querySelector("#perfil-contenido .cx-bloqueo"); if (!c) return;
+    c.style.removeProperty("min-height");
+    if (innerWidth < 600) return;   // en el teléfono crece con su contenido
+    var top = c.getBoundingClientRect().top + (window.scrollY || 0);
+    c.style.setProperty("min-height", Math.max(360, Math.round(innerHeight - top - 24)) + "px", "important");
+  }
+  function unirLuego() { cancelAnimationFrame(unirPend); unirPend = requestAnimationFrame(function () { unirCabecera(); altoCajaCerrada(); }); }
   window.addEventListener("resize", unirLuego);
 
   function campoHtml(id, etiqueta, tipo, extra, ayuda) {
