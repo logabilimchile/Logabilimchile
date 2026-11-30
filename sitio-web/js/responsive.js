@@ -317,6 +317,12 @@
   window.addEventListener("hashchange", function () { programar(); setTimeout(programar, 400); });
   window.addEventListener("resize", programar);
   document.addEventListener("scroll", programar, true);
+  // (30-nov-2026) Al terminar una animación (la hoja de presentación que sube, la pantalla de entrada que se
+  // desvanece) se vuelve a medir: si no, las barras quedaban con el color de antes de que la hoja llegara.
+  document.addEventListener("animationend", programar, true);
+  document.addEventListener("transitionend", programar, true);
+  window.addEventListener("load", programar);
+  [300, 800, 1600, 3000].forEach(function (ms) { setTimeout(programar, ms); });
   programar();
 })();
 
