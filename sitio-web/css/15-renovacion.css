@@ -4751,3 +4751,115 @@ html body #perfil-contenido .tb-grid.tb-app:not(#_):not(#__) { display: block !i
   html body #perfil-contenido :is(.tb-barra, .tb-aviso, .tb-grid + .perfil-nota):not(#_):not(#__):not(#___) { display: none !important; }
   html body .mdl-paleta .pal-pie:not(#_):not(#__), html body #cx-atajos:not(#_):not(#__), html body #cx-cobrar small:not(#_):not(#__) { display: none !important; }
 }
+
+/* =====================================================================================================
+   MEJORA VISUAL (30-nov-2026) · el dueño sentía la app «muy plana, muy básica»: más profundidad, color con
+   función y gráficos donde hay datos, sin volverla un circo. Cada punto es independiente (se aprueba o se quita solo).
+   ===================================================================================================== */
+:root {
+  /* Color de la sombra (r, g, b). Por defecto el azul de la marca; cada tipo de indicador pone el suyo (sección 30) */
+  --mv-rgb: 27, 28, 168;
+}
+
+/* 28. Sin «Copiar» al mantener presionado (js/perfil.js anula además el menú del sistema en los controles):
+   botones, iconos, pestañas y barras no seleccionan su texto. Campos y textos normales se siguen pudiendo copiar. */
+html body :is(button, summary, [role="button"], .bm, .bm-it, .bm-qr, .bm-fan, .perfil-cab, #perfil-menu, .tba-t, .tb-tools, .hoy-t, .neg-resumen, svg):not(#_) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+html body :is(button, a, summary, [role="button"], .tba-t, .hoy-t):not(#_) { -webkit-tap-highlight-color: transparent; }
+html body :is(input, textarea, [contenteditable="true"]):not(#_) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+/* 29. Gráfico automático en los indicadores (js/perfil.js, tbMini): bajo la cifra, el gráfico que corresponde a sus
+   datos. La casilla crece para contenerlo; todo mide en % de su ancho y los textos largos se cortan con «…». */
+.mini { display: block; width: 100%; min-width: 0; margin-top: 12px; }
+.tba-t .mini { margin-top: auto; padding-top: 10px; }
+.tb-cuerpo .mini { margin-top: 14px; }
+.mini-linea svg { display: block; width: 100%; height: 40px; overflow: visible; }
+.tba-t .mini-linea svg { height: 34px; }
+.mini-linea .area { fill: var(--ds-marca, #1B1CA8); opacity: .08; }
+.mini-linea .trazo { fill: none; stroke: var(--ds-marca, #1B1CA8); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.mini-ejes { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; color: var(--rp-tenue, #8A91A8); font-size: .6875rem; line-height: 1.2; white-space: nowrap; }
+.mini-ejes > span { flex: none; }
+.mini-ejes em { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; font-weight: 600; }
+.mini-ejes em.sube { color: var(--ds-exito, #047857); }
+.mini-ejes em.baja { color: var(--ds-error, #B91C1C); }
+.mini-pila { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--rp-gris, #EEF0F4); }
+.mini-pila i { display: block; min-width: 3px; height: 100%; background: currentColor; }
+.mini-ley { display: grid; gap: 4px; margin-top: 8px; }
+.mini-ley > span { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: .6875rem; line-height: 1.3; }
+.mini-ley > span > i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.mini-ley > span > span { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--rp-suave, #5B6480); text-overflow: ellipsis; white-space: nowrap; }
+.mini-ley > span > b { flex: none; color: var(--rp-texto, #0E1033); font-weight: 600; }
+.mini-rank { display: grid; gap: 10px; }
+.mini-et { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; font-size: .6875rem; line-height: 1.3; }
+.mini-et > span { min-width: 0; overflow: hidden; color: var(--rp-suave, #5B6480); text-overflow: ellipsis; white-space: nowrap; }
+.mini-et > b { flex: none; color: var(--rp-texto, #0E1033); font-weight: 600; }
+.mini-pista { display: block; height: 5px; margin-top: 3px; overflow: hidden; border-radius: 999px; background: var(--rp-gris, #EEF0F4); }
+.mini-pista > i { display: block; height: 100%; border-radius: 999px; background: currentColor; animation: dbCrece .8s cubic-bezier(.2, .7, .2, 1) both; }
+/* En la app la casilla con gráfico es un poco más ancha para que se lea; la fila sigue deslizándose de lado */
+.tba-fila > .tba-t.con-mini { flex-basis: calc(58% - 5px); }
+@media (min-width: 600px) { .tba-fila > .tba-t.con-mini { flex-basis: calc(36% - 7px); } }
+@media (prefers-reduced-motion: reduce) { .mini-pista > i { animation: none; } }
+
+/* Los gráficos que ya existían en el tablero (barras, torta, columnas, meses) también pasan a los colores de la marca:
+   azul, tinta y plomos, en vez de cian, rosado, violeta y ámbar (13-v4.css). */
+html body .tb-c0:not(#_) { color: #1B1CA8 !important; } html body .tb-c1:not(#_) { color: #11132E !important; } html body .tb-c2:not(#_) { color: #7C83D9 !important; }
+html body .tb-c3:not(#_) { color: #8A91A8 !important; } html body .tb-c4:not(#_) { color: #B7BCEB !important; } html body .tb-c5:not(#_) { color: #D3D7E1 !important; }
+html body #perfil-contenido .tb-card:not(#_):not(#__) { --k1: #8C90E6; --k2: #1B1CA8; }
+
+/* 30. Color por tipo de indicador, sin puntos ni líneas: la sombra de cada casilla toma el color de su grupo con la misma
+   transparencia (ventas azul, crédito violeta, clientes cian, inventario ámbar, finanzas verde, recomendaciones coral).
+   Se percibe el tipo de información sin pintar la casilla. */
+[data-g="ventas"] { --mv-rgb: 27, 28, 168; }
+[data-g="credito"] { --mv-rgb: 123, 99, 245; }
+[data-g="clientes"] { --mv-rgb: 31, 169, 230; }
+[data-g="inventario"] { --mv-rgb: 224, 138, 30; }
+[data-g="finanzas"] { --mv-rgb: 14, 159, 110; }
+[data-g="ia"] { --mv-rgb: 224, 82, 122; }
+html body .hoja-tba .tba-grilla .tba-t:not(#_):not(#__) { box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -14px rgba(var(--mv-rgb), .22); }
+
+/* 31. Profundidad: las tarjetas dejan de verse pegadas al fondo. Sombra doble y suave (teñida de la marca o del tipo de
+   indicador) y, en el computador, al pasar el mouse por una tarjeta que se puede tocar, sube 2 px. */
+html[data-credi-modo] body #perfil-contenido :is(.perfil-tarjeta, .db-card, .tb-card, .pk-card, .sec-cab, .db-kpi, .inf-card, .cup-card, .bf-card, .pts-card, .lb-card, .cont-caja, .tnc, .cat2, .db-ficha, .au-item, .hoy-encab, .hoy-graf, .tba-t):not(#_):not(#__):not(#___):not(#____):not(#_____) { box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -14px rgba(var(--mv-rgb), .22) !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal):not(#_):not(#__):not(#___):not(#____):not(#_____) { box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 8px 24px -14px rgba(var(--mv-rgb), .22) !important; }
+@media (hover: hover) and (pointer: fine) {
+  html[data-credi-modo] body #perfil-contenido :is(.hoy-grid > a.hoy-t:not(.hoy-principal), .tb-card:not(.tb-mas-card), .hoy-graf):not(#_):not(#__):not(#___):not(#____):not(#_____) { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+  html[data-credi-modo] body #perfil-contenido :is(.hoy-grid > a.hoy-t:not(.hoy-principal), .tb-card:not(.tb-mas-card), .hoy-graf):hover:not(#_):not(#__):not(#___):not(#____):not(#_____) { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(16, 24, 40, .05), 0 18px 36px -18px rgba(var(--mv-rgb), .34) !important; }
+  html[data-credi-modo] body #perfil-contenido .tb-editando .tb-card:hover:not(#_):not(#__):not(#___):not(#____):not(#_____) { transform: none; }
+}
+/* En el teléfono, al tocar una casilla se hunde un poco (respuesta inmediata al dedo) */
+@media (max-width: 839px) {
+  html body #perfil-contenido :is(.hoy-grid > a.hoy-t, .tba-t, .hoy-graf):active:not(#_):not(#__) { transform: scale(.98); transition: transform .08s ease; }
+}
+
+/* 32. Atmósfera de marca: el fondo gris niebla lleva, arriba, un velo muy suave de violeta y cian (la malla de la
+   portada, al 7–9 %). Quita lo «plano» sin competir con el contenido; queda fijo al desplazar. */
+html[data-credi-modo] body.ver-perfil:not(#_) {
+  background-image: radial-gradient(900px 420px at 88% -120px, rgba(123, 99, 245, .09), transparent 70%),
+                    radial-gradient(700px 380px at 8% -160px, rgba(31, 169, 230, .07), transparent 70%) !important;
+  background-attachment: fixed !important; background-repeat: no-repeat !important;
+}
+
+/* 33. «Vendido hoy» con la malla de la marca: el azul plano pasa a un degradado azul tinta → índigo con dos luces
+   (violeta y cian) y anillos finos de fondo. Es la cifra más importante del día y ahora se distingue al instante. */
+html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__):not(#___) {
+  background: #1B1CA8 !important;
+  background-image: radial-gradient(120% 90% at 100% 0%, rgba(123, 99, 245, .42), transparent 60%),
+                    radial-gradient(90% 80% at 0% 100%, rgba(31, 169, 230, .26), transparent 62%),
+                    linear-gradient(160deg, #1B1CA8 0%, #2A22B8 55%, #18198F 100%) !important;
+  box-shadow: 0 18px 36px -20px rgba(27, 28, 168, .75) !important;
+}
+html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__):not(#___)::after {
+  content: "" !important; display: block !important; position: absolute !important; z-index: 0 !important; top: -90px; right: -70px; width: 240px; height: 240px;
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 50%; box-shadow: 0 0 0 34px rgba(255, 255, 255, .035), 0 0 0 70px rgba(255, 255, 255, .025); pointer-events: none;
+}
+html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):not(#__):not(#___):not(#____) { background: rgba(255, 255, 255, .11) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10) !important; }
+
+/* 34. Barra inferior: los nombres se cortaban («Product…»). Letra un poco más compacta para que entren completos. */
+@media (max-width: 839px) {
+  html[data-credi-modo] body .bm .bm-it span:not(#_):not(#__) { font-size: .6875rem; letter-spacing: -.01em; }
+}
+@media (max-width: 380px) {
+  html[data-credi-modo] body .bm .bm-it span:not(#_):not(#__) { font-size: .6rem; font-weight: 500; letter-spacing: -.01em; max-width: calc(100% + 4px); margin: 0 -2px; }
+  html[data-credi-modo] body .bm .bm-it[aria-current="page"] span:not(#_):not(#__) { font-weight: 650; }
+  /* El hueco del botón de escanear cede 10 px a las pestañas, para que haya aire entre «Productos» e «Informes» */
+  html[data-credi-modo] body .bm:not(#_):not(#__):not(#___) { grid-template-columns: repeat(3, minmax(0, 1fr)) 64px repeat(3, minmax(0, 1fr)) !important; padding-left: 3px !important; padding-right: 3px !important; }
+}

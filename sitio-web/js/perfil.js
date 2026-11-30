@@ -3792,6 +3792,68 @@
       '</svg><div class="tb-ejes">' + serie.map(function (x) { return '<span>' + esc(x.et) + '</span>'; }).join("") + '</div>';
   }
 
+  // ---------- Gráfico automático (30-nov-2026) ----------
+  // El dueño: cuando un indicador tiene información, que muestre solo el gráfico más razonable y que la casilla crezca
+  // para contenerlo. Bajo la cifra va uno compacto, elegido según lo que cuenta la serie:
+  //   · en el tiempo (meses)            → línea con área (tendencia)
+  //   · partes de un todo (pocas)       → barra apilada con leyenda (composición)
+  //   · lista de clientes / productos   → los 3 primeros en barras finas (ranking)
+  // Todo mide en % del ancho de la casilla (nada se sale) y los textos se cortan con «…».
+  // Colores de los gráficos: los de la marca (azul, tinta y plomos). Rojo y verde solo cuando significan algo
+  // (vencido o moroso / al día o recuperado), como en las apps de finanzas.
+  var TB_TONOS = ["#1B1CA8", "#11132E", "#7C83D9", "#8A91A8", "#B7BCEB", "#D3D7E1"];
+  function tbTono(et, i) {
+    var s = String(et || "").toLowerCase();
+    if (/moros/.test(s)) return "#8E2A25";   // moroso: rojo más oscuro que vencido, para distinguirlos
+    if (/vencid|atrasad/.test(s)) return "#D2554D";
+    if (/al d[ií]a|recuperad|pagad/.test(s)) return "#0E9F6E";
+    return TB_TONOS[i % TB_TONOS.length];
+  }
+  function tbAutoTipo(m, dat) {
+    if (!m || m.g === "ia") return null;
+    var serie = dat && dat.serie || [], conDato = serie.filter(function (x) { return x && x.val > 0; });
+    if (conDato.length < 2) return null;
+    if (m.tipos.indexOf("linea") >= 0 || m.tipos.indexOf("mes") >= 0) return "linea";
+    if (m.tipos.indexOf("columnas") >= 0 && serie.length <= 8) return "parte";
+    return "ranking";
+  }
+  function tbMini(m, dat) {
+    var tipo = tbAutoTipo(m, dat);
+    if (!tipo) return "";
+    var serie = dat.serie;
+    if (tipo === "linea") {
+      var max = Math.max.apply(null, serie.map(function (x) { return x.val; }).concat([1]));
+      var paso = 100 / (serie.length - 1);
+      var pts = serie.map(function (x, i) { return [i * paso, 30 - (x.val / max) * 26]; });
+      var linea = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+      var ult = serie[serie.length - 1], pen = serie[serie.length - 2];
+      var dif = pen && pen.val ? Math.round((ult.val - pen.val) / pen.val * 100) : null;
+      return '<span class="mini mini-linea" role="img" aria-label="Tendencia de ' + esc(serie[0].et) + ' a ' + esc(ult.et) + '">' +
+        '<svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="' + linea + ' L100 32 L0 32 Z"/>' +
+        '<path class="trazo" d="' + linea + '" vector-effect="non-scaling-stroke"/></svg>' +
+        '<span class="mini-ejes"><span>' + esc(serie[0].et) + '</span>' +
+        (dif == null ? '' : '<em class="' + (dif >= 0 ? "sube" : "baja") + '">' + (dif >= 0 ? "▲ " : "▼ ") + Math.abs(dif) + '% vs ' + esc(pen.et) + '</em>') +
+        '<span>' + esc(ult.et) + '</span></span></span>';
+    }
+    if (tipo === "parte") {
+      var total = serie.reduce(function (a, x) { return a + Math.max(0, x.val); }, 0) || 1;
+      var orden = serie.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) { return o.x.val > 0; });
+      return '<span class="mini mini-parte" role="img" aria-label="Composición">' +
+        '<span class="mini-pila">' + orden.map(function (o) {
+          return '<i style="color:' + tbTono(o.x.et, o.i) + ';width:' + (o.x.val / total * 100).toFixed(2) + '%" title="' + esc(o.x.et + ": " + o.x.txt) + '"></i>';
+        }).join("") + '</span>' +
+        '<span class="mini-ley">' + orden.slice().sort(function (a, b) { return b.x.val - a.x.val; }).slice(0, 3).map(function (o) {
+          return '<span style="color:' + tbTono(o.x.et, o.i) + '"><i></i><span>' + esc(o.x.et) + '</span><b>' + Math.round(o.x.val / total * 100) + '%</b></span>';
+        }).join("") + '</span></span>';
+    }
+    var top = serie.filter(function (x) { return x.val > 0; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 3);
+    var tope = top[0].val || 1;
+    return '<span class="mini mini-rank" role="img" aria-label="Los primeros del ranking">' + top.map(function (x, i) {
+      return '<span class="mini-fila" style="color:' + ["#1B1CA8", "#7C83D9", "#A9AFC2"][i] + '"><span class="mini-et"><span>' + esc(x.et) + '</span><b>' + esc(x.txt) + '</b></span>' +
+        '<span class="mini-pista"><i style="width:' + Math.max(4, Math.round(x.val / tope * 100)) + '%"></i></span></span>';
+    }).join("") + '</span>';
+  }
+
   // ---------- Definición de los indicadores ----------
   var METRICAS = [
     { id: "cupo-otorgado", t: "Cupo otorgado", g: "credito", tipos: ["num", "barras", "torta"], calc: function (t) {
@@ -5331,13 +5393,15 @@
   function tbaCasilla(m, dat) {
     var d = {};
     try { d = m.calc(dat) || {}; } catch (e) {}
-    return '<button type="button" class="tba-t" data-tba-ver="' + esc(m.id) + '"><span>' + esc(m.t) + '</span><b>' + esc(d.valor == null ? "—" : String(d.valor)) + '</b>' +
-      (d.sub ? '<small>' + esc(d.sub) + '</small>' : '') + '</button>';
+    var mini = "";
+    try { mini = tbMini(m, d); } catch (e) {}
+    return '<button type="button" class="tba-t' + (mini ? " con-mini" : "") + '" data-tba-ver="' + esc(m.id) + '"><span>' + esc(m.t) + '</span><b>' + esc(d.valor == null ? "—" : String(d.valor)) + '</b>' +
+      (d.sub ? '<small>' + esc(d.sub) + '</small>' : '') + mini + '</button>';
   }
   // Agrupa una lista de indicadores: [[nombre del grupo, [métricas]], …] en el orden de TBA_GRUPOS
   function tbaAgrupar(lista) {
     return TBA_GRUPOS.map(function (g) {
-      return [g[1], lista.filter(function (m) { return tbaGrupo(m) === g[0]; })];
+      return [g[1], lista.filter(function (m) { return tbaGrupo(m) === g[0]; }), g[0]];
     }).filter(function (g) { return g[1].length; });
   }
   function tbAppHtml(dat) {
@@ -5345,7 +5409,7 @@
     var h = '<div class="tba-cab"><h2>Indicadores</h2>' + (visibles.length ? '<button type="button" class="tba-todos" data-tba-todos>Ver todos</button>' : '') + '</div>';
     if (!visibles.length) h += '<p class="perfil-vacio">No hay indicadores en el tablero. Súmalos con «Otros indicadores».</p>';
     h += tbaAgrupar(visibles).map(function (g) {
-      return '<section class="tba-grupo"><h3>' + esc(g[0]) + '</h3><div class="tba-fila">' + g[1].map(function (m) { return tbaCasilla(m, dat); }).join("") + '</div></section>';
+      return '<section class="tba-grupo" data-g="' + g[2] + '"><h3>' + esc(g[0]) + '</h3><div class="tba-fila">' + g[1].map(function (m) { return tbaCasilla(m, dat); }).join("") + '</div></section>';
     }).join("");
     // «Otros indicadores» va aparte: no es un indicador más, es el botón para sumar al tablero los que no están
     var nOcultos = tablero.filter(function (x) { return x.off; }).length;
@@ -5377,7 +5441,7 @@
     var dat = datosTablero();
     var visibles = tablero.filter(function (x) { return !x.off; }).map(function (x) { return metricaDe(x.id); }).filter(Boolean);
     var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Indicadores</h2>' + tbaAgrupar(visibles).map(function (g) {
-      return '<h3 class="bm-g">' + esc(g[0]) + '</h3><div class="tba-grilla">' + g[1].map(function (x) { return tbaCasilla(x, dat); }).join("") + '</div>';
+      return '<h3 class="bm-g">' + esc(g[0]) + '</h3><div class="tba-grilla" data-g="' + g[2] + '">' + g[1].map(function (x) { return tbaCasilla(x, dat); }).join("") + '</div>';
     }).join("") + '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja hoja-tba");
     m.el.addEventListener("click", function (e) {
       var b = e.target.closest("[data-tba-ver]"); if (!b) return;
@@ -5416,7 +5480,10 @@
       grid.innerHTML = tablero.filter(function (x) { return !x.off; }).map(function (x) {
         var m = metricaDe(x.id);
         var d = m.calc(dat);
-        return '<article class="tb-card" data-id="' + x.id + '" data-w="' + x.w + '" data-h="' + x.h + '" draggable="false">' +
+        // Gráfico automático bajo la cifra, salvo que el dueño haya elegido «número» a mano con el botón de tipo
+        var mini = "";
+        if (x.tipo === "num" && !x.manual) { try { mini = tbMini(m, d); } catch (e) {} }
+        return '<article class="tb-card' + (mini ? " tb-con-mini" : "") + '" data-g="' + tbaGrupo(m) + '" data-id="' + x.id + '" data-w="' + x.w + '" data-h="' + x.h + '" draggable="false">' +
           '<div class="tb-cab"><p class="tb-t">' + esc(m.t) + '</p>' +
           '<div class="tb-tools">' +
             '<button type="button" data-acc="ancho" aria-label="Cambiar el ancho" title="Ancho (' + x.w + ' de 4)">' + icoTb("ancho") + '</button>' +
@@ -5424,7 +5491,7 @@
             '<button type="button" data-acc="tipo" aria-label="Cambiar el tipo de gráfico" title="Tipo: ' + x.tipo + '">' + icoTb("tipo") + '</button>' +
             '<button type="button" class="borrar" data-acc="ocultar" aria-label="Ocultar este indicador" title="Ocultar">' + icoTb("ojoNo") + '</button>' +
           '</div></div>' +
-          '<div class="tb-cuerpo">' + cuerpoMetrica(m, d, x.tipo) + '</div>' +
+          '<div class="tb-cuerpo">' + cuerpoMetrica(m, d, x.tipo) + mini + '</div>' +
           '<div class="tb-pie"><button type="button" class="tb-ver" data-acc="ver">' + icoTb("lupa") + ' Ver detalle</button></div>' +
           '</article>';
       }).join("") || '<p class="perfil-vacio" style="grid-column:1/-1">No hay indicadores visibles. Agrégalos desde la casilla del final.</p>';
@@ -5472,6 +5539,7 @@
       if (acc === "tipo") {
         var tipos = metricaDe(id).tipos;
         cfg.tipo = tipos[(tipos.indexOf(cfg.tipo) + 1) % tipos.length];
+        cfg.manual = true;   // eligió el tipo a mano: «número» queda solo como número, sin gráfico automático
       }
       if (acc === "ocultar") { cfg.off = true; }
       guardarTablero();
@@ -12867,6 +12935,16 @@
     var p = bmPres; setTimeout(function () { if (bmPres === p) bmPres = null; }, 400);
   });
   document.addEventListener("pointercancel", function () { if (bmPres) { clearTimeout(bmPres.t); bmPres = null; } });
+  // (30-nov-2026) Al mantener presionado un botón, icono o pestaña con el dedo, el teléfono seleccionaba su texto y
+  // ofrecía «Copiar» (por ejemplo, encima del panel de Escanear). En los controles se anula ese menú del sistema; en
+  // campos y textos normales se puede seguir seleccionando y copiando. Con mouse el clic derecho no cambia.
+  var ultimoToque = 0;
+  document.addEventListener("pointerdown", function (e) { if (e.pointerType === "touch") ultimoToque = Date.now(); }, true);
+  document.addEventListener("contextmenu", function (e) {
+    if (Date.now() - ultimoToque > 2500 || !e.target.closest) return;
+    if (e.target.closest("input, textarea, [contenteditable='true']")) return;
+    if (e.target.closest("button, a, summary, label, [role='button'], [role='tab'], [role='menuitem'], .bm, .perfil-cab, .perfil-lateral, svg, img")) e.preventDefault();
+  });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && bmFan) cerrarAtajos(); });
   window.addEventListener("hashchange", cerrarAtajos);
   document.addEventListener("click", function (e) {
