@@ -3056,6 +3056,13 @@ html body .mdl-asignar .pv-monto input:not(#_):not(#__):not(#___) { width: 100% 
 .cx-menu-op button > span:last-child { display: flex; flex-direction: column; min-width: 0; }
 .cx-menu-op b { font-size: .8125rem; }
 .cx-menu-op small { font-size: .6875rem; color: var(--suave); line-height: 1.3; }
+/* (29-nov-2026) «Opciones» de la caja en una ventana al centro (como «Ventas activas»): la lista va dentro, sin caja propia */
+html body .mdl.mdl-cx-op:not(#_) { width: min(460px, calc(100vw - 32px)); }
+html body .mdl-cx-op .cx-menu-op:not(#_):not(#__) { position: static !important; inset: auto !important; min-width: 0 !important; width: 100% !important; margin-top: 12px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; transform: none !important; }
+html body .mdl-cx-op .cx-menu-op button:not(#_):not(#__) { padding: 12px !important; border-radius: 12px !important; }
+html body .mdl-cx-op .cx-menu-op b:not(#_) { font-size: .9375rem; }
+html body .mdl-cx-op .cx-menu-op small:not(#_) { font-size: .8125rem; }
+html body .mdl-cx-op .cx-menu-cab:not(#_) { margin: 0 0 8px; padding: 0 12px 12px; border-bottom: 1px solid var(--rp-linea, #E6E8EF); }
 #perfil-contenido .cx-atajos-tabla td { padding: 5px 8px; font-size: .8125rem; }
 #perfil-contenido .cx-atajo-k { white-space: nowrap; font-weight: 700; }
 /* Informacion en vivo del boton Opciones y cabecera del menu */
@@ -3686,7 +3693,7 @@ html[data-credi-modo] body #perfil-contenido :is(.hoy, .perfil-tarjeta, .db-card
 
 /* Tarjeta destacada del resumen (29-nov-2026): tinta oscura sólida, sin degradado ni puntos. Es el dato más importante
    del día y se distingue por contraste, no por efectos (como el saldo de las apps de banco). */
-html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__) { position: relative !important; overflow: hidden !important; border: 0 !important; border-radius: 20px !important; background: var(--rp-tinta, #11132E) !important; background-image: none !important; box-shadow: none !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__) { position: relative !important; overflow: hidden !important; border: 0 !important; border-radius: 20px !important; background: var(--ds-marca, #1B1CA8) !important; background-image: none !important; box-shadow: none !important; }
 html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal:not(#_):not(#__)::before { content: none !important; display: none !important; }
 html[data-credi-modo] body #perfil-contenido .hoy-t.hoy-principal > *:not(#_) { position: relative !important; z-index: 1 !important; }
 
@@ -3832,6 +3839,11 @@ html body .in-izq ::selection, html body #vista-registro .reg-izq ::selection { 
   html body .perfil .perfil-lateral:not(#_):not(#__) { margin-left: 14px !important; margin-right: 0 !important; }
   html[data-menu-lado="derecha"] body .perfil .perfil-principal:not(#_):not(#__) { padding-left: 14px !important; padding-right: 20px !important; }
   html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__) { margin-left: 0 !important; margin-right: 14px !important; }
+}
+/* (29-nov-2026) Menú anclado (rediseño): a la izquierda ya toca el borde, pero a la derecha seguía con el margen de 14 px
+   del menú flotante y no tocaba el borde. Con el menú a la derecha todo es el espejo exacto del lado izquierdo. */
+@media (min-width: 840px) {
+  html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___) { margin-left: 0 !important; margin-right: 0 !important; }
 }
 
 /* =====================================================================================
@@ -4348,9 +4360,9 @@ html body .perfil:not(.contraido) .perfil-lateral .perfil-rol:not(#_):not(#__):n
 html body .perfil:not(.contraido) .perfil-lateral #perfil-nombre-btn:not(#_):not(#__):not(#___) { border-color: var(--rp-linea) !important; background: var(--rp-fondo) !important; box-shadow: none !important; }
 
 /* 3. Barra superior: buscador gris y botones en círculos de línea fina (computador, tablet y teléfono) */
-html[data-credi-modo] body .perfil-cab #pf-buscar:not(#_):not(#__):not(#___) { border: 1px solid transparent !important; background: var(--rp-gris) !important; box-shadow: none !important; }
+html[data-credi-modo] body .perfil-cab #pf-buscar:not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; border-radius: 12px !important; background: #F8F9FB !important; box-shadow: none !important; overflow: hidden; }   /* (29-nov-2026) contenedor redondeado igual que el campo: antes quedaba un rectángulo recto detrás, y el gris era muy oscuro */
 html[data-credi-modo] body .perfil-cab #pf-buscar:focus-within:not(#_):not(#__):not(#___) { border-color: var(--ds-marca) !important; background: #FFFFFF !important; }
-html[data-credi-modo] body .perfil-cab #pf-buscar :is(input, svg, button):not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; background: transparent !important; }
+html[data-credi-modo] body .perfil-cab #pf-buscar :is(input, svg, button):not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; background: transparent !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; }
 html[data-credi-modo] body .perfil-cab #pf-buscar input::placeholder { color: var(--rp-tenue) !important; }
 html[data-credi-modo] body .perfil-cab :is(.perfil-hamb, #perfil-extras-btn, #perfil-notif):not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; border-radius: 50% !important; background: #FFFFFF !important; color: var(--rp-texto) !important; box-shadow: none !important; }
 html[data-credi-modo] body .perfil-cab :is(.perfil-hamb, #perfil-extras-btn, #perfil-notif):hover:not(#_):not(#__):not(#___) { background: var(--rp-gris) !important; }
@@ -4358,7 +4370,7 @@ html[data-credi-modo] body .perfil-cab :is(.perfil-hamb, #perfil-extras-btn, #pe
 html[data-credi-modo] body .perfil-cab #perfil-cuenta-btn:not(#_):not(#__):not(#___) { background: transparent !important; }
 @media (max-width: 839px) {
   /* Teléfono: el buscador cerrado es un círculo blanco más, igual que los otros botones */
-  html[data-credi-modo] body .perfil-cab #pf-buscar:not(:focus-within):not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; background: #FFFFFF !important; }
+  html[data-credi-modo] body .perfil-cab #pf-buscar:not(:focus-within):not(#_):not(#__):not(#___) { border: 1px solid var(--rp-linea) !important; border-radius: 50% !important; background: #FFFFFF !important; }
   html[data-credi-modo] body .perfil-cab #pf-buscar:not(:focus-within) .pf-lupa:not(#_):not(#__):not(#___) { color: var(--rp-texto) !important; }
   html[data-credi-modo] body .perfil-cab:not(#_):not(#__):not(#___) { padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important; padding-bottom: 10px !important; }
 }
@@ -4380,7 +4392,7 @@ html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-princi
 html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal) > small:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; }
 html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-principal):hover:not(#_):not(#__):not(#___) { border-color: #D5D9E4 !important; }
 /* «Vendido hoy»: los datos secundarios son placas planas, sin borde ni vidrio */
-html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):not(#__):not(#___) { border: 0 !important; border-radius: 12px !important; background: rgba(255, 255, 255, .08) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):not(#__):not(#___) { border: 0 !important; border-radius: 12px !important; background: rgba(255, 255, 255, .12) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
 html[data-credi-modo] body #perfil-contenido .hoy-principal > b:not(#_):not(#__):not(#___) { color: #FFFFFF !important; font-weight: 700 !important; letter-spacing: -.03em !important; }
 
 /* 6. Botones: píldora. Principal azul; secundario gris relleno sin borde (el «Set» de HopOn) */
@@ -4456,6 +4468,7 @@ html[data-credi-modo] body #perfil-contenido .barra-herr:not(#_):not(#__):not(#_
 
 /* 11. Gestos táctiles (js/responsive.js): flecha de «volver» que sigue al dedo y rueda de «refrescar» */
 .gs-atras { position: fixed; z-index: 9500; top: 0; left: -8px; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--rp-linea); border-radius: 50%; background: #FFFFFF; color: var(--rp-texto); box-shadow: 0 8px 24px -10px rgba(16, 24, 40, .35); opacity: 0; pointer-events: none; transition: opacity .15s, background-color .15s, color .15s; }
+.gs-atras.gs-der { left: auto; right: -8px; }   /* menú a la derecha: la flecha sale del borde derecho (espejo) */
 .gs-atras svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .gs-atras.listo { border-color: var(--ds-marca); background: var(--ds-marca); color: #FFFFFF; }
 .gs-refrescar { position: fixed; z-index: 9500; top: calc(56px + env(safe-area-inset-top, 0px)); left: 50%; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--rp-linea); border-radius: 50%; background: #FFFFFF; color: var(--rp-suave); box-shadow: 0 8px 24px -10px rgba(16, 24, 40, .35); opacity: 0; pointer-events: none; transform: translate(-50%, 0); transition: opacity .15s, color .15s; }
@@ -4582,3 +4595,19 @@ html body .tk-pantalla .tk-sec:not(#_) { color: var(--rp-suave); font-weight: 70
 html body .tk-pantalla .tk-nota:not(#_) { border: 0; border-radius: 12px; background: #F8F9FB; color: var(--rp-suave); }
 html body .tk-pantalla .tk-gracias:not(#_) { font-size: 15px; font-weight: 700; }
 html[data-credi-modo="oscuro"] body .tk-pantalla:not(#_):not(#__) { filter: none; }
+
+/* =====================================================================================
+   20. MENÚ A LA DERECHA = ESPEJO DEL DISEÑO ORIGINAL (29-nov-2026)
+   El dueño: con el menú a la derecha, el ENCABEZADO y el MENÚ se ven en espejo del modo original (el contenido de
+   cada sección no cambia). Encabezado: ☰ y buscador a la derecha, iconos a la izquierda. Menú: iconos a la derecha.
+   Los textos se siguen leyendo de izquierda a derecha (unicode-bidi: plaintext) y los campos y dibujos no se invierten.
+   ===================================================================================== */
+html[data-menu-lado="derecha"] body .perfil :is(.perfil-cab, .perfil-lateral):not(#_),
+html[data-menu-lado="derecha"] body .perfil :is(.perfil-cab, .perfil-lateral) *:not(#_) { direction: rtl; unicode-bidi: plaintext; }
+html[data-menu-lado="derecha"] body .perfil :is(input, textarea, select, svg, canvas, kbd, table, .rv-graf, .tj, .mp-lienzo, .maplibregl-map):not(#_):not(#__),
+html[data-menu-lado="derecha"] body .perfil :is(table, .rv-graf, .tj, .mp-lienzo, .maplibregl-map) *:not(#_):not(#__) { direction: ltr; unicode-bidi: isolate; }
+/* La agarradera del menú ya se invertía a mano: con el espejo queda al derecho */
+html[data-menu-lado="derecha"] body .perfil .perfil-lateral .perfil-asa:not(#_):not(#__) { flex-direction: row; }
+
+/* (29-nov-2026) El logo del menú del perfil lleva al Resumen y refresca (js/navegacion.js) */
+html body .perfil .perfil-lateral .perfil-marca:not(#_) { cursor: pointer; }

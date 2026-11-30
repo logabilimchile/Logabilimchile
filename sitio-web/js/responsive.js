@@ -369,7 +369,8 @@
   function menuAbierto() { var r = raiz(); return !!(r && r.classList.contains("menu-abierto")); }
   function ladoDerecho() { return document.documentElement.getAttribute("data-menu-lado") === "derecha"; }
   function hojaAbierta() { var v = document.querySelectorAll(".mdl-velo"); return v.length ? v[v.length - 1] : null; }
-  function scroller() { return document.getElementById("perfil-scroll"); }
+  // (29-nov-2026) La zona que se desplaza: la del perfil o la de las páginas del sitio (ayuda, términos, blog…)
+  function scroller() { return document.getElementById(document.body.classList.contains("ver-pagina") ? "vista-scroll" : "perfil-scroll"); }
   function arriba() {
     var s = scroller(), d = document.scrollingElement || document.documentElement;
     return (!s || s.scrollTop <= 0) && d.scrollTop <= 0;
@@ -412,6 +413,9 @@
       setTimeout(function () { r.classList.remove("girando", "listo"); r.style.cssText = ""; }, 500);
       return;
     }
+    // (29-nov-2026) Refrescar deja a la persona en la MISMA página (sección del perfil o página del sitio): se anota antes
+    // de recargar y js/navegacion.js la restaura si al volver la dirección llegara sin ella. Solo el logo lleva al inicio.
+    try { sessionStorage.setItem("credi_refresco", JSON.stringify({ h: location.hash.replace(/^#/, ""), t: Date.now() })); } catch (e) {}
     setTimeout(function () { location.reload(); }, 250);
   }
 
@@ -427,8 +431,10 @@
       return;
     }
     if (menuAbierto()) { g.tipo = "menu?"; g.menu = document.getElementById("perfil-lateral"); return; }
-    if (t.clientX <= BORDE) { g.tipo = "atras?"; return; }
-    if (document.body.classList.contains("ver-perfil") && arriba()) g.tipo = "refrescar?";
+    // Con el menú a la derecha todo va en espejo: «volver» se desliza desde el borde derecho hacia la izquierda
+    if (ladoDerecho() ? t.clientX >= window.innerWidth - BORDE : t.clientX <= BORDE) { g.tipo = "atras?"; return; }
+    // (29-nov-2026) Tirar para refrescar en todo el sitio (perfil, páginas e inicio), también en la app y la tablet
+    if (arriba()) g.tipo = "refrescar?";
   }, { passive: true });
 
   document.addEventListener("touchmove", function (e) {
@@ -440,7 +446,7 @@
       if (Math.abs(g.dx) < 10 && Math.abs(g.dy) < 10) return;
       var horiz = Math.abs(g.dx) > Math.abs(g.dy);
       var base = g.tipo.slice(0, -1);
-      if (base === "atras" && horiz && g.dx > 0) g.tipo = "atras";
+      if (base === "atras" && horiz && (ladoDerecho() ? g.dx < 0 : g.dx > 0)) g.tipo = "atras";
       else if (base === "menu" && horiz && (ladoDerecho() ? g.dx > 0 : g.dx < 0)) g.tipo = "menu";
       else if (base === "refrescar" && !horiz && g.dy > 0 && arriba()) g.tipo = "refrescar";
       else if (base === "hoja" && !horiz && g.dy > 0) g.tipo = "hoja";
@@ -449,9 +455,10 @@
     if (e.cancelable) e.preventDefault();
     var d, lim;
     if (g.tipo === "atras") {
-      d = Math.max(0, g.dx); lim = d >= UMBRAL_ATRAS;
-      var f = crearFlecha();
-      f.style.transform = "translate(" + Math.min(d * .5, 56) + "px, " + (g.y - 22) + "px) scale(" + (lim ? 1.1 : 1) + ")";
+      d = Math.max(0, ladoDerecho() ? -g.dx : g.dx); lim = d >= UMBRAL_ATRAS;
+      var f = crearFlecha(), der = ladoDerecho();
+      f.classList.toggle("gs-der", der);
+      f.style.transform = "translate(" + (der ? -Math.min(d * .5, 56) : Math.min(d * .5, 56)) + "px, " + (g.y - 22) + "px) scale(" + (lim ? 1.1 : 1) + ")" + (der ? " scaleX(-1)" : "");
       f.style.opacity = String(Math.min(1, d / UMBRAL_ATRAS));
       f.classList.toggle("listo", lim);
     } else if (g.tipo === "menu" && g.menu) {

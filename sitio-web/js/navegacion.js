@@ -92,7 +92,28 @@
       ir("perfil-resumen");
     }
   });
+  // (29-nov-2026) Refrescar (tirar hacia abajo en el teléfono, la tablet o la app) vuelve a la MISMA página: js/responsive.js
+  // anota la página antes de recargar y, si la dirección vuelve sin ella, se restaura aquí. Solo el logo lleva al inicio.
+  function paginaInicial() {
+    var h = location.hash.slice(1), r = null;
+    try { r = JSON.parse(sessionStorage.getItem("credi_refresco") || "null"); sessionStorage.removeItem("credi_refresco"); } catch (e) {}
+    if (!h && r && r.h && Date.now() - (r.t || 0) < 60000) {
+      h = r.h;
+      try { history.replaceState(null, "", location.pathname + location.search + "#" + h); } catch (e) {}
+    }
+    return h;
+  }
+  // El logo (del menú del perfil o de las páginas) lleva a la página principal y la refresca: el Resumen con la sesión
+  // abierta o el inicio del sitio sin ella. El logo de la portada ya lo hace (data-recargar).
+  document.addEventListener("click", function (e) {
+    var logo = e.target.closest && e.target.closest(".perfil-lateral .perfil-marca, #pg-logo");
+    if (!logo) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    try { sessionStorage.removeItem("credi_refresco"); history.replaceState(null, "", location.pathname + location.search + (haySesion() ? "#perfil-resumen" : "")); } catch (er) {}
+    location.reload();
+  }, true);
   // La primera vista espera a que la base de datos termine de cargar desde la nube
-  if (window.CREDI_DB && window.CREDI_DB.listo) window.CREDI_DB.listo.then(function () { mostrar(location.hash.slice(1)); });
-  else mostrar(location.hash.slice(1));
+  var inicial = paginaInicial();
+  if (window.CREDI_DB && window.CREDI_DB.listo) window.CREDI_DB.listo.then(function () { mostrar(location.hash.slice(1) || inicial); });
+  else mostrar(inicial);
 })();

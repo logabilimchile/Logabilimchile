@@ -9133,7 +9133,12 @@
         '</div><p class="campo-ayuda">Firma con el dedo, un lápiz o el mouse. Las firmas quedan en el arqueo y en el comprobante.</p>' +
         '<p class="mdl-error" id="cc-err" role="alert"></p>' +
         '<div class="mdl-acc"><button type="button" class="rc-sec" id="cc-imprimir">🖨 Imprimir</button><button type="button" class="rc-btn" id="cc-cerrar">' + (multi ? 'Cerrar su caja y dejar el puesto' : 'Cerrar caja y terminar turno') + '</button></div>' +
-        '<div class="cc-fin" id="cc-fin" hidden><p class="vt-msg ok" id="cc-ok"></p><div class="mdl-acc">' + menuDescarga("cc-dl", ["pdf", "csv"]) + '<button type="button" class="rc-sec" id="cc-imprimir2">🖨 Imprimir informe</button><button type="button" class="rc-btn" data-cerrar>Listo</button></div></div>' +
+        '<div class="cc-fin" id="cc-fin" hidden><p class="vt-msg ok" id="cc-ok"></p>' +
+          // (29-nov-2026) Si era el último cajero en sesión, la caja queda sin cajeros: se elige cerrarla (termina la sesión
+          // de caja del día y ya no queda nadie en sesión) o abrir otra sesión con un cajero. Sin cajero no se puede vender.
+          '<div class="cc-ultimo" id="cc-ultimo" hidden><p class="mdl-p"><b>Era el último cajero en sesión.</b> La caja no puede quedar abierta sin un cajero asignado: ciérrala o abre otra sesión de caja con un cajero.</p>' +
+            '<div class="mdl-acc"><button type="button" class="rc-sec" id="cc-otra">Abrir otra sesión de caja</button><button type="button" class="rc-btn" id="cc-cerrar-caja">Cerrar caja</button></div></div>' +
+          '<div class="mdl-acc" id="cc-fin-acc">' + menuDescarga("cc-dl", ["pdf", "csv"]) + '<button type="button" class="rc-sec" id="cc-imprimir2">🖨 Imprimir informe</button><button type="button" class="rc-btn" data-cerrar id="cc-listo">Listo</button></div></div>' +
       '</div></div>', "mdl-ancha mdl-cierre");
     var q = function (s) { return m.el.querySelector(s); }, reg = null, firmas = null;
     m.el.addEventListener("click", function (e) { var b = e.target.closest("[data-cc-borrar]"); if (b && firmas) firmas[b.getAttribute("data-cc-borrar")].limpiar(); });
@@ -9258,8 +9263,27 @@
       q("#cc-err").textContent = "";
       q("#cc-cuerpo").querySelectorAll("input, textarea").forEach(function (x) { x.disabled = true; });
       q("#cc-cerrar").hidden = true; q("#cc-imprimir").hidden = true; q("#cc-fin").hidden = false;
-      q("#cc-ok").textContent = multi ? "Sesión de caja " + reg.id + " de " + nomC + " cerrada. Dejó el puesto " + numPuesto(cj.n) + " y el arqueo quedó en «Arqueo de caja» y en su registro. " + (NEGOCIO.turno && puestos().length ? "Los demás cajeros siguen vendiendo." : "Era el último cajero en sesión: la caja quedó cerrada. El turno sigue abierto: ciérralo en Turno cuando terminen.")
+      // (29-nov-2026) Cada arqueo cierra la sesión de ese cajero. Con más cajeros en sesión la caja sigue abierta sola; si era
+      // el último, se ofrece cerrar la caja (o abrir otra sesión con un cajero): una caja abierta siempre tiene su cajero.
+      var quedanCj = NEGOCIO.turno ? puestos() : [], ultimo = multi && !quedanCj.length && !op.despues && !!NEGOCIO.turno;
+      q("#cc-ok").textContent = multi ? "Arqueo " + reg.id + " de " + nomC + " guardado: su sesión de caja quedó cerrada y dejó el puesto " + numPuesto(cj.n) + ". " +
+          (quedanCj.length ? "La caja sigue abierta con " + quedanCj.map(function (p) { return p.cajero; }).join(", ") + "." : "")
         : "Caja cerrada (" + reg.id + "). El turno de " + t.cajero + " terminó y el cierre quedó en «Arqueo de caja» y en su registro de turnos.";
+      if (ultimo) {
+        q("#cc-ultimo").hidden = false; q("#cc-listo").hidden = true;
+        q("#cc-cerrar-caja").addEventListener("click", function () {
+          // Ya no queda ninguna sesión de cajero abierta: se cierra la caja y nadie queda en sesión
+          if (puestos().length) { q("#cc-err").textContent = "Otro cajero abrió una sesión de caja mientras tanto: primero su arqueo."; return; }
+          try { window.CREDI_DB.terminarTurno(NEGOCIO.id, reg.id); } catch (ex) { q("#cc-err").textContent = ex.message; return; }
+          clientesDe = null; cargarSesion();
+          q("#cc-ultimo").hidden = true; q("#cc-listo").hidden = false; q("#cc-listo").focus();
+          q("#cc-ok").textContent = "Caja cerrada. Arqueo " + reg.id + " de " + nomC + " guardado y no queda ningún cajero en sesión. Para volver a vender, abre una nueva sesión de caja.";
+        });
+        q("#cc-otra").addEventListener("click", function () {
+          m.cerrar();
+          setTimeout(function () { if (NEGOCIO.turno) asignarPuesto(); }, 150);
+        });
+      }
       avisarDueno((multi ? "Arqueo " : "Cierre de caja ") + reg.id + " de " + nomC + " por " + reg.cerradoPor + ": " + (reg.diferencia ? (reg.diferencia < 0 ? "faltan " : "sobran ") + pesos(Math.abs(reg.diferencia)) : "cuadrada en $0") + ".", "informe", { tipo: "cierre", id: reg.id });
       clientesDe = null; cargarSesion();
       // Al cerrar esta ventana, la caja queda bloqueada hasta que se inicie el próximo turno
@@ -10100,15 +10124,27 @@
     (function () {
       var caja = $("cx-menu"), btn = $("cx-menu-btn"), op = caja ? caja.querySelector(".cx-menu-op") : null;
       if (!caja || !btn || !op) return;
+      // (29-nov-2026) Las opciones se abren en una ventana al centro de la pantalla con el fondo difuminado, igual que
+      // «Ventas activas» (antes era un menú desplegable pegado al botón). Los botones son los mismos: se trasladan a la
+      // ventana mientras está abierta y vuelven a la barra de la caja al cerrarla.
+      var cerrarOp = null;
       btn.addEventListener("click", function (e) {
         e.stopPropagation();
-        op.hidden = !op.hidden;
-        btn.setAttribute("aria-expanded", String(!op.hidden));
-        if (!op.hidden) { refrescarMenuCaja(); flotar(op, btn); }
+        refrescarMenuCaja();
+        var m = abrirModal('<div class="fl-cab"><div><h2>Opciones de la caja</h2></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div><div class="cx-op-cuerpo"></div>', "mdl-cx-op");
+        op.hidden = false; m.el.querySelector(".cx-op-cuerpo").appendChild(op);
+        btn.setAttribute("aria-expanded", "true"); cerrarOp = m.cerrar;
+        var velo = m.el.parentNode, capa = velo.parentNode, mo = new MutationObserver(function () {
+          if (velo.isConnected) return;
+          mo.disconnect(); cerrarOp = null; op.hidden = true; btn.setAttribute("aria-expanded", "false");
+          if (caja.isConnected) caja.appendChild(op);
+        });
+        mo.observe(capa, { childList: true });
       });
+      // Al elegir una opción se cierra la ventana antes de que la opción abra la suya
       op.addEventListener("click", function (e) {
-        if (e.target.closest("[role='menuitem']")) { op.hidden = true; btn.setAttribute("aria-expanded", "false"); devolverFlotante(op); }
-      });
+        if (e.target.closest("[role='menuitem']") && cerrarOp) cerrarOp();
+      }, true);
       refrescarMenuCaja();
       var t = setInterval(function () {
         if (!document.getElementById("cx-menu-btn")) { clearInterval(t); return; }
@@ -12270,19 +12306,24 @@
     if (a.closest("#perfil-menu") || a.hasAttribute("data-volver")) { origenNav = null; return; }
     if (a.getAttribute("data-perfil") !== secActual) origenNav = { id: secActual, t: tituloSeccion(secActual) };
   }, true);
-  // Submenús plegados (se recuerda en este equipo)
-  function menuPlegado(id) { try { return (JSON.parse(localStorage.getItem("credi_menu_plegado") || "{}"))[id] === true; } catch (e) { return false; } }
+  // (29-nov-2026) Submenús en acordeón: el menú parte CONTRAÍDO y se abre uno a la vez. Al abrir un submenú se cierra el
+  // que estaba abierto. Se recuerda en este equipo cuál quedó abierto (uno solo). El submenú de la sección en la que estás
+  // se ve siempre, para no perder de vista dónde estás.
+  function menuAbiertoId() { try { return localStorage.getItem("credi_menu_abierto") || ""; } catch (e) { return ""; } }
+  function menuPlegado(id) { return menuAbiertoId() !== id; }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-plegar]");
     if (!b) return;
     e.preventDefault(); e.stopPropagation();
-    var id = b.getAttribute("data-plegar"), estado = {};
-    try { estado = JSON.parse(localStorage.getItem("credi_menu_plegado") || "{}"); } catch (er) {}
-    estado[id] = !estado[id];
-    try { localStorage.setItem("credi_menu_plegado", JSON.stringify(estado)); } catch (er) {}
-    b.setAttribute("aria-expanded", String(!estado[id]));
-    b.title = (estado[id] ? "Mostrar" : "Ocultar") + " submenú";
-    document.querySelectorAll('#perfil-menu li[data-padre="' + id + '"]').forEach(function (li) { li.hidden = estado[id] && !li.querySelector('[aria-current="page"]'); });
+    var id = b.getAttribute("data-plegar"), abierto = menuAbiertoId() === id ? "" : id;
+    try { if (abierto) localStorage.setItem("credi_menu_abierto", abierto); else localStorage.removeItem("credi_menu_abierto"); } catch (er) {}
+    document.querySelectorAll("#perfil-menu [data-plegar]").forEach(function (x) {
+      var pid = x.getAttribute("data-plegar"), plegado = pid !== abierto, t = x.closest("li").querySelector("a span");
+      x.setAttribute("aria-expanded", String(!plegado));
+      x.title = (plegado ? "Mostrar" : "Ocultar") + " submenú";
+      x.setAttribute("aria-label", (plegado ? "Mostrar" : "Ocultar") + " el submenú de " + (t ? t.textContent : ""));
+      document.querySelectorAll('#perfil-menu li[data-padre="' + pid + '"]').forEach(function (li) { li.hidden = plegado && !li.querySelector('[aria-current="page"]'); });
+    });
   }, true);
   var GRUPO_MENU = { resumen: "Inicio", caja: "Ventas", cierres: "Ventas", pedidos: "Ventas", "historial-neg": "Ventas", compras: "Ventas", libro: "Ventas", cupones: "Ventas",
     clientes: "Clientes", ranking: "Clientes", "nuevo-cliente": "Clientes", tarjetas: "Clientes", puntos: "Puntos", vitrina: "Puntos",
