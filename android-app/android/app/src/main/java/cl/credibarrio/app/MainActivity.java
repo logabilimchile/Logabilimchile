@@ -285,33 +285,72 @@ public class MainActivity extends BridgeActivity {
      *  así que ese fondo se pinta en dos mitades: la de arriba con un color y la de abajo con el otro. */
     @JavascriptInterface
     public void barras(final String arriba, final boolean claraArriba, final String abajo, final boolean claraAbajo) {
+      barrasSuave(arriba, claraArriba, abajo, claraAbajo, 0);
+    }
+
+    /** (30-nov-2026) Igual que barras(), pero el cambio de color dura «ms» milisegundos: así las barras del teléfono
+     *  se oscurecen y aclaran al mismo ritmo que el velo de la página (la hoja de Escanear), en vez de saltar de golpe
+     *  y quedar desfasadas. Con ms = 0 el cambio es inmediato. */
+    @JavascriptInterface
+    public void barrasSuave(final String arriba, final boolean claraArriba, final String abajo, final boolean claraAbajo, final int ms) {
       runOnUiThread(new Runnable() {
         public void run() {
-          try {
-            final int a = Color.parseColor(arriba), b = Color.parseColor(abajo);
-            getWindow().setStatusBarColor(a);
-            getWindow().setNavigationBarColor(b);
-            getWindow().getDecorView().setBackground(new android.graphics.drawable.Drawable() {
-              private final android.graphics.Paint p = new android.graphics.Paint();
-              @Override public void draw(@NonNull android.graphics.Canvas canvas) {
-                android.graphics.Rect r = getBounds();
-                int medio = r.top + r.height() / 2;
-                p.setColor(a); canvas.drawRect(r.left, r.top, r.right, medio, p);
-                p.setColor(b); canvas.drawRect(r.left, medio, r.right, r.bottom, p);
-              }
-              @Override public void setAlpha(int alpha) {}
-              @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
-              @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
-            });
-            androidx.core.view.WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-            ic.setAppearanceLightStatusBars(claraArriba);
-            ic.setAppearanceLightNavigationBars(claraAbajo);
-          } catch (Exception e) {
-            // color no válido: queda como estaba
-          }
+          try { pintarBarras(Color.parseColor(arriba), claraArriba, Color.parseColor(abajo), claraAbajo, ms); }
+          catch (Exception e) { /* color no válido: queda como estaba */ }
         }
       });
     }
+  }
+
+  // ---- Barras del teléfono (franja del reloj y barra de gestos) ----
+  private int colorArriba = 0xFFF4F5F8, colorAbajo = 0xFFFFFFFF;
+  private android.animation.ValueAnimator animBarras;
+  /** Fondo de la ventana en dos mitades (Android 15+ muestra ese fondo detrás de las barras transparentes). */
+  private final android.graphics.drawable.Drawable fondoBarras = new android.graphics.drawable.Drawable() {
+    private final android.graphics.Paint p = new android.graphics.Paint();
+    @Override public void draw(@NonNull android.graphics.Canvas canvas) {
+      android.graphics.Rect r = getBounds();
+      int medio = r.top + r.height() / 2;
+      p.setColor(colorArriba); canvas.drawRect(r.left, r.top, r.right, medio, p);
+      p.setColor(colorAbajo); canvas.drawRect(r.left, medio, r.right, r.bottom, p);
+    }
+    @Override public void setAlpha(int alpha) {}
+    @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+    @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+  };
+
+  private void aplicarColores(int a, int b) {
+    colorArriba = a; colorAbajo = b;
+    getWindow().setStatusBarColor(a);
+    getWindow().setNavigationBarColor(b);
+    android.view.View d = getWindow().getDecorView();
+    if (d.getBackground() != fondoBarras) d.setBackground(fondoBarras); else fondoBarras.invalidateSelf();
+  }
+
+  private void pintarBarras(final int a, final boolean claraA, final int b, final boolean claraB, int ms) {
+    if (animBarras != null) animBarras.cancel();
+    final androidx.core.view.WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+    if (ms <= 0) {
+      aplicarColores(a, b);
+      ic.setAppearanceLightStatusBars(claraA);
+      ic.setAppearanceLightNavigationBars(claraB);
+      return;
+    }
+    final int a0 = colorArriba, b0 = colorAbajo;
+    final android.animation.ArgbEvaluator mezcla = new android.animation.ArgbEvaluator();
+    animBarras = android.animation.ValueAnimator.ofFloat(0f, 1f);
+    animBarras.setDuration(Math.min(ms, 600));
+    animBarras.setInterpolator(new android.view.animation.LinearInterpolator());
+    animBarras.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+      boolean iconos = false;
+      @Override public void onAnimationUpdate(@NonNull android.animation.ValueAnimator va) {
+        float f = (float) va.getAnimatedValue();
+        aplicarColores((int) mezcla.evaluate(f, a0, a), (int) mezcla.evaluate(f, b0, b));
+        // Los iconos (hora, batería) cambian de claro a oscuro a mitad de camino, cuando el fondo ya cambió
+        if (!iconos && f >= .5f) { iconos = true; ic.setAppearanceLightStatusBars(claraA); ic.setAppearanceLightNavigationBars(claraB); }
+      }
+    });
+    animBarras.start();
   }
 
   public class PuenteArchivos {

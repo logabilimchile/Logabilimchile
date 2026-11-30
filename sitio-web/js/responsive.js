@@ -280,11 +280,43 @@
     var p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
     return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
   }
+  // (30-nov-2026) Una capa que se está animando (el velo de Escanear que aparece o se va): cuánto le falta, para que
+  // las barras del teléfono cambien de color al mismo ritmo en vez de saltar de golpe.
+  var duracion = 0;
+  function anotarAnimacion(el) {
+    if (!el.getAnimations) return;
+    el.getAnimations().forEach(function (an) {
+      try {
+        var t = an.effect.getComputedTiming();
+        var resta = (t.endTime - (an.currentTime || 0)) / (an.playbackRate || 1);
+        if (an.playState === "running" && isFinite(resta) && resta > duracion) duracion = Math.min(resta, 600);
+      } catch (e) {}
+    });
+  }
+  // Una ventana que se está cerrando (clase «saliendo») ya no cuenta: las barras van directo al color de lo que queda
+  function saliendo(el) { return !!(el.closest && el.closest(".saliendo")); }
   // Color real de un punto: se suman las capas semitransparentes (encabezados de vidrio) hasta llegar a una opaca
   function colorEn(x, y) {
-    var el = document.elementFromPoint(x, y), capas = [];
+    var pila = document.elementsFromPoint ? document.elementsFromPoint(x, y) : [document.elementFromPoint(x, y)], el = null, capas = [];
+    for (var j = 0; j < pila.length; j++) {
+      if (pila[j] && saliendo(pila[j])) { anotarAnimacion(pila[j].closest(".saliendo")); continue; }
+      el = pila[j]; break;
+    }
     for (; el && el.nodeType === 1; el = el.parentElement) {
       var cs = getComputedStyle(el);
+      anotarAnimacion(el);
+      // (30-nov-2026) Fondos dibujados en ::after / ::before que cubren todo el elemento (la barra de abajo pinta su
+      // blanco en .bm::before para recortar el hueco del botón de escanear): sin esto la barra de gestos del teléfono
+      // tomaba el gris de la página en vez del blanco de la barra.
+      var pseudos = ["::after", "::before"];
+      for (var q = 0; q < pseudos.length; q++) {
+        var ps = getComputedStyle(el, pseudos[q]);
+        if (!ps.content || ps.content === "none" || ps.display === "none") continue;
+        if (!/^(absolute|fixed)$/.test(ps.position) || ps.top !== "0px" || ps.bottom !== "0px" || ps.left !== "0px" || ps.right !== "0px") continue;
+        var pc = rgba(ps.backgroundColor);
+        if (pc && pc.a > 0) capas.push(pc);
+      }
+      if (capas.length && capas[capas.length - 1].a >= .99) break;
       // (30-nov-2026) Un logo o ícono pintado con máscara (fondo azul recortado con la forma de las letras) no es el
       // fondo de la pantalla: con el teclado abierto el logo quedaba arriba y la franja del reloj se ponía azul.
       var mascara = cs.webkitMaskImage || cs.maskImage;
@@ -306,13 +338,16 @@
   // (en el registro azul, todo azul; con la barra blanca «Continuar con el registro», blanca).
   function pintar() {
     var x = Math.round(window.innerWidth / 2);
+    duracion = 0;
     var arriba = colorEn(x, 2), hex = aHex(arriba);
     var dos = typeof window.CrediApp.barras === "function";
     var abajo = dos ? colorEn(x, window.innerHeight - 2) : null, hexAbajo = abajo ? aHex(abajo) : "";
     if (hex + hexAbajo === ultimo) return;
     ultimo = hex + hexAbajo;
     try {
-      if (dos) window.CrediApp.barras(hex, esClaro(arriba), hexAbajo, esClaro(abajo));
+      // Con una animación en curso (el velo de Escanear) las barras se tiñen en el mismo tiempo que el velo
+      if (dos && typeof window.CrediApp.barrasSuave === "function") window.CrediApp.barrasSuave(hex, esClaro(arriba), hexAbajo, esClaro(abajo), Math.round(duracion));
+      else if (dos) window.CrediApp.barras(hex, esClaro(arriba), hexAbajo, esClaro(abajo));
       else window.CrediApp.barra(hex, esClaro(arriba));
     } catch (e) {}
   }
