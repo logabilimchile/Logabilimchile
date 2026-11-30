@@ -347,7 +347,7 @@
               <div class="campo">
                 <label for="reg-cli-rut">RUT</label>
                 <input type="text" id="reg-cli-rut" name="rut" placeholder="12.345.678-9" autocomplete="off" required>
-                <span class="reg-ayuda" id="reg-cli-aviso" aria-live="polite">Con el ID del negocio y tu RUT, completamos tus datos tal como los registró el negocio.</span>
+                <span class="reg-ayuda" id="reg-cli-aviso" aria-live="polite">Escribe el ID de tu negocio y tu RUT. Si el negocio ya te registró, completamos tus datos; si no, escríbelos tú y quedas como su cliente.</span>
               </div>
               <div class="campo">
                 <label for="reg-cli-nombre">Nombre completo</label>
@@ -458,19 +458,19 @@
       </aside>
       <div class="perfil-velo" id="perfil-velo" hidden></div>
       <!-- Asistente IA de CREDIBARRIO: aprende del contenido del sitio y de los datos de la cuenta (js/perfil.js) -->
-      <section class="ia-panel" id="ia-panel" role="dialog" aria-label="Asistente IA de CREDIBARRIO" hidden>
+      <section class="ia-panel" id="ia-panel" role="dialog" aria-label="Alicy, asistente de CREDIBARRIO" hidden>
         <header class="ia-cab">
           <span class="ia-logo grande" aria-hidden="true">
             <svg viewBox="0 0 40 40"><path class="ia-arco" d="M8 13 A16 16 0 0 1 32 13"/><path class="ia-arco" d="M8 27 A16 16 0 0 0 32 27"/><circle class="ia-anillo" cx="20" cy="20" r="7.2"/></svg>
             <span class="ia-destello"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>
           </span>
-          <div><b>Asistente CREDIBARRIO</b><small id="ia-estado">Conoce todo el sitio y tus datos</small></div>
+          <div><b>Alicy</b><small id="ia-estado"><i class="ia-en-linea" aria-hidden="true"></i>Asistente de CREDIBARRIO · conoce el sitio y tus datos</small></div>
           <button type="button" class="ia-cerrar" id="ia-cerrar" aria-label="Cerrar el asistente">✕</button>
         </header>
         <div class="ia-mensajes" id="ia-mensajes" aria-live="polite"></div>
         <div class="ia-sugerencias" id="ia-sugerencias"></div>
         <form class="ia-form" id="ia-form" autocomplete="off">
-          <input id="ia-entrada" placeholder="Pregúntame lo que necesites…" aria-label="Escribe tu pregunta" maxlength="300">
+          <input id="ia-entrada" placeholder="Pregúntale a Alicy…" aria-label="Escribe tu pregunta" maxlength="300">
           <button type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
         </form>
       </section>
@@ -520,12 +520,12 @@
               </div>
             </div>
           </div>
-          <button type="button" class="ia-btn" id="ia-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="ia-panel" title="Asistente IA de CREDIBARRIO">
+          <button type="button" class="ia-btn" id="ia-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="ia-panel" title="Alicy, asistente de CREDIBARRIO">
             <span class="ia-logo" aria-hidden="true">
               <svg viewBox="0 0 40 40"><path class="ia-arco" d="M8 13 A16 16 0 0 1 32 13"/><path class="ia-arco" d="M8 27 A16 16 0 0 0 32 27"/><circle class="ia-anillo" cx="20" cy="20" r="7.2"/></svg>
               <span class="ia-destello"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>
             </span>
-            <span class="ia-txt">IA</span>
+            <span class="ia-txt">Alicy</span>
           </button>
           <div class="cuenta-menu" id="perfil-cuenta">
             <!-- (12-nov-2026) Botón circular con la foto del negocio: al tocarlo despliega Cuenta, Soporte, Ayuda y Configuración -->

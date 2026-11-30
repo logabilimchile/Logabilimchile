@@ -163,17 +163,13 @@
       autoCampos.forEach(function (c) { c.value = ""; c.readOnly = false; });
       autocompletado = false;
     }
-    // Solo puede registrarse quien ya fue agregado como cliente por un negocio
+    // (30-nov-2026) Ya no hace falta que el negocio te registre antes: con su ID (obligatorio) te registras tú y quedas
+    // como su cliente. Si el negocio ya te había registrado, tus datos se completan solos (arriba).
     var rut = formCliente.elements.rut.value, rutOk = window.CREDI_DB.rutValido(rut);
     var idOk = /^RNEG\d{6}$/i.test(idNeg.trim()) && !!window.CREDI_DB.nombreNegocio(idNeg);
-    var mal = "";
-    if (rutOk && !window.CREDI_DB.esClienteRegistrado(rut)) {
-      mal = "Usted no es cliente de ningún negocio. Pídale a su negocio de confianza que lo agregue como cliente para poder registrarse.";
-    } else if (rutOk && idOk && !d) {
-      mal = "Usted no está registrado como cliente en este negocio. Revise el ID o pídale al negocio que lo agregue.";
-    }
+    var mal = "", nuevo = rutOk && idOk && !d ? "Te registrarás como cliente nuevo de " + window.CREDI_DB.nombreNegocio(idNeg) + ". Completa tus datos: el negocio te verá en su lista de clientes." : "";
     avisoCliente.classList.toggle("reg-aviso-mal", !!mal || !!(d && d.yaTieneCuenta));
-    avisoCliente.textContent = mal || (d && d.yaTieneCuenta
+    avisoCliente.textContent = mal || nuevo || (d && d.yaTieneCuenta
       ? "Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."
       : AVISO_INICIAL);
   }

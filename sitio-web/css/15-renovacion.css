@@ -2112,6 +2112,12 @@ html body .bm .bm-qr:not(#_) svg { display: block; width: 26px; height: 26px; ma
 .cs-temas a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: rgba(65, 82, 217, .08); color: #2E3BB0; font-size: .8125rem; font-weight: 600; text-decoration: none; }
 .cs-temas a:hover { background: rgba(65, 82, 217, .16); }
 .cs-pie { margin: 16px 0 0; font-size: .75rem; color: #66708C; text-align: center; }
+/* (30-nov-2026) Con sesión: contador de notificaciones y el altavoz que antes estaba en el desplegable del perfil */
+.cs-op b .perfil-aviso-n { margin-left: 6px; font-style: normal; vertical-align: 1px; }
+.cs-sonido { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(30, 42, 74, .1);
+  background: #FFFFFF; font: inherit; font-size: .8125rem; font-weight: 600; color: #1E2A4A; cursor: pointer; text-align: left; }
+.cs-sonido svg { width: 20px; height: 20px; flex: none; }
+.cs-sonido[aria-pressed="true"] { color: #66708C; }
 
 /* Servicios a domicilio: elegir dónde */
 .rs-donde { display: flex; gap: 8px; margin: 4px 0 10px; }
@@ -4862,4 +4868,225 @@ html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):no
   html[data-credi-modo] body .bm .bm-it[aria-current="page"] span:not(#_):not(#__) { font-weight: 650; }
   /* El hueco del botón de escanear cede 10 px a las pestañas, para que haya aire entre «Productos» e «Informes» */
   html[data-credi-modo] body .bm:not(#_):not(#__):not(#___) { grid-template-columns: repeat(3, minmax(0, 1fr)) 64px repeat(3, minmax(0, 1fr)) !important; padding-left: 3px !important; padding-right: 3px !important; }
+}
+
+/* =====================================================================================================
+   AJUSTES PEDIDOS POR EL DUEÑO (30-nov-2026, segunda tanda): menú «Más», encabezado, Alicy, productos,
+   stock, recepción, etiquetas, clientes y pedidos pickup. Lo arma js/perfil.js; aquí solo cómo se ve.
+   ===================================================================================================== */
+/* 35. «Pronto» (antes «En desarrollo») fuera del menú lateral: hoja «Más» y recorrido guiado */
+html body .menu-dev-tag:not(#_) { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(217, 119, 6, .12);
+  color: #B45309; font-size: .625rem; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: middle; }
+html body .menu-dev-tag:not(#_)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+html body .rc-tour-caja .rc-tour-pronto:not(#_) { margin: 0 0 6px; }
+/* Hoja «Más» = copia del menú lateral: grupos, filas, submenús plegados y lo que viene pronto */
+html body .mdl .bm-mf:not(#_) { display: grid; gap: 10px; }
+html body .mdl .bm-mf-grupo:not(#_) { padding: 6px; border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 16px; background: #FFFFFF; }
+html body .mdl .bm-mf-grupo .bm-g:not(#_):not(#__):not(#___) { margin: 6px 8px 4px !important; }
+html body .mdl .bm-mf-grupo .bm-g b:not(#_) { color: var(--rp-texto, #11132E); font-weight: 650; }
+html body .mdl .bm-mf-fila:not(#_) { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
+html body .mdl .bm-mf-fila[hidden]:not(#_) { display: none; }
+html body .mdl .bm-mf-a:not(#_) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 8px; border: 0; border-radius: 12px; background: none;
+  color: var(--rp-texto, #11132E); font: inherit; font-size: .9375rem; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
+html body .mdl .bm-mf-a > i:not(#_) { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: #F4F5F8; color: #4152D9; }
+html body .mdl .bm-mf-a svg:not(#_) { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html body .mdl .bm-mf-a:active:not(#_), html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { background: rgba(65, 82, 217, .08); }
+html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { color: #1B1CA8; font-weight: 650; }
+html body .mdl .bm-mf-sub:not(#_) { margin-left: 22px; padding-left: 8px; border-left: 1px solid var(--rp-linea, #E6E8EF); border-radius: 0; }
+html body .mdl .bm-mf-sub .bm-mf-a > i:not(#_) { width: 28px; height: 28px; background: transparent; }
+html body .mdl .bm-mf-dev .bm-mf-a:not(#_) { opacity: .45; cursor: not-allowed; }
+html body .mdl .bm-mf-plegar:not(#_) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: #8A93AD; cursor: pointer; }
+html body .mdl .bm-mf-plegar svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s ease; }
+html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(90deg); }
+
+/* 36. Computador: el recuadro del logo, el menú y la barra superior se cruzan en la misma línea. Antes el logo medía
+   72 px y la barra 64,8 px: la línea de abajo del logo quedaba 7 px más baja que la del encabezado, y la lista del
+   menú se metía 2 px sobre la línea vertical. Ahora los dos miden 64 px y la lista termina justo en la línea. */
+@media (min-width: 840px) {
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-marca:not(#_):not(#__) { height: 64px !important; min-height: 64px !important; box-sizing: border-box !important; }
+  html[data-credi-modo] body .perfil .perfil-cab:not(#_):not(#__) { height: 64px !important; min-height: 64px !important; box-sizing: border-box !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu:not(#_):not(#__) { margin-right: 0 !important; }
+}
+
+/* 37. Computador: Extras, Alicy y Mi cuenta se abren en el centro, sobre el velo semiborroso, todos en la misma ventana
+   y con pestañas arriba para pasar de uno a otro (js/perfil.js, abrirEnHoja). Mismo ancho y forma para los tres. */
+html body .mdl-velo.hc-velo:not(#_) { -webkit-backdrop-filter: blur(10px) saturate(130%); backdrop-filter: blur(10px) saturate(130%); }
+html body .mdl.hc-centro:not(#_):not(#__) { width: min(640px, calc(100vw - 48px)) !important; max-width: none !important; max-height: min(720px, calc(100vh - 64px)) !important; overflow: auto;
+  padding: 14px 20px 20px !important; border-radius: 24px !important; }
+html body .mdl.hc-centro .hc-tabs:not(#_) { display: flex; gap: 4px; width: max-content; margin: 0 auto 16px; padding: 4px; border-radius: 999px; background: #F1F2F7; }
+html body .mdl.hc-centro .hc-tabs button:not(#_) { min-height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #5B6480; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+html body .mdl.hc-centro .hc-tabs button[aria-selected="true"]:not(#_) { background: #FFFFFF; color: #11132E; box-shadow: 0 1px 2px rgba(17, 19, 46, .08), 0 4px 12px -6px rgba(17, 19, 46, .25); }
+html body .mdl.hc-centro .extras-cols > div:not(#_):not(#__) { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important; }
+html body .mdl.hc-centro #ia-panel:not(#_):not(#__):not(#___):not(#____) { height: min(560px, calc(100vh - 180px)) !important; }
+
+/* 38. Alicy (asistente) con identidad propia: deja de verse como una hoja más. Fondo con malla violeta y cian,
+   orbe con degradado que respira, burbujas de vidrio, sugerencias en píldoras con borde degradado y el campo con
+   brillo. Se ve igual en la hoja del teléfono y en la ventana del computador. */
+html body .mdl.hoja-ia-panel:not(#_):not(#__):not(#___) {
+  background: #FFFFFF !important;
+  background-image: radial-gradient(520px 260px at 100% 0%, rgba(123, 99, 245, .16), transparent 70%),
+                    radial-gradient(420px 240px at 0% 100%, rgba(31, 169, 230, .12), transparent 70%),
+                    linear-gradient(180deg, #FBFAFF 0%, #FFFFFF 60%) !important; }
+html body .mdl.hoja-ia-panel .hc-tabs:not(#_) { background: rgba(241, 242, 247, .8); }
+html body .mdl.hoja-menu #ia-panel .ia-cab:not(#_):not(#__) { display: flex; align-items: center; gap: 12px; padding: 4px 2px 14px !important; border: 0 !important; background: none !important; }
+html body .mdl.hoja-menu #ia-panel .ia-cab b:not(#_) { display: block; font-size: 1.375rem; font-weight: 750; letter-spacing: -.02em;
+  background: linear-gradient(90deg, #1B1CA8, #7B63F5 55%, #1FA9E6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+html body .mdl.hoja-menu #ia-panel .ia-cab small:not(#_) { display: flex; align-items: center; gap: 6px; color: #66708C; font-size: .75rem; }
+html body .ia-en-linea:not(#_) { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 3px rgba(22, 163, 74, .15); }
+html body .mdl.hoja-menu #ia-panel .ia-logo.grande:not(#_):not(#__) { position: relative; display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%;
+  background: conic-gradient(from 210deg, #1B1CA8, #7B63F5, #1FA9E6, #1B1CA8) !important; box-shadow: 0 10px 24px -10px rgba(123, 99, 245, .8); animation: aliRespira 3.2s ease-in-out infinite; }
+html body .mdl.hoja-menu #ia-panel .ia-logo.grande svg:not(#_) { width: 30px; height: 30px; stroke: #FFFFFF !important; }
+html body .mdl.hoja-menu #ia-panel .ia-logo.grande .ia-destello svg:not(#_) { width: 12px; height: 12px; fill: #FFFFFF !important; }
+@keyframes aliRespira { 50% { box-shadow: 0 10px 30px -6px rgba(31, 169, 230, .75); transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { html body .mdl.hoja-menu #ia-panel .ia-logo.grande:not(#_):not(#__) { animation: none; } }
+html body .mdl.hoja-menu #ia-panel .ia-mensajes:not(#_):not(#__) { display: flex; flex-direction: column; gap: 10px; padding: 6px 2px 10px !important; background: none !important; }
+html body .mdl.hoja-menu #ia-panel .ia-msg .ia-burbuja:not(#_):not(#__) { max-width: 86%; padding: 11px 14px !important; border-radius: 18px 18px 18px 6px !important; border: 1px solid rgba(123, 99, 245, .14) !important;
+  background: rgba(255, 255, 255, .78) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 6px 18px -12px rgba(27, 28, 168, .35) !important; color: #11132E !important; font-size: .9063rem; line-height: 1.5; }
+html body .mdl.hoja-menu #ia-panel .ia-msg.yo .ia-burbuja:not(#_):not(#__) { margin-left: auto; border-radius: 18px 18px 6px 18px !important; border: 0 !important;
+  background: linear-gradient(135deg, #1B1CA8, #5B4BE8) !important; color: #FFFFFF !important; }
+html body .mdl.hoja-menu #ia-panel .ia-sugerencias:not(#_):not(#__) { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px !important; border: 0 !important; background: none !important; }
+html body .mdl.hoja-menu #ia-panel .ia-sugerencias button:not(#_):not(#__) { flex: none; padding: 8px 14px !important; border: 1px solid transparent !important; border-radius: 999px !important; white-space: nowrap; font-size: .8125rem; font-weight: 550; color: #2E3BB0 !important;
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(90deg, rgba(27, 28, 168, .35), rgba(123, 99, 245, .45), rgba(31, 169, 230, .45)) border-box !important; }
+html body .mdl.hoja-menu #ia-panel .ia-form:not(#_):not(#__) { display: flex; gap: 8px; align-items: center; padding: 6px !important; border: 1px solid transparent !important; border-radius: 999px !important;
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(90deg, #1B1CA8, #7B63F5, #1FA9E6) border-box !important; box-shadow: 0 12px 28px -16px rgba(123, 99, 245, .7) !important; }
+html body .mdl.hoja-menu #ia-panel .ia-form input:not(#_):not(#__) { flex: 1; min-width: 0; height: 40px; padding: 0 12px !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: .9375rem; }
+html body .mdl.hoja-menu #ia-panel .ia-form button:not(#_):not(#__) { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 0 !important; border-radius: 50% !important;
+  background: linear-gradient(135deg, #1B1CA8, #7B63F5) !important; color: #FFFFFF !important; }
+html body .mdl.hoja-menu #ia-panel .ia-form button svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: #FFFFFF; stroke-width: 2; }
+html body .mdl.hoja-menu #ia-panel .ia-msg.pensando .ia-burbuja i:not(#_) { background: linear-gradient(135deg, #7B63F5, #1FA9E6) !important; }
+html body .mdl.hoja-menu #ia-panel .ia-form input:not(#_):not(#__):not(#___):not(#____) { border: 0 !important; outline: 0; box-shadow: none !important; }
+
+/* 39. «Agregar producto» horizontal (js/perfil.js, editorInv): ventana ancha con dos columnas. A la izquierda la imagen,
+   la categoría y las subcategorías; a la derecha los datos en tres columnas. En el teléfono vuelve a una sola columna. */
+html body .mdl.inv-editor:not(#_):not(#__) { width: min(1180px, calc(100vw - 40px)) !important; max-width: none !important; }
+html body .inv-editor .inv-ed-cols:not(#_) { display: grid; gap: 20px; }
+@media (min-width: 840px) {
+  html body .inv-editor .inv-ed-cols:not(#_) { grid-template-columns: minmax(300px, 380px) 1fr; align-items: start; }
+  html body .inv-editor .inv-ed-izq:not(#_) { position: sticky; top: 0; padding-right: 20px; border-right: 1px solid var(--rp-linea, #E6E8EF); }
+  html body .inv-editor .inv-ed-der .mdl-grid:not(#_):not(#__) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html body .inv-editor .inv-ed-der .mdl-grid > .fin-ancho:not(#_) { grid-column: 1 / -1; }
+  html body .inv-editor .inv-calc:not(#_):not(#__) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+}
+/* Pantallas anchas: tres columnas de datos */
+@media (min-width: 1280px) { html body .inv-editor .inv-ed-der .mdl-grid:not(#_):not(#__) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+html body .inv-editor .inv-subir:not(#_):not(#__) { flex-direction: column; align-items: stretch; }
+html body .inv-editor .inv-emojis:not(#_):not(#__) { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); max-height: 148px; overflow-y: auto; gap: 6px; }
+html body .inv-editor .inv-elegido:not(#_):not(#__) { align-self: flex-start; }
+html body .inv-solo-lectura:not(#_):not(#__) { background: #F4F5F8 !important; color: #5B6480 !important; cursor: not-allowed; }
+html body .campo-op:not(#_) { font-weight: 400; color: #8A93AD; }
+/* Cápsulas de subcategoría: las crea el negocio y se quitan con la × (solo si ningún producto la usa) */
+html body .inv-subcats:not(#_) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+html body .inv-subcap:not(#_) { display: inline-flex; align-items: center; border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 999px; background: #FFFFFF; overflow: hidden; }
+html body .inv-subcap > button[data-subcat]:not(#_):not(#__), html body .inv-subcap-t:not(#_) { min-height: 32px; padding: 0 12px; border: 0 !important; border-radius: 0 !important; background: none !important; color: #11132E; font: inherit; font-size: .8125rem; font-weight: 550; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+html body .inv-subcap-t small:not(#_) { color: #8A93AD; font-weight: 500; }
+html body .inv-subcap > button[aria-pressed="true"]:not(#_):not(#__) { background: #1B1CA8 !important; color: #FFFFFF !important; }
+html body .inv-subcap-x:not(#_):not(#__) { min-height: 32px; width: 28px; padding: 0; border: 0 !important; border-left: 1px solid var(--rp-linea, #E6E8EF) !important; border-radius: 0 !important; background: none !important; color: #8A93AD; font-size: 1rem; cursor: pointer; }
+html body .inv-subcap-x:hover:not(#_) { color: #DC2626; }
+html body .cat-subs:not(#_) { margin: 4px 0 16px; padding: 12px; border: 1px dashed var(--rp-linea, #E6E8EF); border-radius: 14px; }
+html body .cat-fila-ficha:not(#_) { cursor: pointer; }
+/* Vencimientos por fecha al crear el producto */
+html body .inv-lotes-box:not(#_) { padding: 12px; border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 14px; background: #FAFBFD; }
+html body .inv-check:not(#_) { display: flex !important; align-items: center; gap: 10px; font-weight: 550 !important; cursor: pointer; }
+html body .inv-check input:not(#_) { width: 18px; height: 18px; accent-color: #1B1CA8; }
+html body .inv-lotes:not(#_) { display: grid; gap: 8px; margin-top: 10px; }
+html body .inv-lote-fila:not(#_) { display: grid; grid-template-columns: 110px 1fr 1fr 32px; gap: 8px; align-items: end; }
+html body .inv-lote-fila label:not(#_) { display: grid; gap: 4px; font-size: .75rem; color: #5B6480; }
+html body .inv-lote-x:not(#_) { height: 40px; border: 0; border-radius: 10px; background: #F1F2F7; color: #5B6480; font-size: 1.1rem; cursor: pointer; }
+html body .inv-lote-mas:not(#_) { justify-self: start; }
+html body .inv-lotes-falta:not(#_) { color: #B45309 !important; }
+@media (max-width: 600px) { html body .inv-lote-fila:not(#_) { grid-template-columns: 1fr 1fr 32px; } html body .inv-lote-fila label:nth-child(3):not(#_) { grid-column: 1 / 3; } }
+
+/* 40. Listado de productos: la celda del producto ya no se comprime (nombre, envase y cápsulas en una fila que se reparte)
+   y sin flechas «>»: lo que se desliza hacia el lado muestra siempre su línea de desplazamiento (js/responsive.js). */
+html body .inv-col-prod:not(#_) { min-width: 280px; }
+html body .inv-prod-t b:not(#_) { font-weight: 650; color: #11132E; }
+html body .inv-prod-sub:not(#_) { display: block; margin-top: 2px; color: #66708C; font-size: .8125rem; }
+html body .inv-prod-chips:not(#_) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+html body .inv-prod-chips > *:not(#_):not(#__) { margin: 0 !important; }
+html body .sx-flecha:not(#_):not(#__) { display: none !important; }
+html body .sx-marco > :first-child:not(#_) { scrollbar-width: thin; scrollbar-color: rgba(27, 28, 168, .45) rgba(27, 28, 168, .06); padding-bottom: 6px; }
+html body .sx-marco > :first-child::-webkit-scrollbar { height: 6px; }
+html body .sx-marco > :first-child::-webkit-scrollbar-track { border-radius: 6px; background: rgba(27, 28, 168, .06); }
+html body .sx-marco > :first-child::-webkit-scrollbar-thumb { border-radius: 6px; background: rgba(27, 28, 168, .45); }
+
+/* 41. Foto ampliada del producto: se ve GRANDE (antes salía a su tamaño real, más chica que en la ficha) */
+html body .foto-lupa img:not(#_) { width: min(86vw, 74vh, 760px); height: auto; max-height: 80vh; object-fit: contain; padding: 16px; box-sizing: border-box; image-rendering: auto; }
+
+/* 42. Recepción: subir desde el dispositivo o escanear, y el aviso de Alicy («Validar información detectada») */
+html body .rc2-subida-acc:not(#_) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+html body .rc2-fifo:not(#_) { margin: -4px 0 12px 28px; }
+html body .rc2-ia:not(#_) { display: flex; gap: 14px; align-items: flex-start; margin: 12px 0; padding: 14px 16px; border-radius: 16px; border: 1px solid transparent;
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(90deg, #1B1CA8, #7B63F5, #1FA9E6) border-box; box-shadow: 0 12px 28px -18px rgba(123, 99, 245, .7); }
+html body .rc2-ia[hidden]:not(#_) { display: none; }
+html body .rc2-ia > div:not(#_) { flex: 1; min-width: 0; display: grid; gap: 4px; }
+html body .rc2-ia b:not(#_) { color: #11132E; font-size: .9375rem; }
+html body .rc2-ia small:not(#_) { color: #5B6480; font-size: .8125rem; line-height: 1.45; }
+html body .rc2-ia-acc:not(#_), html body .rc2-ia-nuevos:not(#_) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; }
+html body .rc2-ia-orbe:not(#_) { flex: none; width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(from 210deg, #1B1CA8, #7B63F5, #1FA9E6, #1B1CA8); box-shadow: 0 8px 18px -8px rgba(123, 99, 245, .9); }
+html body .rc2-ia.leyendo .rc2-ia-orbe:not(#_) { animation: aliGira 1.4s linear infinite; }
+@keyframes aliGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { html body .rc2-ia.leyendo .rc2-ia-orbe:not(#_) { animation: none; } }
+html body .ia-detectado:not(#_):not(#__) { background: rgba(123, 99, 245, .07) !important; box-shadow: 0 0 0 2px rgba(123, 99, 245, .45) !important; }
+html body .ia-detectado-fila > td:not(#_) { background: rgba(123, 99, 245, .05); }
+html body .ia-chip:not(#_) { display: inline-flex; padding: 1px 7px; border-radius: 999px; background: linear-gradient(90deg, #1B1CA8, #7B63F5); color: #FFFFFF; font-size: .625rem; font-weight: 700; vertical-align: 1px; }
+/* Detalle de una recepción: el total en su propia franja, separado de la tabla */
+html body .rcd-pie:not(#_) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 4px; padding: 12px 16px; border-radius: 14px; background: #F4F5F8; }
+html body .rcd-total:not(#_) { display: grid; gap: 2px; }
+html body .rcd-total span:not(#_) { color: #66708C; font-size: .75rem; }
+html body .rcd-total b:not(#_) { color: #11132E; font-size: 1.25rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+html body .rcd-nota:not(#_) { margin: 4px 0 12px; }
+
+/* 43. Aviso flotante de Alicy (abajo a la derecha en computador; arriba de la barra en el teléfono) */
+html body .alicy-aviso:not(#_) { position: fixed; z-index: 9800; right: 20px; bottom: 20px; display: flex; align-items: center; gap: 12px; width: min(420px, calc(100vw - 32px)); padding: 14px; border-radius: 18px; border: 1px solid transparent;
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(90deg, #1B1CA8, #7B63F5, #1FA9E6) border-box; box-shadow: 0 24px 48px -20px rgba(17, 19, 46, .45); animation: aliEntra .28s ease-out; }
+html body .alicy-aviso > div:not(#_) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+html body .alicy-aviso b:not(#_) { color: #11132E; font-size: .9063rem; }
+html body .alicy-aviso small:not(#_) { color: #5B6480; font-size: .78rem; line-height: 1.4; }
+html body .alicy-aviso-x:not(#_) { align-self: flex-start; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #F1F2F7; color: #5B6480; cursor: pointer; }
+@keyframes aliEntra { from { opacity: 0; transform: translateY(12px); } }
+@media (max-width: 839px) { html body .alicy-aviso:not(#_) { left: 16px; right: 16px; width: auto; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+
+/* 44. Pedidos pickup › Pendientes como cola de trabajo: cápsulas de estado arriba y UNA lista. El primero completo,
+   los demás en filas resumidas (cliente, productos, hora de retiro, hace cuánto, total y estado). */
+html body .pk-turno-aviso:not(#_) { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: rgba(217, 119, 6, .08); color: #92400E; font-size: .8125rem; line-height: 1.5; }
+html body .pk-turno-aviso a:not(#_) { color: inherit; font-weight: 650; }
+html body .pk-pend-filtros:not(#_) { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 14px; padding: 4px; border-radius: 999px; background: #F1F2F7; width: max-content; max-width: 100%; }
+html body .pk-pf:not(#_):not(#__) { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #5B6480; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+html body .pk-pf b:not(#_) { min-width: 22px; padding: 1px 6px; border-radius: 999px; background: rgba(17, 19, 46, .08); color: #11132E; font-size: .72rem; text-align: center; }
+html body .pk-pf[aria-selected="true"]:not(#_):not(#__) { background: #FFFFFF; color: #11132E; box-shadow: 0 1px 2px rgba(17, 19, 46, .08), 0 4px 12px -6px rgba(17, 19, 46, .25); }
+html body .pk-pf-solicitado[aria-selected="true"] b:not(#_) { background: #1B1CA8; color: #FFFFFF; }
+html body .pk-cola-lista:not(#_) { display: grid; gap: 8px; }
+html body .pk-cola-sig:not(#_) { margin: 0 0 6px; color: #1B1CA8; font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+html body .pk-cola-abierto:not(#_) { margin: 4px 0 8px; }
+html body .pk-fila:not(#_):not(#__) { position: relative; display: grid; grid-template-columns: 4px minmax(0, 1fr) 130px 90px 150px 20px; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 14px 10px 0;
+  border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 14px; background: #FFFFFF; color: #11132E; font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: box-shadow .15s ease, transform .15s ease; }
+html body .pk-fila:hover:not(#_) { box-shadow: 0 10px 24px -16px rgba(17, 19, 46, .4); transform: translateY(-1px); }
+html body .pk-fila-estado:not(#_) { align-self: stretch; margin: -10px 0; background: #8A93AD; }
+html body .pk-fila-solicitado .pk-fila-estado:not(#_) { background: #1B1CA8; }
+html body .pk-fila-preparacion .pk-fila-estado:not(#_) { background: #D97706; }
+html body .pk-fila-listo .pk-fila-estado:not(#_) { background: #16A34A; }
+html body .pk-fila-quien:not(#_), html body .pk-fila-retiro:not(#_) { display: grid; gap: 2px; min-width: 0; }
+html body .pk-fila b:not(#_) { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .pk-fila small:not(#_) { color: #66708C; font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .pk-fila-total:not(#_) { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+html body .pk-fila .estado-chip:not(#_) { justify-self: start; }
+html body .pk-fila-flecha svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: #8A93AD; stroke-width: 2; }
+html body .pk-oro:not(#_) { display: inline-flex; padding: 0 6px; border-radius: 999px; background: rgba(217, 119, 6, .14); color: #92400E; font-size: .625rem; font-weight: 700; vertical-align: 1px; }
+@media (max-width: 839px) {
+  html body .pk-fila:not(#_):not(#__) { grid-template-columns: 4px minmax(0, 1fr) auto 18px; gap: 10px; }
+  html body .pk-fila-retiro:not(#_), html body .pk-fila .estado-chip:not(#_) { display: none; }
+}
+/* Cliente: aviso de pedido abierto (la tienda suma al pedido que ya existe) */
+html body .pk-abierto-aviso:not(#_) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: rgba(27, 28, 168, .06); border: 1px solid rgba(27, 28, 168, .14); }
+html body .pk-abierto-aviso b:not(#_) { color: #1B1CA8; }
+html body .pk-abierto-aviso span:not(#_) { flex: 1 1 260px; color: #5B6480; font-size: .8125rem; }
+
+/* 45. Ajuste de stock: el efecto contable del motivo (NIC 2) se lee claro */
+html body .aj-nic:not(#_) { padding: 10px 12px; border-radius: 12px; background: #F4F5F8; line-height: 1.5; }
+
+/* 46. Ficha del producto con más aire (la información se veía apretada) */
+@media (min-width: 840px) {
+  html body .mdl.fp-ficha:not(#_):not(#__) { width: min(1080px, calc(100vw - 48px)) !important; max-width: none !important; }
+  html body .fp-ficha .fp-grid:not(#_) { gap: 28px; }
+  html body .fp-ficha .neg-datos th:not(#_), html body .fp-ficha .neg-datos td:not(#_) { padding-top: 11px; padding-bottom: 11px; }
 }

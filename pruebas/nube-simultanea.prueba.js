@@ -174,10 +174,21 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   await esp(LATENCIA * 10);
   var cli = APP.DB.registrarCliente({ negocioId: nid, rut: rutC, nombre: "Carla Cliente", correo: "carla@prueba.test", telefono: "961234567", clave: "Cliente1234" });
   cli = cli && cli.then ? await cli : cli;
+  // (30-nov-2026) Un cliente solo tiene un pedido abierto por negocio: para las pruebas de pedidos simultáneos se suman tres
+  // clientes más, que se registran SOLOS con el ID del negocio (autorregistro, sin que el negocio los agregue antes)
+  var otros = [cli.id];
+  for (var k = 1; k <= 3; k++) {
+    var rk = rut(17482915 + k * 101);
+    var ck = APP.DB.registrarCliente({ negocioId: nid, rut: rk, nombre: "Vecino Prueba" + k, correo: "vecino" + k + "@prueba.test", telefono: "96123450" + k, clave: "Cliente1234" });
+    ck = ck && ck.then ? await ck : ck;
+    otros.push(ck.id);
+  }
+  var como = function (k) { APP.DB.abrirSesionCliente(otros[k]); };
   APP.DB.abrirSesionCliente(cli.id);
   TEL.DB.abrirSesion(nid);
   await esp(LATENCIA * 12);
   ok("Los tres equipos ven el mismo negocio", !!APP.DB.sesionCliente() && (TEL.DB.inventarioDe(nid).items || []).length === 4);
+  ok("Autorregistro: los clientes que se registran solos con el ID aparecen en el negocio (PC)", otros.slice(1).every(function (id) { return PC.DB.clientesDeNegocio(nid).some(function (c) { return c.id === id; }); }));
 
   // (auditoría 28-nov-2026) La hora de retiro debe caer dentro del horario (00:00 a 23:59, último retiro 23:29). Antes era
   // siempre «en 50 minutos» y la prueba se caía si se corría después de las 22:39. Ahora, de noche, se pide para mañana a mediodía.
@@ -189,15 +200,23 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   await esp(LATENCIA * 12);
   ok("El negocio (PC) ve el primer pedido", PC.DB.pedidosDeNegocio(nid).some(function (p) { return p.id === p1.id; }));
   ok("El negocio (teléfono) ve el primer pedido", TEL.DB.pedidosDeNegocio(nid).some(function (p) { return p.id === p1.id; }));
-  // Al mismo instante: el cliente pide de nuevo y el PC marca el primero «en preparación»
+  // (30-nov-2026) Un pedido abierto a la vez: mientras el primero está solicitado o en preparación, el cliente no puede
+  // crear otro (lo que quiera sumar va a ese pedido). Cuando queda «listo para retiro», sí puede pedir de nuevo.
+  var rechazado = "";
+  try { APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 1 }], "", retiro.toISOString()); } catch (e) { rechazado = e.message; }
+  ok("Con un pedido abierto no se puede crear otro (se suma al abierto)", /Ya tienes el pedido/.test(rechazado), rechazado);
+  PC.DB.recolectarItemPedido(nid, p1.id, "SKU-1001", true, "Ana");
+  PC.DB.cambiarEstadoPedido(nid, p1.id, "listo", "Ana");
+  await esp(LATENCIA * 12);
+  // Al mismo instante: el cliente pide de nuevo (el primero ya está listo) y el PC le escribe en el chat del primero
   var p2 = APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 2 }], "", retiro.toISOString());
-  PC.DB.cambiarEstadoPedido(nid, p1.id, "preparacion", "Ana");
+  PC.DB.mensajePedido(nid, p1.id, "Tu pedido ya está listo", "Ana");
   await esp(LATENCIA * 20);
   var enNube = function (eq) { return eq.DB.pedidosDeNegocio(nid); };
   ok("Pedido nuevo hecho a la vez que el negocio cambiaba otro: no se pierde (PC)", enNube(PC).some(function (p) { return p.id === p2.id; }), JSON.stringify(enNube(PC).map(function (p) { return p.id + ":" + p.estado; })));
   ok("…y tampoco en el teléfono del negocio", enNube(TEL).some(function (p) { return p.id === p2.id; }));
   ok("…y la app del cliente lo sigue viendo", APP.DB.pedidosDeCliente(cli.id).some(function (p) { return p.id === p2.id; }));
-  ok("El cambio de estado del negocio tampoco se pierde", (enNube(APP).filter(function (p) { return p.id === p1.id; })[0] || {}).estado === "preparacion");
+  ok("El cambio del negocio en el otro pedido tampoco se pierde", ((enNube(APP).filter(function (p) { return p.id === p1.id; })[0] || {}).chat || []).length === 1);
 
   // 3) Dos cajas (PC y teléfono) venden a la vez: el stock baja por las dos ventas
   var stock0 = PC.DB.inventarioDe(nid).items.filter(function (x) { return x.sku === "SKU-1003"; })[0].stock;
@@ -221,8 +240,10 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   ok("La misma persona en PC y teléfono queda como UN solo punto de venta", pp.length === 1 && pt.length === 1, "PC " + pp.length + ", teléfono " + pt.length + " · " + JSON.stringify(pp.map(function (x) { return x.n + " " + x.cajero + " " + x.sesion; })));
 
   // 4b) Tres equipos escriben la misma lista a la vez: el cliente pide, el PC y el teléfono cambian otros pedidos
+  como(1);
   var p4 = APP.DB.crearPedido(nid, [{ sku: "SKU-1001", cantidad: 1 }], "", retiro.toISOString());
   await esp(LATENCIA * 12);
+  como(2);
   var p5 = APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 1 }], "", retiro.toISOString());
   PC.DB.cambiarEstadoPedido(nid, p2.id, "preparacion", "Ana");
   TEL.DB.cambiarEstadoPedido(nid, p4.id, "preparacion", "Ana");
@@ -244,6 +265,7 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
 
   // 5) Sin internet: el cambio queda en el equipo y no se pierde lo demás
   TEL.sinRed = true;
+  como(2);   // su pedido anterior (p5) quedó cancelado: puede pedir de nuevo
   var p3 = APP.DB.crearPedido(nid, [{ sku: "SKU-1004", cantidad: 1 }], "", retiro.toISOString());
   await esp(LATENCIA * 12);
   ok("Con el teléfono sin internet, el PC igual recibe el pedido", PC.DB.pedidosDeNegocio(nid).some(function (p) { return p.id === p3.id; }));
@@ -349,6 +371,7 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   await esp(LATENCIA * 8);
 
   // 7c-ter) (auditoría 28-nov-2026) Retiro de pedidos: listo solo recolectado, entregado solo listo y con venta de caja
+  como(3);
   var pr = APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 1 }, { sku: "SKU-1004", cantidad: 1 }], "", retiro.toISOString());
   await esp(LATENCIA * 12);
   var r1 = ""; try { PC.DB.cambiarEstadoPedido(nid, pr.id, "listo", "Ana"); } catch (ex) { r1 = ex.message; }
@@ -365,6 +388,7 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   ok("Retiro: listo y cobrado en caja queda retirado en todos los equipos", !r4 && [PC, TEL, APP].every(function (eq) { return est(eq, pr.id) === "retirado"; }), r4 || [PC, TEL, APP].map(function (eq) { return est(eq, pr.id); }).join(","));
 
   // 7d) Negocio cerrado: sus pedidos abiertos se cancelan, el cliente recibe aviso y ya no puede pedir
+  como(0);
   var abiertosAntes = PC.DB.pedidosDeNegocio(nid).filter(function (p) { return p.estado !== "retirado" && p.estado !== "cancelado"; }).length;
   PC.DB.eliminarNegocio(nid);
   await esp(LATENCIA * 16);

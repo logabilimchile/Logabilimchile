@@ -33,7 +33,7 @@
     { cat: "Primeros pasos", ico: "🚀", rol: "todos", items: [
       ["¿Qué es CREDIBARRIO?", "Una plataforma para que los negocios de barrio lleven el registro de sus clientes, ventas, inventario y fiado (Crédito F), y para que cada cliente vea en su perfil cuánto debe, su cupo y sus pagos."],
       ["¿Cómo registro mi negocio?", "En el inicio toca «Registrar», completa los datos del negocio y del administrador del negocio, y crea tu clave. Al terminar recibirás tu ID de negocio (RNEG…), que es el que usan tus clientes para vincularse."],
-      ["¿Cómo me registro como cliente?", "Primero el negocio debe registrarte. Luego, en «Registrar» → Cliente, escribe el ID del negocio y tu RUT: tus datos se completan solos y solo debes crear tu clave."],
+      ["¿Cómo me registro como cliente?", "Pídele a tu negocio su ID (es obligatorio). En «Registrar» → Cliente escribe ese ID y tu RUT. Si el negocio ya te había registrado, tus datos se completan solos; si no, los escribes tú y quedas como su cliente."],
       ["¿Con qué ingreso?", "Negocio: ID del negocio o RUT del administrador del negocio, más tu clave. Cliente: ID de cliente o RUT, más tu clave. La sesión dura hasta que la cierres o pasen 3 días sin entrar."]
     ] },
     { cat: "Clientes y fiado", ico: "👥", rol: "negocio", items: [
@@ -150,7 +150,7 @@
         '<li><b>Para subir un cupo</b>, solicita un aumento y fírmalo en Autorizaciones.</li>' +
         '<li><b>Mira el Resumen y los Reportes</b> para decidir con datos.</li></ol></section>' +
       '<section class="pg-card pg-panel"><header class="pg-card-cab"><span class="pg-ico">' + ico("persona") + '</span><h2>Si eres cliente</h2><span class="pg-cuenta">6 pasos</span></header><ol class="pg-pasos">' +
-        '<li>Pide al negocio que <b>te registre</b> y te dé su ID.</li>' +
+        '<li>Pide al negocio <b>su ID</b> (no hace falta que te registre antes).</li>' +
         '<li>En «Registrar» → Cliente escribe <b>el ID del negocio y tu RUT</b>, y crea tu clave.</li>' +
         '<li>En tu perfil revisa <b>Resumen, Mi estado de deuda, Mi cupo y Mis pagos</b>.</li>' +
         '<li>Si te ofrecen un aumento, <b>fírmalo en Autorizaciones</b>.</li>' +
@@ -1011,10 +1011,16 @@
   // ahí, no pasaba nada) y con sesión te sacaba de la página. Ahora abre el centro de soporte en la misma página: chatear
   // con un ejecutivo (con sesión), llamar, WhatsApp, emergencias y ayuda rápida. La ventana va dentro de #vista porque en
   // las páginas informativas todo lo que está fuera de #vista se oculta.
+  // (30-nov-2026) Es el único menú de Soporte del sitio: lo abren también la foto del perfil, el botón Soporte del perfil,
+  // el asistente IA y la Ayuda. Con sesión suma «Mis chats», «Notificaciones» y el sonido (los datos vienen de js/soporte.js).
+  // En la app sube como hoja desde abajo y en computador queda centrado (lo decide el CSS de .mdl-velo).
   var TEL_SOPORTE = "+56989898989";
   function abrirCentroSoporte() {
     var previo = document.getElementById("cs-velo"); if (previo) previo.remove();
     var conSesion = haySesion(), dig = TEL_SOPORTE.replace(/\D/g, "");
+    var est = conSesion && window.CREDI_SOPORTE_ESTADO ? window.CREDI_SOPORTE_ESTADO() : null, S = window.CREDI_SONIDO;
+    var nAv = est ? est.avisos : 0;
+    var textoSonido = function (si) { return S.icono(si) + '<span>' + (si ? "Sonido de soporte activado" : "Sonido de soporte silenciado") + '</span>'; };
     var velo = document.createElement("div"); velo.className = "mdl-velo cs-velo"; velo.id = "cs-velo";
     var op = function (ico, t, sub, attrs) { return '<' + (attrs.indexOf("href=") === 0 ? 'a ' : 'button type="button" ') + 'class="cs-op" ' + attrs + '><i aria-hidden="true">' + ico + '</i><b>' + t + '</b><small>' + sub + '</small></' + (attrs.indexOf("href=") === 0 ? 'a' : 'button') + '>'; };
     var temas = [["olvido-clave", "🔑", "Olvidé mi clave"], ["registrar", "📝", "Crear mi cuenta"], ["instructivo", "📘", "Cómo funciona"], ["ayuda", "❓", "Preguntas frecuentes"], ["precios", "💳", "Planes y precios"], ["verificar", "🔎", "Verificar un documento"]];
@@ -1025,7 +1031,10 @@
         op("📞", "Llamar", TEL_SOPORTE, 'href="tel:' + TEL_SOPORTE + '"') +
         op("🟢", "WhatsApp", "Escríbenos por WhatsApp", 'href="https://wa.me/' + dig + '?text=' + encodeURIComponent("Hola, necesito ayuda con CREDIBARRIO.") + '" target="_blank" rel="noopener"') +
         op("🚨", "Emergencia con mi cuenta", "Acceso no autorizado, cobros que no reconoces…", 'data-cs="emergencia"') +
-      '</div><h3 class="cs-sub">Ayuda rápida</h3><div class="cs-temas">' + temas.map(function (x) { return '<a href="#' + x[0] + '" data-cs-ir="' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + x[2] + '</a>'; }).join("") + '</div>' +
+        (est ? op("🗂️", "Mis chats", est.chats ? est.chats + (est.chats === 1 ? " conversación" : " conversaciones") + (est.activos ? " · " + est.activos + (est.activos === 1 ? " activa" : " activas") : "") : "Aún no tienes chats", 'data-cs="chats"') +
+          op("🔔", "Notificaciones" + (nAv ? ' <em class="perfil-aviso-n">' + (nAv > 9 ? "9+" : nAv) + '</em>' : ""), nAv ? nAv + " sin leer" : "Estás al día", 'data-cs="avisos"') : "") +
+      '</div>' + (est && S ? '<button type="button" class="cs-sonido" data-cs-sonido aria-pressed="' + !S.activo() + '">' + textoSonido(S.activo()) + '</button>' : '') +
+      '<h3 class="cs-sub">Ayuda rápida</h3><div class="cs-temas">' + temas.map(function (x) { return '<a href="#' + x[0] + '" data-cs-ir="' + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + x[2] + '</a>'; }).join("") + '</div>' +
       '<p class="cs-pie">Nunca te pediremos tu clave por teléfono, chat ni WhatsApp.</p></div>';
     (document.body.classList.contains("ver-pagina") && document.getElementById("vista") ? document.getElementById("vista") : document.body).appendChild(velo);
     var cerrar = function () { velo.remove(); document.removeEventListener("keydown", tecla); };
@@ -1035,6 +1044,13 @@
       if (e.target === velo || e.target.closest("[data-cs-cerrar]")) return cerrar();
       var ir = e.target.closest("[data-cs-ir]");
       if (ir) { e.preventDefault(); cerrar(); window.CREDI_IR(ir.getAttribute("data-cs-ir")); return; }
+      var sn = e.target.closest("[data-cs-sonido]");
+      if (sn && S) {
+        S.activar(!S.activo());
+        sn.setAttribute("aria-pressed", String(!S.activo())); sn.innerHTML = textoSonido(S.activo());
+        if (S.activo()) S.gota();   // muestra cómo suena al activarlo
+        return;
+      }
       var b = e.target.closest("[data-cs]"); if (!b) return;
       var que = b.getAttribute("data-cs");
       if (!conSesion) {
@@ -1043,11 +1059,11 @@
         setTimeout(function () { var acc = document.querySelector(".inicio .acceso"); if (acc) acc.scrollIntoView({ behavior: "smooth", block: "center" }); var c = document.getElementById("negocio-id"); if (c) c.focus({ preventScroll: true }); }, 350);
         return;
       }
-      cerrar(); window.CREDI_IR("perfil-resumen");
-      setTimeout(function () {
-        if (que === "chat" && window.CREDI_SOPORTE_ABRIR) window.CREDI_SOPORTE_ABRIR();
-        else if (window.CREDI_SOPORTE_MENU) { window.CREDI_SOPORTE_MENU(); var em = document.querySelector('#soporte-menu [data-op="emergencia"]'); if (em) em.click(); }
-      }, 300);
+      cerrar();
+      var ver = function () { if (window.CREDI_SOPORTE_VER) window.CREDI_SOPORTE_VER(que); };
+      // Dentro del perfil el chat se abre encima de la sección donde estás; desde las páginas, se entra al perfil
+      if (document.body.classList.contains("ver-perfil")) ver();
+      else { window.CREDI_IR("perfil-resumen"); setTimeout(ver, 300); }
     });
     var c0 = velo.querySelector(".cs-op"); if (c0) c0.focus({ preventScroll: true });
   }

@@ -5,14 +5,13 @@
 (function () {
   function $(id) { return document.getElementById(id); }
   var cierres = {
-    soporte: function () { var m = $("soporte-menu"); if (m && !m.hidden) { m.hidden = true; var b = $("soporte-btn"); if (b) b.setAttribute("aria-expanded", "false"); } },
     cuenta: function () { var l = $("perfil-cuenta-lista"); if (l && !l.hidden) { l.hidden = true; var b = $("perfil-cuenta-btn"); if (b) b.setAttribute("aria-expanded", "false"); } },
     mas: function () { var c = document.querySelector(".perfil-cab.mas-abierto"); if (c) { c.classList.remove("mas-abierto"); var b = $("perfil-mas"); if (b) b.setAttribute("aria-expanded", "false"); } },
     ia: function () { var p = $("ia-panel"); if (p && !p.hidden) { p.hidden = true; var b = $("ia-btn"); if (b) b.setAttribute("aria-expanded", "false"); } },
     buscar: function () { var r = $("pf-resultados"); if (r && !r.hidden) r.hidden = true; var i = $("pf-buscador"); if (i && document.activeElement === i) i.blur(); }
   };
   function grupo(el) {
-    if (el.closest("#soporte-menu, #soporte-btn")) return "soporte";
+    if (el.closest("#soporte-btn")) return "soporte";   // abre el centro de soporte: cierra los demás menús
     if (el.closest("#perfil-cuenta")) return "cuenta";
     if (el.closest("#perfil-mas, .perfil-nav")) return "mas";
     if (el.closest("#ia-btn, #ia-panel")) return "ia";
@@ -29,7 +28,7 @@
     if (e.target && e.target.id === "pf-buscador") Object.keys(cierres).forEach(function (k) { if (k !== "buscar") cierres[k](); });
   });
   // Al cambiar de sección no queda ningún menú abierto encima de la nueva
-  window.addEventListener("hashchange", function () { ["soporte", "cuenta", "mas"].forEach(function (k) { cierres[k](); }); });
+  window.addEventListener("hashchange", function () { ["cuenta", "mas"].forEach(function (k) { cierres[k](); }); });
 })();
 // Barra de estado del teléfono (donde está la cámara) del mismo color que el fondo del sitio,
 // también al cambiar de tema o de paleta en Ajustes
@@ -242,14 +241,8 @@
     marco.className = "sx-marco";
     el.parentNode.insertBefore(marco, el);
     marco.appendChild(el);
-    ["izq", "der"].forEach(function (lado) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "sx-flecha sx-" + lado; b.tabIndex = -1;
-      b.setAttribute("aria-label", lado === "der" ? "Ver más a la derecha" : "Ver más a la izquierda");
-      b.innerHTML = FLECHA;
-      b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); el.scrollBy({ left: (lado === "der" ? 1 : -1) * Math.max(160, el.clientWidth * .7), behavior: "smooth" }); });
-      marco.appendChild(b);
-    });
+    // (30-nov-2026) El dueño prefiere la línea de desplazamiento a las flechas: ya no se agregan los botones «>»; la
+    // barra fina de la marca queda siempre visible bajo todo lo que se desliza hacia el lado.
     el.addEventListener("scroll", function () { estado(el); }, { passive: true });
     return marco;
   }

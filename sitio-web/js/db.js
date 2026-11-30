@@ -1748,6 +1748,29 @@
   }
 
   // Clientes de un negocio, con los datos de su ficha en ese negocio
+  // (30-nov-2026) ELIMINAR UN CLIENTE de la base del negocio (a pedido del dueño), solo si no tiene deuda ni pendientes.
+  // Sin movimientos: su ficha se borra del todo. Con compras o abonos pasados: deja de aparecer en Clientes para siempre
+  // (no se puede restaurar), pero esas ventas siguen en el historial, los informes y el Libro diario: son hechos contables.
+  function eliminarClienteDeNegocio(negocioId, id) {
+    var bd = leerBD(), c = bd.clientes[id];
+    if (!c || !c.fichas[negocioId]) throw new Error("El cliente no está en tu negocio.");
+    duenoDe(bd, negocioId);
+    var pend = pendientesCliente(bd, c, negocioId);
+    if (pend.length) throw new Error("No se puede eliminar a " + c.nombre + " mientras tenga " + pend.join(" · ").replace(/ en [^·]+/g, "") + ".");
+    var f = c.fichas[negocioId], m = f.movs || {}, n = bd.negocios[negocioId];
+    if (c.cuenta) agregarAviso(c, { tipo: "negocio", texto: ((n && n.nombre) || negocioId) + " te quitó de su lista de clientes. Tus compras y pagos anteriores siguen en tu historial." });
+    if ((m.compras || []).length || (m.pagos || []).length || f.firmaContrato || (f.aumentos || []).length) {
+      var ahora = new Date().toISOString();
+      f.archivado = { fecha: ahora, por: "negocio", definitivo: true };
+      f.eliminadoEn = f.eliminadoEn || ahora; f.eliminadoDef = ahora;
+    } else {
+      delete c.fichas[negocioId];
+      c.negocios = c.negocios.filter(function (x) { return x !== negocioId; });
+      if (!c.negocios.length && !c.cuenta) delete bd.clientes[id];
+    }
+    guardarBD(bd);
+    return true;
+  }
   function clientesDeNegocio(negocioId) {
     var bd = leerBD();
     return Object.keys(bd.clientes).map(function (k) { return bd.clientes[k]; })
@@ -1821,12 +1844,32 @@
     var yaCuenta = cuentaDeRut(d.rut, bd, "cliente");
     if (yaCuenta) return Promise.reject(errorCuentaExiste(yaCuenta));
     var c = buscarPorRut(bd, d.rut);
-    if (!c || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) return Promise.reject(NO);
-    if (normTexto(d.nombre) !== normTexto(c.nombre + " " + c.apellido) ||
-        normTexto(d.correo) !== normTexto(c.correo) ||
-        normTel(d.telefono) !== normTel(c.telefono)) return Promise.reject(NO);
-    if (c.cuenta) return Promise.reject(new Error("Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."));
     if (String(d.clave || "").length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
+    // (30-nov-2026) Dos caminos que terminan en lo mismo:
+    //  · El negocio ya lo registró: sus datos deben coincidir con los que anotó el negocio (como siempre).
+    //  · AUTORREGISTRO: el cliente se registra solo, con el ID del negocio (requisito). Queda como cliente de ese negocio,
+    //    sin cupo ni contrato (fiado solo si el negocio se lo asigna después) y el negocio lo ve en su lista de Clientes.
+    var autoRegistro = !c || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn;
+    if (!autoRegistro) {
+      if (normTexto(d.nombre) !== normTexto(c.nombre + " " + c.apellido) ||
+          normTexto(d.correo) !== normTexto(c.correo) ||
+          normTel(d.telefono) !== normTel(c.telefono)) return Promise.reject(NO);
+    } else {
+      var partes = String(d.nombre || "").trim().replace(/\s+/g, " ").split(" ");
+      if (partes.length < 2) return Promise.reject(new Error("Escribe tu nombre y tu apellido."));
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(d.correo || "").trim())) return Promise.reject(new Error("Escribe un correo válido."));
+      if (normTel(d.telefono).length < 8) return Promise.reject(new Error("Escribe un teléfono válido."));
+      if (!c) {
+        var malRutC = problemaRut(d.rut, "persona"); if (malRutC) return Promise.reject(new Error(malRutC));
+        c = { id: nuevoIdCliente(), creadoEn: new Date().toISOString(), negocios: [], fichas: {}, cuenta: null,
+          nombre: partes.length > 2 ? partes.slice(0, -2).join(" ") : partes[0], apellido: partes.length > 2 ? partes.slice(-2).join(" ") : partes[1],
+          correo: String(d.correo).trim().toLowerCase(), telefono: String(d.telefono).trim(), rut: formatearRut(d.rut) };
+        bd.clientes[c.id] = c;
+      }
+      if (c.negocios.indexOf(negocioId) < 0) c.negocios.push(negocioId);
+      c.fichas[negocioId] = { monto: 0, montoContrato: 0, credito: "no", fecha: "", creadoEn: new Date().toISOString(), sinContrato: true, autoRegistro: true };
+    }
+    if (c.cuenta) return Promise.reject(new Error("Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."));
     var sal = nuevaSal();
     return Promise.all([huella(d.clave, sal), cifrarClave(d.clave)]).then(function (r) {
       c.cuenta = { clave: { sal: sal, huella: r[0], cifrada: r[1] }, activadaEn: new Date().toISOString() };
@@ -1834,7 +1877,9 @@
       if (d.comuna) c.comuna = String(d.comuna).trim();
       agregarAviso(bd.negocios[negocioId], {
         tipo: "cliente-registrado", clienteId: c.id,
-        texto: c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en CREDIBARRIO con el ID de tu negocio."
+        texto: autoRegistro
+          ? c.nombre + " " + c.apellido + " (" + c.id + ") se registró como cliente de tu negocio con tu ID. Ya aparece en Clientes, sin cupo: asígnale uno si quieres venderle con pago diferido."
+          : c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en CREDIBARRIO con el ID de tu negocio."
       });
       guardarBD(bd);
       return publicoCliente(c);
@@ -4047,6 +4092,10 @@
     if (!n || c.negocios.indexOf(negocioId) < 0 || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn) throw new Error("Solo puedes pedir en tus negocios vinculados.");
     var estT = estadoTienda(n);
     if (!estT.abierta) throw new Error("La tienda de " + n.nombre + " no recibe pedidos ahora. " + estT.texto);
+    // (30-nov-2026) Un pedido abierto a la vez por negocio: mientras el anterior está «solicitado» o «en preparación», lo que
+    // el cliente quiera sumar o cambiar se hace en ESE pedido. Cuando está «listo para retiro», ya puede hacer otro.
+    var abierto = (n.pedidos || []).filter(function (x) { return x.clienteId === c.id && (x.estado === "solicitado" || x.estado === "preparacion"); })[0];
+    if (abierto) throw new Error("Ya tienes el pedido " + abierto.id + " abierto en " + n.nombre + ". Agrega o cambia los productos en ese pedido; podrás hacer otro cuando esté listo para retiro.");
     var horaRetiro = validarRetiro(n, retiro);
     var inv = {}; (n.inventario || []).forEach(function (p) { inv[p.sku] = p; });
     var ap = apartadoN(n);
@@ -4292,6 +4341,7 @@
   var CLAVES_NEGOCIO = ["cupones", "stockMinimo", "horarios", "ubicacion", "documentos", "cierres", "proveedores", "recepciones", "venderSinStock",
     "ajustes", "cuentasEquipo", "suscripcion", "tienda",
     "categorias",   // categorías de productos creadas por el negocio (Inventario › Categorías)
+    "subcategorias",   // (30-nov-2026) subcategorías por categoría { CATEGORÍA: [subs] }, las crea el negocio
     // (13-nov-2026) diasVence = con cuántos días de anticipación se avisa que un producto vence (por defecto 15) ·
     // metaVentas = { diaria, mensual } · gastos = [{ id, fecha, categoria, detalle, monto, medio, creadoEn }] ·
     // datosFinancieros = { caja, banco, otrosActivos, activoFijo, pasivoCorriente, pasivoLargo, capital, … } (lo que el negocio
@@ -5630,6 +5680,7 @@
     guardarClienteDeNegocio: guardarClienteDeNegocio,
     actualizarClienteDeNegocio: actualizarClienteDeNegocio,
     quitarClienteDeNegocio: quitarClienteDeNegocio,
+    eliminarClienteDeNegocio: eliminarClienteDeNegocio,
     clientesDeNegocio: clientesDeNegocio,
     nombreNegocio: nombreNegocio,
     esClienteRegistrado: esClienteRegistrado,

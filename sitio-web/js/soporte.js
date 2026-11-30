@@ -31,31 +31,20 @@
   }
   var ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M19 20c0 1.5-2 2-5 2"/></svg>';
 
-  // ---------- Botón y menú ----------
+  // ---------- Botón ----------
+  // (30-nov-2026) Todos los botones de Soporte del sitio abren el mismo centro de soporte que el header de las páginas
+  // (js/paginas.js, CREDI_CENTRO_SOPORTE): hoja desde abajo en la app, ventana centrada en computador. El desplegable
+  // propio que tenía el perfil se quitó; sus opciones (chats, notificaciones, sonido) están ahora en el centro.
   var boton = document.createElement("button");
   boton.type = "button";
   boton.className = "ajustes-btn soporte-btn";
   boton.id = "soporte-btn";
-  boton.setAttribute("aria-expanded", "false");
+  boton.setAttribute("aria-haspopup", "dialog");
   boton.setAttribute("aria-label", "Soporte");
   boton.title = "Soporte";
   boton.innerHTML = ICONO + '<span>Soporte</span><b class="perfil-aviso-n" id="soporte-n" hidden></b>';
   var ajustes = cab.querySelector(".ajustes-btn");
   if (ajustes) ajustes.parentNode.insertBefore(boton, ajustes.nextSibling); else cab.appendChild(boton);
-
-  var menu = document.createElement("div");
-  menu.className = "soporte-menu";
-  menu.id = "soporte-menu";
-  menu.hidden = true;
-  menu.setAttribute("role", "menu");
-  menu.innerHTML =
-    '<p class="soporte-tel">Llámanos: <b>' + TELEFONO + '</b></p>' +
-    '<button type="button" role="menuitem" data-op="nuevo">Hablar con soporte</button>' +
-    '<button type="button" role="menuitem" data-op="chats">Chats <small id="soporte-estado"></small></button>' +
-    '<button type="button" role="menuitem" data-op="avisos">Notificaciones <b class="perfil-aviso-n" id="soporte-n2" hidden></b></button>' +
-    '<button type="button" role="menuitem" data-op="emergencia" class="soporte-emergencia">Emergencias</button>' +
-    '<button type="button" role="menuitem" data-op="sonido" class="soporte-sonido" id="soporte-sonido"></button>';
-  cab.appendChild(menu);
 
   // ---------- Panel ----------
   var panel = document.createElement("section");
@@ -88,14 +77,6 @@
   function noLeidos() { var c = cuenta(); return c ? DB.avisosSoporte(c.id).filter(function (a) { return a.nuevo; }).length : 0; }
 
   var clavesAntes = [], cuentaOida = null;
-  function pintarAltavoz() {
-    var S = window.CREDI_SONIDO, si = !S || S.activo(), b = $("soporte-sonido");
-    if (!S) { b.hidden = true; return; }
-    b.innerHTML = S.icono(si) + '<span>' + (si ? "Sonido activado" : "Sonido silenciado") + '</span>';
-    b.classList.toggle("silenciado", !si);
-    b.setAttribute("aria-pressed", String(!si));
-    b.title = si ? "Silenciar los sonidos" : "Activar los sonidos";
-  }
   function pintarContador() {
     var c = cuenta();
     boton.hidden = !c;
@@ -110,15 +91,18 @@
       if (llegan.some(function (a) { return a.convTipo === "emergencia" && a.tipo === "tomado"; })) window.CREDI_SONIDO.emergencia(); else window.CREDI_SONIDO.gota();
     }
     cuentaOida = c.id; clavesAntes = claves;
-    pintarAltavoz();
-    [$("soporte-n"), $("soporte-n2")].forEach(function (b) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n); });
+    var bn = $("soporte-n"); bn.hidden = !n; bn.textContent = n > 9 ? "9+" : String(n);
     boton.classList.toggle("con-avisos", n > 0);
     boton.classList.toggle("emergencia", convs.some(function (x) { return x.tipo === "emergencia" && x.estado === "activa"; }));
     var cb = $("perfil-cuenta-btn");   // el menú «Mi cuenta» también avisa que hay mensajes de Soporte
     if (cb) cb.classList.toggle("con-avisos", n > 0);
-    var act = convs.filter(function (x) { return x.estado === "activa"; }).length;
-    $("soporte-estado").textContent = convs.length ? "(" + (act ? act + (act === 1 ? " activo" : " activos") : "historial") + ")" : "";
   }
+  // Lo que muestra el centro de soporte junto a «Mis chats» y «Notificaciones»
+  window.CREDI_SOPORTE_ESTADO = function () {
+    var c = cuenta(); if (!c) return null;
+    var convs = misConvs();
+    return { avisos: noLeidos(), chats: convs.length, activos: convs.filter(function (x) { return x.estado === "activa"; }).length };
+  };
 
   // Estado de conexión del chat: esperando ejecutivo / conectado con <nombre> / cerrado
   function estadoConexion(meta) {
@@ -248,7 +232,6 @@
   function abrir(v, convId) {
     if (conv && conv !== convId) avisarEscribiendo(false);
     vista = v; conv = convId || null;
-    menu.hidden = true; boton.setAttribute("aria-expanded", "false");
     // (19-nov-2026) En pantalla completa solo se dibuja lo que está dentro del elemento a pantalla completa:
     // el panel se cuelga ahí para que se vea, y no quede abierto pero invisible.
     var pc = document.fullscreenElement;
@@ -270,49 +253,11 @@
   // Abrir el chat con una persona de Soporte
   window.CREDI_SOPORTE_ABRIR = hablar;
 
-  // Abre el menú de Soporte junto a otro botón (en el perfil se llega desde «Mi cuenta → Soporte»)
-  window.CREDI_SOPORTE_MENU = function (ancla) { abrirMenuSoporte(ancla || boton, true); };
+  // Abre una vista del panel desde el centro de soporte: "nuevo" (hablar), "chats", "avisos" o "emergencia"
+  window.CREDI_SOPORTE_VER = function (v) { if (v === "nuevo" || v === "chat") hablar(); else abrir(v === "avisos" || v === "emergencia" ? v : "chats"); };
   boton.addEventListener("click", function (e) {
     e.stopPropagation();
-    abrirMenuSoporte(boton, menu.hidden);
-  });
-  function abrirMenuSoporte(ancla, abrirMenu) {
-    menu.hidden = !abrirMenu;
-    boton.setAttribute("aria-expanded", String(abrirMenu));
-    if (abrirMenu) {
-      pintarContador();
-      var r = ancla.getBoundingClientRect();
-      var topDeseado = Math.round(r.bottom + 8), derDeseado = Math.max(10, Math.round(window.innerWidth - r.right));
-      menu.style.top = topDeseado + "px";
-      menu.style.right = derDeseado + "px";
-      menu.style.left = ""; menu.style.maxHeight = "";
-      // Si el menú queda dentro de un contenedor con desenfoque (la cabecera del perfil), «fixed» se mide desde ese
-      // contenedor y no desde la pantalla: se corrige la diferencia y se mantiene completo dentro de la pantalla
-      var m = menu.getBoundingClientRect();
-      menu.style.top = (topDeseado + (topDeseado - m.top)) + "px";
-      menu.style.right = (derDeseado + (m.right - (window.innerWidth - derDeseado))) + "px";
-      m = menu.getBoundingClientRect();
-      if (m.left < 8) menu.style.right = (parseFloat(menu.style.right) - (8 - m.left)) + "px";
-      m = menu.getBoundingClientRect();
-      if (m.bottom > window.innerHeight - 8) { menu.style.maxHeight = Math.max(160, window.innerHeight - m.top - 12) + "px"; menu.style.overflowY = "auto"; }
-    }
-  }
-  menu.addEventListener("click", function (e) {
-    var b = e.target.closest("[data-op]");
-    if (!b) return;
-    var op = b.getAttribute("data-op");
-    if (op === "sonido") {
-      if (!window.CREDI_SONIDO) return;
-      window.CREDI_SONIDO.activar(!window.CREDI_SONIDO.activo());
-      pintarAltavoz();
-      window.CREDI_SONIDO.gota();   // muestra cómo suena al activarlo
-      return;
-    }
-    if (op === "nuevo") hablar();
-    else abrir(op === "avisos" ? "avisos" : op === "emergencia" ? "emergencia" : "chats");
-  });
-  document.addEventListener("click", function (e) {
-    if (!menu.hidden && !e.target.closest("#soporte-menu, #soporte-btn")) { menu.hidden = true; boton.setAttribute("aria-expanded", "false"); }
+    if (window.CREDI_CENTRO_SOPORTE) window.CREDI_CENTRO_SOPORTE(); else hablar();
   });
   $("sp-cerrar").addEventListener("click", function () { avisarEscribiendo(false); panel.hidden = true; pintarEscribe(); });
   $("sp-volver").addEventListener("click", function () { abrir("chats"); });
@@ -382,12 +327,11 @@
   $("sp-texto").addEventListener("keydown", function (e) {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("sp-form").requestSubmit(); }
   });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") menu.hidden = true; });
 
   // Tiempo real: lo que escribe el equipo aparece al instante
   window.addEventListener("storage", function () { pintarContador(); pintarPanel(); });
   window.addEventListener("hashchange", function () {
-    if (!document.body.classList.contains("ver-perfil")) { panel.hidden = true; menu.hidden = true; }
+    if (!document.body.classList.contains("ver-perfil")) panel.hidden = true;
     pintarContador();
   });
   DB.listo.then(pintarContador);
