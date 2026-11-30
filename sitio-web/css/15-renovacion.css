@@ -229,43 +229,22 @@ html body #perfil-contenido > .sec-titulo:not(#_) { background: #FFFFFF; border:
   box-shadow: 0 1px 2px rgba(30, 48, 74, .05), 0 14px 34px -22px rgba(56, 94, 150, .28); }
 @media (max-width: 560px) { html body #perfil-contenido > .sec-titulo:not(#_) { padding: 14px 16px !important; border-radius: 16px !important; } }
 
-/* ===================== Título de página unido a su primer contenedor (13 de noviembre de 2026) =====================
-   El título (nombre + descripción) y el contenedor que viene justo después se ven como una sola caja: el título pierde
-   las esquinas de abajo y el contenedor las de arriba, sin espacio entre ambos. Vale solo cuando ese contenedor ocupa
-   todo el ancho, igual que el título: una caja suelta (barra de botones, tarjeta, tabla o aviso de "aún no hay…") o,
-   dentro de .fx-raiz, una que cruza las dos columnas. En computador (1280 px o más) .fx-raiz pone las tarjetas en dos
-   columnas, así que ahí el título NO se une a una tarjeta de media pantalla: queda en su propia caja. La tarjeta
-   de «Caja cerrada» (.cx-bloqueo) también se une desde el 28-nov-2026. Solo cambia el aspecto. */
-@media (max-width: 560px) { html body #perfil-contenido > .sec-cab { --cab-r: 16px; } }
+/* ===================== Inicio de pestaña en una sola caja (30 de noviembre de 2026) =====================
+   Reemplaza la unión del 13-nov (la anulaban capas posteriores). perfil.js (unirCabecera) mide qué viene después del
+   título y, si es un contenedor con fondo que ocupa el mismo ancho, marca el título con .cab-unida y el contenedor con
+   .bajo-cab: se ven como UNA caja, con la línea fina del contenedor entre ambos. El «← Volver a …» va dentro de la caja
+   del título y la descripción ya no se ve (queda como ayuda al pasar el mouse). Solo cambia la forma: colores, bordes y
+   fondos los pone cada modo (claro, oscuro), así que vale en todos. */
+html body #perfil-contenido .sec-cab .perfil-desc:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) { display: none !important; }
+html body #perfil-contenido > .sec-cab:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) { flex-wrap: wrap; row-gap: 10px; }
+html body #perfil-contenido > .sec-cab > .volver-chip:not(#_):not(#__):not(#___) { flex: 0 0 auto; margin: 0 !important; }
+html body #perfil-contenido > .sec-cab > .volver-chip + h1:not(#_):not(#__):not(#___) { flex: 0 0 100%; }
+html body #perfil-contenido > .sec-cab.cab-unida:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) {
+  border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; border-bottom-width: 0 !important;
+  box-shadow: none !important; margin-bottom: 0 !important; }
+html body #perfil-contenido .bajo-cab:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______) {
+  border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; }
 @supports selector(:has(*)) {
-  /* 1. Caja suelta justo después del título (con o sin un mensaje oculto en medio): en todos los anchos */
-  html body #perfil-contenido > .sec-cab:not(#_):has(+ :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]), + [hidden] + :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden])) {
-    border-radius: var(--cab-r, 18px) var(--cab-r, 18px) 0 0 !important; border-bottom-width: 0 !important; margin-bottom: 0 !important;
-  }
-  html body #perfil-contenido > .sec-cab + :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]):not(#_),
-  html body #perfil-contenido > .sec-cab + [hidden] + :is(.barra-herr, .db-card, .cont-caja, .pts-card, .rc-tabla-wrap, .perfil-vacio):not([hidden]):not(#_) {
-    margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 1px solid rgba(30, 48, 74, .07) !important;
-  }
-  /* 2. Dentro de .fx-raiz, lo que siempre cruza todo el ancho: en todos los anchos */
-  html body #perfil-contenido > .sec-cab:not(#_):has(+ .fx-raiz > :is(.barra-herr, .perfil-vacio, .cg-conf):first-child:not([hidden]), + .fx-raiz > [hidden]:first-child + :is(.barra-herr, .perfil-vacio, .cg-conf):not([hidden])) {
-    border-radius: var(--cab-r, 18px) var(--cab-r, 18px) 0 0 !important; border-bottom-width: 0 !important; margin-bottom: 0 !important;
-  }
-  html body #perfil-contenido > .sec-cab:not(#_):has(+ .fx-raiz > :is(.barra-herr, .perfil-vacio, .cg-conf):first-child:not([hidden]), + .fx-raiz > [hidden]:first-child + :is(.barra-herr, .perfil-vacio, .cg-conf):not([hidden])) + .fx-raiz { margin-top: 0 !important; }
-  html body #perfil-contenido > .sec-cab + .fx-raiz > :is(.barra-herr, .perfil-vacio, .cg-conf):first-child:not([hidden]):not(#_),
-  html body #perfil-contenido > .sec-cab + .fx-raiz > [hidden]:first-child + :is(.barra-herr, .perfil-vacio, .cg-conf):not([hidden]):not(#_) {
-    margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 1px solid rgba(30, 48, 74, .07) !important;
-  }
-  /* 3. Dentro de .fx-raiz, las tarjetas: solo mientras van en una columna (menos de 1280 px) */
-  @media (max-width: 1279.98px) {
-    html body #perfil-contenido > .sec-cab:not(#_):has(+ .fx-raiz > :is(.db-card, .cont-caja, .pts-card, .rc-tabla-wrap):first-child:not([hidden]), + .fx-raiz > [hidden]:first-child + :is(.db-card, .cont-caja, .pts-card, .rc-tabla-wrap):not([hidden])) {
-      border-radius: var(--cab-r, 18px) var(--cab-r, 18px) 0 0 !important; border-bottom-width: 0 !important; margin-bottom: 0 !important;
-    }
-    html body #perfil-contenido > .sec-cab:not(#_):has(+ .fx-raiz > :is(.db-card, .cont-caja, .pts-card, .rc-tabla-wrap):first-child:not([hidden]), + .fx-raiz > [hidden]:first-child + :is(.db-card, .cont-caja, .pts-card, .rc-tabla-wrap):not([hidden])) + .fx-raiz { margin-top: 0 !important; }
-    html body #perfil-contenido > .sec-cab + .fx-raiz > :is(.db-card, .cont-caja, .pts-card, .rc-tabla-wrap):first-child:not([hidden]):not(#_),
-    html body #perfil-contenido > .sec-cab + .fx-raiz > [hidden]:first-child + :is(.db-card, .cont-caja, .pts-card, .rc-tabla-wrap):not([hidden]):not(#_) {
-      margin-top: 0 !important; border-top-left-radius: 0 !important; border-top-right-radius: 0 !important; border-top: 1px solid rgba(30, 48, 74, .07) !important;
-    }
-  }
   /* Si lo que sigue es una barra de botones, el título toma su mismo fondo de vidrio */
   html[data-credi-modo] body #perfil-contenido > .sec-cab:not(#_):has(+ .barra-herr:not([hidden]), + [hidden] + .barra-herr:not([hidden]),
       + .fx-raiz > .barra-herr:first-child:not([hidden]), + .fx-raiz > [hidden]:first-child + .barra-herr:not([hidden])) {
@@ -4768,28 +4747,28 @@ html body .mdl-cx-op .cx-menu-op button > span:last-child:not(#_):not(#__) { gap
 
 /* 22. Menús del encabezado en la hoja de abajo (teléfono y tablet; los traslada js/perfil.js, abrirEnHoja):
    Extras, Asistente IA y la foto de la cuenta suben desde abajo igual que «Más funciones». */
-html body .mdl.hoja-menu :is(#perfil-extras-lista, #perfil-cuenta-lista, #ia-panel):not(#_):not(#__):not(#___) {
+html body :is(.mdl, .hc-lado).hoja-menu :is(#perfil-extras-lista, #perfil-cuenta-lista, #ia-panel):not(#_):not(#__):not(#___) {
   position: static !important; inset: auto !important; transform: none !important; width: 100% !important; min-width: 0 !important; max-width: none !important;
   max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
   background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; animation: none !important; overflow: visible !important; }
 /* Extras: grilla de íconos, como «Más funciones» */
-html body .mdl.hoja-menu .extras-cab:not(#_):not(#__) { margin: 0 0 4px; padding: 0; border: 0; background: none; font-size: 1.1875rem; font-weight: 700; color: var(--rp-texto, #111D2E); }
-html body .mdl.hoja-menu .extras-cols:not(#_):not(#__) { display: block; padding: 0; }
-html body .mdl.hoja-menu .extras-cols > div:not(#_) { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
-html body .mdl.hoja-menu .extras-tit:not(#_):not(#__) { grid-column: 1 / -1; margin: 14px 0 0; color: var(--rp-tenue, #8A93AD); font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
-html body .mdl.hoja-menu .extras-lista a:not(#_):not(#__) { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 4px; border-radius: 14px; text-align: center;
+html body :is(.mdl, .hc-lado).hoja-menu .extras-cab:not(#_):not(#__) { margin: 0 0 4px; padding: 0; border: 0; background: none; font-size: 1.1875rem; font-weight: 700; color: var(--rp-texto, #111D2E); }
+html body :is(.mdl, .hc-lado).hoja-menu .extras-cols:not(#_):not(#__) { display: block; padding: 0; }
+html body :is(.mdl, .hc-lado).hoja-menu .extras-cols > div:not(#_) { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; }
+html body :is(.mdl, .hc-lado).hoja-menu .extras-tit:not(#_):not(#__) { grid-column: 1 / -1; margin: 14px 0 0; color: var(--rp-tenue, #8A93AD); font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+html body :is(.mdl, .hc-lado).hoja-menu .extras-lista a:not(#_):not(#__) { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 10px 4px; border-radius: 14px; text-align: center;
   font-size: .6875rem; font-weight: 500; line-height: 1.2; color: var(--rp-texto, #111D2E); }
-html body .mdl.hoja-menu .extras-lista a svg:not(#_):not(#__) { box-sizing: border-box; width: 46px; height: 46px; padding: 12px; border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 15px; background: #FFFFFF; color: #0064FF; }
+html body :is(.mdl, .hc-lado).hoja-menu .extras-lista a svg:not(#_):not(#__) { box-sizing: border-box; width: 46px; height: 46px; padding: 12px; border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 15px; background: #FFFFFF; color: #0064FF; }
 /* Cuenta: filas cómodas para el dedo */
-html body .mdl.hoja-menu #perfil-cuenta-lista:not(#_):not(#__):not(#___) { display: grid !important; gap: 2px; }
-html body .mdl.hoja-menu #perfil-cuenta-lista :is(button, a):not(#_):not(#__) { min-height: 48px; padding: 10px 8px; font-size: .9375rem; }
-html body .mdl.hoja-menu #perfil-cuenta-lista svg:not(#_):not(#__) { width: 20px; height: 20px; }
-html body .mdl.hoja-menu #perfil-cuenta-lista .cuenta-quien:not(#_):not(#__) { padding: 0 8px 12px; }
+html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista:not(#_):not(#__):not(#___) { display: grid !important; gap: 2px; }
+html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista :is(button, a):not(#_):not(#__) { min-height: 48px; padding: 10px 8px; font-size: .9375rem; }
+html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista svg:not(#_):not(#__) { width: 20px; height: 20px; }
+html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista .cuenta-quien:not(#_):not(#__) { padding: 0 8px 12px; }
 /* Asistente IA: la conversación ocupa la hoja y el campo queda abajo */
-html body .mdl.hoja-menu #ia-panel:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column; height: min(74vh, 620px) !important; }
-html body .mdl.hoja-menu #ia-panel[hidden]:not(#_):not(#__):not(#___), html body .mdl.hoja-menu .cuenta-lista[hidden]:not(#_):not(#__):not(#___) { display: none !important; }
-html body .mdl.hoja-menu #ia-panel .ia-mensajes:not(#_) { flex: 1; min-height: 0; overflow-y: auto; }
-html body .mdl.hoja-ia-panel:not(#_):not(#__) { overflow: hidden; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column; height: min(74vh, 620px) !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel[hidden]:not(#_):not(#__):not(#___), html body :is(.mdl, .hc-lado).hoja-menu .cuenta-lista[hidden]:not(#_):not(#__):not(#___) { display: none !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-mensajes:not(#_) { flex: 1; min-height: 0; overflow-y: auto; }
+html body :is(.mdl, .hc-lado).hoja-ia-panel:not(#_):not(#__) { overflow: hidden; }
 
 /* 23. Contenedores plegables (teléfono y tablet; los marca js/perfil.js, plegarContenedores): las tarjetas de una
    sección se ven con su título y su bajada corta; al tocar el título se expanden. En el computador no cambia nada. */
@@ -5065,53 +5044,73 @@ html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__) { width: 23px; height: 2
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu:not(#_):not(#__) { margin-right: 0 !important; }
 }
 
-/* 37. Computador: Extras, Alicy y Mi cuenta se abren en el centro, sobre el velo semiborroso, todos en la misma ventana
-   y con pestañas arriba para pasar de uno a otro (js/perfil.js, abrirEnHoja). Mismo ancho y forma para los tres. */
-html body .mdl-velo.hc-velo:not(#_) { -webkit-backdrop-filter: blur(10px) saturate(130%); backdrop-filter: blur(10px) saturate(130%); }
-html body .mdl.hc-centro:not(#_):not(#__) { width: min(640px, calc(100vw - 48px)) !important; max-width: none !important; max-height: min(720px, calc(100vh - 64px)) !important; overflow: auto;
-  padding: 14px 20px 20px !important; border-radius: 24px !important; }
-html body .mdl.hc-centro .hc-tabs:not(#_) { display: flex; gap: 4px; width: max-content; margin: 0 auto 16px; padding: 4px; border-radius: 999px; background: #F1F2F7; }
-html body .mdl.hc-centro .hc-tabs button:not(#_) { min-height: 34px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #5B6480; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
-html body .mdl.hc-centro .hc-tabs button[aria-selected="true"]:not(#_) { background: #FFFFFF; color: #111D2E; box-shadow: 0 1px 2px rgba(17, 29, 46, .08), 0 4px 12px -6px rgba(17, 29, 46, .25); }
-html body .mdl.hc-centro .extras-cols > div:not(#_):not(#__) { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)) !important; }
-html body .mdl.hc-centro #ia-panel:not(#_):not(#__):not(#___):not(#____) { height: min(560px, calc(100vh - 180px)) !important; }
+/* 37. Computador (≥ 840): Extras, Alicy y Mi cuenta se abren en un PANEL ANCLADO A LA DERECHA, como el menú lateral
+   pero al otro lado y un poco más ancho (380 px). Empuja el contenido (no lo tapa), sin velo ni ventana flotante.
+   Arriba: pestañas para pasar de uno a otro y una X; la franja mide 64 px, igual que el encabezado.
+   Si el menú lateral está a la derecha (Ajustes), el panel queda al lado contrario. (js/perfil.js, abrirAlLado) */
+html body .perfil-derecho:not(#_) { display: none; }
+@media (min-width: 840px) {
+  html body .perfil > .perfil-derecho:not(#_):not(#__) { display: flex; flex-direction: column; flex: none; align-self: stretch; box-sizing: border-box;
+    width: 0; max-height: 100vh; max-height: 100dvh; overflow: hidden; background: #FFFFFF; border-left: 1px solid transparent;
+    transition: width .28s cubic-bezier(.2, .8, .2, 1), border-color .28s; }
+  html body .perfil > .perfil-derecho.abierto:not(#_):not(#__) { width: 380px; border-left-color: var(--rp-linea, #E6E8EF); }
+  html[data-menu-lado="derecha"] body .perfil > .perfil-derecho:not(#_):not(#__) { border-left: 0; border-right: 1px solid transparent; }
+  html[data-menu-lado="derecha"] body .perfil > .perfil-derecho.abierto:not(#_):not(#__) { border-right-color: var(--rp-linea, #E6E8EF); }
+  html body .perfil-derecho .pd-cab:not(#_) { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; box-sizing: border-box;
+    width: 379px; height: 64px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--rp-linea, #E6E8EF); }
+  html body .perfil-derecho .pd-cuerpo:not(#_) { flex: 1; min-height: 0; box-sizing: border-box; width: 379px; padding: 16px 20px 20px; overflow-y: auto; }
+  html body .perfil-derecho .hc-tabs:not(#_) { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #F1F2F7; }
+  html body .perfil-derecho .hc-tabs button:not(#_) { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #5B6480; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; }
+  html body .perfil-derecho .hc-tabs button[aria-selected="true"]:not(#_) { background: #FFFFFF; color: #111D2E; box-shadow: 0 1px 2px rgba(17, 29, 46, .08), 0 4px 12px -6px rgba(17, 29, 46, .25); }
+  html body .perfil-derecho .pd-cerrar:not(#_) { display: grid; place-items: center; width: 36px; height: 36px; flex: none; padding: 0; border: 0; border-radius: 50%; background: none; color: #5B6480; cursor: pointer; }
+  html body .perfil-derecho .pd-cerrar:hover:not(#_) { background: #F1F2F7; color: #111D2E; }
+  html body .perfil-derecho .pd-cerrar svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  html body .perfil-derecho:focus:not(#_) { outline: none; }
+  /* Extras: 3 por fila, como la hoja «Más» */
+  html body .perfil-derecho .extras-cols > div:not(#_):not(#__) { grid-template-columns: repeat(3, 1fr) !important; }
+  /* Alicy: la conversación llena el alto del panel y el campo queda abajo; la X del panel reemplaza la suya */
+  html body .perfil-derecho.hoja-ia-panel .pd-cuerpo:not(#_) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 16px; }
+  html body .perfil-derecho #ia-panel:not(#_):not(#__):not(#___):not(#____):not(#_____) { flex: 1; min-height: 0; height: auto !important; }
+  html body .perfil-derecho #ia-cerrar:not(#_):not(#__) { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { html body .perfil > .perfil-derecho:not(#_):not(#__) { transition: none; } }
+}
 
 /* 38. Alicy (asistente) con identidad propia: deja de verse como una hoja más. Fondo con malla violeta y cian,
    orbe con degradado que respira, burbujas de vidrio, sugerencias en píldoras con borde degradado y el campo con
    brillo. Se ve igual en la hoja del teléfono y en la ventana del computador. */
-html body .mdl.hoja-ia-panel:not(#_):not(#__):not(#___) {
+html body :is(.mdl, .hc-lado).hoja-ia-panel:not(#_):not(#__):not(#___) {
   background: #FFFFFF !important;
   background-image: radial-gradient(520px 260px at 100% 0%, rgba(123, 99, 245, .16), transparent 70%),
                     radial-gradient(420px 240px at 0% 100%, rgba(31, 169, 230, .12), transparent 70%),
                     linear-gradient(180deg, #FBFAFF 0%, #FFFFFF 60%) !important; }
-html body .mdl.hoja-ia-panel .hc-tabs:not(#_) { background: rgba(241, 242, 247, .8); }
-html body .mdl.hoja-menu #ia-panel .ia-cab:not(#_):not(#__) { display: flex; align-items: center; gap: 12px; padding: 4px 2px 14px !important; border: 0 !important; background: none !important; }
-html body .mdl.hoja-menu #ia-panel .ia-cab b:not(#_) { display: block; font-size: 1.375rem; font-weight: 750; letter-spacing: -.02em;
+html body :is(.mdl, .hc-lado).hoja-ia-panel .hc-tabs:not(#_) { background: rgba(241, 242, 247, .8); }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-cab:not(#_):not(#__) { display: flex; align-items: center; gap: 12px; padding: 4px 2px 14px !important; border: 0 !important; background: none !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-cab b:not(#_) { display: block; font-size: 1.375rem; font-weight: 750; letter-spacing: -.02em;
   background: linear-gradient(90deg, #0064FF, #7B63F5 55%, #1FA9E6); -webkit-background-clip: text; background-clip: text; color: transparent; }
-html body .mdl.hoja-menu #ia-panel .ia-cab small:not(#_) { display: flex; align-items: center; gap: 6px; color: #66708C; font-size: .75rem; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-cab small:not(#_) { display: flex; align-items: center; gap: 6px; color: #66708C; font-size: .75rem; }
 html body .ia-en-linea:not(#_) { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 3px rgba(22, 163, 74, .15); }
-html body .mdl.hoja-menu #ia-panel .ia-logo.grande:not(#_):not(#__) { position: relative; display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%;
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-logo.grande:not(#_):not(#__) { position: relative; display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%;
   background: conic-gradient(from 210deg, #0064FF, #7B63F5, #1FA9E6, #0064FF) !important; box-shadow: 0 10px 24px -10px rgba(123, 99, 245, .8); animation: aliRespira 3.2s ease-in-out infinite; }
-html body .mdl.hoja-menu #ia-panel .ia-logo.grande svg:not(#_) { width: 30px; height: 30px; stroke: #FFFFFF !important; }
-html body .mdl.hoja-menu #ia-panel .ia-logo.grande .ia-destello svg:not(#_) { width: 12px; height: 12px; fill: #FFFFFF !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-logo.grande svg:not(#_) { width: 30px; height: 30px; stroke: #FFFFFF !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-logo.grande .ia-destello svg:not(#_) { width: 12px; height: 12px; fill: #FFFFFF !important; }
 @keyframes aliRespira { 50% { box-shadow: 0 10px 30px -6px rgba(31, 169, 230, .75); transform: scale(1.04); } }
-@media (prefers-reduced-motion: reduce) { html body .mdl.hoja-menu #ia-panel .ia-logo.grande:not(#_):not(#__) { animation: none; } }
-html body .mdl.hoja-menu #ia-panel .ia-mensajes:not(#_):not(#__) { display: flex; flex-direction: column; gap: 10px; padding: 6px 2px 10px !important; background: none !important; }
-html body .mdl.hoja-menu #ia-panel .ia-msg .ia-burbuja:not(#_):not(#__) { max-width: 86%; padding: 11px 14px !important; border-radius: 18px 18px 18px 6px !important; border: 1px solid rgba(123, 99, 245, .14) !important;
+@media (prefers-reduced-motion: reduce) { html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-logo.grande:not(#_):not(#__) { animation: none; } }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-mensajes:not(#_):not(#__) { display: flex; flex-direction: column; gap: 10px; padding: 6px 2px 10px !important; background: none !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-msg .ia-burbuja:not(#_):not(#__) { max-width: 86%; padding: 11px 14px !important; border-radius: 18px 18px 18px 6px !important; border: 1px solid rgba(123, 99, 245, .14) !important;
   background: rgba(255, 255, 255, .78) !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 6px 18px -12px rgba(0, 100, 255, .35) !important; color: #111D2E !important; font-size: .9063rem; line-height: 1.5; }
-html body .mdl.hoja-menu #ia-panel .ia-msg.yo .ia-burbuja:not(#_):not(#__) { margin-left: auto; border-radius: 18px 18px 6px 18px !important; border: 0 !important;
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-msg.yo .ia-burbuja:not(#_):not(#__) { margin-left: auto; border-radius: 18px 18px 6px 18px !important; border: 0 !important;
   background: linear-gradient(135deg, #0064FF, #5B4BE8) !important; color: #FFFFFF !important; }
-html body .mdl.hoja-menu #ia-panel .ia-sugerencias:not(#_):not(#__) { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px !important; border: 0 !important; background: none !important; }
-html body .mdl.hoja-menu #ia-panel .ia-sugerencias button:not(#_):not(#__) { flex: none; padding: 8px 14px !important; border: 1px solid transparent !important; border-radius: 999px !important; white-space: nowrap; font-size: .8125rem; font-weight: 550; color: #0052D6 !important;
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-sugerencias:not(#_):not(#__) { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px !important; border: 0 !important; background: none !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-sugerencias button:not(#_):not(#__) { flex: none; padding: 8px 14px !important; border: 1px solid transparent !important; border-radius: 999px !important; white-space: nowrap; font-size: .8125rem; font-weight: 550; color: #0052D6 !important;
   background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(90deg, rgba(0, 100, 255, .35), rgba(123, 99, 245, .45), rgba(31, 169, 230, .45)) border-box !important; }
-html body .mdl.hoja-menu #ia-panel .ia-form:not(#_):not(#__) { display: flex; gap: 8px; align-items: center; padding: 6px !important; border: 1px solid transparent !important; border-radius: 999px !important;
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-form:not(#_):not(#__) { display: flex; gap: 8px; align-items: center; padding: 6px !important; border: 1px solid transparent !important; border-radius: 999px !important;
   background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, linear-gradient(90deg, #0064FF, #7B63F5, #1FA9E6) border-box !important; box-shadow: 0 12px 28px -16px rgba(123, 99, 245, .7) !important; }
-html body .mdl.hoja-menu #ia-panel .ia-form input:not(#_):not(#__) { flex: 1; min-width: 0; height: 40px; padding: 0 12px !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: .9375rem; }
-html body .mdl.hoja-menu #ia-panel .ia-form button:not(#_):not(#__) { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 0 !important; border-radius: 50% !important;
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-form input:not(#_):not(#__) { flex: 1; min-width: 0; height: 40px; padding: 0 12px !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: .9375rem; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-form button:not(#_):not(#__) { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border: 0 !important; border-radius: 50% !important;
   background: linear-gradient(135deg, #0064FF, #7B63F5) !important; color: #FFFFFF !important; }
-html body .mdl.hoja-menu #ia-panel .ia-form button svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: #FFFFFF; stroke-width: 2; }
-html body .mdl.hoja-menu #ia-panel .ia-msg.pensando .ia-burbuja i:not(#_) { background: linear-gradient(135deg, #7B63F5, #1FA9E6) !important; }
-html body .mdl.hoja-menu #ia-panel .ia-form input:not(#_):not(#__):not(#___):not(#____) { border: 0 !important; outline: 0; box-shadow: none !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-form button svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: #FFFFFF; stroke-width: 2; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-msg.pensando .ia-burbuja i:not(#_) { background: linear-gradient(135deg, #7B63F5, #1FA9E6) !important; }
+html body :is(.mdl, .hc-lado).hoja-menu #ia-panel .ia-form input:not(#_):not(#__):not(#___):not(#____) { border: 0 !important; outline: 0; box-shadow: none !important; }
 
 /* 39. «Agregar producto» horizontal (js/perfil.js, editorInv): ventana ancha con dos columnas. A la izquierda la imagen,
    la categoría y las subcategorías; a la derecha los datos en tres columnas. En el teléfono vuelve a una sola columna. */

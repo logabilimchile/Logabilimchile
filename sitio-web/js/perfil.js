@@ -347,10 +347,43 @@
   }
 
   // Cabecera de sección: título a la izquierda y descripción a la derecha
+  // (30-nov-2026) La descripción ya no se ve en el encabezado (era repetitiva): queda como ayuda al pasar el mouse por el título
   function cabSec(sec) {
     var ico = sec.i ? '<span class="sec-ico" aria-hidden="true">' + icono(sec.i) + '</span>' : "";
-    return '<header class="sec-cab"><h1>' + ico + '<span>' + sec.t + '</span></h1><p class="perfil-desc">' + sec.d + '</p></header>';
+    var ayuda = String(sec.d || "").replace(/<[^>]*>/g, "");
+    return '<header class="sec-cab"><h1' + (ayuda ? ' title="' + esc(ayuda) + '"' : '') + '>' + ico + '<span>' + sec.t + '</span></h1><p class="perfil-desc">' + sec.d + '</p></header>';
   }
+  // (30-nov-2026) Inicio de cada pestaña en UNA sola caja: el «← Volver a …», el título y el primer contenedor que viene
+  // después (si ocupa todo el ancho y tiene fondo propio) se ven como un solo bloque, sin cajas sueltas arriba. Se mide lo
+  // que realmente quedó en pantalla, así vale para cualquier contenedor y en todos los modos (solo cambia la forma).
+  function unirCabecera() {
+    var cont = document.getElementById("perfil-contenido"); if (!cont) return;
+    Array.prototype.forEach.call(cont.querySelectorAll(".cab-unida, .bajo-cab"), function (e) {
+      e.classList.remove("cab-unida", "bajo-cab"); e.style.removeProperty("margin-top");
+    });
+    var cab = cont.querySelector(":scope > .sec-cab"); if (!cab || !cab.offsetHeight) return;
+    function visible(e) { return e && !e.hidden && e.offsetHeight > 0 && getComputedStyle(e).display !== "none"; }
+    var sig = cab.nextElementSibling;
+    while (sig && !visible(sig)) sig = sig.nextElementSibling;
+    // Un envoltorio sin fondo (por ejemplo .fx-raiz): cuenta su primer hijo visible
+    for (var i = 0; sig && i < 3; i++) {
+      var s = getComputedStyle(sig);
+      if (s.backgroundColor !== "rgba(0, 0, 0, 0)" || s.backgroundImage !== "none") break;
+      var h = sig.firstElementChild; while (h && !visible(h)) h = h.nextElementSibling;
+      sig = h;
+    }
+    if (!sig) return;
+    // Posición de diseño (offset*): no la mueven las animaciones de entrada, así se une desde el primer cuadro
+    function caja(e) { var x = 0, y = 0, n = e; while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { l: x, t: y, w: e.offsetWidth, b: y + e.offsetHeight }; }
+    var a = caja(cab), b = caja(sig);
+    if (Math.abs(a.l - b.l) > 2 || Math.abs(a.w - b.w) > 2 || b.t < a.b) return;   // media pantalla o al lado: no se une
+    var m = parseFloat(getComputedStyle(sig).marginTop) || 0;
+    cab.classList.add("cab-unida"); sig.classList.add("bajo-cab");
+    sig.style.setProperty("margin-top", (m - (b.t - a.b)) + "px", "important");
+  }
+  var unirPend = 0;
+  function unirLuego() { cancelAnimationFrame(unirPend); unirPend = requestAnimationFrame(unirCabecera); }
+  window.addEventListener("resize", unirLuego);
 
   function campoHtml(id, etiqueta, tipo, extra, ayuda) {
     return '<div class="campo"><label for="' + id + '">' + etiqueta + ' <span class="rc-req" aria-hidden="true">*</span></label>' +
@@ -3136,28 +3169,61 @@
   // El elemento se traslada a la hoja mientras está abierta y vuelve a su lugar al cerrarla (como «Opciones de la caja»).
   // Si alguien lo oculta desde fuera (otro menú, el botón atrás), la hoja también se cierra.
   function hojaMovil() { return window.innerWidth <= 839; }
-  // (30-nov-2026) En el computador estos mismos menús ya no se despliegan cada uno en su propio recuadro (con tamaños y
-  // formas distintas): se abren en el centro de la pantalla sobre el velo semiborroso, todos en la misma ventana, con
-  // una barra de pestañas arriba para saltar entre Extras, Alicy y Mi cuenta sin cerrar. Alicy queda al centro, con foco.
-  var CENTRO_PESTANAS = [["perfil-extras-lista", "Extras", "#perfil-extras-btn"], ["ia-panel", "Alicy", "#ia-btn"], ["perfil-cuenta-lista", "Mi cuenta", "#perfil-cuenta-btn"]];
-  function abrirEnHoja(el, alCerrar) {
-    var casa = el.parentNode, sig = el.nextSibling, centro = !hojaMovil();
-    var tabs = centro ? '<nav class="hc-tabs" role="tablist" aria-label="Menús del encabezado">' + CENTRO_PESTANAS.map(function (t) {
-      return '<button type="button" role="tab" data-hc-tab="' + t[0] + '" aria-selected="' + (t[0] === el.id) + '">' + t[1] + '</button>';
-    }).join("") + '</nav>' : '';
-    var m = abrirModal(centro ? tabs : '<div class="bm-asa" aria-hidden="true"></div>', (centro ? "hc-centro hoja-menu hoja-" : "bm-hoja hoja-menu hoja-") + el.id);
-    m.el.appendChild(el); el.hidden = false;
-    if (centro) {
-      m.el.parentNode.classList.add("hc-velo");
-      m.el.addEventListener("click", function (e) {
-        var t = e.target.closest("[data-hc-tab]"); if (!t) return;
-        e.stopPropagation();
-        if (t.getAttribute("data-hc-tab") === el.id) return;
-        var destino = CENTRO_PESTANAS.filter(function (x) { return x[0] === t.getAttribute("data-hc-tab"); })[0];
-        m.cerrar();
-        setTimeout(function () { var b = document.querySelector(destino[2]); if (b) b.click(); }, 0);
-      });
+  // (30-nov-2026, 2.ª versión) En el computador estos menús ya no flotan: se abren en un PANEL ANCLADO A LA DERECHA de
+  // la pantalla, como el menú lateral pero al otro lado (un poco más ancho), que empuja el contenido en vez de taparlo.
+  // Arriba lleva pestañas para saltar entre Extras, Alicy y Mi cuenta sin cerrar, y una X. Un solo panel para los tres.
+  var LADO_PESTANAS = [["perfil-extras-lista", "Extras", "#perfil-extras-btn"], ["ia-panel", "Alicy", "#ia-btn"], ["perfil-cuenta-lista", "Mi cuenta", "#perfil-cuenta-btn"]];
+  var ladoActual = null;   // lo que está abierto en el panel derecho: { el, cerrar }
+  function panelDerecho() {
+    var p = document.getElementById("perfil-derecho");
+    if (p) return p;
+    p = document.createElement("aside");
+    p.id = "perfil-derecho"; p.className = "perfil-derecho hc-lado hoja-menu"; p.tabIndex = -1;
+    p.setAttribute("aria-label", "Panel del encabezado");
+    p.innerHTML = '<div class="pd-cab"><nav class="hc-tabs" role="tablist" aria-label="Menús del encabezado">' + LADO_PESTANAS.map(function (t) {
+      return '<button type="button" role="tab" data-hc-tab="' + t[0] + '" aria-selected="false">' + t[1] + '</button>';
+    }).join("") + '</nav><button type="button" class="pd-cerrar" aria-label="Cerrar el panel" title="Cerrar">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pd-cuerpo"></div>';
+    p.addEventListener("click", function (e) {
+      if (e.target.closest(".pd-cerrar")) { if (ladoActual) ladoActual.cerrar(); return; }
+      var t = e.target.closest("[data-hc-tab]"); if (!t || !ladoActual || t.getAttribute("data-hc-tab") === ladoActual.el.id) return;
+      var destino = LADO_PESTANAS.filter(function (x) { return x[0] === t.getAttribute("data-hc-tab"); })[0];
+      // El botón del encabezado abre el destino y ese mismo paso cierra lo que había (sin que el panel se cierre y abra)
+      setTimeout(function () { var b = document.querySelector(destino[2]); if (b) b.click(); }, 0);
+    });
+    document.querySelector(".perfil").appendChild(p);
+    // Si la ventana se achica a tamaño teléfono con el panel abierto, se cierra (ahí los menús usan la hoja de abajo)
+    window.addEventListener("resize", function () { if (ladoActual && hojaMovil()) ladoActual.cerrar(); });
+    return p;
+  }
+  function abrirAlLado(el, alCerrar) {
+    var p = panelDerecho(), cuerpo = p.querySelector(".pd-cuerpo");
+    if (ladoActual) ladoActual.cerrar();
+    var casa = el.parentNode, sig = el.nextSibling, cerrado = false;
+    cuerpo.appendChild(el); el.hidden = false;
+    p.className = "perfil-derecho hc-lado hoja-menu abierto hoja-" + el.id;
+    Array.prototype.forEach.call(p.querySelectorAll("[data-hc-tab]"), function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-hc-tab") === el.id)); });
+    cuerpo.scrollTop = 0;
+    if (el.id !== "ia-panel") p.focus({ preventScroll: true });
+    var mo = new MutationObserver(function () { if (el.hidden) cerrar(); });
+    function cerrar() {
+      if (cerrado) return; cerrado = true; mo.disconnect();
+      if (ladoActual && ladoActual.el === el) ladoActual = null;
+      el.hidden = true;
+      casa.insertBefore(el, sig && sig.parentNode === casa ? sig : null);
+      alCerrar();
+      // Se espera un instante: si es un cambio de pestaña, lo nuevo ya entró y el panel no alcanza a cerrarse
+      setTimeout(function () { if (!ladoActual) p.classList.remove("abierto"); }, 0);
     }
+    mo.observe(el, { attributes: true, attributeFilter: ["hidden"] });
+    ladoActual = { el: el, cerrar: cerrar };
+    return cerrar;
+  }
+  function abrirEnHoja(el, alCerrar) {
+    if (!hojaMovil()) return abrirAlLado(el, alCerrar);
+    var casa = el.parentNode, sig = el.nextSibling;
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div>', "bm-hoja hoja-menu hoja-" + el.id);
+    m.el.appendChild(el); el.hidden = false;
     var velo = m.el.parentNode, capa = velo.parentNode;
     var moA = new MutationObserver(function () { if (el.hidden) m.cerrar(); });
     var moV = new MutationObserver(function () {
@@ -13636,10 +13702,19 @@
     // «← Volver a …»: si llegaste desde otra sección (un indicador, una tarjeta o un enlace), un toque te devuelve
     // (la ficha del cliente ya tiene su «← Volver a clientes»: no se repite)
     if (origenNav && origenNav.id !== id && !(origenNav.id === "clientes" && /^cliente-/.test(id))) {
-      contenido.insertAdjacentHTML("afterbegin", '<a class="volver-chip permitir" href="#perfil-' + esc(origenNav.id) + '" data-perfil="' + esc(origenNav.id) + '" data-volver>' +
+      // (30-nov-2026) Va dentro de la caja del título (no como una caja suelta encima); sin título, arriba de todo
+      var cabV = contenido.querySelector(":scope > .sec-cab");
+      (cabV || contenido).insertAdjacentHTML("afterbegin", '<a class="volver-chip permitir" href="#perfil-' + esc(origenNav.id) + '" data-perfil="' + esc(origenNav.id) + '" data-volver>' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Volver a ' + esc(origenNav.t) + '</a>');
       if (id === "caja") window.dispatchEvent(new Event("resize")); // la caja recalcula su alto con el botón arriba
     } else origenNav = null;
+    unirLuego();
+    if (!contenido.__unirObs) {   // si una pestaña vuelve a pintar su contenido (filtros, cargas), se vuelve a unir
+      contenido.__unirObs = new MutationObserver(unirLuego);
+      contenido.__unirObs.observe(contenido, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+      // Las tarjetas entran con una animación (se desplazan): se vuelve a medir cuando quedan en su lugar
+      contenido.addEventListener("animationend", unirLuego); contenido.addEventListener("transitionend", unirLuego);
+    }
     secActual = id;
     pintarSelectorNegocio();
     // Cuenta o negocio desactivado: aviso arriba y solo lectura
@@ -13792,7 +13867,10 @@
         if (h === caja || !h.offsetWidth || getComputedStyle(h).position === "fixed") return;
         var r = h.getBoundingClientRect(); izq = Math.min(izq, r.left); der = Math.max(der, r.right);
       });
-      var centro = window.innerWidth / 2, libre;
+      // Con el panel derecho abierto (Extras, Alicy, Mi cuenta) la «pantalla» es lo que queda a su lado
+      var z0 = 0, z1 = window.innerWidth, pd = document.getElementById("perfil-derecho");
+      if (pd && pd.offsetWidth) { var rp = pd.getBoundingClientRect(); if (rp.left > z1 / 2) z1 = rp.left; else z0 = rp.right; }
+      var centro = (z0 + z1) / 2, libre;
       if (izq === Infinity) libre = [rc.left + 24, rc.right - 24];
       else if (izq >= centro - 40) libre = [rc.left + 24, izq - 20];          // iconos a la derecha
       else libre = [der + 20, rc.right - 24];                                  // menú a la derecha: iconos a la izquierda
@@ -16901,6 +16979,8 @@
   document.getElementById("ia-form").addEventListener("submit", function (e) { e.preventDefault(); var i = document.getElementById("ia-entrada"); iaPreguntar(i.value); i.value = ""; });
   iaSug.addEventListener("click", function (e) { var b = e.target.closest("[data-ia-sug]"); if (b) iaPreguntar(b.getAttribute("data-ia-sug")); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !iaPanel.hidden) { iaAbrir(false); iaBtn.focus(); } });
+  // Como Extras y Mi cuenta: Alicy se cierra con la X o tocando fuera del panel
+  document.addEventListener("click", function (e) { if (!iaPanel.hidden && e.target.isConnected && !e.target.closest("#ia-panel, .hoja-menu")) iaAbrir(false); });
 
   document.addEventListener("fullscreenchange", function () {
     if (document.fullscreenElement === contenido) return;
@@ -17344,6 +17424,8 @@
   }
   cuentaBtn.addEventListener("click", function (e) { e.stopPropagation(); abrirMas(false); abrirCuenta(cuentaLista.hidden); });
   cuentaLista.addEventListener("click", function (e) {
+    // (30-nov-2026) Solo se cierra al elegir una opción: tocar el nombre o un espacio vacío del menú no lo cierra
+    if (!e.target.closest("[role=menuitem]")) return;
     var b = e.target.closest("[data-cuenta]");
     abrirCuenta(false);
     if (!b) return;
@@ -17352,7 +17434,8 @@
     if (b.getAttribute("data-cuenta") === "soporte" && window.CREDI_CENTRO_SOPORTE) window.CREDI_CENTRO_SOPORTE();
     if (b.getAttribute("data-cuenta") === "recorrido") iniciarRecorrido();
   });
-  document.addEventListener("click", function (e) { if (!cuentaLista.hidden && !e.target.closest("#perfil-cuenta")) abrirCuenta(false); });
+  // Abierto, el menú vive en el panel derecho (o en la hoja de abajo): tocar dentro de él no cuenta como tocar fuera
+  document.addEventListener("click", function (e) { if (!cuentaLista.hidden && !e.target.closest("#perfil-cuenta, .hoja-menu")) abrirCuenta(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !cuentaLista.hidden) { abrirCuenta(false); cuentaBtn.focus(); } });
 
   document.getElementById("perfil-salir").addEventListener("click", function (e) {
@@ -19202,7 +19285,7 @@
   extrasBtn.addEventListener("click", function (e) { e.stopPropagation(); abrirCuenta(false); abrirExtras(extrasLista.hidden); });
   extrasLista.addEventListener("click", function (e) { if (e.target.closest("a")) abrirExtras(false); });
   cuentaBtn.addEventListener("click", function () { abrirExtras(false); });
-  document.addEventListener("click", function (e) { if (!extrasLista.hidden && !e.target.closest("#perfil-extras, #perfil-extras-lista")) abrirExtras(false); });
+  document.addEventListener("click", function (e) { if (!extrasLista.hidden && !e.target.closest("#perfil-extras, #perfil-extras-lista, .hoja-menu")) abrirExtras(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !extrasLista.hidden) { abrirExtras(false); extrasBtn.focus(); } });
 
   // =====================================================================================================
