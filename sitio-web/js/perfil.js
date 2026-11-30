@@ -13082,7 +13082,7 @@
       if (!it) {
         return rol === "negocio"
           ? '<div class="bm-centro"><button type="button" class="bm-qr" id="bm-qr" aria-haspopup="dialog" aria-expanded="false" aria-label="Escanear: elige qué escanear" title="Escanear (toca o mantén presionado)"><span class="bm-qr-ico">' + icono("qr") + '</span><span class="bm-qr-x" aria-hidden="true">✕</span></button><span>Escanear</span></div>'
-          : '<div class="bm-centro"><a class="bm-qr" href="#perfil-tarjeta-cli" data-perfil="tarjeta-cli" aria-label="Mi tarjeta" title="Mi tarjeta">' + icono("qr") + '</a><span>Mi tarjeta</span></div>';
+          : '<div class="bm-centro"><a class="bm-qr" href="#perfil-tarjeta-cli" data-perfil="tarjeta-cli" aria-label="Mi tarjeta" title="Mi tarjeta"><span class="bm-qr-ico">' + icono("qr") + '</span></a><span>Mi tarjeta</span></div>';
       }
       var m = MENU[rol].filter(function (x) { return x.id === it[0]; })[0];
       if (!m || !enMenu(it[0])) return '<span class="bm-it bm-vacio" aria-hidden="true"></span>';
@@ -17533,6 +17533,9 @@
   }
 
   hamb.addEventListener("click", function () { abrirMenu(!raiz.classList.contains("menu-abierto")); });
+  // (30-nov-2026) Flecha «Volver» junto al logo: en teléfono y tablet el menú es una hoja completa y se cierra con ella
+  var volverMenu = document.getElementById("perfil-volver");
+  if (volverMenu) volverMenu.addEventListener("click", function () { abrirMenu(false); });
   velo.addEventListener("click", function () { abrirMenu(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") abrirMenu(false); });
 
