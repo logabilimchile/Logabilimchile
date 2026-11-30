@@ -257,7 +257,7 @@ button.fm-mini img { max-height: 52px; }
 .ficha-firma.grande { padding: 16px; }
 .ficha-firma.grande img { max-height: 260px; width: 100%; }
 .dlg-firma { width: min(560px, 92vw); border: 1px solid var(--linea); border-radius: 16px; padding: 18px; background: var(--papel, #fff); color: var(--tinta); }
-.dlg-firma::backdrop { background: rgba(5, 10, 30, .55); }
+.dlg-firma::backdrop { background: rgba(5, 15, 30, .55); }
 .dlg-firma h2 { margin: 0 0 4px; font-size: 1rem; }
 .dlg-firma .acciones { display: flex; justify-content: flex-end; margin-top: 12px; }
 .ficha-docs { display: flex; flex-direction: column; gap: 6px; }

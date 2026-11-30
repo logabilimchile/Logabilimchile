@@ -3902,7 +3902,7 @@
   // Todo mide en % del ancho de la casilla (nada se sale) y los textos se cortan con «…».
   // Colores de los gráficos: los de la marca (azul, tinta y plomos). Rojo y verde solo cuando significan algo
   // (vencido o moroso / al día o recuperado), como en las apps de finanzas.
-  var TB_TONOS = ["#1B1CA8", "#11132E", "#7C83D9", "#8A91A8", "#B7BCEB", "#D3D7E1"];
+  var TB_TONOS = ["#0064FF", "#111D2E", "#7CA1D9", "#8A91A8", "#B7CCEB", "#D3D7E1"];
   function tbTono(et, i) {
     var s = String(et || "").toLowerCase();
     if (/moros/.test(s)) return "#8E2A25";   // moroso: rojo más oscuro que vencido, para distinguirlos
@@ -3950,7 +3950,7 @@
     var top = serie.filter(function (x) { return x.val > 0; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 3);
     var tope = top[0].val || 1;
     return '<span class="mini mini-rank" role="img" aria-label="Los primeros del ranking">' + top.map(function (x, i) {
-      return '<span class="mini-fila" style="color:' + ["#1B1CA8", "#7C83D9", "#A9AFC2"][i] + '"><span class="mini-et"><span>' + esc(x.et) + '</span><b>' + esc(x.txt) + '</b></span>' +
+      return '<span class="mini-fila" style="color:' + ["#0064FF", "#7CA1D9", "#A9AFC2"][i] + '"><span class="mini-et"><span>' + esc(x.et) + '</span><b>' + esc(x.txt) + '</b></span>' +
         '<span class="mini-pista"><i style="width:' + Math.max(4, Math.round(x.val / tope * 100)) + '%"></i></span></span>';
     }).join("") + '</span>';
   }
@@ -4575,8 +4575,8 @@
     }
     function ancho(t, fs) { return String(t == null ? "" : t).length * fs * 0.53; }
     function corta(t, w, fs) { t = String(t == null ? "" : t); var max = Math.max(3, Math.floor(w / (fs * 0.53))); return t.length > max ? t.slice(0, max - 1) + "." : t; }
-    // Paleta de la app (29-nov-2026, rediseño): tinta #0E1033, gris #5B6480, fondo niebla #F4F5F8, gris azulado #EEF0F8,
-    // azul de la marca #1B1CA8 y línea #E6E8EF. Antes: azul petróleo y celeste.
+    // Paleta de la app (29-nov-2026, rediseño): tinta #0E1D33, gris #5B6480, fondo niebla #F4F5F8, gris azulado #EEF2F8,
+    // azul de la marca #0064FF y línea #E6E8EF. Antes: azul petróleo y celeste.
     var TINTA = "0.055 0.063 0.200", SUAVE = "0.357 0.392 0.502", CLARO = "0.957 0.961 0.973", CELESTE = "0.933 0.941 0.973", OSCURO = "0.106 0.110 0.659", LINEA = "0.902 0.910 0.937";
     function texto(x, y, t, fs, negrita, color) { return (color ? color + " rg " : TINTA + " rg ") + "BT /" + (negrita ? "F2" : "F1") + " " + fs + " Tf " + x.toFixed(1) + " " + y.toFixed(1) + " Td (" + txt(t) + ") Tj ET\n"; }
     // Rectángulo con esquinas redondeadas (relleno)
@@ -4848,7 +4848,7 @@
     return excelJs;
   }
   // Gráfico como imagen PNG (para la hoja «Indicadores» del Excel): mismos tipos y colores que en el PDF
-  var ACENTOS_HEX = ["#4152D9", "#7C3AED", "#DB2777", "#0EA5E9", "#14B8A6", "#F59E0B"];
+  var ACENTOS_HEX = ["#0064FF", "#7C3AED", "#DB2777", "#0EA5E9", "#14B8A6", "#F59E0B"];
   function graficoPng(g) {
     var W = 880, H = 420, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var x = cv.getContext("2d"), datos = g.datos.slice(0, g.tipo === "barras" ? 8 : 6), p = 32;
@@ -8094,7 +8094,7 @@
   var COLOR_DENOM = {
     10: { a: "#E3A27A", b: "#9A5130" }, 50: { a: "#F2D78A", b: "#A8862C" },
     100: { a: "#F2D78A", b: "#A8862C", c1: "#E9EDF2", c2: "#9AA3AF" }, 500: { a: "#E9EDF2", b: "#8E97A3", c1: "#F2D78A", c2: "#A8862C" },
-    1000: "#3F8F5C", 2000: "#7A4FA3", 5000: "#C2367E", 10000: "#2F63B5", 20000: "#E07A2C"
+    1000: "#3F8F5C", 2000: "#7A4FA3", 5000: "#C2367E", 10000: "#0064FF", 20000: "#E07A2C"
   };
   function iconoDenom(v) {
     var c = COLOR_DENOM[v], id = "dn" + v + "-" + (iconoDenom.n = (iconoDenom.n || 0) + 1), txt = v >= 1000 ? String(v).replace(/\B(?=(\d{3})+$)/g, ".") : String(v);
@@ -8714,14 +8714,14 @@
     for (var j = 0; j < pdf.length; j++) bytes[j] = pdf.charCodeAt(j) & 0xFF;
     return new Blob([bytes], { type: "application/pdf" });
   }
-  var CSS_ETQ = '@page{margin:8mm}body{margin:0;font-family:Inter,"Helvetica Neue",Arial,Helvetica,sans-serif;color:#11132E;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-    '.et{display:inline-grid;grid-template-columns:1fr 38%;box-sizing:border-box;border:.25mm solid #11132E;border-radius:2mm;margin:1.5mm;vertical-align:top;page-break-inside:avoid;break-inside:avoid;overflow:hidden;background:#fff}' +
+  var CSS_ETQ = '@page{margin:8mm}body{margin:0;font-family:Inter,"Helvetica Neue",Arial,Helvetica,sans-serif;color:#111D2E;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.et{display:inline-grid;grid-template-columns:1fr 38%;box-sizing:border-box;border:.25mm solid #111D2E;border-radius:2mm;margin:1.5mm;vertical-align:top;page-break-inside:avoid;break-inside:avoid;overflow:hidden;background:#fff}' +
     '.et-info{display:flex;flex-direction:column;min-width:0;padding:1.8mm 2.2mm 1.4mm}' +
     '.et-cat{font-size:.62em;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:#66708C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.et-nom{margin-top:.6mm;font-weight:700;line-height:1.12;letter-spacing:-.01em;max-height:2.25em;overflow:hidden}' +
     '.et-sub{font-size:.74em;color:#66708C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.et-barra{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start}.et-barra svg{width:100%;height:auto;max-height:8mm}.et-barra span{font-size:.6em;letter-spacing:.16em;color:#11132E}' +
-    '.et-precio-caja{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.6mm;padding:1.5mm;background:#11132E;color:#fff;text-align:center}' +
+    '.et-barra{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start}.et-barra svg{width:100%;height:auto;max-height:8mm}.et-barra span{font-size:.6em;letter-spacing:.16em;color:#111D2E}' +
+    '.et-precio-caja{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.6mm;padding:1.5mm;background:#111D2E;color:#fff;text-align:center}' +
     '.et-precio{font-weight:800;font-size:2.1em;line-height:1;letter-spacing:-.04em;white-space:nowrap}.et-precio sup{font-size:.48em;font-weight:700;vertical-align:.7em;margin-right:.15em}' +
     '.et-cant{font-size:.66em;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.72)}';
   // Etiquetas para muchos productos: buscador, filtros, marcar todo lo visible y copias en bloque
@@ -11090,7 +11090,7 @@
   var DL_CARPETA = '<svg class="dl-carpeta-ico" viewBox="0 0 64 52" aria-hidden="true"><path class="cp-atras" d="M6 11a4 4 0 0 1 4-4h12.3a3 3 0 0 1 2.2 1l3.6 4H54a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/>' +
     '<rect class="cp-hoja" x="12" y="15" width="40" height="18" rx="2.5"/><path class="cp-linea" d="M17 20.5h18M17 24.5h11"/>' +
     '<path class="cp-frente" d="M4 25a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><rect class="cp-marca" x="10" y="40" width="11" height="2.6" rx="1.3"/></svg>';
-  var DL_DEFS = '<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="dl-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CCBFF"/><stop offset="1" stop-color="#4152D9"/></linearGradient></defs></svg>';
+  var DL_DEFS = '<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="dl-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CBAFF"/><stop offset="1" stop-color="#0064FF"/></linearGradient></defs></svg>';
   function fechaDoc(d) { return String(d.fecha || d.subidoEn || ""); }
   function iconoArchivo(d) { var pdf = /pdf/.test(d.mime); return '<span class="dl-tipo ' + (pdf ? 'pdf' : 'img') + '" aria-hidden="true">' + (pdf ? 'PDF' : 'IMG') + '</span>'; }
   // Dos pestañas: archivos del local (los que subes) y documentos emitidos (los que descargas desde CREDIBARRIO)
@@ -11401,7 +11401,7 @@
     '.st-promo{font-weight:900;font-size:1.9em;line-height:1;letter-spacing:.02em}.st-hasta{font-size:.62em;opacity:.75}';
   // Herramientas en dos paneles: a la izquierda la lista, a la derecha la herramienta elegida
   var HERRAMIENTAS = [
-    { id: "calc", t: "Calculadora", d: "Cuentas rápidas, con IVA incluido o neto", i: "calculadora", c: "#3E5BE0" },
+    { id: "calc", t: "Calculadora", d: "Cuentas rápidas, con IVA incluido o neto", i: "calculadora", c: "#0064FF" },
     { id: "etq", t: "Etiquetas", d: "Código de barra, nombre y precio para pegar", i: "etiqueta", c: "#1F8A4C" },
     { id: "st", t: "Stickers para stands", d: "Precios y ofertas para mostrar en el local", i: "sticker", c: "#D7263D" },
     { id: "margen", t: "Precio y margen", d: "A cuánto vender según tu costo", i: "margen", c: "#7C3AED" },
@@ -14747,7 +14747,7 @@
       if (!ok) return "";
       var d = document.createElement("div"); d.style.cssText = "position:fixed;left:-9999px;top:0";
       document.body.appendChild(d);
-      new window.QRCode(d, { text: texto, width: 280, height: 280, colorDark: "#0B1B3A", colorLight: "#FFFFFF", correctLevel: window.QRCode.CorrectLevel.M });
+      new window.QRCode(d, { text: texto, width: 280, height: 280, colorDark: "#0B1E3A", colorLight: "#FFFFFF", correctLevel: window.QRCode.CorrectLevel.M });
       var cv = d.querySelector("canvas"), url = cv ? cv.toDataURL("image/png") : ((d.querySelector("img") || {}).src || "");
       d.remove();
       return url;
@@ -15942,7 +15942,7 @@
     }).join(""), m = s.total == null ? null : p(Math.max(8, Math.min(992, s.total)));
     return '<svg class="sc-svg" viewBox="0 0 260 160" width="' + (ancho || 260) + '" role="img" aria-label="' + (s.total == null ? 'Score sin historial suficiente' : 'Score ' + s.total + ' de 1000: ' + s.tramo[2]) + '" xmlns="http://www.w3.org/2000/svg">' + arcos +
       (m ? '<circle cx="' + m[0].toFixed(1) + '" cy="' + m[1].toFixed(1) + '" r="11" fill="#FFFFFF" stroke="' + s.tramo[3] + '" stroke-width="5"/>' : '') +
-      '<text x="130" y="112" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" fill="#1E2A4A">' + (s.total == null ? '—' : s.total) + '</text>' +
+      '<text x="130" y="112" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" fill="#1E304A">' + (s.total == null ? '—' : s.total) + '</text>' +
       '<text x="130" y="136" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="' + s.tramo[3] + '">' + s.tramo[2] + '</text>' +
       '<text x="26" y="154" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="10" fill="#8A93AD">0</text><text x="234" y="154" text-anchor="middle" font-family="Montserrat, Segoe UI, Arial, sans-serif" font-size="10" fill="#8A93AD">1.000</text></svg>';
   }
@@ -15958,18 +15958,18 @@
     var F = 'font-family="Montserrat, Segoe UI, Arial, sans-serif"', x = function (t) { return esc(t); }, y = 400;
     var filas = s.ind.map(function (q) {
       var pct = q.pts / q.max, col = pct >= 0.75 ? "#1E9E63" : pct >= 0.5 ? "#D9A400" : pct >= 0.3 ? "#E8862E" : "#D9443A";
-      var g = '<text x="50" y="' + y + '" ' + F + ' font-size="14" font-weight="700" fill="#1E2A4A">' + x(q.t) + '</text><text x="590" y="' + y + '" text-anchor="end" ' + F + ' font-size="13" font-weight="700" fill="#1E2A4A">' + q.pts + ' / ' + q.max + '</text>' +
+      var g = '<text x="50" y="' + y + '" ' + F + ' font-size="14" font-weight="700" fill="#1E304A">' + x(q.t) + '</text><text x="590" y="' + y + '" text-anchor="end" ' + F + ' font-size="13" font-weight="700" fill="#1E304A">' + q.pts + ' / ' + q.max + '</text>' +
         '<text x="50" y="' + (y + 18) + '" ' + F + ' font-size="11.500" fill="#6B7593">' + x(q.val) + '</text><rect x="50" y="' + (y + 27) + '" width="540" height="8" rx="4" fill="#EEF0F6"/><rect x="50" y="' + (y + 27) + '" width="' + Math.max(8, Math.round(540 * pct)) + '" height="8" rx="4" fill="' + col + '"/>';
       y += 62; return g;
     }).join("");
-    var leyenda = SCORE_TRAMOS.map(function (t, k) { return '<rect x="' + (50 + k * 109) + '" y="' + (y + 8) + '" width="100" height="34" rx="10" fill="' + t[3] + '"' + (t === s.tramo ? '' : ' opacity=".22"') + '/><text x="' + (100 + k * 109) + '" y="' + (y + 23) + '" text-anchor="middle" ' + F + ' font-size="10.500" font-weight="700" fill="' + (t === s.tramo ? '#FFFFFF' : '#1E2A4A') + '">' + t[2] + '</text><text x="' + (100 + k * 109) + '" y="' + (y + 36) + '" text-anchor="middle" ' + F + ' font-size="9" fill="' + (t === s.tramo ? '#FFFFFF' : '#4A5573') + '">' + t[0] + '–' + t[1] + '</text>'; }).join("");
+    var leyenda = SCORE_TRAMOS.map(function (t, k) { return '<rect x="' + (50 + k * 109) + '" y="' + (y + 8) + '" width="100" height="34" rx="10" fill="' + t[3] + '"' + (t === s.tramo ? '' : ' opacity=".22"') + '/><text x="' + (100 + k * 109) + '" y="' + (y + 23) + '" text-anchor="middle" ' + F + ' font-size="10.500" font-weight="700" fill="' + (t === s.tramo ? '#FFFFFF' : '#1E304A') + '">' + t[2] + '</text><text x="' + (100 + k * 109) + '" y="' + (y + 36) + '" text-anchor="middle" ' + F + ' font-size="9" fill="' + (t === s.tramo ? '#FFFFFF' : '#4A5573') + '">' + t[0] + '–' + t[1] + '</text>'; }).join("");
     // La cláusula se parte en líneas de unas 92 letras
     var pal = scoreClausula(s).split(" "), lineas = [""]; pal.forEach(function (w) { if ((lineas[lineas.length - 1] + " " + w).length > 92) lineas.push(w); else lineas[lineas.length - 1] = (lineas[lineas.length - 1] + " " + w).trim(); });
     var yc = y + 76, alto = yc + lineas.length * 16 + 54;
     return { ancho: 640, alto: alto, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 ' + alto + '" width="640" height="' + alto + '"><rect width="640" height="' + alto + '" fill="#FFFFFF"/><rect width="640" height="92" fill="#0096C7"/>' +
       '<text x="50" y="44" ' + F + ' font-size="24" font-weight="800" fill="#FFFFFF">CREDIBARRIO</text><text x="50" y="68" ' + F + ' font-size="13" font-weight="600" fill="#FFFFFF" opacity=".9">Score personal de reputación</text>' +
       '<text x="590" y="44" text-anchor="end" ' + F + ' font-size="12" fill="#FFFFFF">' + x(fechaLarga(new Date())) + '</text><text x="590" y="64" text-anchor="end" ' + F + ' font-size="12" font-weight="700" fill="#FFFFFF">' + (s.valido ? "Score válido" : "Sin historial suficiente") + '</text>' +
-      '<text x="50" y="128" ' + F + ' font-size="18" font-weight="700" fill="#1E2A4A">' + x([CLIENTE.nombre, CLIENTE.apellido].filter(Boolean).join(" ")) + '</text><text x="50" y="148" ' + F + ' font-size="12" fill="#6B7593">ID ' + x(CLIENTE.id) + ' · ' + s.r.negocios + (s.r.negocios === 1 ? ' negocio vinculado' : ' negocios vinculados') + '</text>' +
+      '<text x="50" y="128" ' + F + ' font-size="18" font-weight="700" fill="#1E304A">' + x([CLIENTE.nombre, CLIENTE.apellido].filter(Boolean).join(" ")) + '</text><text x="50" y="148" ' + F + ' font-size="12" fill="#6B7593">ID ' + x(CLIENTE.id) + ' · ' + s.r.negocios + (s.r.negocios === 1 ? ' negocio vinculado' : ' negocios vinculados') + '</text>' +
       '<g transform="translate(160 160) scale(1.230)">' + scoreMedidor(s).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + '</g>' + filas + leyenda +
       lineas.map(function (l, k) { return '<text x="50" y="' + (yc + k * 16) + '" ' + F + ' font-size="10.500" fill="#4A5573">' + x(l) + '</text>'; }).join("") +
       '<text x="50" y="' + (alto - 20) + '" ' + F + ' font-size="10" fill="#8A93AD">Emitido el ' + x(fechaHora(new Date())) + ' · CREDIBARRIO</text></svg>' };
@@ -16044,7 +16044,7 @@
     // (es una tarjeta de identificación: lo que se usa es el QR, que pasa a ser la pieza principal), letra Inter.
     '.tj{container-type:inline-size;width:85.6mm;aspect-ratio:85.6/54;position:relative;border-radius:3.7% / 5.9%;overflow:hidden;box-sizing:border-box;font-family:"Inter","Segoe UI",Arial,sans-serif;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.tj *{box-sizing:border-box}' +
-    '.tj-frente{background:linear-gradient(150deg,#2526C4 0%,#1B1CA8 45%,#0E1033 100%)}' +
+    '.tj-frente{background:linear-gradient(150deg,#0064FF 0%,#0064FF 45%,#0E1D33 100%)}' +
     '.tj-frente::before{content:"";position:absolute;width:70cqw;height:70cqw;left:-24cqw;top:-40cqw;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}' +
     '.tj-cab{position:absolute;left:6cqw;right:6cqw;top:5.4cqw;display:flex;align-items:center;justify-content:space-between;z-index:1}' +
     '.tj-logo{height:4.8cqw;width:32cqw;background:#fff;-webkit-mask:var(--tj-logo) left center/contain no-repeat;mask:var(--tj-logo) left center/contain no-repeat}' +
@@ -16056,24 +16056,24 @@
     '.tj-id{display:inline-block;font-size:2.6cqw;font-weight:600;letter-spacing:.08em;margin-top:1.6cqw;padding:.6cqw 1.8cqw;border-radius:1.2cqw;background:rgba(255,255,255,.12);font-variant-numeric:tabular-nums}' +
     '.tj-uso{position:absolute;left:6cqw;right:46cqw;top:36.5cqw;display:flex;align-items:center;gap:1.6cqw;font-size:2.15cqw;line-height:1.3;opacity:.82;z-index:1}' +
     '.tj-uso svg{flex:none;width:4.2cqw;height:4.2cqw}' +
-    '.tj-qr{position:absolute;right:6cqw;top:13.2cqw;width:34cqw;height:34cqw;background:#fff;border-radius:3cqw;padding:2cqw;z-index:1;box-shadow:0 1.4cqw 4cqw rgba(5,8,40,.35)}' +
+    '.tj-qr{position:absolute;right:6cqw;top:13.2cqw;width:34cqw;height:34cqw;background:#fff;border-radius:3cqw;padding:2cqw;z-index:1;box-shadow:0 1.4cqw 4cqw rgba(5, 19, 40,.35)}' +
     '.tj-qr img{width:100%;height:100%;display:block;image-rendering:pixelated}' +
-    '.tj-pie{position:absolute;left:0;right:0;bottom:0;height:13cqw;background:#fff;color:#0E1033;display:flex;align-items:center;gap:3cqw;padding:0 6cqw;z-index:1}' +
+    '.tj-pie{position:absolute;left:0;right:0;bottom:0;height:13cqw;background:#fff;color:#0E1D33;display:flex;align-items:center;gap:3cqw;padding:0 6cqw;z-index:1}' +
     '.tj-barra{flex:1 1 auto;height:8cqw;display:flex;flex-direction:column;justify-content:center}' +
     '.tj-barra svg{width:100%;height:6.2cqw;display:block}' +
     '.tj-num{flex:none;text-align:right}' +
     '.tj-num b{display:block;font-size:3.1cqw;letter-spacing:.08em;font-weight:700;font-variant-numeric:tabular-nums}' +
     '.tj-num small{display:block;font-size:1.9cqw;color:#5B6480;letter-spacing:.02em}' +
-    '.tj-bloq{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(15,23,42,.55)}' +
+    '.tj-bloq{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(15, 26, 42,.55)}' +
     '.tj-bloq span{transform:rotate(-12deg);border:.6cqw solid #FF6B6B;color:#FF6B6B;background:rgba(255,255,255,.92);font-weight:800;font-size:6cqw;letter-spacing:.12em;padding:1cqw 4cqw;border-radius:1.6cqw}' +
-    '.tj-reverso{background:linear-gradient(180deg,#F7F9FC,#EEF2F8);color:#0B1B3A}' +
-    '.tj-banda{position:absolute;left:0;right:0;top:6cqw;height:9cqw;background:linear-gradient(90deg,#0E1033,#1B1CA8)}' +
+    '.tj-reverso{background:linear-gradient(180deg,#F7F9FC,#EEF2F8);color:#0B1E3A}' +
+    '.tj-banda{position:absolute;left:0;right:0;top:6cqw;height:9cqw;background:linear-gradient(90deg,#0E1D33,#0064FF)}' +
     '.tj-rev-cuerpo{position:absolute;left:6cqw;right:6cqw;top:19cqw;bottom:5cqw;display:grid;grid-template-columns:1fr 26cqw;gap:4cqw}' +
-    '.tj-rev-cuerpo h4{margin:0 0 1cqw;font-size:2.9cqw;font-weight:700;color:#1B1CA8}' +
+    '.tj-rev-cuerpo h4{margin:0 0 1cqw;font-size:2.9cqw;font-weight:700;color:#0064FF}' +
     '.tj-rev-cuerpo p{margin:0 0 1.4cqw;font-size:2.15cqw;line-height:1.35;color:#24324A}' +
     '.tj-firma{align-self:start;border-radius:1.2cqw;background:repeating-linear-gradient(135deg,#fff 0 1cqw,#F1F4F9 1cqw 2cqw);border:.25cqw solid #D5DCE8;height:9cqw;display:flex;align-items:flex-end;padding:1cqw 1.4cqw;font-size:1.8cqw;color:#7A879C}' +
     '.tj-emisor{font-size:2cqw;line-height:1.35;color:#3B4A63}' +
-    '.tj-emisor b{color:#0B1B3A}' +
+    '.tj-emisor b{color:#0B1E3A}' +
     '.tj-rev-pie{position:absolute;left:6cqw;right:6cqw;bottom:3.4cqw;display:flex;justify-content:space-between;font-size:1.8cqw;color:#6B7890;letter-spacing:.04em}';
   // datos = { nombre, id, numero, estado, emisor, emisorTel, qr (data URL) }
   function tarjetaFrenteHtml(d) {
@@ -16102,7 +16102,7 @@
   }
   // Hoja para imprimir: frente y reverso juntos (se recorta el contorno, se dobla por el centro y se plastifica)
   function imprimirTarjeta(d) {
-    var css = '@page{size:A4;margin:14mm}body{margin:0;color:#0B1B3A}' + CSS_TARJETA +
+    var css = '@page{size:A4;margin:14mm}body{margin:0;color:#0B1E3A}' + CSS_TARJETA +
       '.hoja{display:flex;flex-direction:column;align-items:center;gap:7mm}.hoja h1{font-size:13pt;margin:0}.hoja>p{font-size:9pt;color:#4B5B73;margin:0;text-align:center;max-width:150mm;line-height:1.45}' +
       '.par{display:flex;border:.3mm dashed #9AA8BE;padding:3mm;border-radius:4mm;position:relative}.par .tj{border-radius:3.2mm}.pliegue{width:0;border-left:.3mm dashed #9AA8BE;margin:0 3mm}' +
       '.tijera{position:absolute;top:-4.2mm;left:4mm;font-size:9pt;background:#fff;padding:0 1.5mm;color:#6B7890}.lado{font-size:7.5pt;color:#6B7890;text-align:center;margin-top:1.5mm}';
@@ -16364,7 +16364,7 @@
   // el pedido se puede retirar hasta 2 horas después de esa hora; si no, se anula solo (js/db.js).
   // El negocio arma su tienda en «Diseño de la tienda» y «Ofertas y destacados» (tienda.secciones, banners, ofertas, destacados, color).
   var TN_SECCIONES = [["banners", "Banners de portada"], ["servicios", "Servicios para reservar"], ["ofertas", "Ofertas"], ["destacados", "Destacados"], ["masvendidos", "Lo más vendido"], ["catalogo", "Catálogo por categoría"], ["ubicacion", "Dónde retirar y horarios"]];
-  var TN_COLORES = { azul: ["#4152D9", "#111184"], verde: ["#16A34A", "#065F46"], rojo: ["#E11D48", "#881337"], naranja: ["#F97316", "#9A3412"], morado: ["#8B5CF6", "#4C1D95"], celeste: ["#0EA5E9", "#075985"] };
+  var TN_COLORES = { azul: ["#0064FF", "#0064FF"], verde: ["#16A34A", "#065F46"], rojo: ["#E11D48", "#881337"], naranja: ["#F97316", "#9A3412"], morado: ["#8B5CF6", "#4C1D95"], celeste: ["#0EA5E9", "#075985"] };
   var tnFiltro = { cat: "", q: "" }, carritoPrev = {}, tnOfertaSku = "";
   function seccionesTienda(t) {
     var l = (Array.isArray(t.secciones) ? t.secciones : []).filter(function (s) { return TN_SECCIONES.some(function (x) { return x[0] === s.id; }); });
@@ -19105,7 +19105,7 @@
     if (meta) meta.setAttribute("content", oscuro ? "#14172B"
       : (window.innerWidth > 839 ? "#EEF1F6"
         : document.body.classList.contains("ver-perfil") ? "#F4F5F8"
-        : /(^| )ver-(pagina|registro)( |$)/.test(document.body.className) ? "#EEF1F6" : "#1B1CA8"));   // portada: el azul del panel
+        : /(^| )ver-(pagina|registro)( |$)/.test(document.body.className) ? "#EEF1F6" : "#0064FF"));   // portada: el azul del panel
   }
   if (mqOscuro && mqOscuro.addEventListener) mqOscuro.addEventListener("change", function () { aplicarApariencia(); });
   function aplicarNotif() {
@@ -20621,7 +20621,7 @@
       if (e.target.closest("#rv-pdf")) {
         var copia = raiz.cloneNode(true); copia.querySelectorAll(".rv-acc, .rv-per, .perfil-nota").forEach(function (x) { x.remove(); });
         imprimirHtml("Informe de ventas · " + NEGOCIO.nombre, '<h1 style="font-size:18px;margin:0 0 4px">' + esc(NEGOCIO.nombre) + ' · Informe de ventas</h1>' + copia.innerHTML,
-          ".perfil-tarjetas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perfil-tarjeta{border:1px solid #ddd;border-radius:8px;padding:8px}.perfil-tarjeta .et{display:block;font-size:10px;color:#555;text-transform:uppercase}.perfil-tarjeta .val{display:block;font-size:18px;font-weight:700}.perfil-tarjeta small{font-size:10px;color:#555}.kpi-barra,.kpi-anillo{display:none}.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.db-card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}.db-card h2{font-size:13px;margin:0 0 6px}.rv-lista{list-style:none;padding:0;margin:0}.rv-lista li{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:4px 0;font-size:11px}.rv-lista span{color:#666;margin-left:6px}.rv-l-barra{display:none}.rv-graf{width:100%;height:160px}.rv-barra{fill:#1B1CA8}.rv-guia{stroke:#eee}.rv-eje{font-size:8px;fill:#555}");
+          ".perfil-tarjetas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perfil-tarjeta{border:1px solid #ddd;border-radius:8px;padding:8px}.perfil-tarjeta .et{display:block;font-size:10px;color:#555;text-transform:uppercase}.perfil-tarjeta .val{display:block;font-size:18px;font-weight:700}.perfil-tarjeta small{font-size:10px;color:#555}.kpi-barra,.kpi-anillo{display:none}.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.db-card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}.db-card h2{font-size:13px;margin:0 0 6px}.rv-lista{list-style:none;padding:0;margin:0}.rv-lista li{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:4px 0;font-size:11px}.rv-lista span{color:#666;margin-left:6px}.rv-l-barra{display:none}.rv-graf{width:100%;height:160px}.rv-barra{fill:#0064FF}.rv-guia{stroke:#eee}.rv-eje{font-size:8px;fill:#555}");
       }
     });
     pintar();

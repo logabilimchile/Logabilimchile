@@ -47,7 +47,7 @@
     var b = document.body;
     if (b && window.innerWidth <= 839 && !b.classList.contains("ver-perfil") && !b.classList.contains("ver-pagina") &&
         !b.classList.contains("ver-registro") && document.documentElement.getAttribute("data-credi-modo") !== "oscuro") {
-      meta.setAttribute("content", "#1B1CA8");
+      meta.setAttribute("content", "#0064FF");
       return;
     }
     var c = getComputedStyle(document.body || document.documentElement).backgroundColor;

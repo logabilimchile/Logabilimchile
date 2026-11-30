@@ -1,6 +1,6 @@
 // ===== Pantalla de inicio: azul a pantalla completa con el logo =====
 // (12-nov-2026) Reemplaza a la bienvenida animada de 5 s (saludo + avión de papel). Es la misma imagen que muestra el
-// teléfono al tocar el ícono de la app instalada (fondo azul #111184 con el logo), pero ocupando toda la pantalla:
+// teléfono al tocar el ícono de la app instalada (fondo azul #0064FF con el logo), pero ocupando toda la pantalla:
 // así la pantalla del sistema y esta se ven como una sola, y luego aparece la página o el perfil, según el caso.
 // Dura 7 segundos y se muestra una vez por visita (pestaña).
 (function () {
@@ -23,7 +23,7 @@
   // sobre el ojo (el de arriba hace casi todo el movimiento, como en un ojo de verdad). El ojo despierta lento, la pupila
   // se contrae con la luz, mira con pequeños saltos y parpadea. La «cámara» se acerca de a poco con un enfoque que se aclara.
   // Solo se animan posición, escala y transparencia, para que se vea fluido también en teléfonos sencillos.
-  var fibras = "", colores = ["#7DD3FC", "#38BDF8", "#1E40AF", "#22D3EE", "#93C5FD", "#0B1B4D"];
+  var fibras = "", colores = ["#7DD3FC", "#38BDF8", "#0064FF", "#22D3EE", "#93BDFD", "#0B254D"];
   for (var k = 0; k < 110; k++) {
     var ang = (k / 110) * Math.PI * 2 + Math.sin(k * 7.3) * 0.05, r1 = 21 + (k * 13 % 7), r2 = 50 + (k * 5 % 8);
     fibras += '<line x1="' + (256 + Math.cos(ang) * r1).toFixed(1) + '" y1="' + (256 + Math.sin(ang) * r1).toFixed(1) + '" x2="' + (256 + Math.cos(ang) * r2).toFixed(1) + '" y2="' + (256 + Math.sin(ang) * r2).toFixed(1) +
@@ -36,10 +36,10 @@
       '<span class="bv-vortice" aria-hidden="true"></span><span class="bv-vortice bv-v2" aria-hidden="true"></span><span class="bv-particulas" aria-hidden="true">' + particulas + '</span>' +
       '<span class="bv-destello" aria-hidden="true"></span><span class="bv-halo" aria-hidden="true"></span>' +
       '<svg class="bv-logo" viewBox="0 0 512 512" aria-hidden="true"><defs>' +
-        '<radialGradient id="bv-g-iris" cx="256" cy="256" r="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#06102E"/><stop offset=".3" stop-color="#0E2A6B"/><stop offset=".48" stop-color="#1D4ED8"/><stop offset=".72" stop-color="#38BDF8"/><stop offset=".9" stop-color="#1E3A8A"/><stop offset="1" stop-color="#070D2E"/></radialGradient>' +
-        '<radialGradient id="bv-g-pupila" cx="256" cy="256" r="20" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000"/><stop offset=".78" stop-color="#01020A"/><stop offset="1" stop-color="#0A1640" stop-opacity="0"/></radialGradient>' +
-        '<linearGradient id="bv-g-piel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E1FF"/></linearGradient>' +
-        '<radialGradient id="bv-g-blanco" cx="256" cy="232" r="110" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9D4F5"/></radialGradient>' +
+        '<radialGradient id="bv-g-iris" cx="256" cy="256" r="58" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#06162E"/><stop offset=".3" stop-color="#0E336B"/><stop offset=".48" stop-color="#0064FF"/><stop offset=".72" stop-color="#38BDF8"/><stop offset=".9" stop-color="#0064FF"/><stop offset="1" stop-color="#07172E"/></radialGradient>' +
+        '<radialGradient id="bv-g-pupila" cx="256" cy="256" r="20" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000"/><stop offset=".78" stop-color="#01050A"/><stop offset="1" stop-color="#0A2040" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="bv-g-piel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9E8FF"/></linearGradient>' +
+        '<radialGradient id="bv-g-blanco" cx="256" cy="232" r="110" gradientUnits="userSpaceOnUse"><stop offset=".55" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C9DBF5"/></radialGradient>' +
         '<clipPath id="bv-c-apertura"><rect class="bv-ap" x="110" y="140" width="292" height="232"/></clipPath>' +
         '<clipPath id="bv-c-hueco"><circle cx="256" cy="256" r="54"/></clipPath></defs>' +
       '<g class="bv-globo" clip-path="url(#bv-c-apertura)">' +
@@ -47,9 +47,9 @@
         '<g clip-path="url(#bv-c-hueco)"><g class="bv-mirada"><circle cx="256" cy="256" r="60" fill="url(#bv-g-iris)"/><g class="bv-fibras">' + fibras + '</g>' +
           '<circle cx="256" cy="256" r="25" fill="none" stroke="#BAE6FD" stroke-opacity=".18" stroke-width="2" stroke-dasharray="3 4"/>' +
           '<circle class="bv-pupila" cx="256" cy="256" r="20" fill="url(#bv-g-pupila)"/></g>' +
-          '<circle cx="256" cy="256" r="54" fill="none" stroke="#040824" stroke-opacity=".75" stroke-width="7"/>' +
+          '<circle cx="256" cy="256" r="54" fill="none" stroke="#041124" stroke-opacity=".75" stroke-width="7"/>' +
           '<ellipse cx="240" cy="238" rx="9" ry="6" fill="#FFFFFF" fill-opacity=".92" transform="rotate(-25 240 238)"/><circle cx="271" cy="272" r="3" fill="#FFFFFF" fill-opacity=".55"/></g>' +
-        '<path class="bv-sombra" d="M150 176 Q256 116 362 176" fill="none" stroke="#050A30" stroke-opacity=".28" stroke-width="30"/>' +
+        '<path class="bv-sombra" d="M150 176 Q256 116 362 176" fill="none" stroke="#051630" stroke-opacity=".28" stroke-width="30"/>' +
       '</g>' +
       '<path class="bv-arco bv-a1" d="M150 154 Q256 92 362 154"/><path class="bv-arco bv-a2" d="M150 358 Q256 420 362 358"/></svg></div></div>' +
       '<p class="bv-marca" aria-hidden="true">' + letras + '</p>' + (sub ? '<p class="bv-sub">' + sub + '</p>' : '') + '</div>';
@@ -57,7 +57,7 @@
   document.documentElement.classList.add("con-bienvenida");
   // La barra del teléfono también queda azul mientras dura
   var meta = document.querySelector('meta[name="theme-color"]'), colorAntes = meta ? meta.getAttribute("content") : null;
-  if (meta) meta.setAttribute("content", "#111184");
+  if (meta) meta.setAttribute("content", "#0064FF");
 
   var inicio = Date.now(), cerrada = false, DURA = 1800;
   function cerrar() {
@@ -68,7 +68,7 @@
       document.documentElement.classList.remove("con-bienvenida");
       // Si el sitio ya eligió otro color para la barra (modo oscuro), se respeta; si no, vuelve el de antes
       // (14-nov-2026) Dentro del perfil en el teléfono la franja del reloj se queda azul: no se devuelve al color claro
-      if (meta && meta.getAttribute("content") === "#111184" && colorAntes &&
+      if (meta && meta.getAttribute("content") === "#0064FF" && colorAntes &&
           !(document.body.classList.contains("ver-perfil") && window.innerWidth <= 839)) meta.setAttribute("content", colorAntes);
       setTimeout(function () { b.remove(); }, 380);
     }, falta);

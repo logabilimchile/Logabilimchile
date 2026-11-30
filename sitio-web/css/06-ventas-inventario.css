@@ -315,7 +315,7 @@ tr.cli-eliminado td:nth-child(4) { text-decoration: line-through; text-decoratio
 .inv-cats button[aria-pressed="true"] { color: var(--boton-texto); background: var(--boton-fondo); border-color: transparent; }
 
 .hist-lista { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-.hist-item { padding: 12px 14px; background: var(--campo-fondo); border: 1px solid var(--linea, rgba(27, 28, 168, .08)); border-radius: 10px; }   /* (28-nov-2026) sin franja lateral */
+.hist-item { padding: 12px 14px; background: var(--campo-fondo); border: 1px solid var(--linea, rgba(0, 100, 255, .08)); border-radius: 10px; }   /* (28-nov-2026) sin franja lateral */
 .hist-cab { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; font-size: .6875rem; color: var(--suave); }
 .hist-cab b { color: var(--tinta); }
 .hist-txt { margin-top: 6px; font-size: .8125rem; line-height: 1.6; }

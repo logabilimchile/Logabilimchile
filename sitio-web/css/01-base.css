@@ -2,11 +2,11 @@
 
 /* ===== Paletas de color (se eligen desde Ajustes) ===== */
 :root, :root[data-credi-color="azul"] {
-  --L-tinta: #12142B; --L-suave: #4A5366; --L-linea: #E3E6F4; --L-campo: #F5F6FC;
+  --L-tinta: #121C2B; --L-suave: #4A5366; --L-linea: #E3EAF4; --L-campo: #F5F8FC;
   --L-borde: #CBE0EA; --L-hint: #7A97A7; --L-acento: #0077A3;
   --D-fondo: #063A52; --D-tinta: #EAF7FC; --D-suave: #A9D3E4; --D-linea: #1E5C78; --D-papel: #0A4763;
   --D-campo: #0D506E; --D-borde: #2A6E8C; --D-hint: #86B9CD; --D-acento: #90E0EF; --D-acento-txt: #023047;
-  --marca: #2A2FD0; --marca-oscura: #1B1CA8; --marca-clara: #EEF0FF;
+  --marca: #0064FF; --marca-oscura: #0064FF; --marca-clara: #EEF5FF;
 }
 
 :root[data-credi-color="verde"] {

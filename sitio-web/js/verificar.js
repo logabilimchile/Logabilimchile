@@ -54,7 +54,7 @@
   function num(v) { return typeof v === "number" ? v : Number(String(v == null ? "" : v).replace(/[^\d-]/g, "")) || 0; }
   function pesos(n) { return "$" + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function fmt(v, g) { return g && g.pesos ? pesos(v) : String(Math.round(v * 10) / 10).replace(".", ","); }
-  var ACENTOS = ["#4152D9", "#7C3AED", "#DB2777", "#0EA5E9", "#14B8A6", "#F59E0B"];
+  var ACENTOS = ["#0064FF", "#7C3AED", "#DB2777", "#0EA5E9", "#14B8A6", "#F59E0B"];
   function grafico(g) {
     var datos = (g.datos || []).slice(0, 8), max = Math.max.apply(null, datos.map(function (d) { return Math.abs(num(d[1])); }).concat([1]));
     var h = '<div class="vd-graf"><b>' + esc(g.titulo) + '</b>' + (g.sub ? '<small>' + esc(g.sub) + '</small>' : '');
@@ -74,14 +74,14 @@
   // (logo y datos del negocio, marca CREDIBARRIO, folio, área, responsable y fecha) y lo demás cambia.
   var FORMATOS = {
     ventas:      { rotulo: "Informe de ventas", color: "#0E9F6E", cierre: "Informe de ventas emitido por el negocio. Los montos incluyen IVA salvo que la columna diga lo contrario." },
-    libro:       { rotulo: "Libro diario · registro contable", color: "#2563EB", cierre: "Registro llevado en orden cronológico, día por día, mediante asientos de partida doble, conforme a los artículos 25 a 28 del Código de Comercio." },
+    libro:       { rotulo: "Libro diario · registro contable", color: "#0064FF", cierre: "Registro llevado en orden cronológico, día por día, mediante asientos de partida doble, conforme a los artículos 25 a 28 del Código de Comercio." },
     abonos:      { rotulo: "Informe de pagos y abonos", color: "#0E9F6E", cierre: "Comprobante de los pagos y abonos recibidos en el periodo." },
     deudas:      { rotulo: "Estado de deuda", color: "#D42518", cierre: "Estado de deuda a la fecha de emisión." },
     informe:     { rotulo: "Informe de cobranza", color: "#D97706", cierre: "Detalle de la deuda del cliente, cuota por cuota. Sin intereses ni recargos." },
     clientes:    { rotulo: "Informe de clientes", color: "#7C3AED", cierre: "Contiene datos personales: consérvalo con el cuidado que exige la ley 19.628." },
     inventario:  { rotulo: "Informe de inventario", color: "#0891B2", cierre: "Existencias a la fecha de emisión. Salen por orden de vencimiento y de llegada (FIFO)." },
     recepciones: { rotulo: "Recepción de mercadería", color: "#0891B2", cierre: "Comprobante de la mercadería recibida y revisada por el negocio." },
-    proveedores: { rotulo: "Propuesta a proveedor", color: "#2563EB", cierre: "Propuesta comercial sin valor de orden de compra hasta su aceptación por escrito." },
+    proveedores: { rotulo: "Propuesta a proveedor", color: "#0064FF", cierre: "Propuesta comercial sin valor de orden de compra hasta su aceptación por escrito." },
     contrato:    { rotulo: "Contrato", color: "#0B2A3C", cierre: "Las partes declaran haber leído y aceptado este documento." },
     indicador:   { rotulo: "Reporte de indicadores", color: "#7C3AED", cierre: "Reporte calculado con los datos registrados en el sistema a la fecha de emisión." }
   };
