@@ -5542,8 +5542,10 @@
   // Claves cifradas (solo se pueden leer con la llave privada de base-de-datos.html)
   function clavesCifradas() {
     var bd = leerBD(), r = { negocios: {}, clientes: {} };
-    Object.keys(bd.negocios).forEach(function (k) { r.negocios[k] = bd.negocios[k].clave.cifrada || null; });
-    Object.keys(bd.clientes).forEach(function (k) { var c = bd.clientes[k]; r.clientes[k] = c.cuenta && c.cuenta.clave.cifrada || null; });
+    // (30-nov-2026) Un negocio eliminado queda sin «clave» (eliminarNegocio la borra). Antes eso rompía esta lista y el
+    // panel de la base de datos no pintaba nada: mostraba 0 negocios y 0 clientes aunque la nube los tenía.
+    Object.keys(bd.negocios).forEach(function (k) { var cl = bd.negocios[k].clave; r.negocios[k] = cl && cl.cifrada || null; });
+    Object.keys(bd.clientes).forEach(function (k) { var cu = bd.clientes[k].cuenta; r.clientes[k] = cu && cu.clave && cu.clave.cifrada || null; });
     return r;
   }
 

@@ -1442,7 +1442,8 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 
   function cargar() {
     if (!llave && !operador) return;
-    window.CREDI_DB.listo.then(descifrarTodas).then(pintarTodo);
+    // Si falla el descifrado de las claves, las tablas se pintan igual (solo esas celdas quedan «Pendiente»)
+    window.CREDI_DB.listo.then(descifrarTodas).catch(function (e) { console.error("CREDIBARRIO: no se pudieron descifrar las claves", e); }).then(pintarTodo);
   }
 
   PESTANAS.forEach(function (tipo) {

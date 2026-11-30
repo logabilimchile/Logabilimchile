@@ -247,6 +247,8 @@
             <span class="reg-ir" aria-hidden="true">Crear cuenta de cliente <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </div>
         </div>
+        <!-- Modo app (teléfono y tablet): después de elegir, este botón lleva al formulario, que se muestra solo -->
+        <button type="button" class="reg-continuar" id="reg-continuar" hidden>Continuar con el registro</button>
         </div>
         </section>
 
@@ -422,17 +424,7 @@
         </div>
         </section>
       </div>
-
-      <footer class="pie">
-        <nav aria-label="Ayuda e información">
-          <a href="#ayuda" data-pagina="ayuda">Ayuda</a>
-          <a href="#instructivo" data-pagina="instructivo">Instructivo de uso</a>
-          <a href="#verificar" data-pagina="verificar">Verificar documentos</a>
-          <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
-          <a href="#terminos" data-pagina="terminos">Términos y condiciones</a>
-          <a href="#privacidad" data-pagina="privacidad">Políticas de privacidad</a>
-        </nav>
-      </footer>
+      <!-- (30-nov-2026) El registro ya no lleva pie: los enlaces de ayuda e información están solo en la portada -->
     </div>
 
     <div class="registro-exito" id="registro-exito" tabindex="-1" role="status">

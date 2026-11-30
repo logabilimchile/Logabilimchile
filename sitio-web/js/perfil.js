@@ -17430,6 +17430,10 @@
       var op = ev.target.closest("[data-cop]");
       if (!op) return;
       var acc = op.getAttribute("data-cop");
+      // (30-nov-2026) El menú se cierra al elegir una opción. Si quedaba abierto, la regla que sube los menús por encima
+      // de las ventanas (15-renovacion.css, punto 18) lo dejaba TAPANDO la ventana de la clave: en el teléfono no se
+      // veía «Eliminar cliente» ni «Archivar cliente» y no se podía terminar.
+      cerrarPop();
       if (acc === "editar") { editarCliente(c, refrescar); return; }
       if (acc === "restaurar") { delete c.eliminadoEn; c.actualizadoEn = new Date(); guardarCliente(c); refrescar(); return; }
       if (acc === "inactivar" || acc === "reactivar") {

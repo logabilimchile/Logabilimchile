@@ -37,7 +37,7 @@
     if (falta) { pedirAcceso(falta); return; }
     document.body.classList.remove("ver-pagina", "ver-registro", "ver-perfil");
     document.title = "CREDIBARRIO";
-    if (n === "registrar" || n === "registrar-negocio" || n === "registrar-cliente") {
+    if (n === "registrar" || n === "registrar-negocio" || n === "registrar-cliente" || n === "registrar-negocio-datos" || n === "registrar-cliente-datos") {
       document.body.classList.add("ver-registro");
       if (window.CREDI_REGISTRO_INICIAR) window.CREDI_REGISTRO_INICIAR(n.slice(10));
       document.title = "Registrar · CREDIBARRIO";

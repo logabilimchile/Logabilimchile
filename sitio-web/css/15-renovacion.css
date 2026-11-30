@@ -425,7 +425,6 @@ p, li, .reg-mensaje, .in-sub, .reg-ayuda { text-wrap: pretty; }
 @media (max-width: 839px) {
   html body #vista-registro .registro.eligio .reg-der:not(#_) { padding: 0 !important; background: #FFFFFF !important; border-radius: 24px 24px 0 0 !important; box-shadow: 0 -18px 40px -30px rgba(46, 59, 176, .45) !important; }
   html body #vista-registro .registro.eligio .reg-panel:not([hidden]):not(#_) { width: 100% !important; max-width: 560px; margin: 0 auto !important; padding: 26px 20px 28px !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-  html body #vista-registro .registro.eligio .pie:not(#_) { background: #FFFFFF !important; margin-top: 0 !important; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } :is(.rc-btn, .pr-btn, .rec-btn, .reg-primario, button[type="submit"]):hover { transform: none !important; } }
 
@@ -3632,11 +3631,6 @@ html body #vista-registro .reg-ir svg:not(#_) { width: 16px !important; height: 
 html body #vista-registro .registro .barra:not(#_) { position: absolute !important; top: 28px !important; left: clamp(24px, 4vw, 56px) !important; z-index: 3 !important; width: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
 html body #vista-registro .registro .barra .ayuda:not(#_) { display: inline-flex !important; align-items: center !important; gap: 8px !important; color: #FFFFFF !important; font-size: .8125rem !important; font-weight: 600 !important; text-decoration: none !important; }
 html body #vista-registro .registro .barra-der:not(#_) { display: none !important; }
-html body #vista-registro footer.pie:not(#_):not(#__):not(#___) { position: absolute !important; left: 0 !important; bottom: 0 !important; z-index: 2 !important; width: 100% !important; min-height: 56px !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; padding: 10px 48px !important; margin: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; }
-html body #vista-registro .registro.eligio footer.pie:not(#_):not(#__):not(#___) { width: 60% !important; }
-html body #vista-registro footer.pie nav:not(#_):not(#__):not(#___) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: center !important; gap: 8px 26px !important; width: 100% !important; }
-html body #vista-registro footer.pie nav a:not(#_):not(#__):not(#___) { color: rgba(255, 255, 255, .85) !important; font-size: .8125rem !important; font-weight: 500 !important; text-decoration: none !important; white-space: nowrap !important; }
-html body #vista-registro footer.pie nav a:is(:hover, :focus-visible):not(#_):not(#__):not(#___) { color: #FFFFFF !important; text-decoration: underline !important; text-underline-offset: 4px !important; }
 
 /* Formulario por pasos sobre blanco */
 html body #vista-registro .reg-der:not(#_) { display: none !important; }
@@ -3691,13 +3685,6 @@ html body #vista-registro .reg-panel :is(input, button, a, select):focus-visible
   html body #vista-registro .reg-izq:not(#_) { padding: 72px 22px 36px !important; }
   html body #vista-registro .reg-izq:not(#_)::before { opacity: .28 !important; }
   html body #vista-registro .registro.eligio .reg-der:not(#_) { display: block !important; padding: 28px 20px 32px !important; overflow: visible !important; }
-  html body #vista-registro footer.pie:not(#_):not(#__):not(#___), html body #vista-registro .registro.eligio footer.pie:not(#_):not(#__):not(#___) { position: static !important; width: 100% !important; height: auto !important; display: block !important; padding: 24px 20px 28px !important; background: #FFFFFF !important; border-top: 1px solid rgba(30, 42, 74, .08) !important; }
-  html body #vista-registro footer.pie nav:not(#_):not(#__):not(#___) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; justify-items: center !important; gap: 14px 12px !important; max-width: 560px !important; margin: 0 auto !important; text-align: center !important; }
-  html body #vista-registro footer.pie nav a:not(#_):not(#__):not(#___) { color: #4A5366 !important; }
-  html body #vista-registro footer.pie nav a:is(:hover, :focus-visible):not(#_):not(#__):not(#___) { color: #2A2FD0 !important; }
-}
-@media (min-width: 600px) and (max-width: 839px) {
-  html body #vista-registro footer.pie nav:not(#_):not(#__):not(#___) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
 
 /* =====================================================================================
@@ -5214,4 +5201,19 @@ html body .aj-nic:not(#_) { padding: 10px 12px; border-radius: 12px; background:
   html body .mdl.fp-ficha:not(#_):not(#__) { width: min(1080px, calc(100vw - 48px)) !important; max-width: none !important; }
   html body .fp-ficha .fp-grid:not(#_) { gap: 28px; }
   html body .fp-ficha .neg-datos th:not(#_), html body .fp-ficha .neg-datos td:not(#_) { padding-top: 11px; padding-bottom: 11px; }
+}
+
+/* 20. Registro en modo app (30-nov-2026, pedido del dueño). Sin pie (está solo en la portada). En teléfono y tablet va en
+   tres pantallas: elegir › «Estás registrándote como…» con «Continuar con el registro» al final › solo el formulario,
+   sin el panel azul. En computador se ve como siempre: panel azul a la izquierda y formulario a la derecha. */
+html body #vista-registro .reg-continuar:not(#_) { display: none !important; }
+@media (max-width: 839px) {
+  html body #vista-registro .registro.eligio:not(.en-formulario) .reg-der:not(#_):not(#__) { display: none !important; }
+  html body #vista-registro .registro.eligio:not(.en-formulario) .reg-izq:not(#_):not(#__) { flex: 1 1 auto !important; min-height: 100dvh !important; }
+  html body #vista-registro .reg-continuar:not([hidden]):not(#_):not(#__) { position: relative; z-index: 1; order: 4; display: flex !important; align-items: center; justify-content: center; width: 100%; max-width: 400px; min-height: var(--ds-alto-control, 48px); margin: 8px 0 0; padding: 0 24px; border: 0; border-radius: 999px; background: #FFFFFF; color: var(--ds-marca); font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; box-shadow: 0 12px 28px -14px rgba(0, 0, 0, .45); }
+  html body #vista-registro .reg-continuar:is(:hover, :focus-visible):not(#_):not(#__) { background: #F2F3FF; }
+  html body #vista-registro .registro.en-formulario .reg-izq:not(#_):not(#__) { display: none !important; }
+  html body #vista-registro .registro.en-formulario:not(#_) { background: #FFFFFF !important; }
+  html body #vista-registro .registro.en-formulario .reg-der:not(#_):not(#__) { padding-top: 72px !important; min-height: 100dvh !important; }
+  html body #vista-registro .registro.en-formulario .barra .ayuda:not(#_):not(#__) { color: var(--ds-texto) !important; }
 }

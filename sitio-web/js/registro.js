@@ -219,8 +219,29 @@
     }).then(function () { boton.disabled = false; });
   }
 
-  // tipo: "negocio" o "cliente" abre ese formulario (#registrar-negocio / #registrar-cliente); vacío muestra las dos opciones
+  // (30-nov-2026) Modo app (teléfono y tablet), en tres pantallas: 1) elegir el tipo de cuenta, 2) «Estás registrándote
+  // como…» con «Continuar con el registro» al final y 3) solo el formulario (#registrar-negocio-datos / -cliente-datos).
+  // En computador las pantallas 2 y 3 se ven juntas, como siempre (el botón y el ocultar son solo del CSS de teléfono).
+  var continuar = document.getElementById("reg-continuar"), elegido = "";
+  function etapa(tipo, datos) {
+    registroEl.classList.toggle("en-formulario", !!datos);
+    continuar.hidden = !tipo || !!datos;
+    textoVolver(!!tipo);
+    if (datos) {   // desde el formulario, «Volver» regresa a «Estás registrándote como»
+      volverBarra.setAttribute("data-pagina", "registrar-" + tipo);
+      volverBarra.setAttribute("aria-label", "Volver a «Estás registrándote como»");
+      volverBarra.title = volverBarra.getAttribute("aria-label");
+    }
+  }
+  continuar.addEventListener("click", function () { if (elegido) window.CREDI_IR("registrar-" + elegido + "-datos"); });
+
+  // tipo: "negocio" o "cliente" abre ese formulario (#registrar-negocio / #registrar-cliente); vacío muestra las dos opciones.
+  // Con «-datos» (ej. "negocio-datos") se abre directo el formulario en modo app.
   function reiniciar(tipo) {
+    var partes = String(tipo || "").split("-"), base = partes[0] === "negocio" || partes[0] === "cliente" ? partes[0] : "", datos = !!base && partes[1] === "datos";
+    // Pasar entre «Estás registrándote como» y el formulario del mismo tipo no borra lo ya escrito
+    if (base && base === elegido && !vista.classList.contains("exito")) { etapa(base, datos); return; }
+    elegido = base;
     vista.classList.remove("exito");
     formNegocio.reset();
     formCliente.reset();
@@ -230,7 +251,8 @@
     volver();
     motorNegocio.mostrar(0, false);
     motorCliente.mostrar(0, false);
-    if (tipo === "negocio" || tipo === "cliente") elegir(tipo);
+    if (base) elegir(base);
+    etapa(base, datos);
   }
 
   // Cada opción es una pestaña propia: el botón atrás (del sitio o del navegador) devuelve a elegir
