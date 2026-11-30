@@ -247,8 +247,6 @@
             <span class="reg-ir" aria-hidden="true">Crear cuenta de cliente <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           </div>
         </div>
-        <!-- Modo app (teléfono y tablet): después de elegir, este botón lleva al formulario, que se muestra solo -->
-        <button type="button" class="reg-continuar" id="reg-continuar" hidden>Continuar con el registro</button>
         </div>
         </section>
 
@@ -424,7 +422,9 @@
         </div>
         </section>
       </div>
-      <!-- (30-nov-2026) El registro ya no lleva pie: los enlaces de ayuda e información están solo en la portada -->
+      <!-- (30-nov-2026) El registro ya no lleva pie: los enlaces de ayuda e información están solo en la portada.
+           Modo app (teléfono y tablet): después de elegir, esta barra al fondo de la pantalla lleva al formulario, que se muestra solo -->
+      <button type="button" class="reg-continuar" id="reg-continuar" hidden>Continuar con el registro <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
 
     <div class="registro-exito" id="registro-exito" tabindex="-1" role="status">

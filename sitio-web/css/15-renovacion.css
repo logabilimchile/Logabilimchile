@@ -5204,16 +5204,41 @@ html body .aj-nic:not(#_) { padding: 10px 12px; border-radius: 12px; background:
 }
 
 /* 20. Registro en modo app (30-nov-2026, pedido del dueño). Sin pie (está solo en la portada). En teléfono y tablet va en
-   tres pantallas: elegir › «Estás registrándote como…» con «Continuar con el registro» al final › solo el formulario,
-   sin el panel azul. En computador se ve como siempre: panel azul a la izquierda y formulario a la derecha. */
+   tres pantallas: elegir › «Estás registrándote como…» con la barra «Continuar con el registro →» al fondo de la pantalla
+   (fuera del recuadro, sin forma de cápsula) › solo el formulario, sin el panel azul. Las dos primeras pantallas caben
+   enteras, sin desplazamiento, también en teléfonos bajos. En computador se ve como siempre. */
 html body #vista-registro .reg-continuar:not(#_) { display: none !important; }
 @media (max-width: 839px) {
+  html body #vista-registro .registro:not(.en-formulario):not(#_):not(#__) { height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; }
+  html body #vista-registro .registro:not(.en-formulario) .registro-cuerpo:not(#_):not(#__) { flex: 1 1 auto !important; min-height: 0 !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-izq:not(#_):not(#__) { flex: 1 1 auto !important; min-height: 0 !important; justify-content: center !important; padding: 64px 20px 20px !important; }
   html body #vista-registro .registro.eligio:not(.en-formulario) .reg-der:not(#_):not(#__) { display: none !important; }
-  html body #vista-registro .registro.eligio:not(.en-formulario) .reg-izq:not(#_):not(#__) { flex: 1 1 auto !important; min-height: 100dvh !important; }
-  html body #vista-registro .reg-continuar:not([hidden]):not(#_):not(#__) { position: relative; z-index: 1; order: 4; display: flex !important; align-items: center; justify-content: center; width: 100%; max-width: 400px; min-height: var(--ds-alto-control, 48px); margin: 8px 0 0; padding: 0 24px; border: 0; border-radius: 999px; background: #FFFFFF; color: var(--ds-marca); font: inherit; font-size: .9375rem; font-weight: 700; cursor: pointer; box-shadow: 0 12px 28px -14px rgba(0, 0, 0, .45); }
+  html body #vista-registro .registro.eligio:not(.en-formulario) .reg-izq:not(#_):not(#__) { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+  html body #vista-registro .reg-continuar:not([hidden]):not(#_):not(#__) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex !important; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; margin: 0; padding: 0 24px env(safe-area-inset-bottom); border: 0; border-top: 1px solid var(--ds-linea); border-radius: 0; background: #FFFFFF; color: var(--ds-marca); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  html body #vista-registro .reg-continuar svg:not(#_) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   html body #vista-registro .reg-continuar:is(:hover, :focus-visible):not(#_):not(#__) { background: #F2F3FF; }
   html body #vista-registro .registro.en-formulario .reg-izq:not(#_):not(#__) { display: none !important; }
   html body #vista-registro .registro.en-formulario:not(#_) { background: #FFFFFF !important; }
   html body #vista-registro .registro.en-formulario .reg-der:not(#_):not(#__) { padding-top: 72px !important; min-height: 100dvh !important; }
   html body #vista-registro .registro.en-formulario .barra .ayuda:not(#_):not(#__) { color: var(--ds-texto) !important; }
+  /* Portada: «Negocio» y «Cliente» ocupan el mismo lugar y el mismo alto. Antes el de cliente era más bajo y, como todo va
+     centrado, al cambiar de pestaña la portada entera saltaba (efecto acordeón). */
+  html body .in-lado.der .acceso:not(#_):not(#__) { display: grid !important; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  html body .in-lado.der .acceso > .in-logo-form:not(#_) { grid-row: 1; }
+  html body .in-lado.der .acceso > .selector:not(#_) { grid-row: 2; }
+  html body .in-lado.der .acceso > form:not(#_):not(#__) { grid-row: 3; grid-column: 1; display: flex !important; }
+  html body .in-lado.der #rol-negocio:checked ~ #form-cliente:not(#_):not(#__), html body .in-lado.der #rol-cliente:checked ~ #form-negocio:not(#_):not(#__) { visibility: hidden; pointer-events: none; }
+  html body .in-lado.der .acceso > .acceso-registro:not(#_) { grid-row: 4; }
+}
+/* Teléfonos bajos: el registro se compacta para caber sin desplazamiento */
+@media (max-width: 839px) and (max-height: 760px) {
+  html body #vista-registro .registro:not(.en-formulario) .reg-izq:not(#_):not(#__) { padding-top: 56px !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-caja:not(#_):not(#__) { padding: 20px 18px !important; }
+  html body #vista-registro .registro:not(.en-formulario) .registro-titulo:not(#_):not(#__) { font-size: 1.625rem !important; margin-bottom: 8px !important; }
+  html body #vista-registro .registro:not(.en-formulario) #reg-sub:not(#_):not(#__) { font-size: .875rem !important; margin-bottom: 10px !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-opciones:not(#_):not(#__) { margin-top: 10px !important; gap: 10px !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-eleccion:not(#_):not(#__) { padding: 12px 16px !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-mensaje:not(#_):not(#__) { font-size: .75rem !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-ir:not(#_):not(#__) { margin-top: 6px !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-estas:not(#_):not(#__) { font-size: 1.125rem !important; }
 }
