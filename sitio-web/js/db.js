@@ -511,8 +511,33 @@
     window.addEventListener("online", function () { sync.enLinea = true; avisarSync(); esperarEnvios(); });
     window.addEventListener("offline", function () { sync.enLinea = false; avisarSync(); });
   }
+  // (30-nov-2026) Limpieza única de la base: en la nube quedó solo el negocio Markous. Cada equipo borra una vez su
+  // copia vieja (la del navegador y la copia sin internet de Firebase) para que nada borrado vuelva a subir; después
+  // se recarga limpia desde la nube. La sesión abierta y las preferencias del equipo se mantienen.
+  var LIMPIEZA = "2026-11-30";
+  function limpiezaUnica() {
+    var hecha = true;
+    try { hecha = localStorage.getItem("credi_limpieza") === LIMPIEZA; } catch (e) {}
+    if (hecha) return Promise.resolve();
+    try {
+      localStorage.removeItem(CLAVE_BD);
+      localStorage.removeItem("credi_busquedas");
+      localStorage.setItem("credi_migrado_nube", "1");   // lo que quedaba en el equipo no se vuelve a subir
+    } catch (e) {}
+    function borrarBase(nombre) {
+      return new Promise(function (ok) {
+        try { var r = indexedDB.deleteDatabase(nombre); r.onsuccess = r.onerror = r.onblocked = function () { ok(); }; } catch (e) { ok(); }
+      });
+    }
+    var nombres = (window.indexedDB && indexedDB.databases)
+      ? indexedDB.databases().then(function (l) { return l.map(function (d) { return d.name; }).filter(function (n) { return n && n.indexOf("firestore/") === 0; }); }, function () { return []; })
+      : Promise.resolve(["firestore/[DEFAULT]/credibarrio/main"]);
+    var borrado = window.indexedDB ? nombres.then(function (l) { return Promise.all(l.map(borrarBase)); }) : Promise.resolve();
+    var tope = new Promise(function (ok) { setTimeout(ok, 3000); });
+    return Promise.race([borrado, tope]).then(function () { try { localStorage.setItem("credi_limpieza", LIMPIEZA); } catch (e) {} });
+  }
   // Conexión con Firestore: primera carga + cambios en tiempo real
-  var listo = new Promise(function (resolver) {
+  var listo = limpiezaUnica().then(function () { return new Promise(function (resolver) {
     var local = leerLocal();
     if (!window.firebase || !firebase.firestore) {
       console.warn("CREDIBARRIO: Firebase no cargó; se usa la copia de este navegador.");
@@ -617,7 +642,7 @@
     setTimeout(function () {
       if (!resuelto) { console.warn("CREDIBARRIO: la nube no respondió a tiempo; se usa la copia local."); cache = local; resuelto = true; resolver(); }
     }, 10000);
-  });
+  }); });
   // Al abrir cualquier página se borra para siempre lo eliminado hace más de 15 días
   listo.then(function () { try { purgarEliminados(); } catch (e) { console.error("CREDIBARRIO: no se pudo limpiar", e); } });
 
