@@ -279,6 +279,39 @@ public class MainActivity extends BridgeActivity {
         }
       });
     }
+
+    /** (30-nov-2026) Franja del reloj (arriba) y barra de gestos (abajo), cada una con el color de lo que se ve pegado
+     *  a ese borde de la pantalla. En Android 15+ las dos barras son transparentes y muestran el fondo de la ventana,
+     *  así que ese fondo se pinta en dos mitades: la de arriba con un color y la de abajo con el otro. */
+    @JavascriptInterface
+    public void barras(final String arriba, final boolean claraArriba, final String abajo, final boolean claraAbajo) {
+      runOnUiThread(new Runnable() {
+        public void run() {
+          try {
+            final int a = Color.parseColor(arriba), b = Color.parseColor(abajo);
+            getWindow().setStatusBarColor(a);
+            getWindow().setNavigationBarColor(b);
+            getWindow().getDecorView().setBackground(new android.graphics.drawable.Drawable() {
+              private final android.graphics.Paint p = new android.graphics.Paint();
+              @Override public void draw(@NonNull android.graphics.Canvas canvas) {
+                android.graphics.Rect r = getBounds();
+                int medio = r.top + r.height() / 2;
+                p.setColor(a); canvas.drawRect(r.left, r.top, r.right, medio, p);
+                p.setColor(b); canvas.drawRect(r.left, medio, r.right, r.bottom, p);
+              }
+              @Override public void setAlpha(int alpha) {}
+              @Override public void setColorFilter(android.graphics.ColorFilter cf) {}
+              @Override public int getOpacity() { return android.graphics.PixelFormat.OPAQUE; }
+            });
+            androidx.core.view.WindowInsetsControllerCompat ic = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            ic.setAppearanceLightStatusBars(claraArriba);
+            ic.setAppearanceLightNavigationBars(claraAbajo);
+          } catch (Exception e) {
+            // color no válido: queda como estaba
+          }
+        }
+      });
+    }
   }
 
   public class PuenteArchivos {

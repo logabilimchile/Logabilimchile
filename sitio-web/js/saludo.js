@@ -14,11 +14,23 @@
 (function () {
   var inicio = document.querySelector(".inicio"); if (!inicio) return;
   var CLAVE = "credi_portada_lamina";
+  // (30-nov-2026, 2.ª vuelta) La lámina es una hoja que sube desde abajo; la X la baja con animación.
+  // Sale cada vez que se abre la app, pero solo de entrada: si ya se entró al perfil en esta visita, no vuelve.
+  var recordar = function () { try { sessionStorage.setItem(CLAVE, "1"); } catch (e) {} };
   var cerrar = function () {
-    inicio.classList.add("in-lamina-cerrada");
-    try { sessionStorage.setItem(CLAVE, "1"); } catch (e) {}
+    recordar();
+    if (inicio.classList.contains("in-lamina-cerrada") || inicio.classList.contains("in-lamina-saliendo")) return;
+    var quieto = !window.matchMedia("(max-width: 839px)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (quieto) { inicio.classList.add("in-lamina-cerrada"); return; }
+    inicio.classList.add("in-lamina-saliendo");
+    setTimeout(function () { inicio.classList.remove("in-lamina-saliendo"); inicio.classList.add("in-lamina-cerrada"); }, 260);
   };
   try { if (sessionStorage.getItem(CLAVE) === "1") inicio.classList.add("in-lamina-cerrada"); } catch (e) {}
+  var revisarPerfil = function () {
+    if (document.body.classList.contains("ver-perfil")) { recordar(); inicio.classList.add("in-lamina-cerrada"); }
+  };
+  revisarPerfil();
+  new MutationObserver(revisarPerfil).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   var x = document.getElementById("in-lamina-x");
   if (x) x.addEventListener("click", cerrar);
   // Tocar el margen borroso (fuera de la lámina) también la quita

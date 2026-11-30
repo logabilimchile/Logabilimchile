@@ -295,13 +295,21 @@
     }
     return [r, g, b].map(function (v) { return Math.round(v); });
   }
+  function aHex(c) { return "#" + c.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join(""); }
+  function esClaro(c) { return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150; }   // fondo claro → iconos oscuros
+  // (30-nov-2026) Si la app trae «barras», la barra de gestos de abajo también toma el color de lo que se ve abajo
+  // (en el registro azul, todo azul; con la barra blanca «Continuar con el registro», blanca).
   function pintar() {
-    var c = colorEn(Math.round(window.innerWidth / 2), 2);
-    var hex = "#" + c.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("");
-    if (hex === ultimo) return;
-    ultimo = hex;
-    var claro = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150;   // fondo claro → iconos oscuros
-    try { window.CrediApp.barra(hex, claro); } catch (e) {}
+    var x = Math.round(window.innerWidth / 2);
+    var arriba = colorEn(x, 2), hex = aHex(arriba);
+    var dos = typeof window.CrediApp.barras === "function";
+    var abajo = dos ? colorEn(x, window.innerHeight - 2) : null, hexAbajo = abajo ? aHex(abajo) : "";
+    if (hex + hexAbajo === ultimo) return;
+    ultimo = hex + hexAbajo;
+    try {
+      if (dos) window.CrediApp.barras(hex, esClaro(arriba), hexAbajo, esClaro(abajo));
+      else window.CrediApp.barra(hex, esClaro(arriba));
+    } catch (e) {}
   }
   var pendiente = false;
   function programar() { if (!pendiente) { pendiente = true; requestAnimationFrame(function () { pendiente = false; pintar(); }); } }
@@ -327,6 +335,9 @@
     var raiz = document.querySelector(".perfil");
     if (raiz && raiz.classList.contains("menu-abierto")) { var h = document.getElementById("perfil-hamb"); if (h) { h.click(); return true; } }
     var b = document.body.classList, hash = location.hash.replace(/^#/, "");
+    // 2b. En el inicio, la hoja de presentación azul abierta: se baja con su X (js/saludo.js)
+    var lamX = document.getElementById("in-lamina-x"), ini = document.querySelector(".inicio");
+    if (ini && !ini.classList.contains("in-lamina-cerrada") && visible(lamX)) { lamX.click(); return true; }
     // 3. En el perfil: a la pantalla anterior; si no hay, al Resumen. En el Resumen ya no hay adónde volver.
     if (b.contains("ver-perfil")) {
       if (hash === "perfil-resumen" || hash === "perfil" || hash === "") return false;

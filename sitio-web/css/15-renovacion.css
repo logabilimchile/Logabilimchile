@@ -3513,17 +3513,27 @@ html body .in-lamina-x:not(#_), html body .in-logo-form:not(#_), html body .pie-
 @media (max-width: 839px) {
   html body .inicio:not(#_):not(#__) { height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; background: #FFFFFF !important; }
   html body .in-cuerpo:not(#_):not(#__) { height: 100% !important; }
-  /* Lámina azul encima, con margen borroso */
-  html body .inicio:not(#_)::before { content: ""; position: fixed; inset: 0; z-index: 60; background: rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%); }
-  html body .in-izq:not(#_):not(#__) { position: fixed !important; inset: max(14px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px)) !important; z-index: 61 !important;
-    justify-content: flex-start !important; height: auto !important; padding: 26px 20px 24px !important; border-radius: 28px !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain;
-    box-shadow: 0 30px 70px -24px rgba(14, 16, 80, .55) !important; animation: lamina-entra .35s cubic-bezier(.2, .8, .2, 1); }
-  html body .inicio.in-lamina-cerrada:not(#_)::before, html body .inicio.in-lamina-cerrada .in-izq:not(#_):not(#__):not(#___) { display: none !important; }
+  /* (30-nov-2026, 2.ª vuelta) La presentación azul ya no flota con margen borroso: es una hoja que sube desde abajo,
+     igual que «Más funciones», y deja libre arriba una franja blanca con el logo del inicio (la hoja no lleva logo).
+     La X la baja y no vuelve en esa visita; tampoco sale si ya se entró al perfil (js/saludo.js). */
+  html body .inicio:not(#_) { --lam-arriba: calc(max(12px, env(safe-area-inset-top, 0px)) + 64px); }
+  html body .inicio:not(#_)::before { content: ""; position: fixed; inset: 0; z-index: 60; background: #FFFFFF; }
+  html body .inicio:not(#_)::after { content: ""; position: fixed; z-index: 60; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 18px); left: 50%; height: 28px; aspect-ratio: 1001 / 161; transform: translateX(-50%);
+    background: #1B1CA8; -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; pointer-events: none; }
+  html body .in-izq:not(#_):not(#__) { position: fixed !important; inset: var(--lam-arriba) 0 0 0 !important; z-index: 61 !important;
+    justify-content: flex-start !important; height: auto !important; padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px)) !important; border-radius: 28px 28px 0 0 !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain;
+    box-shadow: 0 -12px 40px -12px rgba(16, 24, 40, .3) !important; animation: pie-sube .32s cubic-bezier(.2, .8, .2, 1); }
+  /* Agarradera arriba de la hoja, como en «Más funciones» */
+  html body .in-izq .in-columna:not(#_)::before { content: ""; display: block; flex: none; align-self: center; width: 40px; height: 5px; margin: 0 0 22px; border-radius: 999px; background: rgba(255, 255, 255, .38); }
+  html body .in-izq .in-logo-panel:not(#_):not(#__):not(#___) { display: none !important; }
+  /* Al tocar la X la hoja baja y la franja blanca se desvanece */
+  html body .inicio.in-lamina-saliendo .in-izq:not(#_):not(#__):not(#___) { animation: lamina-baja .26s cubic-bezier(.4, 0, 1, 1) forwards !important; }
+  html body .inicio.in-lamina-saliendo:not(#_)::before, html body .inicio.in-lamina-saliendo:not(#_)::after { animation: pie-velo .26s ease reverse forwards; }
+  html body .inicio.in-lamina-cerrada:not(#_)::before, html body .inicio.in-lamina-cerrada:not(#_)::after, html body .inicio.in-lamina-cerrada .in-izq:not(#_):not(#__):not(#___) { display: none !important; }
   html body .in-lamina-x:not(#_):not(#__) { position: absolute; top: 14px; right: 14px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, .3); border-radius: 50%;
     background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #FFFFFF; cursor: pointer; }
   html body .in-lamina-x svg:not(#_) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
   html body .in-lamina-x:active:not(#_) { background: rgba(255, 255, 255, .26); }
-  html body .in-izq .in-logo-panel:not(#_):not(#__) { margin-top: 6px !important; }
   /* Formulario sobre blanco, centrado en la pantalla, con el logo arriba */
   html body .in-lado.der:not(#_):not(#__) { flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; justify-content: center !important;
     padding: max(20px, env(safe-area-inset-top, 0px)) 22px calc(50px + env(safe-area-inset-bottom, 0px)) !important; overflow-y: auto !important; background: #FFFFFF !important; }
@@ -3583,6 +3593,7 @@ html body .in-lamina-x:not(#_), html body .in-logo-form:not(#_), html body .pie-
   html body footer.pie.pie-inicio nav :is(i, .pie-hoja-asa, .pie-hoja-tit, .pie-hoja-cerrar):not(#_) { display: none !important; }
 }
 @keyframes lamina-entra { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes lamina-baja { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes pie-sube { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes pie-velo { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html body footer.pie.pie-inicio nav:not(#_):not(#__):not(#___):not(#____), html body footer.pie.pie-inicio:not(#_)::before { animation: none !important; } }
@@ -5217,6 +5228,11 @@ html body #vista-registro .reg-continuar:not(#_) { display: none !important; }
   html body #vista-registro .reg-continuar:not([hidden]):not(#_):not(#__) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; display: flex !important; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; margin: 0; padding: 0 24px env(safe-area-inset-bottom); border: 0; border-top: 1px solid var(--ds-linea); border-radius: 0; background: #FFFFFF; color: var(--ds-marca); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; }
   html body #vista-registro .reg-continuar svg:not(#_) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   html body #vista-registro .reg-continuar:is(:hover, :focus-visible):not(#_):not(#__) { background: #F2F3FF; }
+  /* (30-nov-2026, 2.ª vuelta) Elegir y «Estás registrándote como…»: azul liso de la marca, sin el rostro de puntos ni
+     brillos, para que la franja del reloj y la barra de gestos del teléfono tomen el mismo azul (js/responsive.js) */
+  html body #vista-registro .registro:not(.en-formulario):not(#_):not(#__) { background: #1B1CA8 !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-izq:not(#_):not(#__) { background: #1B1CA8 !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-izq:not(#_):not(#__)::before { content: none !important; display: none !important; }
   html body #vista-registro .registro.en-formulario .reg-izq:not(#_):not(#__) { display: none !important; }
   html body #vista-registro .registro.en-formulario:not(#_) { background: #FFFFFF !important; }
   html body #vista-registro .registro.en-formulario .reg-der:not(#_):not(#__) { padding-top: 72px !important; min-height: 100dvh !important; }
@@ -5241,4 +5257,47 @@ html body #vista-registro .reg-continuar:not(#_) { display: none !important; }
   html body #vista-registro .registro:not(.en-formulario) .reg-mensaje:not(#_):not(#__) { font-size: .75rem !important; }
   html body #vista-registro .registro:not(.en-formulario) .reg-ir:not(#_):not(#__) { margin-top: 6px !important; }
   html body #vista-registro .registro:not(.en-formulario) .reg-estas:not(#_):not(#__) { font-size: 1.125rem !important; }
+}
+/* 21. Formularios del registro sin desplazamiento (30-nov-2026, pedido del dueño). En teléfono y tablet cada paso ocupa
+   justo el alto de la pantalla: título y progreso arriba, campos al medio y «Atrás / Continuar» siempre al fondo.
+   Región y comuna van lado a lado y, en teléfonos bajos, se quitan los textos de ayuda y el aire sobrante. Solo si el
+   teléfono es diminuto los campos del paso se desplazan dentro de su espacio (la pantalla entera nunca se mueve). */
+@media (max-width: 839px) {
+  html body #vista-registro .registro.en-formulario:not(#_):not(#__) { height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; }
+  html body #vista-registro .registro.en-formulario .registro-cuerpo:not(#_):not(#__) { flex: 1 1 auto !important; height: 100% !important; min-height: 0 !important; }
+  html body #vista-registro .registro.en-formulario .reg-der:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; height: 100% !important; min-height: 0 !important;
+    padding: 56px 20px calc(12px + env(safe-area-inset-bottom, 0px)) !important; overflow: hidden !important; }
+  html body #vista-registro .registro.en-formulario .reg-panel:not([hidden]):not(#_):not(#__) { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; }
+  html body #vista-registro .registro.en-formulario .reg-panel > form:not(#_):not(#__) { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; margin: 0 !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo:not([hidden]):not(#_):not(#__) { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; margin: 0 !important;
+    gap: 0 !important; overflow-y: auto !important; overscroll-behavior: contain; scrollbar-width: none; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo::-webkit-scrollbar { width: 0; height: 0; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo > .reg-acciones:not(#_):not(#__) { flex: none; margin-top: auto !important; padding-top: 12px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo > .reg-acciones:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: row !important; gap: 10px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo > .reg-acciones > button:not(#_):not(#__):not(#___) { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo .campo:not(#_):not(#__) { margin-bottom: 10px !important; }
+  html body #vista-registro .registro.en-formulario .reg-par:not(#_):not(#__) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+  html body #vista-registro .registro.en-formulario .reg-par > .campo:not(#_):not(#__) { min-width: 0 !important; }
+}
+@media (max-width: 839px) and (max-height: 760px) {
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo :is(.reg-ayuda, .campo-ayuda):not(.form-error):not([id$="-aviso"]):not(#_):not(#__) { display: none !important; }
+  html body #vista-registro .registro.en-formulario .reg-panel h2:not(#_):not(#__) { font-size: 1.25rem !important; }
+  html body #vista-registro .registro.en-formulario .reg-progreso:not(#_):not(#__) { margin-bottom: 12px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo .campo:not(#_):not(#__) { margin-bottom: 6px !important; }
+  html body #vista-registro .registro.en-formulario .reg-der:not(#_):not(#__):not(#___) { padding-top: 52px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo .btn-google:not(#_):not(#__) { margin-bottom: 10px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo .campo :is(input, select):not([type="checkbox"]):not([type="radio"]):not(#_):not(#__):not(#___) { min-height: 42px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo .campo label:not(#_):not(#__) { margin-bottom: 4px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo [id$="-aviso"]:not(#_):not(#__) { margin-top: 4px !important; font-size: .75rem !important; line-height: 1.35 !important; }
+}
+/* Teléfonos muy bajos: en «Tus datos personales» del cliente, correo y teléfono van lado a lado */
+@media (max-width: 839px) and (max-height: 700px) {
+  html body #vista-registro .registro.en-formulario .reg-der:not(#_):not(#__):not(#___) { padding-top: 48px !important; }
+  html body #vista-registro .registro.en-formulario .reg-panel h2:not(#_):not(#__) { margin-bottom: 2px !important; }
+  html body #vista-registro .registro.en-formulario .reg-progreso:not(#_):not(#__) { margin-bottom: 8px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo > .reg-acciones:not(#_):not(#__):not(#___) { padding-top: 8px !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo:has(#reg-cli-correo):not([hidden]):not(#_):not(#__):not(#___) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; column-gap: 10px !important; align-content: start !important; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo:has(#reg-cli-correo) > *:not(#_):not(#__) { grid-column: 1 / -1; min-width: 0; }
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo > .campo:has(> #reg-cli-correo):not(#_):not(#__):not(#___),
+  html body #vista-registro .registro.en-formulario .reg-paso-grupo > .campo:has(> #reg-cli-telefono):not(#_):not(#__):not(#___) { grid-column: auto !important; }
 }
