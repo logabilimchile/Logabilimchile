@@ -5259,9 +5259,10 @@
           '<em>' + (vs.pct === null ? "ayer a esta hora no había ventas" : "a esta misma hora de ayer: " + pesos(bal.ayerAEstaHora.total)) + '</em></span>' +
       '</span></button>';
     // (29-nov-2026) Orden del encabezado: saludo, fecha y, debajo, la ficha del negocio. Sin el «Cajero de turno».
-    return '<section class="hoy"><div class="hoy-cab"><div><b>' + saludo + (nomS ? ', ' + esc(nomS) : '') + '</b><span>' + esc(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) +
+    // (29-nov-2026) Saludo y ficha del negocio dentro de una misma tarjeta blanca («hoy-encab»), para que el saludo no quede suelto sobre el fondo
+    return '<section class="hoy"><div class="hoy-encab"><div class="hoy-cab"><div><b>' + saludo + (nomS ? ', ' + esc(nomS) : '') + '</b><span>' + esc(d.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) +
       '</span></div>' +
-      '</div>' + (ficha || '') +
+      '</div>' + (ficha || '') + '</div>' +
       '<div class="hoy-cuerpo"><div class="hoy-grid">' + bloque + tarjetas.map(function (t) {
         return '<a class="hoy-t" href="#perfil-' + t[3] + '" data-perfil="' + t[3] + '"><span>' + t[0] + '</span><b>' + t[1] + '</b><small>' + t[2] + '</small></a>';
       }).join("") + '</div>' + grafico7Dias() + '</div></section>';

@@ -4394,6 +4394,17 @@ html[data-credi-modo] body #perfil-contenido .hoy-grid > a.hoy-t:not(.hoy-princi
 /* «Vendido hoy»: los datos secundarios son placas planas, sin borde ni vidrio */
 html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):not(#__):not(#___) { border: 0 !important; border-radius: 12px !important; background: rgba(255, 255, 255, .12) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
 html[data-credi-modo] body #perfil-contenido .hoy-principal > b:not(#_):not(#__):not(#___) { color: #FFFFFF !important; font-weight: 700 !important; letter-spacing: -.03em !important; }
+/* (29-nov-2026) Encabezado del resumen: saludo, fecha y ficha del negocio en UNA tarjeta blanca.
+   La ficha queda dentro como un panel gris claro (sin sombra) con su mismo diseño, separada del saludo por aire, no por líneas. */
+html[data-credi-modo] body #perfil-contenido .hoy-encab:not(#_):not(#__):not(#___):not(#____) { margin: 0 0 var(--ds-sep, 16px); padding: 20px 22px 18px; border: 1px solid var(--rp-linea); border-radius: 20px; background: #FFFFFF; box-shadow: var(--rp-sombra); }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .hoy-cab:not(#_):not(#__):not(#___) { margin: 0 0 14px !important; padding: 0 2px; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-ficha:not(#_):not(#__):not(#___):not(#____):not(#_____) { margin: 0 !important; border: 1px solid var(--rp-linea) !important; border-radius: 16px !important; background: #F8F9FB !important; box-shadow: none !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-ficha[open]:not(#_):not(#__):not(#___):not(#____):not(#_____) { background: #FFFFFF !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-btn:not(#_):not(#__):not(#___) { background: #FFFFFF; }
+@media (max-width: 599px) {
+  html[data-credi-modo] body #perfil-contenido .hoy-encab:not(#_):not(#__):not(#___):not(#____) { padding: 16px 14px 14px; border-radius: 18px; }
+  html[data-credi-modo] body #perfil-contenido .hoy-encab .hoy-cab:not(#_):not(#__):not(#___) { margin-bottom: 12px !important; }
+}
 
 /* 6. Botones: píldora. Principal azul; secundario gris relleno sin borde (el «Set» de HopOn) */
 html body :is(#vista-perfil, .mdl-velo, .cfg-velo) :is(.rc-btn, .rc-sec):not(.tn-agregar):not(#_):not(#__):not(#___):not(#____) { border-radius: 999px !important; padding: 0 18px !important; }
