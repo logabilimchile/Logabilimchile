@@ -5364,6 +5364,12 @@
       dias.push({ et: i === 0 ? "Hoy" : d0.toLocaleDateString("es-CL", { weekday: "short" }).replace(".", ""), v: pe.neto, n: pe.n, hoy: i === 0 });
     }
     var sem = dias.reduce(function (s, x) { return s + x.v; }, 0), prom = Math.round(sem / 7);
+    // (30-nov-2026, beta auditoría 53) Semana sin ventas: un mensaje con acción en vez de siete «$0» y guías vacías
+    if (!dias.some(function (x) { return x.n || x.v; })) {
+      return '<a class="hoy-graf hoy-graf-link hoy-graf-vacio" href="#perfil-caja" data-perfil="caja" title="Abrir la caja">' +
+        '<div class="hoy-graf-cab"><span>Últimos 7 días</span><b>' + pesos(0) + '</b></div>' +
+        '<p class="hoy-graf-vacio-t"><b>Aún no hay ventas esta semana</b><span>Cuando vendas, aquí verás cómo va cada día. Abrir caja →</span></p></a>';
+    }
     // (28-nov-2026) Mismo gráfico que «Reportes e informes de ventas» (barras planas, guías finas, la de hoy en azul de la
     // marca) en vez de las barras redondeadas con degradado: más sobrio. Cada barra lleva su monto encima.
     return '<a class="hoy-graf hoy-graf-link" href="#perfil-historial-neg" data-perfil="historial-neg" title="Ver el historial de ventas">' +
@@ -5532,7 +5538,9 @@
     var hs = NEGOCIO.horarios, diaHoy = new Date().getDay() || 7, hoyH = hs ? hs.filter(function (x) { return x.dia === diaHoy; })[0] : null, ab = abiertoAhora(hs);
     var horarioHoy = hoyH ? (hoyH.cerrado ? "Hoy cerrado" : "Hoy " + hoyH.abre + " a " + hoyH.cierra + " h") : (NEGOCIO.horario || "Horario sin definir");
     var ficha = '<details class="neg-ficha"' + (abierta ? " open" : "") + '><summary class="neg-resumen">' +
-        '<div class="neg-logo" role="img" aria-label="Logo del negocio"' + (NEGOCIO.foto ? ' style="background-image:url(' + esc(NEGOCIO.foto) + ')"' : '') + '></div>' +
+        // (30-nov-2026, beta auditoría 55) Sin logo propio: las iniciales del negocio en vez del logo de CREDIBARRIO
+        (NEGOCIO.foto ? '<div class="neg-logo" role="img" aria-label="Logo del negocio" style="background-image:url(' + esc(NEGOCIO.foto) + ')"></div>'
+          : '<div class="neg-logo neg-logo-ini" role="img" aria-label="Logo del negocio">' + esc(iniciales(NEGOCIO.nombre)) + '</div>') +
         '<div class="neg-res-txt"><b>' + esc(NEGOCIO.nombre) + '</b><span>RUT ' + dato(NEGOCIO.rut) + ' · ID ' + dato(NEGOCIO.id) + '</span></div>' +
         '<div class="neg-res-hora">' + (ab == null ? '' : '<span class="estado-chip ' + (ab ? "aldia" : "neutro") + '">' + (ab ? "Abierto ahora" : "Cerrado ahora") + '</span>') + '<small>' + esc(horarioHoy) + '</small></div>' +
         '<span class="neg-res-btn" aria-hidden="true"><span class="ver-mas">Ver datos</span><span class="ver-menos">Ocultar</span>' + icono("chevron") + '</span></summary>' +
@@ -13155,11 +13163,13 @@
   // e Informes; el cubo abre «Más funciones» con todo el menú. Respeta los permisos: solo muestra lo que está en el menú.
   // (14-nov-2026) «Más» ya no es un cubo (parecía una caja): tres cuadrados y un «+», el ícono de «más funciones»
   var BM_CUBO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2.1"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2.1"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2.1"/><path d="M16.8 14v6.4M13.6 17.2h6.4"/></svg>';
+  // (30-nov-2026, beta auditoría 54) Cinco destinos como pide Material (2 + Escanear + 1 + Más): Pedidos e Informes
+  // pasan a «Lo más usado» dentro de «Más»; en el cliente, Pagos y Mi cupo quedan en «Más».
   var BM_ITEMS = {
-    negocio: [["resumen", "Inicio"], ["caja", "Caja"], ["pendientes", "Pedidos"], null, ["inventario", "Productos"], ["reportes", "Informes"]],
-    // (14-nov-2026) Negocio de servicios: Agenda y Servicios en vez de Pedidos y Productos
-    servicios: [["resumen", "Inicio"], ["caja", "Caja"], ["agenda", "Agenda"], null, ["servicios", "Servicios"], ["reportes", "Informes"]],
-    cliente: [["resumen", "Inicio"], ["tienda-cli", "Tienda"], ["deuda", "Mi deuda"], null, ["pagos", "Pagos"], ["cupo", "Mi cupo"]]
+    negocio: [["resumen", "Inicio"], ["caja", "Caja"], null, ["inventario", "Productos"]],
+    // (14-nov-2026) Negocio de servicios: Agenda en vez de Productos
+    servicios: [["resumen", "Inicio"], ["caja", "Caja"], null, ["agenda", "Agenda"]],
+    cliente: [["resumen", "Inicio"], ["tienda-cli", "Tienda"], null, ["deuda", "Mi deuda"]]
   };
   function pintarBarraMovil(actual) {
     var raiz = document.getElementById("perfil"); if (!raiz) return;
@@ -13178,6 +13188,25 @@
     }).join("");
     b.innerHTML = h + '<button type="button" class="bm-it" id="bm-mas" aria-haspopup="dialog">' + BM_CUBO + '<span>Más</span></button>';
   }
+  // (30-nov-2026, beta auditoría 56) Un desplegable que aún dice «Elige…», «Selecciona…» o «Primero…» se ve como
+  // texto de ejemplo (gris), igual que un campo vacío, y no como si ya estuviera respondido. Marca data-vacio.
+  (function () {
+    var EJ = /^(Elige|Elegir|Selecciona|Primero)/;
+    var pend = false;
+    function marcar() {
+      pend = false;
+      [].forEach.call(document.querySelectorAll("select"), function (s) {
+        var o = s.options[s.selectedIndex];
+        var v = !!o && o.value === "" && EJ.test(o.textContent.trim());
+        if (v !== s.hasAttribute("data-vacio")) s.toggleAttribute("data-vacio", v);
+      });
+    }
+    function pedir() { if (!pend) { pend = true; requestAnimationFrame(marcar); } }
+    document.addEventListener("change", pedir, true);
+    document.addEventListener("input", function (e) { if (e.target && e.target.tagName === "SELECT") pedir(); }, true);
+    new MutationObserver(pedir).observe(document.body, { childList: true, subtree: true });
+    pedir();
+  })();
   // «Más funciones»: todo el menú en una grilla (se arma con lo que el menú muestra, así respeta los permisos)
   // (30-nov-2026) El dueño: «Más» no se veía igual que el menú. Ahora copia el menú lateral tal cual: los mismos grupos
   // con su cantidad, solo las secciones principales en la grilla (los submenús quedan plegados bajo su sección y se
@@ -13185,7 +13214,8 @@
   // (30-nov-2026, tarde) El dueño: las filas una debajo de otra parecían el menú lateral. Ahora son cuadros (3 por fila,
   // 2 en pantallas muy angostas). Arriba, resaltado, «Lo más usado» (Caja, Pickup, Productos, Recepción, Informes y
   // Clientes); el resto sigue en sus grupos, sin repetir lo de arriba. El diseño de filas pasó al menú lateral del teléfono.
-  var BM_MAS_USADO = [["caja", "Caja"], ["pedidos", "Pickup"], ["inventario", "Productos"], ["recepcion", "Recepción"], ["reportes", "Informes"], ["clientes", "Clientes"], ["agenda", "Agenda"], ["servicios", "Servicios"]];
+  // (beta auditoría 54) Caja ya está en la barra: su lugar arriba lo toma Pedidos (6 cuadros = 2 filas parejas)
+  var BM_MAS_USADO = [["pendientes", "Pedidos"], ["pedidos", "Pickup"], ["inventario", "Productos"], ["recepcion", "Recepción"], ["reportes", "Informes"], ["clientes", "Clientes"], ["agenda", "Agenda"], ["servicios", "Servicios"]];
   function bmMasFunciones() {
     var cuadro = function (a, id, nombre, extra) {
       var dev = a.classList.contains("menu-dev");

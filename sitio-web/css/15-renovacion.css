@@ -1,5 +1,5 @@
-/* (29-nov-2026) Inter: letra de interfaz de la app (textos y cifras). Montserrat sigue en la portada y las páginas. */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+/* (29-nov-2026) Inter: letra de interfaz de la app (textos y cifras). Montserrat sigue en la portada y las páginas.
+   (30-nov-2026, beta auditoría 61) Se carga desde index.html junto a Montserrat, ya no con @import aquí. */
 /* ===================== CREDIBARRIO · Renovación (9 de noviembre de 2026) ===================== *
    Vidrio translúcido sobre un fondo pastel lila y celeste con esferas de luz; color principal índigo y
    acento rosado para los contadores. Menú lateral sin panel: ícono + texto, la sección actual en índigo con
@@ -5475,4 +5475,53 @@ html body .perfil .perfil-volver:not(#_) { display: none; }
 }
 @media (max-width: 839px) and (prefers-reduced-motion: reduce) {
   html body .perfil .perfil-lateral:not(#_):not(#__):not(#___):not(#____) { transition: none !important; }
+}
+
+/* ===================== AJUSTES DE LA AUDITORÍA DE DISEÑO · BETA (30-nov-2026) =====================
+   Puntos 53–61, uno por tema, para poder quitar cualquiera que no guste borrando solo su bloque.
+   Informe: INFORME-AUDITORIA-DISENO-2026-11-30.md (raíz del proyecto). */
+
+/* 53. Gráfico «Últimos 7 días» sin ventas: mensaje con acción en vez de siete «$0» (js/perfil.js, grafico7Dias) */
+html body .hoy-graf-vacio:not(#_) { justify-content: space-between; text-decoration: none; }
+html body .hoy-graf-vacio .hoy-graf-vacio-t:not(#_) { display: flex; flex-direction: column; gap: 4px; margin: auto 0 0; padding: 14px 0 2px; }
+html body .hoy-graf-vacio .hoy-graf-vacio-t b:not(#_) { font-size: .9375rem; font-weight: 600; color: #11132E; }
+html body .hoy-graf-vacio .hoy-graf-vacio-t span:not(#_) { font-size: .8125rem; line-height: 1.4; color: #66708C; }
+html body .hoy-graf-vacio:hover .hoy-graf-vacio-t span:not(#_) { color: #0064FF; }
+
+/* 54. Barra inferior del teléfono con 5 destinos: Inicio · Caja · Escanear · Productos · Más (js/perfil.js, BM_ITEMS) */
+@media (max-width: 839px) {
+  html body .bm:not(#_):not(#__):not(#___) { grid-template-columns: repeat(2, minmax(0, 1fr)) 74px repeat(2, minmax(0, 1fr)) !important; }
+  html[data-credi-modo] body .bm:not(#_):not(#__):not(#___):not(#____) { grid-template-columns: repeat(2, minmax(0, 1fr)) 64px repeat(2, minmax(0, 1fr)) !important; }
+}
+
+/* 55. Negocio sin logo propio: sus iniciales sobre azul claro, no el logo de CREDIBARRIO (js/perfil.js, ficha del Resumen) */
+html body .neg-logo.neg-logo-ini:not(#_):not(#__) { display: grid; place-items: center; background: #E8F0FF !important; background-image: none !important;
+  border: 1px solid #D6E4FF !important; color: #0052D6; font-weight: 700; font-size: 1rem; letter-spacing: .02em; }
+
+/* 56. Desplegables que aún dicen «Elige…»: gris de texto de ejemplo, como un campo vacío (js/perfil.js marca data-vacio) */
+html body select[data-vacio]:not(#_):not(#__) { color: #8A93AD !important; font-weight: 500 !important; }
+html body select[data-vacio] option:not(#_) { color: #11132E; }
+
+/* 57. Letra mínima de 12 px en el Resumen, el tablero y el menú (había textos de 10 y 11 px) */
+html body .perfil :is(.perfil-rol, .menu-grupo, .neg-tag, .hoy-t > span, .hoy-chip i, .hoy-chip em, .hoy-graf-cab span, .hoy-graf-cab small,
+  .tb-et, .tb-t, .tb-mes-tit, .tb-mesb .v, .tb-mesb .et, .tb-dias-pie span, .perfil-nota):not(#_):not(#__):not(#___) { font-size: .75rem !important; }
+html body .perfil .menu-dev-tag:not(#_):not(#__):not(#___) { font-size: .6875rem !important; }
+
+/* 58. Áreas táctiles en teléfono: íconos del encabezado de 40 px y etiquetas-enlace de al menos 32 px de alto */
+@media (max-width: 839px) {
+  html body .perfil-cab :is(.perfil-hamb, #perfil-notif, #perfil-extras-btn, .ia-btn, .perfil-avatar):not(#_):not(#__):not(#___) { min-width: 40px !important; min-height: 40px !important; }
+  html body .perfil a.neg-tag:not(#_):not(#__) { min-height: 32px; padding-top: 6px !important; padding-bottom: 6px !important; }
+  html body .perfil .menu-plegar:not(#_):not(#__) { min-width: 36px !important; min-height: 36px !important; }
+}
+
+/* 59. Modo noche: «Vendido hoy» conserva el azul de marca con texto blanco (la inversión lo dejaba celeste con poco contraste) */
+html[data-credi-modo="oscuro"] body .hoy-principal:not(#_):not(#__) { filter: invert(1) hue-rotate(180deg) brightness(1.3); }
+/* (el filtro se aplica ANTES de la inversión de la página: brillo > 1 aquí = azul más profundo en pantalla) */
+
+/* 60. Portada: los cuadros del ecosistema son «Pronto», no botones: borde punteado, más tenues y con su etiqueta */
+html body .in-eco li:not(#_):not(#__) { position: relative; border-style: dashed !important; background: rgba(255, 255, 255, .05) !important; color: rgba(255, 255, 255, .82) !important; }
+html body .in-eco li:not(#_):not(#__)::after { content: "Pronto"; font-size: .625rem; font-weight: 500; letter-spacing: .02em; color: rgba(255, 255, 255, .6); }
+@media (max-width: 839px) {
+  html body .in-eco li:not(#_):not(#__) { border-color: rgba(0, 100, 255, .25) !important; background: rgba(0, 100, 255, .04) !important; color: #4A5573 !important; }
+  html body .in-eco li:not(#_):not(#__)::after { color: #8A93AD; }
 }
