@@ -3504,6 +3504,91 @@ html body .in-eco li svg:not(#_) { width: clamp(20px, 2vw, 26px) !important; hei
   html body footer.pie.pie-inicio nav:not(#_):not(#__):not(#___) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 }
 
+/* PORTADA EN EL TELÉFONO Y LA TABLET (30-nov-2026, pedido del dueño). Fondo totalmente blanco y, en orden: logo,
+   Negocio/Cliente, «Acceso para…», el formulario, «¿Olvidaste tu clave?», Ingresar, Google, Regístrate y, abajo,
+   una pestaña chica que despliega el pie (Ayuda, Instructivo…). El panel azul queda como una lámina encima, con un
+   margen borroso alrededor para que se note que detrás está el formulario; la X la quita (js/saludo.js).
+   La pantalla no se desplaza: todo cabe en el alto del teléfono y el pie se abre sobrepuesto, encima del formulario.
+   La pantalla azul de entrada con el logo (la de la app instalada) no cambia: sale antes, igual que siempre. */
+html body .in-lamina-x:not(#_), html body .in-logo-form:not(#_), html body .pie-pestana:not(#_) { display: none; }
+@media (max-width: 839px) {
+  html body .inicio:not(#_):not(#__) { height: 100dvh !important; min-height: 0 !important; overflow: hidden !important; background: #FFFFFF !important; }
+  html body .in-cuerpo:not(#_):not(#__) { height: 100% !important; }
+  /* Lámina azul encima, con margen borroso */
+  html body .inicio:not(#_)::before { content: ""; position: fixed; inset: 0; z-index: 60; background: rgba(255, 255, 255, .28); -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%); }
+  html body .in-izq:not(#_):not(#__) { position: fixed !important; inset: max(14px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px)) !important; z-index: 61 !important;
+    justify-content: flex-start !important; height: auto !important; padding: 26px 20px 24px !important; border-radius: 28px !important; overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain;
+    box-shadow: 0 30px 70px -24px rgba(14, 16, 80, .55) !important; animation: lamina-entra .35s cubic-bezier(.2, .8, .2, 1); }
+  html body .inicio.in-lamina-cerrada:not(#_)::before, html body .inicio.in-lamina-cerrada .in-izq:not(#_):not(#__):not(#___) { display: none !important; }
+  html body .in-lamina-x:not(#_):not(#__) { position: absolute; top: 14px; right: 14px; z-index: 3; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, .3); border-radius: 50%;
+    background: rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #FFFFFF; cursor: pointer; }
+  html body .in-lamina-x svg:not(#_) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  html body .in-lamina-x:active:not(#_) { background: rgba(255, 255, 255, .26); }
+  html body .in-izq .in-logo-panel:not(#_):not(#__) { margin-top: 6px !important; }
+  /* Formulario sobre blanco, centrado en la pantalla, con el logo arriba */
+  html body .in-lado.der:not(#_):not(#__) { flex: 1 1 auto !important; height: auto !important; min-height: 0 !important; justify-content: center !important;
+    padding: max(20px, env(safe-area-inset-top, 0px)) 22px calc(50px + env(safe-area-inset-bottom, 0px)) !important; overflow-y: auto !important; background: #FFFFFF !important; }
+  html body .in-logo-form:not(#_):not(#__) { display: flex !important; justify-content: center !important; width: fit-content !important; margin: 0 auto 24px !important; }
+  html body .in-logo-form .in-logo-marca:not(#_):not(#__) { height: 28px; background: #1B1CA8; }
+  /* Teléfonos de poco alto: menos aire y sin el texto de ayuda bajo el ID, para que todo quepa sin desplazarse */
+  @media (max-height: 760px) {
+    html body .in-lado.der .campo-ayuda:not(#_):not(#__) { display: none !important; }
+    html body .in-logo-form:not(#_):not(#__) { margin-bottom: 16px !important; }
+    html body .in-lado.der .selector:not(#_):not(#__) { margin-bottom: 14px !important; }
+    html body .in-lado.der form h2:not(#_):not(#__) { margin-bottom: 12px !important; font-size: 1.3125rem !important; }
+    html body .in-lado.der .o-sep:not(#_):not(#__) { margin: 12px 0 8px !important; }
+  }
+  @media (max-height: 640px) {
+    html body .in-logo-form:not(#_):not(#__) { margin-bottom: 10px !important; }
+    html body .in-lado.der .campo input:not([type="radio"]):not(#_):not(#__) { min-height: 42px !important; }
+    html body .in-lado.der button[type="submit"]:not(#_):not(#__) { min-height: 44px !important; }
+    html body .in-lado.der .btn-google:not(#_):not(#__) { min-height: 40px !important; }
+    html body .in-lado.der .acceso-registro:not(#_):not(#__) { margin-top: 10px !important; }
+  }
+  /* Pie: pestaña chica fija abajo; los enlaces se abren en una hoja que sube desde abajo, igual que «Más funciones»
+     de la app: velo detrás, agarradera, título, cuadros con ícono (3 por fila) y «Cerrar» (js/saludo.js) */
+  html body footer.pie.pie-inicio:not(#_):not(#__):not(#___):not(#____) { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 5 !important;
+    padding: 4px 16px calc(10px + env(safe-area-inset-bottom, 0px)) !important; border-top: 0 !important; background: transparent !important; text-align: center !important; }
+  html body .pie-pestana:not(#_):not(#__) { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: #66708C !important;
+    font: inherit; font-family: var(--rp-fuente-app, inherit); font-size: .75rem; font-weight: 500; cursor: pointer; }
+  html body .pie-pestana svg:not(#_) { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
+  html body .pie-pestana[aria-expanded="true"]:not(#_):not(#__) { color: #1B1CA8 !important; }
+  html body .pie-pestana[aria-expanded="true"] svg:not(#_) { transform: rotate(180deg); }
+  html body footer.pie.pie-inicio .pie-pestana[aria-expanded="false"] + nav:not(#_):not(#__):not(#___):not(#____) { display: none !important; }
+  /* Velo de atrás (el mismo de las ventanas de la app); tocarlo cierra la hoja */
+  html body footer.pie.pie-inicio.pie-abierto:not(#_)::before { content: ""; position: fixed; inset: 0; z-index: 0; background: rgba(14, 16, 51, .30); animation: pie-velo .2s ease; }
+  html body footer.pie.pie-inicio .pie-pestana + nav:not(#_):not(#__):not(#___):not(#____) { position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 1 !important;
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; align-content: start !important; align-items: stretch !important; justify-items: stretch !important; gap: 8px !important;
+    width: 100% !important; max-width: 640px !important; max-height: 85dvh !important; margin: 0 auto !important; padding: 10px 20px calc(16px + env(safe-area-inset-bottom, 0px)) !important; overflow-y: auto !important;
+    border: 0 !important; border-radius: 24px 24px 0 0 !important; background: #FFFFFF !important; box-shadow: 0 -12px 40px -12px rgba(16, 24, 40, .3) !important; text-align: left !important; animation: pie-sube .28s cubic-bezier(.2, .8, .2, 1); }
+  html body footer.pie.pie-inicio nav .pie-hoja-asa:not(#_) { grid-column: 1 / -1; justify-self: center; display: block; width: 40px; height: 5px; margin: 0 0 8px; border-radius: 999px; background: #DADDE6; }
+  html body footer.pie.pie-inicio nav :is(.pie-hoja-tit, a span, .pie-hoja-cerrar):not(#_):not(#__):not(#___):not(#____) { color: #11132E !important; opacity: 1 !important; }
+  html body footer.pie.pie-inicio nav .pie-hoja-tit:not(#_):not(#__):not(#___):not(#____) { text-align: left !important; text-align-last: left !important; }
+  html body footer.pie.pie-inicio nav .pie-hoja-tit:not(#_) { grid-column: 1 / -1; display: block; margin: 0 2px 10px; color: var(--rp-texto, #11132E); font-family: var(--rp-fuente-app, inherit); font-size: 1.1875rem; font-weight: 700; letter-spacing: -.01em; }
+  /* Cuadros como los de «Más funciones»: línea gris, sombra sutil, ícono en cuadrito gris con trazo azul */
+  html body footer.pie.pie-inicio nav a:not(#_):not(#__):not(#___):not(#____) { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; gap: 8px !important;
+    min-width: 0 !important; min-height: 92px !important; padding: 12px 6px 10px !important; border: 1px solid var(--rp-linea, #E6E8EF) !important; border-radius: 16px !important; background: #FFFFFF !important;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 16px -10px rgba(16, 24, 40, .16) !important; color: var(--rp-texto, #11132E) !important; font-size: .75rem !important; font-weight: 500 !important; line-height: 1.25 !important;
+    text-align: center !important; white-space: normal !important; text-decoration: none !important; -webkit-tap-highlight-color: transparent; }
+  html body footer.pie.pie-inicio nav a:active:not(#_):not(#__):not(#___):not(#____) { background: #F7F8FC !important; }
+  html body footer.pie.pie-inicio nav a i:not(#_) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: #F4F5F8; color: #4152D9; }
+  html body footer.pie.pie-inicio nav a svg:not(#_) { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  html body footer.pie.pie-inicio nav .pie-hoja-cerrar:not(#_) { grid-column: 1 / -1; display: block; width: 100%; min-height: 48px; margin: 10px 0 0; border: 0; border-radius: 999px; background: #F1F2F6; color: var(--rp-texto, #11132E);
+    font: inherit; font-family: var(--rp-fuente-app, inherit); font-size: .875rem; font-weight: 600; cursor: pointer; }
+}
+@media (max-width: 339px) {
+  html body footer.pie.pie-inicio .pie-pestana + nav:not(#_):not(#__):not(#___):not(#____) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+/* En el computador el pie sigue siendo una fila de enlaces: sin íconos, título, agarradera ni «Cerrar» */
+@media (min-width: 840px) {
+  html body footer.pie.pie-inicio nav :is(i, .pie-hoja-asa, .pie-hoja-tit, .pie-hoja-cerrar):not(#_) { display: none !important; }
+}
+@keyframes lamina-entra { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes pie-sube { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pie-velo { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html body footer.pie.pie-inicio nav:not(#_):not(#__):not(#___):not(#____), html body footer.pie.pie-inicio:not(#_)::before { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { html body .in-izq:not(#_):not(#__) { animation: none !important; } }
+
 /* =====================================================================================
    REGISTRO · mismo lenguaje que la portada. Sin tipo elegido: panel azul a pantalla completa con las tarjetas
    de vidrio. Con tipo elegido: panel azul (60 %) y formulario por pasos sobre blanco (40 %), sin scroll.
@@ -4879,25 +4964,65 @@ html body .menu-dev-tag:not(#_) { display: inline-flex; align-items: center; gap
   color: #B45309; font-size: .625rem; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: middle; }
 html body .menu-dev-tag:not(#_)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 html body .rc-tour-caja .rc-tour-pronto:not(#_) { margin: 0 0 6px; }
-/* Hoja «Más» = copia del menú lateral: grupos, filas, submenús plegados y lo que viene pronto */
-html body .mdl .bm-mf:not(#_) { display: grid; gap: 10px; }
-html body .mdl .bm-mf-grupo:not(#_) { padding: 6px; border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 16px; background: #FFFFFF; }
-html body .mdl .bm-mf-grupo .bm-g:not(#_):not(#__):not(#___) { margin: 6px 8px 4px !important; }
-html body .mdl .bm-mf-grupo .bm-g b:not(#_) { color: var(--rp-texto, #11132E); font-weight: 650; }
-html body .mdl .bm-mf-fila:not(#_) { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
+/* Hoja «Más» en cuadros (30-nov-2026, tarde): 3 por fila (2 si la pantalla es muy angosta). Arriba «Lo más usado»,
+   con cuadros más grandes; abajo el resto por grupos, sin repetir. Un cuadro con submenú lleva «+N» y una flecha en
+   la esquina: al tocarla, sus submenús aparecen como cuadros justo después. Todo sobre fondo blanco (el dueño no quiere
+   recuadros celestes): los cuadros llevan línea gris y una sombra sutil. Los grupos van sin la cantidad («Ventas»). */
+html body .mdl.bm-hoja h2:not(#_):not(#__) { margin-bottom: 18px !important; }
+html body .mdl .bm-mf:not(#_) { display: grid; gap: 20px; }
+html body .mdl :is(.bm-mf-grupo, .bm-mf-top) .bm-g:not(#_):not(#__):not(#___) { margin: 0 2px 10px !important; }
+html body .mdl .bm-mf-rej:not(#_) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html body .mdl .bm-mf-fila:not(#_) { position: relative; display: flex; min-width: 0; }
 html body .mdl .bm-mf-fila[hidden]:not(#_) { display: none; }
-html body .mdl .bm-mf-a:not(#_) { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 8px; border: 0; border-radius: 12px; background: none;
-  color: var(--rp-texto, #11132E); font: inherit; font-size: .9375rem; font-weight: 500; text-align: left; text-decoration: none; cursor: pointer; }
-html body .mdl .bm-mf-a > i:not(#_) { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: #F4F5F8; color: #4152D9; }
-html body .mdl .bm-mf-a svg:not(#_) { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-html body .mdl .bm-mf-a:active:not(#_), html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { background: rgba(65, 82, 217, .08); }
-html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { color: #1B1CA8; font-weight: 650; }
-html body .mdl .bm-mf-sub:not(#_) { margin-left: 22px; padding-left: 8px; border-left: 1px solid var(--rp-linea, #E6E8EF); border-radius: 0; }
-html body .mdl .bm-mf-sub .bm-mf-a > i:not(#_) { width: 28px; height: 28px; background: transparent; }
+html body .mdl .bm-mf-a:not(#_) { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 92px; padding: 12px 6px 10px;
+  border: 1px solid var(--rp-linea, #E6E8EF); border-radius: 16px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 16px -10px rgba(16, 24, 40, .16);
+  color: var(--rp-texto, #11132E); font: inherit; font-size: .75rem; font-weight: 500; line-height: 1.25;
+  text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, background-color .12s ease; }
+html body .mdl .bm-mf-a > span:not(#_) { overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+html body .mdl .bm-mf-a > i:not(#_) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: #F4F5F8; color: #4152D9; }
+html body .mdl .bm-mf-a svg:not(#_) { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html body .mdl .bm-mf-a:active:not(#_) { transform: scale(.97); background: #F7F8FC; }
+html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { border-color: rgba(65, 82, 217, .35); background: rgba(65, 82, 217, .06); color: #1B1CA8; font-weight: 650; }
+html body .mdl .bm-mf-mas:not(#_) { position: absolute; top: 8px; left: 8px; padding: 1px 6px; border-radius: 999px; background: #F1F2F7; color: #66708C; font-size: .625rem; font-weight: 600; }
+html body .mdl .bm-mf-sub .bm-mf-a:not(#_) { min-height: 84px; border-style: dashed; background: #FAFBFD; }
+html body .mdl .bm-mf-sub .bm-mf-a > i:not(#_) { width: 34px; height: 34px; background: transparent; }
 html body .mdl .bm-mf-dev .bm-mf-a:not(#_) { opacity: .45; cursor: not-allowed; }
-html body .mdl .bm-mf-plegar:not(#_) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 0; border-radius: 10px; background: none; color: #8A93AD; cursor: pointer; }
-html body .mdl .bm-mf-plegar svg:not(#_) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s ease; }
-html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(90deg); }
+html body .mdl .bm-mf-plegar:not(#_) { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 10px; background: none; color: #8A93AD; cursor: pointer; }
+html body .mdl .bm-mf-plegar svg:not(#_) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(90deg); transition: transform .2s ease; }
+html body .mdl .bm-mf-plegar[aria-expanded="true"]:not(#_) { color: #1B1CA8; }
+html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(-90deg); }
+/* «Lo más usado»: recuadro con tinte de marca, cuadros más grandes e íconos en azul sobre fondo azul suave */
+html body .mdl .bm-mf-top:not(#_) { padding: 0; background: none; }
+html body .mdl .bm-mf-top .bm-g:not(#_):not(#__):not(#___):not(#____) { color: #1B1CA8 !important; font-weight: 650 !important; }
+html body .mdl .bm-mf-top .bm-mf-a:not(#_):not(#__) { min-height: 104px; padding-top: 14px; font-size: .8125rem; font-weight: 600; }
+html body .mdl .bm-mf-top .bm-mf-a > i:not(#_):not(#__) { width: 46px; height: 46px; border-radius: 14px; background: rgba(65, 82, 217, .1); color: #1B1CA8; }
+html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__) { width: 23px; height: 23px; }
+@media (max-width: 339px) {
+  html body .mdl .bm-mf-rej:not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { html body .mdl .bm-mf-a:not(#_) { transition: none; } }
+
+/* Menú lateral del teléfono y la tablet (≤ 839 px) con el diseño que tenía la hoja «Más»: cada grupo en su tarjeta
+   blanca con línea fina, filas cómodas e íconos en un cuadrito gris con trazo azul. El logo arriba y el negocio de la
+   sesión en el pie no cambian. */
+@media (max-width: 839px) {
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu:not(#_):not(#__):not(#___) { gap: 10px !important; padding: 8px 12px 12px !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-bloque:not(#_):not(#__):not(#___):not(#____) { margin: 0 !important; padding: 6px !important; border: 1px solid var(--rp-linea, #E6E8EF) !important; border-radius: 16px !important; background: #FFFFFF !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 16px -10px rgba(16, 24, 40, .16) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__):not(#___):not(#____) { margin-top: 0 !important; border-top: 1px solid var(--rp-linea, #E6E8EF) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-lista:not(#_):not(#__):not(#___):not(#____) { gap: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-grupo-fila:not(#_):not(#__):not(#___) { padding: 6px 8px 4px !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-grupo:not(#_):not(#__):not(#___) { color: var(--rp-tenue, #8A93AD) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu :is(a, .menu-config):not(#_):not(#__):not(#___):not(#____) { min-height: 46px !important; gap: 12px !important; padding: 6px 8px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--rp-texto, #11132E) !important; font-size: .9375rem !important; font-weight: 500 !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu :is(a, .menu-config) svg:not(#_):not(#__):not(#___):not(#____) { box-sizing: border-box !important; flex: none !important; width: 34px !important; height: 34px !important; padding: 7.5px !important; border-radius: 10px !important; background: #F4F5F8 !important; color: #4152D9 !important; stroke: currentColor !important; stroke-width: 1.7 !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a:active:not(#_):not(#__):not(#___):not(#____),
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____) { background: rgba(65, 82, 217, .08) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____) { color: #1B1CA8 !important; font-weight: 650 !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____)::before { display: none !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg:not(#_):not(#__):not(#___):not(#____) { color: #4152D9 !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub:not(#_):not(#__):not(#___) { margin-left: 22px !important; padding-left: 8px !important; border-left: 1px solid var(--rp-linea, #E6E8EF) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub a:not(#_):not(#__):not(#___):not(#____) { min-height: 40px !important; font-size: .875rem !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub a svg:not(#_):not(#__):not(#___):not(#____) { width: 28px !important; height: 28px !important; padding: 5px !important; background: transparent !important; }
+}
 
 /* 36. Computador: el recuadro del logo, el menú y la barra superior se cruzan en la misma línea. Antes el logo medía
    72 px y la barra 64,8 px: la línea de abajo del logo quedaba 7 px más baja que la del encabezado, y la lista del

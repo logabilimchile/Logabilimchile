@@ -54,6 +54,8 @@
   <div class="in-cuerpo">
   <div class="in-izq">
   <div class="in-rostro" aria-hidden="true"></div>
+  <!-- (30-nov-2026) Teléfono y tablet: el panel azul es una lámina sobre el formulario; la X la quita (css/15-renovacion.css, «PORTADA EN EL TELÉFONO») -->
+  <button type="button" class="in-lamina-x" id="in-lamina-x" aria-label="Cerrar la presentación y ver el inicio de sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <div class="in-columna">
   <a class="in-logo in-logo-panel" href="./" data-recargar aria-label="CREDIBARRIO · recargar el inicio" title="Recargar el sitio"><span class="in-logo-marca" aria-hidden="true"></span></a>
   <div class="in-escenario">
@@ -76,6 +78,8 @@
 
   </div>
     <div class="in-lado der">  <main class="acceso">
+    <!-- Logo sobre el formulario: solo en teléfono y tablet (en el computador el logo va en el panel azul) -->
+    <a class="in-logo in-logo-form" href="./" data-recargar aria-label="CREDIBARRIO · recargar el inicio"><span class="in-logo-marca" aria-hidden="true"></span></a>
     <input type="radio" name="rol" id="rol-negocio" checked aria-label="Negocio">
     <input type="radio" name="rol" id="rol-cliente" aria-label="Cliente">
 
@@ -139,14 +143,20 @@
 
 
   <footer class="pie pie-inicio">
-    <nav aria-label="Información">
-      <a href="#ayuda" data-pagina="ayuda">Ayuda</a>
-      <a href="#instructivo" data-pagina="instructivo">Instructivo de uso</a>
-      <a href="#precios" data-pagina="precios">Precios</a>
-      <a href="#verificar" data-pagina="verificar">Verificar documentos</a>
-      <a href="#nosotros" data-pagina="nosotros">Nosotros</a>
-      <a href="#terminos" data-pagina="terminos">Términos y condiciones</a>
-      <a href="#privacidad" data-pagina="privacidad">Políticas de privacidad</a>
+    <!-- Teléfono y tablet: los enlaces quedan plegados bajo esta pestaña chica y se abren en una hoja que sube desde
+         abajo, igual que «Más funciones» de la app (título, cuadros con ícono y «Cerrar»). Los íconos y el título solo se ven ahí. -->
+    <button type="button" class="pie-pestana" id="pie-pestana" aria-expanded="false" aria-controls="pie-inicio-nav">Ayuda e información<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <nav aria-label="Información" id="pie-inicio-nav">
+      <span class="pie-hoja-asa" aria-hidden="true"></span>
+      <p class="pie-hoja-tit">Ayuda e información</p>
+      <a href="#ayuda" data-pagina="ayuda"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/></svg></i><span>Ayuda</span></a>
+      <a href="#instructivo" data-pagina="instructivo"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6"/></svg></i><span>Instructivo de uso</span></a>
+      <a href="#precios" data-pagina="precios"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></svg></i><span>Precios</span></a>
+      <a href="#verificar" data-pagina="verificar"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></svg></i><span>Verificar documentos</span></a>
+      <a href="#nosotros" data-pagina="nosotros"><i aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.2 5 2.5 5 5.3"/></svg></i><span>Nosotros</span></a>
+      <a href="#terminos" data-pagina="terminos"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/></svg></i><span>Términos y condiciones</span></a>
+      <a href="#privacidad" data-pagina="privacidad"><i aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><span>Políticas de privacidad</span></a>
+      <button type="button" class="pie-hoja-cerrar" data-pie-cerrar>Cerrar</button>
     </nav>
   </footer>
   </div>

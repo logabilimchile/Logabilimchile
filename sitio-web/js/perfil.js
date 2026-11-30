@@ -13094,24 +13094,40 @@
   // (30-nov-2026) El dueño: «Más» no se veía igual que el menú. Ahora copia el menú lateral tal cual: los mismos grupos
   // con su cantidad, solo las secciones principales en la grilla (los submenús quedan plegados bajo su sección y se
   // abren con la flecha, como en el menú) y lo que viene pronto con la etiqueta «Pronto» y sin poder abrirse.
+  // (30-nov-2026, tarde) El dueño: las filas una debajo de otra parecían el menú lateral. Ahora son cuadros (3 por fila,
+  // 2 en pantallas muy angostas). Arriba, resaltado, «Lo más usado» (Caja, Pickup, Productos, Recepción, Informes y
+  // Clientes); el resto sigue en sus grupos, sin repetir lo de arriba. El diseño de filas pasó al menú lateral del teléfono.
+  var BM_MAS_USADO = [["caja", "Caja"], ["pedidos", "Pickup"], ["inventario", "Productos"], ["recepcion", "Recepción"], ["reportes", "Informes"], ["clientes", "Clientes"], ["agenda", "Agenda"], ["servicios", "Servicios"]];
   function bmMasFunciones() {
+    var cuadro = function (a, id, nombre, extra) {
+      var dev = a.classList.contains("menu-dev");
+      return (dev ? '<span class="bm-mf-a" aria-disabled="true" title="Pronto: en desarrollo">' : '<a class="bm-mf-a" href="' + a.getAttribute("href") + '" data-perfil="' + id + '"' + (secActual === id ? ' aria-current="page"' : '') + '>') +
+        '<i>' + a.querySelector("svg").outerHTML + '</i><span>' + esc(nombre) + '</span>' + (extra || "") + (dev ? '</span>' : '</a>');
+    };
+    var usados = rol === "negocio" ? BM_MAS_USADO.filter(function (u) { return menu.querySelector('a[data-perfil="' + u[0] + '"]'); }) : [];
+    var idsUsados = usados.map(function (u) { return u[0]; });
+    var top = usados.length ? '<section class="bm-mf-top"><h3 class="bm-g">Lo más usado</h3><div class="bm-mf-rej">' + usados.map(function (u) {
+      var a = menu.querySelector('a[data-perfil="' + u[0] + '"]');
+      return '<div class="bm-mf-fila">' + cuadro(a, u[0], u[1]) + '</div>';
+    }).join("") + '</div></section>' : '';
     var grupos = [].map.call(menu.querySelectorAll(".menu-bloque"), function (bl) {
       var t = bl.getAttribute("data-grupo") || "", gEl = bl.querySelector(".menu-grupo"), pronto = !!(gEl && gEl.querySelector(".menu-dev-tag"));
       var filas = [].map.call(bl.querySelectorAll(".menu-lista > li"), function (li) {
         var a = li.querySelector("a[data-perfil]"); if (!a) return "";
-        var id = a.getAttribute("data-perfil"), dev = a.classList.contains("menu-dev"), padre = li.getAttribute("data-padre");
-        var tieneSub = !!bl.querySelector('li[data-padre="' + id + '"]');
-        return '<div class="bm-mf-fila' + (padre ? ' bm-mf-sub' : '') + (dev ? ' bm-mf-dev' : '') + '"' + (padre ? ' data-mf-padre="' + esc(padre) + '" hidden' : '') + '>' +
-          (dev ? '<span class="bm-mf-a" aria-disabled="true" title="Pronto: en desarrollo">' : '<a class="bm-mf-a" href="' + a.getAttribute("href") + '" data-perfil="' + id + '"' + (secActual === id ? ' aria-current="page"' : '') + '>') +
-          '<i>' + a.querySelector("svg").outerHTML + '</i><span>' + esc(a.querySelector("span").textContent) + '</span>' + (dev ? '</span>' : '</a>') +
-          (tieneSub ? '<button type="button" class="bm-mf-plegar" data-mf-plegar="' + id + '" aria-expanded="false" aria-label="Mostrar el submenú de ' + esc(a.querySelector("span").textContent) + '">' + icono("chevron") + '</button>' : '') + '</div>';
+        var id = a.getAttribute("data-perfil"), padre = li.getAttribute("data-padre");
+        // Inicio ya está en la barra de abajo y lo más usado va arriba (sus submenús sí quedan en su grupo)
+        if (id === "resumen" || idsUsados.indexOf(id) >= 0) return "";
+        var nombre = a.querySelector("span").textContent, tieneSub = !!bl.querySelector('li[data-padre="' + id + '"]');
+        var huerfano = padre && idsUsados.indexOf(padre) >= 0;   // submenú de algo que subió a «Lo más usado»: se ve suelto
+        return '<div class="bm-mf-fila' + (padre && !huerfano ? ' bm-mf-sub' : '') + (a.classList.contains("menu-dev") ? ' bm-mf-dev' : '') + '"' + (padre && !huerfano ? ' data-mf-padre="' + esc(padre) + '" hidden' : '') + '>' +
+          cuadro(a, id, nombre, tieneSub ? '<b class="bm-mf-mas" aria-hidden="true">+' + bl.querySelectorAll('li[data-padre="' + id + '"]').length + '</b>' : '') +
+          (tieneSub ? '<button type="button" class="bm-mf-plegar" data-mf-plegar="' + id + '" aria-expanded="false" aria-label="Mostrar el submenú de ' + esc(nombre) + '">' + icono("chevron") + '</button>' : '') + '</div>';
       }).join("");
       if (!filas) return "";
-      var n = bl.querySelectorAll("a[data-perfil]").length;
-      return '<section class="bm-mf-grupo">' + (t && t !== "Inicio" && t !== "Principal" ? '<h3 class="bm-g">' + esc(t) + ': <b>' + n + '</b>' + (pronto ? ' <span class="menu-dev-tag">Pronto</span>' : '') + '</h3>' : '') + filas + '</section>';
+      return '<section class="bm-mf-grupo">' + (t && t !== "Inicio" && t !== "Principal" ? '<h3 class="bm-g">' + esc(t) + (pronto ? ' <span class="menu-dev-tag">Pronto</span>' : '') + '</h3>' : '') + '<div class="bm-mf-rej">' + filas + '</div></section>';
     }).join("");
-    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Más funciones</h2><div class="bm-mf">' + grupos +
-      '<section class="bm-mf-grupo"><div class="bm-mf-fila"><button type="button" class="bm-mf-a" data-config-abrir="cuenta"><i>' + icono("config") + '</i><span>Configuración</span></button></div></section></div>' +
+    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Más funciones</h2><div class="bm-mf">' + top + grupos +
+      '<section class="bm-mf-grupo"><h3 class="bm-g">Ajustes</h3><div class="bm-mf-rej"><div class="bm-mf-fila"><button type="button" class="bm-mf-a" data-config-abrir="cuenta"><i>' + icono("config") + '</i><span>Configuración</span></button></div></div></section></div>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja");
     m.el.addEventListener("click", function (e) {
       var pl = e.target.closest("[data-mf-plegar]");
@@ -13421,14 +13437,13 @@
     // «Principal» (Caja y Tienda online) va siempre arriba, justo bajo el logo; no se puede mover
     var rangoG = function (g) { return g === "Principal" ? -1 : ORDEN_G.indexOf(g); };
     items.sort(function (a, b) { return rangoG(a.g) - rangoG(b.g) || a.i - b.i; });
-    var porGrupo = {}; items.forEach(function (o) { porGrupo[o.g] = (porGrupo[o.g] || 0) + 1; });
     items.forEach(function (o) {
       var m = o.m;
       if (o.g !== grupoAnt) {
         if (grupoAnt !== null) html += "</ul></div>";
         var pos = ORDEN_G.indexOf(o.g), mover = menuOrdenando && rol === "negocio" && pos > 0;
         html += '<div class="menu-bloque' + (o.g === "Inicio" || !o.g ? ' menu-bloque-inicio' : '') + (o.g === "Principal" ? ' menu-bloque-inicio menu-bloque-principal' : '') + (mover ? ' ordenando' : '') + '" data-grupo="' + esc(o.g) + '">' +
-          (o.g && o.g !== "Inicio" && o.g !== "Principal" ? '<div class="menu-grupo-fila"><p class="menu-grupo" aria-hidden="true">' + o.g + ': <b>' + porGrupo[o.g] + '</b></p>' +
+          (o.g && o.g !== "Inicio" && o.g !== "Principal" ? '<div class="menu-grupo-fila"><p class="menu-grupo" aria-hidden="true">' + o.g + '</p>' +
             (mover ? '<span class="menu-mover"><button type="button" data-mover="' + esc(o.g) + '" data-dir="arriba" aria-label="Subir el grupo ' + o.g + '"' + (pos <= 1 ? ' disabled' : '') + '>' + icono("chevron") + '</button>' +
               '<button type="button" data-mover="' + esc(o.g) + '" data-dir="abajo" aria-label="Bajar el grupo ' + o.g + '"' + (pos >= ORDEN_G.length - 1 ? ' disabled' : '') + '>' + icono("chevron") + '</button></span>' : '') + '</div>' : '') +
           '<ul class="menu-lista">';

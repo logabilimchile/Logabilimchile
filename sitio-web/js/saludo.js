@@ -6,6 +6,39 @@
   if (el) el.textContent = saludo + ", es un agrado tenerte aquí";
 })();
 
+// ===== Portada en el teléfono y la tablet (30-nov-2026) =====
+// El panel azul («Fiado ordenado, barrio fuerte.») es una lámina sobre el formulario, con un margen borroso alrededor
+// para que se note que detrás está el inicio de sesión. La X (o tocar el borde borroso) la quita; no vuelve a salir
+// mientras dure la visita. Los enlaces del pie (Ayuda, Instructivo…) se despliegan con una pestaña chica.
+// En el computador nada de esto se ve (css/15-renovacion.css, «PORTADA EN EL TELÉFONO»).
+(function () {
+  var inicio = document.querySelector(".inicio"); if (!inicio) return;
+  var CLAVE = "credi_portada_lamina";
+  var cerrar = function () {
+    inicio.classList.add("in-lamina-cerrada");
+    try { sessionStorage.setItem(CLAVE, "1"); } catch (e) {}
+  };
+  try { if (sessionStorage.getItem(CLAVE) === "1") inicio.classList.add("in-lamina-cerrada"); } catch (e) {}
+  var x = document.getElementById("in-lamina-x");
+  if (x) x.addEventListener("click", cerrar);
+  // Tocar el margen borroso (fuera de la lámina) también la quita
+  inicio.addEventListener("click", function (e) {
+    if (e.target === inicio && !inicio.classList.contains("in-lamina-cerrada") && window.matchMedia("(max-width: 839px)").matches) cerrar();
+  });
+  var p = document.getElementById("pie-pestana");
+  // Los enlaces se abren en una hoja que sube desde abajo, como «Más funciones» (la portada no se desplaza).
+  // Se cierra con «Cerrar», tocando el velo de atrás o al elegir un enlace.
+  if (p) {
+    var pie = p.parentNode;
+    var hoja = function (abrir) { p.setAttribute("aria-expanded", String(abrir)); pie.classList.toggle("pie-abierto", abrir); };
+    p.addEventListener("click", function () { hoja(p.getAttribute("aria-expanded") !== "true"); });
+    pie.addEventListener("click", function (e) {
+      if (e.target === pie || e.target.closest("[data-pie-cerrar], #pie-inicio-nav a")) { if (pie.classList.contains("pie-abierto")) hoja(false); }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pie.classList.contains("pie-abierto")) hoja(false); });
+  }
+})();
+
 // ===== Ingreso: mostrar/ocultar la clave, formularios de acceso y «Continuar con Google» =====
 document.querySelectorAll(".ver").forEach(function (boton) {
   boton.addEventListener("click", function () {
