@@ -33,6 +33,50 @@
   new MutationObserver(revisarPerfil).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   var x = document.getElementById("in-lamina-x");
   if (x) x.addEventListener("click", cerrar);
+  // (30-nov-2026, pedido del dueño) En el teléfono la hoja también se quita arrastrándola hacia abajo, como cualquier
+  // hoja del sistema: sigue al dedo y, si se suelta lejos (o con un tirón rápido), termina de bajar; si no, vuelve.
+  var lam = inicio.querySelector(".in-izq");
+  if (lam) {
+    var arr = null;
+    lam.addEventListener("touchstart", function (e) {
+      if (!window.matchMedia("(max-width: 839px)").matches || inicio.classList.contains("in-lamina-cerrada") || e.touches.length !== 1) return;
+      if (lam.scrollTop > 0) return;   // si la hoja está desplazada, primero se desplaza hasta arriba
+      arr = { y: e.touches[0].clientY, t: Date.now(), dy: 0, activo: false };
+    }, { passive: true });
+    lam.addEventListener("touchmove", function (e) {
+      if (!arr) return;
+      var dy = e.touches[0].clientY - arr.y;
+      if (!arr.activo) {
+        if (dy < -6) { arr = null; return; }   // hacia arriba: se deja desplazar normal
+        if (dy < 8) return;
+        arr.activo = true; inicio.classList.add("in-lamina-arrastre");
+      }
+      arr.dy = Math.max(0, dy);
+      lam.style.transform = "translateY(" + arr.dy + "px)";
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    var soltar = function () {
+      if (!arr) return;
+      var a = arr; arr = null;
+      if (!a.activo) return;
+      var rapido = a.dy / Math.max(1, Date.now() - a.t) > .6;
+      lam.style.transition = "transform .24s cubic-bezier(.2, .8, .2, 1)";
+      if (a.dy > lam.offsetHeight * .22 || (rapido && a.dy > 40)) {
+        recordar();
+        lam.style.transform = "translateY(100%)";
+        inicio.classList.add("in-lamina-soltando");
+        setTimeout(function () {
+          inicio.classList.remove("in-lamina-arrastre", "in-lamina-soltando"); inicio.classList.add("in-lamina-cerrada");
+          lam.style.transform = ""; lam.style.transition = "";
+        }, 240);
+      } else {
+        lam.style.transform = "";
+        setTimeout(function () { inicio.classList.remove("in-lamina-arrastre"); lam.style.transition = ""; }, 240);
+      }
+    };
+    lam.addEventListener("touchend", soltar);
+    lam.addEventListener("touchcancel", soltar);
+  }
   // Tocar el margen borroso (fuera de la lámina) también la quita
   inicio.addEventListener("click", function (e) {
     if (e.target === inicio && !inicio.classList.contains("in-lamina-cerrada") && window.matchMedia("(max-width: 839px)").matches) cerrar();

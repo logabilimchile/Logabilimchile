@@ -13307,16 +13307,31 @@
     return l;
   }
   var bmFan = null, bmPres = null;
-  function cerrarAtajos() { if (!bmFan) return; var f = bmFan; bmFan = null; f.classList.add("saliendo"); var q = document.getElementById("bm-qr"); if (q) { q.classList.remove("abierto"); q.setAttribute("aria-expanded", "false"); } setTimeout(function () { f.remove(); }, 180); }
+  function cerrarAtajos() { if (!bmFan) return; var f = bmFan; bmFan = null; if (f._ubicar) window.removeEventListener("resize", f._ubicar); f.classList.add("saliendo"); var q = document.getElementById("bm-qr"); if (q) { q.classList.remove("abierto"); q.setAttribute("aria-expanded", "false"); } setTimeout(function () { f.remove(); }, 180); }
   function abrirAtajos() {
     if (bmFan) return;
     var l = bmAtajos();
     bmFan = document.createElement("div"); bmFan.className = "bm-fan"; bmFan.setAttribute("role", "dialog"); bmFan.setAttribute("aria-label", "Formas de escanear");
-    bmFan.innerHTML = '<div class="bm-fan-panel"><p class="bm-fan-t">¿Qué quieres escanear?</p><div class="bm-fan-grid">' + l.map(function (a, i) {
-      return '<button type="button" class="bm-fan-op" data-atajo="' + a[0] + '" style="--i:' + i + '"><i aria-hidden="true">' + a[1] + '</i><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join("") + '</div></div>';
+    // (30-nov-2026, pedido del dueño) Hoja como holograma: el botón QR sigue nítido sobre el velo borroso y proyecta un
+    // haz de luz hacia el panel de vidrio que flota encima («bm-fan-foco» y «bm-fan-haz» se ubican sobre el botón real).
+    bmFan.innerHTML = '<div class="bm-fan-haz" aria-hidden="true"></div><div class="bm-fan-panel"><p class="bm-fan-t">Escanear</p><div class="bm-fan-grid">' + l.map(function (a, i) {
+      return '<button type="button" class="bm-fan-op" data-atajo="' + a[0] + '" style="--i:' + i + '"><i aria-hidden="true">' + a[1] + '</i><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join("") + '</div></div>' +
+      '<button type="button" class="bm-fan-foco" aria-label="Cerrar">' + icono("qr") + '</button>';
     // Dentro del perfil (en la vista del perfil se oculta todo lo que está suelto en <body>)
     (document.getElementById("perfil") || document.body).appendChild(bmFan);
     var q = document.getElementById("bm-qr"); if (q) { q.classList.add("abierto"); q.setAttribute("aria-expanded", "true"); }
+    var foco = bmFan.querySelector(".bm-fan-foco"), haz = bmFan.querySelector(".bm-fan-haz"), panel = bmFan.querySelector(".bm-fan-panel");
+    var ubicar = function () {
+      if (!bmFan || !q || !q.offsetWidth) { foco.hidden = true; haz.hidden = true; return; }
+      var r = q.getBoundingClientRect(), p = panel.getBoundingClientRect();
+      foco.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px";
+      // El haz va del borde de abajo del panel al centro del botón: ancho arriba (casi todo el panel), angosto abajo
+      var arriba = p.bottom - 18, abajo = r.top + r.height / 2, alto = Math.max(0, abajo - arriba);
+      haz.style.cssText = "left:" + p.left + "px;top:" + arriba + "px;width:" + p.width + "px;height:" + alto + "px;" +
+        "clip-path:polygon(8% 0, 92% 0, " + (r.right - p.left) + "px 100%, " + (r.left - p.left) + "px 100%)";
+    };
+    ubicar(); panel.addEventListener("animationend", function (e) { if (e.target === panel) ubicar(); });
+    bmFan._ubicar = ubicar; window.addEventListener("resize", ubicar);
     bmFan.addEventListener("click", function (e) { var b = e.target.closest("[data-atajo]"); if (b) { usarAtajo(b.getAttribute("data-atajo")); return; } if (!e.target.closest(".bm-fan-panel")) cerrarAtajos(); });
     var p = bmFan.querySelector(".bm-fan-op"); if (p) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (x) {} }, 50);
   }

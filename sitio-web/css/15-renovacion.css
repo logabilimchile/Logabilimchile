@@ -2073,24 +2073,52 @@ html body .bm .bm-qr:not(#_) svg { display: block; width: 26px; height: 26px; ma
 .bm-qr.abierto .bm-qr-ico { opacity: 0; transform: rotate(90deg) scale(.6); }
 .bm-qr.abierto .bm-qr-x { opacity: 1; transform: none; }
 .bm-qr.abierto { box-shadow: 0 0 0 6px rgba(0, 100, 255, .25), 0 10px 22px -8px rgba(0, 100, 255, .7) !important; }
-.bm-fan { position: fixed; inset: 0; z-index: 9400; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(98px + env(safe-area-inset-bottom, 0px));
-  background: rgba(10, 30, 60, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: bm-fan-velo .18s ease both; }
+/* (30-nov-2026, pedido del dueño) Hoja «Escanear» como holograma minimalista: el velo borroso deja ver nítido el botón
+   QR (bm-fan-foco, ubicado sobre el botón real por js/perfil.js), que brilla y proyecta un haz de luz azul hacia el
+   panel de vidrio que flota encima. El panel se materializa desde el haz, lleva líneas de barrido muy tenues y una
+   sombra azul que lo despega del fondo. Las opciones son fichas livianas: ícono de línea en un aro fino, sin cuadros
+   rellenos. Tocar el QR o el velo la cierra. */
+.bm-fan { position: fixed; inset: 0; z-index: 9400; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px calc(108px + env(safe-area-inset-bottom, 0px));
+  background: rgba(14, 16, 51, .30); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); animation: bm-fan-velo .2s ease both; }
 .bm-fan.saliendo { animation: bm-fan-velo .18s ease reverse both; }
 @keyframes bm-fan-velo { from { opacity: 0; } to { opacity: 1; } }
-.bm-fan-panel { width: min(420px, 100%); padding: 14px; border-radius: 26px; background: #FFFFFF; box-shadow: 0 24px 60px -20px rgba(10, 30, 60, .6); transform-origin: 50% 110%; animation: bm-fan-sale .26s cubic-bezier(.34, 1.4, .64, 1) both; }
-.bm-fan.saliendo .bm-fan-panel { animation: bm-fan-sale .16s ease reverse both; }
-@keyframes bm-fan-sale { from { opacity: 0; transform: translateY(30px) scale(.6); } to { opacity: 1; transform: none; } }
-.bm-fan-t { margin: 2px 4px 10px; font: 700 .8rem/1 Montserrat, system-ui, sans-serif; color: #66708C; text-transform: uppercase; letter-spacing: .06em; }
-.bm-fan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.bm-fan-op { display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-areas: "i b" "i s"; align-items: center; gap: 0 10px; padding: 10px; border-radius: 16px; border: 1px solid rgba(30, 48, 74, .08);
-  background: #F7F9FD; text-align: left; font: inherit; color: #1E304A; cursor: pointer; opacity: 0; animation: bm-fan-op .3s cubic-bezier(.34, 1.4, .64, 1) calc(.03s * var(--i)) both; -webkit-tap-highlight-color: transparent; }
-@keyframes bm-fan-op { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
-/* (14-nov-2026) El ícono ya no va dentro de un cuadro azul: fondo suave con el ícono en el color de la marca */
-.bm-fan-op i { grid-area: i; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; background: rgba(0, 100, 255, .09); color: #0064FF; font-style: normal; font-size: 1.1875rem; transition: background .15s, color .15s; }
-.bm-fan-op i svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.bm-fan-op:hover i, .bm-fan-op:focus-visible i, .bm-fan-op.encima i { background: #0064FF; color: #FFFFFF; }
-.bm-fan-op b { grid-area: b; font-size: .8125rem; line-height: 1.2; } .bm-fan-op small { grid-area: s; font-size: .6875rem; line-height: 1.25; color: #66708C; }
-.bm-fan-op:hover, .bm-fan-op:focus-visible, .bm-fan-op.encima { border-color: #0064FF; background: rgba(0, 100, 255, .1); transform: scale(1.03); outline: none; }
+.bm-fan-haz { position: fixed; z-index: 0; pointer-events: none; background: linear-gradient(0deg, rgba(0, 100, 255, .55), rgba(0, 100, 255, .16) 55%, rgba(0, 100, 255, 0));
+  opacity: 0; animation: bm-haz .5s ease-out .08s forwards; }
+@keyframes bm-haz { from { opacity: 0; } to { opacity: .7; } }
+.bm-fan.saliendo .bm-fan-haz { animation: none; opacity: 0; transition: opacity .12s; }
+.bm-fan-foco { position: fixed; z-index: 2; display: grid; place-items: center; padding: 0; border: 4px solid #FFFFFF; border-radius: 50%; background: #0064FF; color: #FFFFFF; cursor: pointer;
+  box-shadow: 0 0 0 8px rgba(0, 100, 255, .16), 0 0 34px 6px rgba(0, 100, 255, .55); animation: bm-foco 2.4s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
+.bm-fan-foco svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bm-fan-foco[hidden] { display: none; }
+@keyframes bm-foco { 50% { box-shadow: 0 0 0 12px rgba(0, 100, 255, .10), 0 0 44px 10px rgba(0, 100, 255, .5); } }
+.bm-fan-panel { position: relative; z-index: 1; width: min(400px, 100%); padding: 16px 14px 14px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .85); border-radius: 28px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .9), rgba(238, 245, 255, .78)); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 1px rgba(0, 100, 255, .12), 0 34px 70px -26px rgba(0, 100, 255, .7), 0 12px 30px -18px rgba(14, 16, 51, .35);
+  transform-origin: 50% 115%; animation: bm-holo .42s cubic-bezier(.2, .9, .25, 1) both; }
+/* Líneas de barrido tenues (como una proyección) y un destello que recorre el panel una vez al aparecer */
+.bm-fan-panel::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 100, 255, .045) 0 1px, transparent 1px 4px);
+  -webkit-mask: linear-gradient(0deg, #000, transparent 75%); mask: linear-gradient(0deg, #000, transparent 75%); }
+.bm-fan-panel::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 45%; pointer-events: none; background: linear-gradient(180deg, rgba(0, 100, 255, 0), rgba(0, 100, 255, .14), rgba(0, 100, 255, 0));
+  animation: bm-barrido .9s ease-out .12s both; }
+@keyframes bm-holo { 0% { opacity: 0; transform: translateY(26px) scale(.55, .04); filter: blur(6px); } 55% { opacity: .92; transform: translateY(0) scale(.99, 1.02); filter: blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes bm-barrido { from { top: 100%; opacity: 1; } to { top: -45%; opacity: 0; } }
+.bm-fan.saliendo .bm-fan-panel { animation: bm-holo .18s ease-in reverse both; }
+.bm-fan-t { margin: 0 4px 12px; font: 600 .8125rem/1 var(--rp-fuente-app, Inter, system-ui, sans-serif); color: #5B6480; }
+.bm-fan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bm-fan-op { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; min-height: 96px; padding: 14px 6px 12px; border-radius: 18px; text-align: center !important;
+  border: 1px solid rgba(0, 100, 255, .10); background: rgba(255, 255, 255, .55); font: inherit; color: #111D2E; cursor: pointer; opacity: 0;
+  animation: bm-fan-op .34s cubic-bezier(.2, .9, .25, 1) calc(.14s + .035s * var(--i)) both; transition: border-color .15s, background .15s, transform .15s; -webkit-tap-highlight-color: transparent; }
+@keyframes bm-fan-op { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.bm-fan-op i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(0, 100, 255, .22); border-radius: 50%; background: rgba(255, 255, 255, .7);
+  box-shadow: 0 0 14px -4px rgba(0, 100, 255, .35); color: #0064FF; font-style: normal; transition: background .15s, color .15s, border-color .15s; }
+.bm-fan-op i svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bm-fan-op:hover i, .bm-fan-op:focus-visible i, .bm-fan-op.encima i { border-color: #0064FF; background: #0064FF; color: #FFFFFF; }
+.bm-fan-op b { min-width: 0; font-size: .75rem; font-weight: 600; line-height: 1.25; }
+/* Minimalista: solo el nombre; la explicación queda para el lector de pantalla */
+.bm-fan-op small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (min-width: 600px) { .bm-fan-op b { font-size: .8125rem; } }
+.bm-fan-op:hover, .bm-fan-op:focus-visible, .bm-fan-op.encima { border-color: rgba(0, 100, 255, .5); background: rgba(0, 100, 255, .06); transform: translateY(-1px); outline: none; }
+@media (prefers-reduced-motion: reduce) { .bm-fan-panel, .bm-fan-panel::after, .bm-fan-op, .bm-fan-foco, .bm-fan-haz { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
 
 /* ===== Centro de soporte (páginas del sitio) ===== */
 .cs-velo { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 16px; background: rgba(10, 30, 60, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -5306,4 +5334,75 @@ html body #vista-registro .reg-continuar:not(#_) { display: none !important; }
   html body #vista-registro .registro.en-formulario .reg-paso-grupo:has(#reg-cli-correo) > *:not(#_):not(#__) { grid-column: 1 / -1; min-width: 0; }
   html body #vista-registro .registro.en-formulario .reg-paso-grupo > .campo:has(> #reg-cli-correo):not(#_):not(#__):not(#___),
   html body #vista-registro .registro.en-formulario .reg-paso-grupo > .campo:has(> #reg-cli-telefono):not(#_):not(#__):not(#___) { grid-column: auto !important; }
+}
+
+/* =====================================================================================================
+   AJUSTES VISUALES PEDIDOS POR EL DUEÑO (30-nov-2026, 2.ª ronda): 47 al 50
+   ===================================================================================================== */
+/* 47. Indicadores con anillo (Cobrado vs. fiado, Morosidad…): el anillo iba centrado a la derecha y en el teléfono
+   se montaba sobre el título. Ahora el título ocupa todo el ancho arriba y el anillo, más chico, va abajo a la
+   derecha, al lado de la cifra (que nunca pasa por debajo de él). */
+html body #perfil-contenido .perfil-tarjeta.con-anillo:not(#_):not(#__):not(#___) { padding-right: 18px !important; }
+html body #perfil-contenido .perfil-tarjeta.con-anillo > .val:not(#_):not(#__):not(#___) { padding-right: 52px; }
+html body #perfil-contenido .perfil-tarjeta.con-anillo > :is(.inf-sub, small):not(#_):not(#__):not(#___) { padding-right: 52px; }
+html body #perfil-contenido .perfil-tarjeta .kpi-anillo:not(#_):not(#__) { top: auto; right: 16px; bottom: 14px; width: 42px; height: 42px; margin: 0;
+  -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px); mask: radial-gradient(circle, transparent 15px, #000 16px); }
+
+/* 48. Barras de herramientas ordenadas (Productos, Proveedores, Agenda, Clientes…). En el teléfono y la tablet los
+   botones ya no se amontonan con anchos distintos: la acción principal ocupa todo el ancho y las demás van en una
+   grilla de dos columnas iguales. Los ajustes de Productos (alerta de stock mínimo, vender sin stock) forman una
+   lista agrupada: el nombre a la izquierda y el control a la derecha, separados por una línea fina.
+   En el computador: acciones a la izquierda y ajustes a la derecha, todo en una sola fila del mismo alto. */
+@media (max-width: 839px) {
+  html body #perfil-contenido .barra-herr:not(.ld-tabs):not(.ld-herr):not(.pk-filtro):not(.vt-accion):not(.inv-herr):not(#_):not(#__):not(#___),
+  html body #perfil-contenido .inv-herr .inv-herr-acc:not(#_):not(#__):not(#___) {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: stretch !important; gap: 8px !important; }
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > *:not(#_):not(#__):not(#___) { min-width: 0 !important; width: auto !important; margin: 0 !important; }
+  /* Todo lo que no es un botón secundario (la acción principal, selectores de periodo, buscadores, avisos, filtros) va a lo ancho */
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > :not(.rc-sec):not(.dl-menu):not(#_):not(#__):not(#___) { grid-column: 1 / -1 !important; }
+  /* Si las acciones secundarias quedan impares, la última ocupa la fila entera (no queda un botón cojo) */
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > :is(.rc-sec, .dl-menu):nth-child(even of :is(.rc-btn, .rc-sec, .dl-menu)):last-of-type:not(#_):not(#__):not(#___) { grid-column: 1 / -1 !important; }
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > :is(.rc-btn, .rc-sec):not(#_):not(#__):not(#___):not(#____),
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > .dl-menu > button:not(#_):not(#__):not(#___):not(#____) { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important;
+    width: 100% !important; min-height: 44px !important; padding: 0 6px !important; white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+  html[data-credi-modo] body #perfil-contenido .barra-herr:not(.ld-tabs):not(.ld-herr):not(.pk-filtro):not(.vt-accion):not(#_):not(#__):not(#___):not(#____) { padding: 14px !important; }
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > .rc-sec:not(#_):not(#__):not(#___):not(#____):not(#_____),
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > .dl-menu > button:not(#_):not(#__):not(#___):not(#____):not(#_____) { gap: 6px !important; font-size: .78rem !important; }
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > :is(.rc-sec, .dl-menu > button) svg:not(#_):not(#__) { flex: none; width: 18px !important; height: 18px !important; }
+  html body #perfil-contenido :is(.barra-herr, .inv-herr-acc) > .dl-menu:not(#_):not(#__):not(#___) { display: block !important; }
+  /* Productos: acciones arriba, ajustes abajo en una lista agrupada */
+  html body #perfil-contenido .inv-herr:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; }
+  html body #perfil-contenido .inv-herr .inv-ajustes:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 0 !important; overflow: hidden;
+    border: 1px solid var(--rp-linea, #E6E8EF) !important; border-radius: 14px !important; background: #F8F9FB !important; }
+  html body #perfil-contenido .inv-herr .inv-ajuste:not(#_):not(#__):not(#___) { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important;
+    width: 100% !important; min-height: 52px !important; margin: 0 !important; padding: 6px 8px 6px 14px !important; border: 0 !important; border-radius: 0 !important; background: transparent !important;
+    color: var(--rp-texto, #111D2E) !important; font-size: .8125rem !important; font-weight: 500 !important; }
+  html body #perfil-contenido .inv-herr .inv-ajuste + .inv-ajuste:not(#_):not(#__):not(#___) { border-top: 1px solid var(--rp-linea, #E6E8EF) !important; }
+  html body #perfil-contenido .inv-herr .inv-switch:not(#_):not(#__):not(#___) { padding-right: 14px !important; }
+  html body #perfil-contenido .inv-herr .inv-switch > span:last-child:not(#_) { order: -1; }
+  html body #perfil-contenido .inv-herr .inv-num:not(#_):not(#__) { flex: none; background: #FFFFFF !important; }
+}
+@media (min-width: 840px) {
+  html body #perfil-contenido .inv-herr:not(#_):not(#__):not(#___) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 12px 16px !important; }
+  html body #perfil-contenido .inv-herr .inv-herr-acc:not(#_):not(#__) { display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; }
+  html body #perfil-contenido .inv-herr .inv-ajustes:not(#_):not(#__) { display: flex !important; flex-wrap: wrap !important; flex-basis: 100% !important; align-items: center !important; gap: 8px !important; margin: 0 !important;
+    padding-top: 12px !important; border-top: 1px solid var(--rp-linea, #E6E8EF) !important; }
+  html body #perfil-contenido .inv-herr :is(.inv-herr-acc > *, .inv-ajuste):not(#_):not(#__) { margin: 0 !important; }
+  html body #perfil-contenido .inv-herr .inv-ajuste:not(#_):not(#__):not(#___) { min-height: 44px !important; }
+  html body #perfil-contenido .inv-herr > .filtro-panel:not(#_):not(#__) { flex-basis: 100% !important; }
+}
+
+/* 49. Portada con el teclado abierto (teléfono): la pantalla queda baja y el formulario no cabe. En vez de apretarlo
+   (la pestaña «Ayuda e información» se montaba sobre «¿Aún no tienes cuenta?»), el formulario se desplaza desde
+   arriba y la pestaña del pie se esconde mientras se escribe. */
+@media (max-width: 839px) and (max-height: 560px) {
+  html body .in-lado.der:not(#_):not(#__):not(#___) { justify-content: flex-start !important; padding-bottom: 20px !important; }
+  html body footer.pie.pie-inicio:not(.pie-abierto):not(#_):not(#__):not(#___):not(#____) { display: none !important; }
+}
+
+/* 50. Hoja de presentación de la portada: mientras se arrastra hacia abajo sigue al dedo (js/saludo.js) y al soltarla
+   la franja blanca de arriba se desvanece junto con ella. */
+@media (max-width: 839px) {
+  html body .inicio.in-lamina-arrastre .in-izq:not(#_):not(#__):not(#___) { will-change: transform; }
+  html body .inicio.in-lamina-soltando:not(#_)::before, html body .inicio.in-lamina-soltando:not(#_)::after { animation: pie-velo .24s ease reverse forwards; }
 }

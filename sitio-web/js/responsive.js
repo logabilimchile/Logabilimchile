@@ -284,7 +284,12 @@
   function colorEn(x, y) {
     var el = document.elementFromPoint(x, y), capas = [];
     for (; el && el.nodeType === 1; el = el.parentElement) {
-      var c = rgba(getComputedStyle(el).backgroundColor);
+      var cs = getComputedStyle(el);
+      // (30-nov-2026) Un logo o ícono pintado con máscara (fondo azul recortado con la forma de las letras) no es el
+      // fondo de la pantalla: con el teclado abierto el logo quedaba arriba y la franja del reloj se ponía azul.
+      var mascara = cs.webkitMaskImage || cs.maskImage;
+      if (mascara && mascara !== "none") continue;
+      var c = rgba(cs.backgroundColor);
       if (c && c.a > 0) { capas.push(c); if (c.a >= .99) break; }
     }
     var oscuro = document.documentElement.getAttribute("data-credi-modo") === "oscuro";
@@ -371,7 +376,9 @@
 (function () {
   if (!("ontouchstart" in window) && !(navigator.maxTouchPoints > 0)) return;
   var BORDE = 24, UMBRAL_ATRAS = 90, UMBRAL_REFRESCAR = 80, UMBRAL_MENU = 70, UMBRAL_HOJA = 110;
-  var EXCLUIR = "input, textarea, select, canvas, [contenteditable], .mp-lienzo, .maplibregl-map, .rv-graf, [data-sin-gestos], .tk-pantalla";
+  // (30-nov-2026) La hoja de presentación de la portada tiene su propio gesto: arrastrarla hacia abajo la cierra
+  // (js/saludo.js); ahí no debe además refrescar la página.
+  var EXCLUIR = "input, textarea, select, canvas, [contenteditable], .mp-lienzo, .maplibregl-map, .rv-graf, [data-sin-gestos], .tk-pantalla, .inicio:not(.in-lamina-cerrada) .in-izq";
   var g = null, flecha = null, rueda = null;
 
   function vibrar() { if (navigator.vibrate) { try { navigator.vibrate(10); } catch (e) {} } }
