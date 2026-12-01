@@ -884,6 +884,7 @@
       };
       bd.negocios[id] = negocio;
       guardarBD(bd);
+      pedirCredencial({ tipo: "negocio", id: id, clave: d.clave }, 3);
       return publico(negocio);
     });
   }
@@ -955,8 +956,10 @@
       var elegido = lista.length === 1 && lista[0].estado !== "eliminado" ? lista[0]
         : (vigentes.filter(function (x) { return x.id === n.dueno.ultimoNegocio; })[0] || vigentes[vigentes.length - 1] || n);
       if (elegido.estado === "eliminado") throw errorEliminada(elegido.eliminadoEn);
-      abrirSesion(elegido.id);
-      return completarCifrada("negocio", elegido.id, clave).then(function () { return publico(elegido); });
+      return pedirCredencial({ tipo: "negocio", id: elegido.id, clave: clave }).then(function () {
+        abrirSesion(elegido.id);
+        return completarCifrada("negocio", elegido.id, clave);
+      }).then(function () { return publico(elegido); });
     });
   }
 
@@ -1036,10 +1039,12 @@
     if (!n || !x || !x.clave) return Promise.reject(MAL);
     return huellaDe(clave, x.clave).then(function (h) {
       if (h !== x.clave.huella) throw MAL;
-      // (caso 4) huella antigua → PBKDF2, con la clave recién comprobada
-      if (claveAntigua(x.clave)) nuevaClave(clave).then(function (k) { var bd2 = leerBD(); (bd2.negocios[n.id].cuentasEquipo || []).forEach(function (y) { if (y.id === x.id) y.clave = k; }); guardarBD(bd2); }).catch(function () {});
       if (x.estado === "suspendida") throw new Error("Tu cuenta de trabajador está suspendida. Habla con el administrador del negocio.");
       if (n.estado === "eliminado" || (n.dueno && n.dueno.estado === "eliminada")) throw new Error("El negocio de esta cuenta ya no está disponible.");
+      return pedirCredencial({ tipo: "trabajador", negocioId: n.id, id: x.id, clave: clave });
+    }).then(function () {
+      // (caso 4) huella antigua → PBKDF2, con la clave recién comprobada
+      if (claveAntigua(x.clave)) nuevaClave(clave).then(function (k) { var bd2 = leerBD(); (bd2.negocios[n.id].cuentasEquipo || []).forEach(function (y) { if (y.id === x.id) y.clave = k; }); guardarBD(bd2); }).catch(function () {});
       guardarSesion("negocio", n.id);
       ponerTrabajador(n.id, x.id);
       return publico(n);
@@ -1536,6 +1541,49 @@
     }).catch(function () {});
   }
 
+  // ===================== Credencial de ingreso (30-nov-2026, auditoría caso 2) =====================
+  // Después de comprobar la clave, el servidor (netlify/functions/sesion.js) entrega un token firmado y este equipo entra
+  // con él a Firebase Auth. Con eso las reglas de la nube (firestore.rules) saben qué cuenta escribe y solo ella puede
+  // cambiar su clave, los datos de su dueño, sus trabajadores o su correo. Si el servidor no responde, el ingreso sigue
+  // igual que antes (sin credencial) y se anota, para no volver a pedirla en cada visita.
+  var CLAVE_SIN_CREDENCIAL = "credi_sin_credencial";
+  function authLista() { return typeof firebase !== "undefined" && !!firebase.auth && !!firebase.apps && firebase.apps.length > 0; }
+  function pedirCredencial(cuerpo, intentos) {
+    if (!authLista()) return Promise.resolve(false);
+    return fetch(urlFuncion("sesion"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { r: r, j: j }; }); })
+      .then(function (x) {
+        if (x.r.ok && x.j.token) return firebase.auth().signInWithCustomToken(x.j.token).then(function () {
+          try { localStorage.removeItem(CLAVE_SIN_CREDENCIAL); } catch (e) {}
+          return true;
+        });
+        // Recién registrado: la cuenta puede tardar un instante en llegar a la nube
+        if (x.r.status === 403 && intentos > 0) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return pedirCredencial(cuerpo, intentos - 1); });
+        throw new Error("sin credencial");
+      })
+      .catch(function () { try { localStorage.setItem(CLAVE_SIN_CREDENCIAL, String(Date.now())); } catch (e) {} return false; });
+  }
+  function soltarCredencial() { try { if (authLista() && firebase.auth().currentUser) firebase.auth().signOut().catch(function () {}); } catch (e) {} }
+  // Al abrir el sitio con una sesión de antes (sin credencial, o de otra cuenta): si el servidor ya entrega credenciales,
+  // se pide volver a ingresar una vez. Si el ingreso anterior no logró la credencial, no se insiste.
+  function revisarCredencial() {
+    if (!authLista() || !haySesion()) return;
+    try { if (localStorage.getItem(CLAVE_SIN_CREDENCIAL)) return; } catch (e) {}
+    var s = leerSesion(), auth = firebase.auth(), parar = auth.onAuthStateChanged(function (u) {
+      parar();
+      (u ? u.getIdTokenResult().then(function (t) { return t.claims; }) : Promise.resolve({})).then(function (c) {
+        var ok = s.tipo === "cliente" ? c.cliente === s.id : (c.negocio === s.id || (c.negocios || []).indexOf(s.id) >= 0);
+        if (ok) return;
+        return fetch(urlFuncion("sesion"), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+          if (!j.servicio || !haySesion()) return;
+          if (s.tipo === "cliente") cerrarSesionCliente(); else cerrarSesion();
+          try { sessionStorage.setItem("credi_aviso_ingreso", "Por seguridad, vuelve a ingresar con tu clave (se actualizó la protección de tu cuenta)."); } catch (e) {}
+          location.reload();
+        });
+      }).catch(function () {});
+    });
+  }
+
   // ---------- Sesión: queda abierta en este navegador hasta "Cerrar sesión" o 3 días sin entrar ----------
   // localStorage["credi_sesion_activa"] = { tipo: "negocio" | "cliente", id, ultimo }
   var CLAVE_SESION_ACTIVA = "credi_sesion_activa";
@@ -1568,7 +1616,7 @@
 
   // (abrir la sesión como administrador borra la marca de trabajador; la sesión de trabajador la abre iniciarSesionTrabajador)
   function abrirSesion(id) { guardarSesion("negocio", id); ponerTrabajador(null, null); }
-  function cerrarSesion() { if (idSesion("negocio")) guardarSesion(null, null); ponerTrabajador(null, null); }
+  function cerrarSesion() { if (idSesion("negocio")) guardarSesion(null, null); ponerTrabajador(null, null); soltarCredencial(); }
   // Negocio con la sesión abierta (o null)
   function sesionActual() {
     var id = idSesion("negocio"), n = id ? cache.negocios[id] : null;
@@ -1927,6 +1975,7 @@
           : c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en CREDIBARRIO con el ID de tu negocio."
       });
       guardarBD(bd);
+      pedirCredencial({ tipo: "cliente", id: c.id, clave: d.clave }, 3);
       return publicoCliente(c);
     });
   }
@@ -1943,8 +1992,10 @@
     if (c.cuenta.estado === "eliminada") return Promise.reject(errorEliminada(c.cuenta.eliminadaEn));
     return huellaDe(clave, c.cuenta.clave).then(function (h) {
       if (h !== c.cuenta.clave.huella) throw MAL;
-      abrirSesionCliente(c.id);
-      return completarCifrada("cliente", c.id, clave).then(function () { return publicoCliente(c); });
+      return pedirCredencial({ tipo: "cliente", id: c.id, clave: clave }).then(function () {
+        abrirSesionCliente(c.id);
+        return completarCifrada("cliente", c.id, clave);
+      }).then(function () { return publicoCliente(c); });
     });
   }
   function abrirSesionCliente(id) { guardarSesion("cliente", id); }
@@ -1966,7 +2017,10 @@
   // Pide a Google que la persona elija su cuenta y devuelve { uid, correo, nombre }
   function identidadGoogle() {
     if (!googleDisponible()) return Promise.reject(new Error("El ingreso con Google no está disponible en este momento (sin conexión o en modo de prueba)."));
-    var auth = firebase.auth(), nativo = pluginGoogleNativo();
+    // (30-nov-2026, auditoría caso 2) Google se consulta en una instancia aparte de Firebase («google»): así elegir la
+    // cuenta de Google no cierra la credencial de ingreso de este equipo (por ejemplo al vincular Google estando dentro).
+    var appG = firebase.apps.filter(function (a) { return a.name === "google"; })[0] || firebase.initializeApp(firebase.app().options, "google");
+    var auth = appG.auth(), nativo = pluginGoogleNativo();
     var paso = nativo
       ? nativo.signInWithGoogle().then(function (r) {
           var tk = r && r.credential && r.credential.idToken;
@@ -1978,7 +2032,8 @@
       var u = r && r.user;
       if (!u) throw new Error("No se pudo confirmar tu cuenta de Google.");
       var id = { uid: u.uid, correo: u.email || "", nombre: u.displayName || "" };
-      return auth.signOut().catch(function () {}).then(function () { if (nativo && nativo.signOut) nativo.signOut().catch(function () {}); return id; });
+      // Token de Google para que el servidor confirme quién es y entregue la credencial de ingreso (netlify/functions/sesion.js)
+      return u.getIdToken().then(function (t) { id.idToken = t; }, function () {}).then(function () { return auth.signOut(); }).catch(function () {}).then(function () { if (nativo && nativo.signOut) nativo.signOut().catch(function () {}); return id; });
     }, function (e) {
       var c = e && (e.code || "");
       if (/popup-closed|cancelled|canceled|12501/i.test(c + " " + (e.message || ""))) throw new Error("Cancelaste el ingreso con Google.");
@@ -2001,12 +2056,11 @@
           var n0 = l[0];
           if (n0.dueno.estado === "eliminada") throw errorEliminada(n0.dueno.eliminadaEn);
           var elegido = l.filter(function (x) { return x.id === n0.dueno.ultimoNegocio; })[0] || l[l.length - 1];
-          abrirSesion(elegido.id);
-          return publico(elegido);
+          return pedirCredencial({ tipo: "google", rol: "negocio", idToken: g.idToken }).then(function () { abrirSesion(elegido.id); return publico(elegido); });
         }
       } else {
         var c = clienteConGoogle(bd, g.uid);
-        if (c) { abrirSesionCliente(c.id); return publicoCliente(c); }
+        if (c) return pedirCredencial({ tipo: "google", rol: "cliente", idToken: g.idToken }).then(function () { abrirSesionCliente(c.id); return publicoCliente(c); });
       }
       try { sessionStorage.setItem(CLAVE_GOOGLE_PEND, JSON.stringify({ tipo: tipo, uid: g.uid, correo: g.correo, nombre: g.nombre, en: Date.now() })); } catch (e) {}
       var err = new Error("Tu cuenta de Google (" + g.correo + ") aún no está vinculada a una cuenta de " + (tipo === "negocio" ? "negocio" : "cliente") + " de CREDIBARRIO.");
@@ -2060,6 +2114,7 @@
     if (!id) return;
     guardarSesion(null, null);
     marcarConexion(id, false);
+    soltarCredencial();
   }
   // Cliente con la sesión abierta, con los negocios a los que está vinculado
   function sesionCliente() {
@@ -5664,6 +5719,9 @@
     if (n) guardarBD(bd);
     return n;
   }
+
+  // (auditoría caso 2) Con la base lista, se revisa que la sesión abierta tenga su credencial de ingreso
+  listo.then(function () { setTimeout(revisarCredencial, 0); });
 
   window.CREDI_DB = {
     listo: listo,

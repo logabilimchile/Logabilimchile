@@ -587,6 +587,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="js/db.js"></script>
 <script src="js/contrato.js"></script>
 <script src="js/sonidos.js"></script>
@@ -1264,6 +1265,25 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   // (30-nov-2026, auditoría caso 1) Clave del miembro del equipo, solo en memoria (nunca en el navegador): el servidor la
   // pide para crear códigos de recuperación. Al recargar la página se vuelve a pedir.
   var claveMiembro = "";
+  // (auditoría caso 2) Credencial de Firebase Auth del panel: con ella las reglas de la nube dejan al administrador (o al
+  // miembro, según sus permisos) cambiar cuentas, claves y el equipo. Vive solo en esta pestaña (persistencia de sesión).
+  function credencialPanel(cuerpo) {
+    if (typeof firebase === "undefined" || !firebase.auth || !firebase.apps.length) return Promise.resolve(false);
+    var auth = firebase.auth();
+    return auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).then(function () {
+      return fetch(window.CREDI_DB.urlFuncion("sesion"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+      return j.token ? auth.signInWithCustomToken(j.token).then(function () { return true; }) : false;
+    }).catch(function () { return false; });
+  }
+  function credencialAdmin() {
+    var pk = null; try { pk = sessionStorage.getItem(CLAVE_ACCESO); } catch (e) {}
+    if (!pk) return Promise.resolve(false);
+    var ts = Date.now();
+    return crypto.subtle.importKey("pkcs8", bytes(pk), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"])
+      .then(function (k) { return crypto.subtle.sign("RSASSA-PKCS1-v1_5", k, new TextEncoder().encode(["sesion", "admin", ts].join("|"))); })
+      .then(function (f) { return credencialPanel({ tipo: "admin", firma: b64(f), ts: ts }); }).catch(function () { return false; });
+  }
   // Autorización para que el servidor cree un código: el administrador firma con su llave privada (ya desbloqueada);
   // un miembro del equipo envía su correo y su clave.
   function autorizacionSoporte(tipo, id) {
@@ -1531,7 +1551,8 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     llave = null; claves = { negocios: {}, clientes: {} };
     cerrarPropuesta();   // al bloquear, el documento descifrado se borra de la pantalla
     try { sessionStorage.removeItem(CLAVE_ACCESO); sessionStorage.removeItem(CLAVE_MIEMBRO); } catch (e) {}
-    operador = null;
+    operador = null; claveMiembro = "";
+    try { if (window.firebase && firebase.auth && firebase.apps.length) firebase.auth().signOut(); } catch (e) {}   // (auditoría caso 2)
     $("cuerpo-negocios").innerHTML = ""; $("cuerpo-clientes").innerHTML = "";
     $("bd").hidden = true; $("bloqueo").hidden = false;
     $("clave-admin").value = ""; $("clave-admin").focus();
@@ -1543,7 +1564,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     $("error-bloqueo").textContent = "";
     if (modoAcceso === "equipo") {
       window.CREDI_DB.listo.then(function () { return window.CREDI_DB.verificarMiembro($("correo-equipo").value, $("clave-admin").value); })
-        .then(function (m) { claveMiembro = $("clave-admin").value; $("clave-admin").value = ""; entrarMiembro(m); })
+        .then(function (m) { claveMiembro = $("clave-admin").value; $("clave-admin").value = ""; credencialPanel({ tipo: "equipo", correo: m.correo, clave: claveMiembro }); entrarMiembro(m); })
         .catch(function (err) { $("error-bloqueo").textContent = err.message; })
         .then(function () { boton.disabled = false; });
       return;
@@ -1552,6 +1573,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
       llave = k;
       operador = { admin: true, nombre: "Administrador del sitio", permisos: TODOS };
       $("clave-admin").value = "";
+      credencialAdmin();
       $("bloqueo").hidden = true;
       $("bd").hidden = false;
       cargar();

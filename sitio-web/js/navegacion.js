@@ -36,9 +36,11 @@
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     mostrar("");
     document.getElementById("rol-" + rol).checked = true;
-    document.getElementById(rol + "-error").textContent = rol === "cliente"
+    // (auditoría caso 2) Si la sesión se cerró para pedir la credencial nueva, se explica por qué
+    var aviso = ""; try { aviso = sessionStorage.getItem("credi_aviso_ingreso") || ""; sessionStorage.removeItem("credi_aviso_ingreso"); } catch (e) {}
+    document.getElementById(rol + "-error").textContent = aviso || (rol === "cliente"
       ? "Inicia sesión para entrar a tu cuenta de cliente."
-      : "Inicia sesión para entrar al portal de tu negocio.";
+      : "Inicia sesión para entrar al portal de tu negocio.");
     document.getElementById(rol + "-id").focus();
   }
 

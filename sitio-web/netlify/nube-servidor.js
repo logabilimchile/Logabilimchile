@@ -144,5 +144,53 @@ function respuesta(statusCode, cuerpo, event) {
   return { statusCode, headers, body: cuerpo === null ? "" : JSON.stringify(cuerpo) };
 }
 
-module.exports = { env, conServicio, nube, dec, enc, leerDoc, escribirCampos, consultar, huellaDe, claveCorrecta, nuevaClave,
+// ---------- Credencial de Firebase Auth para el navegador (auditoría caso 2) ----------
+// Token personalizado firmado con la cuenta de servicio: el navegador entra con signInWithCustomToken y, desde entonces,
+// las reglas de Firestore saben qué cuenta es (request.auth.token.negocio, .cliente, .admin, .equipo…).
+function tokenPersonalizado(uid, claims) {
+  const sa = cuentaServicio();
+  if (!sa) throw new Error("Falta la cuenta de servicio en el servidor.");
+  const ahora = Math.floor(Date.now() / 1000);
+  const b64u = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const cuerpo = b64u({ alg: "RS256", typ: "JWT" }) + "." + b64u({ iss: sa.client_email, sub: sa.client_email,
+    aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit", iat: ahora, exp: ahora + 3600,
+    uid: String(uid).slice(0, 128), claims: claims || {} });
+  return cuerpo + "." + crypto.createSign("RSA-SHA256").update(cuerpo).sign(sa.private_key, "base64url");
+}
+
+// ---------- Firma del administrador del sitio ----------
+// La llave privada está cifrada en base-de-datos.html con la clave de administrador; el panel firma cada pedido con ella
+// (RSASSA-PKCS1-v1_5 + SHA-256) y aquí se comprueba con la llave pública. LLAVE_ADMIN_PUBLICA solo se usa en las pruebas.
+const LLAVE_ADMIN = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuNIBXmzT0fltiNVsiY4C+U4mOXOAnKyECiksAURzwwKjoNpfklqbzczZKHbCPrmZjvbdblYphIeNth2FTdDT2vB6PTUD/Mnt0LRo4mn2jmWRtjRlrebpwVI2eRkn7QZhwlqs10ROG1lHbfGL9esJWscMzP6QlnvQx24b6QPy2tdX3oyO6s0PXxbWLB1tVuBC7n/0XQzGHG1n1sWkZ0Du+ENycc5T0ujgjBJMHFZIiT8LrsGUct7UbzqwyRbIqG+siYNf7dEiL6cYDctfuvrCnC/yuqezm1bp9byPPcc+yNbZPOozKcKCC4mnQ+PwY73aW6NZRXoJeM0ws9tWn0I13wIDAQAB";
+// partes: lo firmado, unido con «|» (el último elemento es la hora, en milisegundos, y vale 5 minutos)
+function firmaAdminValida(partes, firma) {
+  const ts = Number(partes[partes.length - 1]) || 0;
+  if (!firma || Math.abs(Date.now() - ts) > 5 * 60000) return false;
+  const b64 = env("LLAVE_ADMIN_PUBLICA") || LLAVE_ADMIN;
+  const pem = "-----BEGIN PUBLIC KEY-----\n" + b64.match(/.{1,64}/g).join("\n") + "\n-----END PUBLIC KEY-----\n";
+  try { return crypto.verify("sha256", Buffer.from(partes.join("|")), { key: pem, padding: crypto.constants.RSA_PKCS1_PADDING }, Buffer.from(String(firma), "base64")); }
+  catch (e) { return false; }
+}
+
+// ---------- Límite de solicitudes por dispositivo (IP) ----------
+// Se anota en «recuperaciones» (colección solo del servidor) con tipo «limite».
+const ipDe = (event) => { const h = (event && event.headers) || {}; return String(h["x-nf-client-connection-ip"] || h["client-ip"] || "desconocida"); };
+async function vecesRecientes(cuentaId, minutos, via) {
+  const limite = Date.now() - minutos * 60000;
+  return (await consultar("recuperaciones", "cuentaId", cuentaId, 60)).filter((x) => (!via || x.via === via) && new Date(x.creadaEn).getTime() > limite).length;
+}
+async function anotarVez(cuentaId, minutos, via, texto) {
+  const ahora = Date.now();
+  await escribirCampos("recuperaciones", crypto.randomBytes(16).toString("hex"), { tipo: "limite", cuentaId, via, creadoPor: texto,
+    creadaEn: new Date(ahora).toISOString(), expira: new Date(ahora + minutos * 60000).toISOString(), usada: false }, true);
+}
+// Devuelve false si el dispositivo ya pasó el máximo en los últimos «minutos»; si no, anota esta vez
+async function dentroDelLimite(event, tipo, maximo, minutos) {
+  const marca = tipo + ":" + crypto.createHash("sha256").update("credibarrio-ip:" + ipDe(event)).digest("hex");
+  if (await vecesRecientes(marca, minutos) >= maximo) return false;
+  await anotarVez(marca, minutos, "dispositivo", "Límite por dispositivo");
+  return true;
+}
+
+module.exports = { env, conServicio, nube, tokenPersonalizado, firmaAdminValida, vecesRecientes, anotarVez, dentroDelLimite, dec, enc, leerDoc, escribirCampos, consultar, huellaDe, claveCorrecta, nuevaClave,
   huellaCodigo, normCodigo, secretoCodigos, origenPermitido, respuesta, PBKDF2_VUELTAS };

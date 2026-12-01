@@ -1,24 +1,73 @@
 rules_version = '2';
 // ===== Reglas de la nube de CREDIBARRIO (Firebase › Firestore Database › Reglas) =====
-// (28-nov-2026) EL PROBLEMA: las reglas «de prueba» que crea Firebase vencen solas a los 30 días
-// («allow read, write: if request.time < timestamp.date(...)»). Al vencer, la nube rechazó TODO: ningún equipo
-// pudo leer ni guardar, el sitio pasó a trabajar solo con la copia de cada equipo (sin nada en vivo) y apareció el
-// aviso «No se pudo guardar en la nube».
-// ESTAS REGLAS NO VENCEN. Permiten solo las colecciones que usa el sitio; cualquier otra queda cerrada.
-// El sitio protege las cuentas con su propia clave (huella SHA-256 con sal), no con Firebase Auth.
-// Cómo aplicarlas: copiar todo este archivo › Firebase › Firestore Database › pestaña «Reglas» › pegar › «Publicar».
+// (28-nov-2026) Las reglas «de prueba» de Firebase vencen solas a los 30 días y dejan la nube sin funcionar. Estas no vencen.
+//
+// (30-nov-2026, auditoría casos 1, 2 y 6) PROTECCIÓN DE CUENTAS. Cada ingreso recibe del servidor una credencial firmada
+// (netlify/functions/sesion.js) que dice qué cuenta es:
+//   negocio + negocios + rol ("dueno" | "trabajador")   cliente   admin   equipo + pn/pc/pb (permisos de Soporte)
+// Con ella:
+//   · la clave, los datos del dueño (correo incluido) y las cuentas de trabajadores de un negocio solo los cambia el
+//     propio negocio, Soporte o el administrador; la cuenta y el correo de un cliente, el propio cliente, sus negocios,
+//     Soporte o el administrador. Saber la configuración pública de Firebase ya no basta para tomar una cuenta.
+//   · «recuperaciones» y «correos» quedan cerradas al navegador: solo las usan las funciones de Netlify.
+//   · el equipo de Soporte (con sus claves) solo lo modifica el administrador (y cada miembro su propio turno).
+// Lo demás sigue como antes: lectura abierta y escritura abierta en el resto de los datos (FASE 2 pendiente: que cada
+// equipo lea solo lo suyo; necesita rehacer el ingreso, el registro y la tienda pública).
+//
+// ORDEN PARA ACTIVARLAS (si se pegan antes del paso 1, nadie podrá cambiar su clave ni sus datos de dueño):
+//   1. En Netlify, variable FIREBASE_SERVICE_ACCOUNT con el JSON de la cuenta de servicio y publicar el sitio.
+//   2. Comprobar que https://credibarriochile.netlify.app/.netlify/functions/sesion responde «"servicio":true».
+//   3. Copiar todo este archivo › Firebase › Firestore Database › pestaña «Reglas» › pegar › «Publicar».
 service cloud.firestore {
   match /databases/{database}/documents {
-    function coleccionDelSitio(col) {
-      return col in ['negocios', 'negocios_partes', 'clientes', 'chats', 'bajas', 'ia', 'conversaciones', 'blog',
-                     'equipo', 'ventas_activas', 'archivos', 'emitidos', 'verificaciones', 'firmas_ventas',
-                     'suscripciones', 'recuperaciones',
-                     // (30-nov-2026, auditoría caso 6) la función bienvenida.js marca aquí cada correo enviado; sin esta
-                     // línea la nube la rechazaba y el correo de bienvenida nunca salía
-                     'correos'];
+    // dato(c): lo que dice la credencial (siempre después de comprobar que hay una: así ninguna regla falla por error)
+    function con() { return request.auth != null; }
+    function dato(c, siNo) { return request.auth.token.get(c, siNo); }
+    function esAdmin() { return con() && dato('admin', false) == true; }
+    function soporte(permiso) { return con() && dato('equipo', '') != '' && dato(permiso, false) == true; }
+    function miembroDe(nid) { return con() && (dato('negocio', '') == nid || nid in dato('negocios', [])); }
+    function duenoDe(nid) { return miembroDe(nid) && dato('rol', '') == 'dueno'; }
+    function sinCambio(campo) { return request.resource.data.get(campo, null) == resource.data.get(campo, null); }
+
+    // ---------- Negocios ----------
+    match /negocios/{nid} {
+      allow read, create: if true;
+      allow update: if esAdmin() || soporte('pn') || duenoDe(nid)
+        // un trabajador no toca la clave ni los datos del dueño (sí su propia clave dentro de cuentasEquipo)
+        || (miembroDe(nid) && sinCambio('clave') && sinCambio('dueno'))
+        // cualquiera (clientes que hacen pedidos, cajas sin sesión…) puede cambiar lo demás, nunca las credenciales
+        || (sinCambio('clave') && sinCambio('dueno') && sinCambio('cuentasEquipo'));
+      allow delete: if esAdmin() || soporte('pb') || duenoDe(nid);
     }
+
+    // ---------- Clientes ----------
+    match /clientes/{cid} {
+      function negocioDelCliente() { return con() && dato('negocio', '') in resource.data.get('negocios', []); }
+      allow read, create: if true;
+      allow update: if esAdmin() || soporte('pc') || (con() && dato('cliente', '') == cid) || negocioDelCliente()
+        // activar una cuenta que aún no existe (registro del cliente)
+        || resource.data.get('cuenta', null) == null
+        // lo demás lo puede cambiar cualquiera, nunca la cuenta (clave) ni el correo de recuperación
+        || (sinCambio('cuenta') && sinCambio('correo'));
+      allow delete: if esAdmin() || soporte('pb') || negocioDelCliente();
+    }
+
+    // ---------- Equipo de Soporte (base-de-datos.html) ----------
+    match /equipo/{mid} {
+      allow read: if true;
+      allow create, delete: if esAdmin();
+      allow update: if esAdmin()
+        || (con() && dato('equipo', '') == mid && sinCambio('clave') && sinCambio('permisos') && sinCambio('rol') && sinCambio('activo'));
+    }
+
+    // ---------- Solo el servidor (funciones de Netlify con la cuenta de servicio) ----------
+    match /recuperaciones/{id} { allow read, write: if false; }
+    match /correos/{id} { allow read, write: if false; }
+
+    // ---------- Resto de las colecciones del sitio: como antes ----------
     match /{col}/{id} {
-      allow read, write: if coleccionDelSitio(col);
+      allow read, write: if col in ['negocios_partes', 'chats', 'bajas', 'ia', 'conversaciones', 'blog', 'ventas_activas',
+                                     'archivos', 'emitidos', 'verificaciones', 'firmas_ventas', 'suscripciones'];
     }
   }
 }

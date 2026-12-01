@@ -27,29 +27,14 @@ const MAX_ENVIOS = 3;        // por cuenta cada 15 minutos
 const MAX_IP = 10;           // envíos por dispositivo (IP) cada 15 minutos
 const MAX_INTENTOS_IP = 20;  // códigos probados por dispositivo cada 15 minutos (frena adivinar códigos)
 
-// Llave pública del administrador del sitio (la privada está cifrada en base-de-datos.html con su clave)
-const LLAVE_ADMIN = N.env("LLAVE_ADMIN_PUBLICA") || "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuNIBXmzT0fltiNVsiY4C+U4mOXOAnKyECiksAURzwwKjoNpfklqbzczZKHbCPrmZjvbdblYphIeNth2FTdDT2vB6PTUD/Mnt0LRo4mn2jmWRtjRlrebpwVI2eRkn7QZhwlqs10ROG1lHbfGL9esJWscMzP6QlnvQx24b6QPy2tdX3oyO6s0PXxbWLB1tVuBC7n/0XQzGHG1n1sWkZ0Du+ENycc5T0ujgjBJMHFZIiT8LrsGUct7UbzqwyRbIqG+siYNf7dEiL6cYDctfuvrCnC/yuqezm1bp9byPPcc+yNbZPOozKcKCC4mnQ+PwY73aW6NZRXoJeM0ws9tWn0I13wIDAQAB";
-
 const correoActivo = () => !!(N.env("EMAILJS_PRIVATE") && N.env("EMAILJS_SERVICE") && N.env("EMAILJS_TEMPLATE") && N.env("EMAILJS_PUBLIC"));
 const ID_OK = { negocio: /^RNEG\d{6}$/, cliente: /^C\d{6}$/ };
 class Falla extends Error { constructor(estado, texto) { super(texto); this.estado = estado; } }
 
-// ---------- Límites por cuenta y por dispositivo ----------
-async function recientes(cuentaId, via) {
-  const limite = Date.now() - MIN_CORREO * 60000;
-  return (await N.consultar("recuperaciones", "cuentaId", cuentaId, 60)).filter((x) => (!via || x.via === via) && new Date(x.creadaEn).getTime() > limite).length;
-}
-async function anotar(cuentaId, via, texto) {
-  const ahora = Date.now();
-  await N.escribirCampos("recuperaciones", crypto.randomBytes(16).toString("hex"), { tipo: "limite", cuentaId, via, creadoPor: texto,
-    creadaEn: new Date(ahora).toISOString(), expira: new Date(ahora + MIN_CORREO * 60000).toISOString(), usada: false }, true);
-}
-const ipDe = (event) => { const h = event.headers || {}; return String(h["x-nf-client-connection-ip"] || h["client-ip"] || "desconocida"); };
-const marcaIp = (event, tipo) => tipo + ":" + crypto.createHash("sha256").update("credibarrio-ip:" + ipDe(event)).digest("hex");
+// ---------- Límites por cuenta y por dispositivo (netlify/nube-servidor.js) ----------
+const recientes = (cuentaId, via) => N.vecesRecientes(cuentaId, MIN_CORREO, via);
 async function frenarIp(event, tipo, maximo) {
-  const marca = marcaIp(event, tipo);
-  if (await recientes(marca) >= maximo) throw new Falla(429, "Hiciste muchas solicitudes seguidas. Espera 15 minutos e inténtalo de nuevo.");
-  await anotar(marca, "dispositivo", "Límite por dispositivo");
+  if (!(await N.dentroDelLimite(event, tipo, maximo, MIN_CORREO))) throw new Falla(429, "Hiciste muchas solicitudes seguidas. Espera 15 minutos e inténtalo de nuevo.");
 }
 
 // ---------- Cuentas ----------
@@ -84,11 +69,7 @@ async function leerCodigo(codigo) {
 async function autorizacion(tipo, id, a) {
   a = a || {};
   if (a.firma) {   // administrador del sitio
-    const ts = Number(a.ts) || 0;
-    if (Math.abs(Date.now() - ts) > 5 * 60000) throw new Falla(403, "La autorización venció. Vuelve a intentarlo.");
-    const pem = "-----BEGIN PUBLIC KEY-----\n" + LLAVE_ADMIN.match(/.{1,64}/g).join("\n") + "\n-----END PUBLIC KEY-----\n";
-    const ok = crypto.verify("sha256", Buffer.from(["crear", tipo, id, ts].join("|")), { key: pem, padding: crypto.constants.RSA_PKCS1_PADDING }, Buffer.from(String(a.firma), "base64"));
-    if (!ok) throw new Falla(403, "La autorización del administrador no es válida.");
+    if (!N.firmaAdminValida(["crear", tipo, id, Number(a.ts) || 0], a.firma)) throw new Falla(403, "La autorización del administrador no es válida o venció. Vuelve a intentarlo.");
     return "Soporte CREDIBARRIO (administrador)";
   }
   if (a.correo) {   // miembro del equipo de Soporte

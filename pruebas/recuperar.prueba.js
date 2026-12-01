@@ -1,12 +1,16 @@
-// ===== Prueba automática de la recuperación de clave en el servidor (netlify/functions/recuperar.js) =====
+// ===== Prueba automática del servidor: recuperación de clave (recuperar.js) y credencial de ingreso (sesion.js) =====
 // Herramienta de taller: NO se publica. Se corre con:   node pruebas/recuperar.prueba.js
 // Usa una nube de mentira en memoria (imita la API REST de Firestore): no toca Firebase ni envía correos.
-// (30-nov-2026, auditoría casos 1, 4 y 7)
+// (30-nov-2026, auditoría casos 1, 2, 4 y 7)
 "use strict";
 const crypto = require("crypto");
 
 // ---------- Nube de mentira ----------
 const docs = {};   // "col/id" → objeto plano
+// Cuenta de servicio de prueba (la nube de mentira acepta cualquier token)
+const cuentaPrueba = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify({ client_email: "prueba@credibarrio.iam.gserviceaccount.com",
+  private_key: cuentaPrueba.privateKey.export({ type: "pkcs8", format: "pem" }) });
 const N0 = require("../sitio-web/netlify/nube-servidor.js");
 function campos(f) { return N0.dec({ mapValue: { fields: f || {} } }); }
 function ponerRuta(o, ruta, v) { const p = ruta.split("."); let x = o; p.slice(0, -1).forEach((k) => { x[k] = x[k] || {}; x = x[k]; }); x[p[p.length - 1]] = v; }
@@ -16,6 +20,8 @@ global.fetch = async (url, op) => {
   const u = new URL(url), ruta = decodeURIComponent(u.pathname.split("/documents")[1] || "");
   const r = (status, cuerpo) => ({ ok: status < 300, status, json: async () => cuerpo, text: async () => JSON.stringify(cuerpo) });
   if (u.host === "api.emailjs.com") { fetch.correos.push(JSON.parse(op.body)); return r(200, {}); }
+  if (u.host === "oauth2.googleapis.com") return r(200, { access_token: "token-de-prueba", expires_in: 3600 });
+  if (u.host === "identitytoolkit.googleapis.com") { const t = JSON.parse(op.body).idToken; return t === "google-valido" ? r(200, { users: [{ localId: "g-uid-1" }] }) : r(400, {}); }
   if (ruta === ":runQuery") {
     const q = JSON.parse(op.body).structuredQuery, col = q.from[0].collectionId, ff = q.where.fieldFilter, v = N0.dec(ff.value);
     return r(200, Object.keys(docs).filter((k) => k.startsWith(col + "/") && leerRuta(docs[k], ff.field.fieldPath) === v)
@@ -46,6 +52,7 @@ docs["negocios/RNEG111111"] = { id: "RNEG111111", nombre: "Almacén Uno", estado
 docs["negocios/RNEG222222"] = { id: "RNEG222222", nombre: "Almacén Dos (mismo dueño)", estado: "activo", clave: docs["negocios/RNEG111111"].clave, dueno: { rut: "11.111.111-1" } };
 docs["negocios/RNEG333333"] = { id: "RNEG333333", nombre: "Otro negocio", estado: "activo", clave: antigua("ClaveOtro123"), dueno: { rut: "22.222.222-2" } };
 docs["clientes/C100001"] = { id: "C100001", nombre: "Ana", apellido: "Rojas", correo: "ana@ejemplo.cl", negocios: ["RNEG111111"], cuenta: { clave: antigua("ClaveAna123") } };
+docs["negocios/RNEG111111"].dueno.google = { uid: "g-uid-1" };
 docs["equipo/M1"] = { nombre: "Asistente", correo: "asistente@credibarrio.cl", activo: true, permisos: { clientes: true, negocios: false }, clave: N0.nuevaClave("ClaveEquipo1") };
 
 const F = require("../sitio-web/netlify/functions/recuperar.js");
@@ -122,6 +129,36 @@ function revisar(nombre, cond, detalle) { if (cond) { ok++; console.log("  ✓ "
   let ultimo;
   for (let i = 0; i < 21; i++) ultimo = await fijo({ accion: "verificar", codigo: "QQQQ-QQQ" + (i % 9 + 1) });
   revisar("probar códigos al azar se frena a los 20 intentos por dispositivo", ultimo.statusCode === 429, ultimo.body);
+
+  console.log("\n5. Credencial de ingreso (sesion.js)");
+  const S = require("../sitio-web/netlify/functions/sesion.js");
+  const ses = async (cuerpo) => { const x = await S.handler({ httpMethod: "POST", headers: { origin: "https://credibarriochile.netlify.app", "x-nf-client-connection-ip": "10.1.0." + (++ip % 250) }, body: JSON.stringify(cuerpo) }); return { estado: x.statusCode, j: JSON.parse(x.body) }; };
+  const leerToken = (tk) => { const [c, p, f] = tk.split("."); return { ok: crypto.verify("sha256", Buffer.from(c + "." + p), cuentaPrueba.publicKey, Buffer.from(f, "base64url")), p: JSON.parse(Buffer.from(p, "base64url").toString()) }; };
+  r = await ses({ tipo: "negocio", id: "RNEG111111", clave: "mala" });
+  revisar("clave equivocada: sin credencial", r.estado === 403 && !r.j.token, r);
+  r = await ses({ tipo: "negocio", id: "RNEG111111", clave: "ClaveDueno999" });
+  let t = r.j.token && leerToken(r.j.token);
+  revisar("el dueño recibe una credencial firmada por la cuenta de servicio", r.estado === 200 && t.ok && t.p.iss === "prueba@credibarrio.iam.gserviceaccount.com", r);
+  revisar("…con su negocio y todos los de su RUT", !!t && t.p.claims.negocio === "RNEG111111" && t.p.claims.rol === "dueno" && t.p.claims.negocios.indexOf("RNEG222222") >= 0 && t.p.claims.negocios.indexOf("RNEG333333") < 0, t && t.p);
+  r = await ses({ tipo: "trabajador", negocioId: "RNEG111111", id: "TR000001", clave: "ClaveCajero1" });
+  t = r.j.token && leerToken(r.j.token);
+  revisar("el trabajador recibe rol «trabajador» en su negocio", r.estado === 200 && t.p.claims.rol === "trabajador" && t.p.claims.negocio === "RNEG111111", r);
+  r = await ses({ tipo: "cliente", id: "C100001", clave: "NuevaAna456" });
+  t = r.j.token && leerToken(r.j.token);
+  revisar("el cliente recibe su credencial", r.estado === 200 && t.p.claims.cliente === "C100001" && !t.p.claims.negocio, r);
+  r = await ses({ tipo: "google", rol: "negocio", idToken: "google-valido" });
+  t = r.j.token && leerToken(r.j.token);
+  revisar("Google vinculado entra como el dueño", r.estado === 200 && t.p.claims.negocio === "RNEG111111", r);
+  r = await ses({ tipo: "google", rol: "negocio", idToken: "inventado" });
+  revisar("un token de Google falso se rechaza", r.estado === 403, r);
+  const ts2 = Date.now();
+  r = await ses({ tipo: "admin", firma: crypto.sign("sha256", Buffer.from(["sesion", "admin", ts2].join("|")), privateKey).toString("base64"), ts: ts2 });
+  revisar("el administrador entra con su firma", r.estado === 200 && leerToken(r.j.token).p.claims.admin === true, r);
+  r = await ses({ tipo: "admin", firma: crypto.sign("sha256", Buffer.from(["crear", "negocio", "RNEG333333", ts2].join("|")), privateKey).toString("base64"), ts: ts2 });
+  revisar("una firma hecha para otra cosa no sirve para entrar como administrador", r.estado === 403, r);
+  r = await ses({ tipo: "equipo", correo: "asistente@credibarrio.cl", clave: "ClaveEquipo1" });
+  t = r.j.token && leerToken(r.j.token);
+  revisar("el miembro de Soporte recibe sus permisos", r.estado === 200 && t.p.claims.equipo === "M1" && t.p.claims.pc === true && t.p.claims.pn === false, r);
 
   console.log("\n" + (mal ? "✗ " + mal + " fallas, " : "✓ ") + ok + " comprobaciones correctas.");
   process.exit(mal ? 1 : 0);
