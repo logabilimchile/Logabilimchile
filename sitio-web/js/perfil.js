@@ -6872,7 +6872,7 @@
         m.cerrar();
         pedirClave({
           titulo: "Confirmar la baja",
-          texto: "«" + pr.nombre + "» sale del inventario por " + o.t.toLowerCase() + "." + (valor && o.debe ? " Se registra " + pesos(valor) + " en el Libro diario." : ""),
+          texto: "«" + esc(pr.nombre) + "» sale del inventario por " + o.t.toLowerCase() + "." + (valor && o.debe ? " Se registra " + pesos(valor) + " en el Libro diario." : ""),
           resumen: '<div class="mdl-resumen"><b>' + esc(pr.nombre) + '</b> · ' + esc(pr.sku) + ' · ' + esc(det) + '</div>',
           boton: "Dar de baja",
           alOk: function () {

@@ -1,9 +1,19 @@
+# (30-nov-2026, auditoría) Permissions-Policy: el micrófono estaba bloqueado (microphone=()) y la búsqueda por voz y el
+# dictado no podían funcionar en el sitio publicado. Cámara (escáner), micrófono y ubicación: solo este sitio.
+# (30-nov-2026, auditoría caso 9) La política de seguridad pasa de «Report-Only» (solo informaba) a obligatoria.
+# Incluye todo lo que el sitio carga de verdad: Firebase y el ingreso con Google (apis.google.com), las librerías por
+# demanda (lector de códigos, Excel, QR, PDF.js, Tesseract con su WebAssembly y sus idiomas, mapa MapLibre con sus
+# trabajadores blob:), EmailJS, mapas, tipo de cambio y los visores de PDF (blob: en marcos).
 /*
   Cache-Control: no-cache, must-revalidate
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: geolocation=(self), microphone=(), payment=()
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.emailjs.com https://nominatim.openstreetmap.org https://world.openfoodfacts.org https://mindicador.cl https://tiles.openfreemap.org https://*.openfreemap.org; frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+  Permissions-Policy: geolocation=(self), microphone=(self), camera=(self), payment=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com https://apis.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; worker-src 'self' blob: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; connect-src 'self' data: blob: https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com https://apis.google.com https://api.emailjs.com https://nominatim.openstreetmap.org https://world.openfoodfacts.org https://mindicador.cl https://tiles.openfreemap.org https://*.openfreemap.org https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com https://tessdata.projectnaptha.com; frame-src 'self' blob: https://*.firebaseapp.com https://accounts.google.com https://apis.google.com https://www.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+# (30-nov-2026, auditoría caso 11) «no-cache» se mantiene a propósito: cada archivo se revalida con su ETag (responde 304
+# sin volver a bajarlo) y las visitas repetidas salen de la copia por versión del service worker (sw.js), que se
+# renueva al subir VERSION. Una caché larga con nombres fijos dejaría archivos viejos después de publicar.
 
 /manifest.webmanifest
   Content-Type: application/manifest+json
