@@ -695,10 +695,29 @@
     crypto.getRandomValues(a);
     return hex(a.buffer);
   }
+  // Huella antigua (hasta el 30-nov-2026): un solo SHA-256 de «sal:clave». Solo se usa para comprobar claves guardadas así.
   function huella(clave, sal) {
     if (!window.crypto || !crypto.subtle) return Promise.reject(new Error("Este navegador no permite proteger la clave. Prueba con Chrome o Edge actualizados."));
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(sal + ":" + clave)).then(hex);
   }
+  // (30-nov-2026, auditoría caso 4) Huella lenta: PBKDF2-SHA256 con 150.000 vueltas. Un SHA-256 simple se prueba miles
+  // de millones de veces por segundo; esta, unas pocas miles. La función de Netlify recuperar.js calcula la misma.
+  // Clave guardada: { sal, huella, alg: "pbkdf2", it }. Las antiguas ({ sal, huella }) se mejoran al ingresar.
+  var PBKDF2_VUELTAS = 150000;
+  function derivarClave(clave, sal, vueltas) {
+    if (!window.crypto || !crypto.subtle) return Promise.reject(new Error("Este navegador no permite proteger la clave. Prueba con Chrome o Edge actualizados."));
+    var t = new TextEncoder();
+    return crypto.subtle.importKey("raw", t.encode(String(clave)), "PBKDF2", false, ["deriveBits"]).then(function (k) {
+      return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: t.encode(String(sal)), iterations: vueltas || PBKDF2_VUELTAS }, k, 256);
+    }).then(hex);
+  }
+  // Huella de «clave» calculada igual que la clave guardada «k» (nueva o antigua): se compara con k.huella
+  function huellaDe(clave, k) { return k && k.alg === "pbkdf2" ? derivarClave(clave, k.sal, k.it) : huella(clave, k ? k.sal : ""); }
+  function nuevaClave(clave) {
+    var sal = nuevaSal();
+    return derivarClave(clave, sal, PBKDF2_VUELTAS).then(function (h) { return { sal: sal, huella: h, alg: "pbkdf2", it: PBKDF2_VUELTAS }; });
+  }
+  function claveAntigua(k) { return !!k && k.alg !== "pbkdf2"; }
 
   // (30-nov-2026, auditoría caso 5) Ya no se guarda una copia cifrada de la clave para la administración: nadie, ni el
   // administrador, debe poder leer la clave de otra persona. Si alguien la olvida, se le da un código de recuperación.
@@ -770,8 +789,8 @@
     claveNueva = String(claveNueva || "");
     if (claveNueva.length < 8) return Promise.reject(new Error("La clave nueva debe tener al menos 8 caracteres."));
     var info, sal = nuevaSal();
-    return verificarRecuperacion(t).then(function (v) { info = v; return Promise.all([huella(claveNueva, sal)]); }).then(function (r) {
-      var bd = leerBD(), nueva = { sal: sal, huella: r[0] }, ahora = new Date().toISOString();
+    return verificarRecuperacion(t).then(function (v) { info = v; return nuevaClave(claveNueva); }).then(function (r) {
+      var bd = leerBD(), nueva = r, ahora = new Date().toISOString();
       if (info.tipo === "negocio") {
         // Todos los negocios del mismo administrador comparten la clave
         var rutDueno = bd.negocios[info.cuentaId].dueno.rut;
@@ -850,8 +869,8 @@
     if (String(d.clave || "").length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
 
     var sal = nuevaSal();
-    return Promise.all([huella(d.clave, sal)]).then(function (r) {
-      var h = r[0];
+    return nuevaClave(d.clave).then(function (kc) {
+      var h = kc.huella;
       var negocio = {
         id: id,
         dueno: { nombre: String(d.nombre).trim(), rut: formatearRut(d.rut), correo: String(d.correo).trim().toLowerCase(), telefono: String(d.telefono).trim(), estado: "activa", creadoEn: new Date().toISOString() },
@@ -865,7 +884,7 @@
         comuna: String(d.comuna || "").trim(),
         telefono: String(d.telefonoNegocio || "").trim(),
         creadoEn: new Date().toISOString(),
-        clave: { sal: sal, huella: h }
+        clave: kc
       };
       bd.negocios[id] = negocio;
       guardarBD(bd);
@@ -933,7 +952,7 @@
     if (n.dueno.estado === "eliminada") return Promise.reject(errorEliminada(n.dueno.eliminadaEn));
     // Se pidió un negocio puntual (por su ID o su RUT) que fue eliminado
     if (lista.length === 1 && n.estado === "eliminado" && !rutIgual(n.dueno.rut, u)) return Promise.reject(errorEliminada(n.eliminadoEn));
-    return huella(clave, n.clave.sal).then(function (h) {
+    return huellaDe(clave, n.clave).then(function (h) {
       if (h !== n.clave.huella) throw MAL;
       // Si entró con su RUT, abre el último negocio que usó (o el primero que siga vigente)
       var vigentes = negociosDelDueno(bd, n.dueno.rut).filter(function (x) { return x.estado !== "eliminado"; });
@@ -999,7 +1018,7 @@
     if (!existente || !existente.clave) { if (clave.length < 8) return Promise.reject(new Error("Escribe una clave de al menos 8 caracteres para esta cuenta.")); }
     else if (clave && clave.length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
     var sal = clave ? nuevaSal() : "";
-    return (clave ? huella(clave, sal) : Promise.resolve("")).then(function (h) {
+    return (clave ? nuevaClave(clave) : Promise.resolve(null)).then(function (h) {
       var bd = leerBD(), n = duenoDe(bd, negocioId), l = n.cuentasEquipo || [], ahora = new Date().toISOString();
       var x = l.filter(function (y) { return y.id === d.id; })[0];
       if (!x) { x = { id: nuevoIdTrabajador(bd, d.idNuevo), estado: "activa", creadoEn: ahora }; l.push(x); }
@@ -1008,7 +1027,7 @@
       x.permisos = (d.permisos || []).map(String).slice(0, 60);
       // (19-nov-2026) Secciones del menú que esta cuenta no verá (página completa o solo su submenú)
       x.ocultas = (d.ocultas || []).map(String).slice(0, 80);
-      if (h) { x.clave = { sal: sal, huella: h }; x.claveCambiadaEn = ahora; }
+      if (h) { x.clave = h; x.claveCambiadaEn = ahora; }
       n.cuentasEquipo = l;
       guardarBD(bd);
       return sinClave(x);
@@ -1019,8 +1038,10 @@
     var bd = leerBD(), u = String(id || "").trim().toUpperCase(), n = null, x = null;
     Object.keys(bd.negocios).forEach(function (k) { (bd.negocios[k].cuentasEquipo || []).forEach(function (y) { if (y.id === u) { n = bd.negocios[k]; x = y; } }); });
     if (!n || !x || !x.clave) return Promise.reject(MAL);
-    return huella(clave, x.clave.sal).then(function (h) {
+    return huellaDe(clave, x.clave).then(function (h) {
       if (h !== x.clave.huella) throw MAL;
+      // (caso 4) huella antigua → PBKDF2, con la clave recién comprobada
+      if (claveAntigua(x.clave)) nuevaClave(clave).then(function (k) { var bd2 = leerBD(); (bd2.negocios[n.id].cuentasEquipo || []).forEach(function (y) { if (y.id === x.id) y.clave = k; }); guardarBD(bd2); }).catch(function () {});
       if (x.estado === "suspendida") throw new Error("Tu cuenta de trabajador está suspendida. Habla con el administrador del negocio.");
       if (n.estado === "eliminado" || (n.dueno && n.dueno.estado === "eliminada")) throw new Error("El negocio de esta cuenta ya no está disponible.");
       guardarSesion("negocio", n.id);
@@ -1031,17 +1052,17 @@
   function verificarClaveTrabajador(clave) {
     var x = trabajadorCrudo(cache);
     if (!x || !x.clave || x.estado === "suspendida") return Promise.resolve(false);
-    return huella(clave, x.clave.sal).then(function (h) { return h === x.clave.huella; }).catch(function () { return false; });
+    return huellaDe(clave, x.clave).then(function (h) { return h === x.clave.huella; }).catch(function () { return false; });
   }
   function cambiarClaveTrabajador(actual, nueva) {
     if (String(nueva || "").length < 8) return Promise.reject(new Error("La nueva clave debe tener al menos 8 caracteres."));
     return verificarClaveTrabajador(actual).then(function (ok) {
       if (!ok) throw new Error("Tu clave actual no es correcta.");
       var sal = nuevaSal();
-      return huella(nueva, sal).then(function (h) {
+      return nuevaClave(nueva).then(function (h) {
         var bd = leerBD(), x = trabajadorCrudo(bd);
         if (!x) throw new Error("No se encontró tu cuenta.");
-        x.clave = { sal: sal, huella: h }; x.claveCambiadaEn = new Date().toISOString();
+        x.clave = h; x.claveCambiadaEn = new Date().toISOString();
         guardarBD(bd);
         return true;
       });
@@ -1125,7 +1146,7 @@
     var s = leerSesion(), bd = leerBD();
     var k = !s ? null : (s.tipo === "negocio" ? bd.negocios[s.id] && bd.negocios[s.id].clave : bd.clientes[s.id] && bd.clientes[s.id].cuenta && bd.clientes[s.id].cuenta.clave);
     if (!k) return Promise.resolve(false);
-    return huella(clave, k.sal).then(function (h) { return h === k.huella; }).catch(function () { return false; });
+    return huellaDe(clave, k).then(function (h) { return h === k.huella; }).catch(function () { return false; });
   }
   // Foto de la cuenta o del negocio: se cambia o se elimina en cualquier momento (no usa la regla de 7 días)
   function cambiarFoto(que, foto, negocioId) {
@@ -1204,7 +1225,7 @@
       if (!ok) throw new Error("Tu clave actual no es correcta.");
       if (!nueva) return null;
       var sal = nuevaSal();
-      return Promise.all([huella(nueva, sal)]).then(function (r) { return { sal: sal, huella: r[0] }; });
+      return nuevaClave(nueva);
     }).then(function (claveNueva) {
       var bd2 = leerBD(), ahora = new Date().toISOString();
       if (cta.tipo === "negocio") {
@@ -1236,7 +1257,7 @@
     return verificarClaveSesion(actual || "").then(function (ok) {
       if (!ok) throw new Error("Tu clave actual no es correcta.");
       var sal = nuevaSal();
-      return Promise.all([huella(nueva, sal)]).then(function (r) { return { sal: sal, huella: r[0] }; });
+      return nuevaClave(nueva);
     }).then(function (k) {
       var bd2 = leerBD(), ahora = new Date().toISOString();
       if (cta.tipo === "negocio") negociosDelDueno(bd2, cta.rut).forEach(function (n) { n.clave = copia(k); n.dueno.claveCambiadaEn = ahora; });
@@ -1495,17 +1516,28 @@
   function verificarClaveNegocio(id, clave) {
     var n = cache.negocios[id];
     if (!n) return Promise.resolve(false);
-    return huella(clave, n.clave.sal).then(function (h) { return h === n.clave.huella; }).catch(function () { return false; });
+    return huellaDe(clave, n.clave).then(function (h) { return h === n.clave.huella; }).catch(function () { return false; });
   }
 
   // (30-nov-2026, auditoría caso 5) Cuentas que aún tienen la copia cifrada antigua: al ingresar, se borra de la nube
-  function completarCifrada(tipo, id) {
+  // y (caso 4) una clave con la huella antigua pasa a PBKDF2 con la clave que se acaba de comprobar.
+  function completarCifrada(tipo, id, clave) {
     var bd = leerBD();
     var c = tipo === "negocio" ? bd.negocios[id] && bd.negocios[id].clave : bd.clientes[id] && bd.clientes[id].cuenta && bd.clientes[id].cuenta.clave;
-    if (!c || !("cifrada" in c)) return Promise.resolve();
-    delete c.cifrada;
-    try { guardarBD(bd); } catch (e) {}
-    return Promise.resolve();
+    if (!c) return Promise.resolve();
+    if (!claveAntigua(c) || !clave) {
+      if ("cifrada" in c) { delete c.cifrada; try { guardarBD(bd); } catch (e) {} }
+      return Promise.resolve();
+    }
+    return nuevaClave(clave).then(function (k) {
+      var bd2 = leerBD();   // se relee por si cambió algo mientras se calculaba
+      if (tipo === "negocio") {
+        var rut = bd2.negocios[id] && bd2.negocios[id].dueno.rut;
+        // Todos los negocios del mismo administrador comparten la clave
+        negociosDelDueno(bd2, rut).forEach(function (n) { if (n.clave && n.clave.huella === c.huella) n.clave = copia(k); });
+      } else if (bd2.clientes[id] && bd2.clientes[id].cuenta) bd2.clientes[id].cuenta.clave = k;
+      guardarBD(bd2);
+    }).catch(function () {});
   }
 
   // ---------- Sesión: queda abierta en este navegador hasta "Cerrar sesión" o 3 días sin entrar ----------
@@ -1888,8 +1920,8 @@
     }
     if (c.cuenta) return Promise.reject(new Error("Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."));
     var sal = nuevaSal();
-    return Promise.all([huella(d.clave, sal)]).then(function (r) {
-      c.cuenta = { clave: { sal: sal, huella: r[0] }, activadaEn: new Date().toISOString() };
+    return nuevaClave(d.clave).then(function (r) {
+      c.cuenta = { clave: r, activadaEn: new Date().toISOString() };
       if (d.region) c.region = String(d.region).trim();
       if (d.comuna) c.comuna = String(d.comuna).trim();
       agregarAviso(bd.negocios[negocioId], {
@@ -1913,7 +1945,7 @@
     var c = bd.clientes[u.toUpperCase()] || (rutValido(u) ? buscarPorRut(bd, u) : null);
     if (!c || !c.cuenta) return buscarBaja(u).then(function (b) { if (b) throw errorEliminada(b.fecha); throw MAL; });
     if (c.cuenta.estado === "eliminada") return Promise.reject(errorEliminada(c.cuenta.eliminadaEn));
-    return huella(clave, c.cuenta.clave.sal).then(function (h) {
+    return huellaDe(clave, c.cuenta.clave).then(function (h) {
       if (h !== c.cuenta.clave.huella) throw MAL;
       abrirSesionCliente(c.id);
       return completarCifrada("cliente", c.id, clave).then(function () { return publicoCliente(c); });
@@ -5204,7 +5236,7 @@
       creadoEn: antes ? antes.creadoEn : new Date().toISOString(), turno: antes ? antes.turno || null : null, turnos: antes ? antes.turnos || [] : [], clave: antes ? antes.clave : null };
     if (!m.clave) { bd.equipo[id] = dato; guardarBD(bd); return Promise.resolve(id); }
     var sal = nuevaSal();
-    return huella(m.clave, sal).then(function (h) { dato.clave = { sal: sal, huella: h }; var bd2 = leerBD(); bd2.equipo[id] = dato; guardarBD(bd2); return id; });
+    return nuevaClave(m.clave).then(function (h) { dato.clave = h; var bd2 = leerBD(); bd2.equipo[id] = dato; guardarBD(bd2); return id; });
   }
   function borrarMiembro(id) { var bd = leerBD(); if (bd.equipo[id]) { delete bd.equipo[id]; guardarBD(bd); } }
   // Ingreso de un miembro a la base de datos con su correo y su clave
@@ -5214,7 +5246,10 @@
     var MAL = new Error("El correo o la clave no coinciden con ningún miembro del equipo.");
     if (!m || !m.clave) return Promise.reject(MAL);
     if (m.activo === false) return Promise.reject(new Error("Este usuario está desactivado. Pídele al administrador del sitio que lo active."));
-    return huella(clave, m.clave.sal).then(function (h) { if (h !== m.clave.huella) throw MAL; var r = copia(m); r.id = id; delete r.clave; return r; });
+    return huellaDe(clave, m.clave).then(function (h) {
+      if (h !== m.clave.huella) throw MAL;
+      if (claveAntigua(m.clave)) nuevaClave(clave).then(function (k) { var bd2 = leerBD(); if (bd2.equipo[id]) { bd2.equipo[id].clave = k; guardarBD(bd2); } }).catch(function () {});
+      var r = copia(m); r.id = id; delete r.clave; return r; });
   }
   function turnoMiembro(id, abrir) {
     var bd = leerBD(), m = bd.equipo[id];
