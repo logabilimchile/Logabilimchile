@@ -5525,3 +5525,10 @@ html body .in-eco li:not(#_):not(#__)::after { content: "Pronto"; font-size: .62
   html body .in-eco li:not(#_):not(#__) { border-color: rgba(0, 100, 255, .25) !important; background: rgba(0, 100, 255, .04) !important; color: #4A5573 !important; }
   html body .in-eco li:not(#_):not(#__)::after { color: #8A93AD; }
 }
+
+/* ===== 62. ÍCONOS ESTILO ONYX (pedido del dueño, 30-nov-2026) =====
+   Todos los íconos de línea comparten una sola regla: trazo fino de 1,15 (un 33 % menos que antes), puntas y uniones
+   redondeadas. La clase .ic-linea la pone js/responsive.js, que además tiñe el último 30 % de cada ícono hacia el azul. */
+html body svg.ic-linea:not(#_):not(#__), html body svg.ic-linea:not(#_):not(#__) :is(path, circle, rect, line, polyline, polygon, ellipse) {
+  stroke-width: 1.15 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
+}
