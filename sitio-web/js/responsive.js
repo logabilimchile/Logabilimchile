@@ -569,14 +569,51 @@
 // trazo se repite en 8 copias que muestran solo un pedacito (stroke-dasharray) con un tono cada vez más azul.
 // Solo se tiñen los íconos en tinta neutra oscura: los blancos sobre botones azules y los rojos/verdes con significado
 // quedan como están. Los íconos con animación de trazo propia tampoco se tocan.
+// (30-nov-2026, corrección) Se trabaja por lotes en dos fases: primero se LEEN todos los íconos nuevos (estilos y largos)
+// y recién después se ESCRIBEN las copias. Antes se leía y escribía ícono por ícono, y cada lectura obligaba al navegador
+// a recalcular los estilos de toda la página: cambiar de sección tardaba 8–10 s y en el teléfono parecía congelado.
+// Un ícono ya teñido que solo se mueve de lugar no se vuelve a procesar.
 (function () {
-  var AZUL = [0, 100, 255], CORTE = 0.7, BANDAS = 8, NS = "http://www.w3.org/2000/svg";
+  var AZUL = [0, 100, 255], TINTA = [17, 19, 46], CORTE = 0.7, BANDAS = 8, NS = "http://www.w3.org/2000/svg";
   var FORMAS = "path,circle,rect,line,polyline,polygon,ellipse";
   var mezclaCSS = window.CSS && CSS.supports && CSS.supports("color", "color-mix(in srgb, red 50%, blue)");
   function rgb(s) { var m = String(s).match(/[\d.]+/g); return m && m.length >= 3 ? [+m[0], +m[1], +m[2]] : null; }
   function tono(tinta, t, usarActual) {
     if (usarActual && mezclaCSS) return "color-mix(in srgb, #0064FF " + Math.round(t * 100) + "%, currentColor)";
     return "rgb(" + tinta.map(function (v, i) { return Math.round(v + (AZUL[i] - v) * t); }).join(",") + ")";
+  }
+  function originales(svg) {
+    return [].slice.call(svg.querySelectorAll(FORMAS)).filter(function (e) {
+      return !e.classList.contains("ic-g") && !e.closest("defs,mask,clipPath,symbol,pattern");
+    });
+  }
+  // Fase 1: solo lectura. Devuelve el plan de un ícono o null si no se tiñe.
+  function leer(svg) {
+    if (svg.getAttribute("viewBox") !== "0 0 24 24" || svg.closest("[data-sin-degradado]")) return null;
+    var els = originales(svg);
+    if (svg.__icgFirma && svg.__icgFirma.length === els.length && svg.__icgFirma.every(function (e, i) { return e === els[i]; })) return null;
+    var cs = getComputedStyle(svg);
+    if (cs.fill !== "none" || cs.stroke === "none") return null;
+    var plan = { svg: svg, els: els, linea: true, tenir: false };
+    var tinta = rgb(cs.stroke); if (!tinta) return plan;
+    var eraAzul = Math.abs(tinta[0]) < 40 && Math.abs(tinta[1] - 100) < 40 && tinta[2] > 215;
+    if (eraAzul) tinta = TINTA.slice();
+    var mx = Math.max.apply(null, tinta), mn = Math.min.apply(null, tinta);
+    var luz = (0.2126 * tinta[0] + 0.7152 * tinta[1] + 0.0722 * tinta[2]) / 255;
+    if (luz > 0.72 || mx - mn > 70) return plan;                   // blanco, rojo o verde: se deja igual
+    var trazos = [];
+    for (var i = 0; i < els.length; i++) {
+      var s = getComputedStyle(els[i]);
+      if (s.stroke === "none" || s.display === "none") continue;
+      var propio = !els[i].hasAttribute("data-icg");               // el guion que pusimos nosotros no cuenta
+      if ((propio && s.strokeDasharray !== "none") || (s.animationName && s.animationName !== "none")) return plan;
+      var L = 0; try { L = els[i].getTotalLength() || 0; } catch (x) { }
+      trazos.push({ e: els[i], L: L });
+    }
+    if (!trazos.length) return plan;
+    plan.tenir = true; plan.trazos = trazos; plan.tinta = tinta; plan.eraAzul = eraAzul;
+    plan.usarActual = !eraAzul && cs.stroke === cs.color;
+    return plan;
   }
   function limpiar(svg) {
     [].slice.call(svg.querySelectorAll(".ic-g")).forEach(function (c) { c.remove(); });
@@ -585,41 +622,22 @@
       e.removeAttribute("data-icg");
     });
   }
-  function procesar(svg) {
-    if (svg.getAttribute("viewBox") !== "0 0 24 24" || svg.closest("[data-sin-degradado]")) return;
-    var cs = getComputedStyle(svg);
-    if (cs.fill !== "none" || cs.stroke === "none") return;
+  // Fase 2: solo escritura.
+  function escribir(p) {
+    var svg = p.svg;
     svg.classList.add("ic-linea");
     limpiar(svg);
-    var tinta = rgb(cs.stroke); if (!tinta) return;
-    // Los íconos que estaban enteros en azul de marca (menú, pie) pasan a tinta #11132E con el final azul.
-    var eraAzul = Math.abs(tinta[0]) < 40 && Math.abs(tinta[1] - 100) < 40 && tinta[2] > 215;
-    if (eraAzul) tinta = [17, 19, 46];
-    var mx = Math.max.apply(null, tinta), mn = Math.min.apply(null, tinta);
-    var luz = (0.2126 * tinta[0] + 0.7152 * tinta[1] + 0.0722 * tinta[2]) / 255;
-    if (luz > 0.72 || mx - mn > 70) return;                       // blanco, rojo o verde: se deja igual
-    var usarActual = !eraAzul && cs.stroke === cs.color;
-    var els = [].slice.call(svg.querySelectorAll(FORMAS)).filter(function (e) {
-      if (e.closest("defs,mask,clipPath,symbol,pattern")) return false;
-      var s = getComputedStyle(e);
-      return s.stroke !== "none" && s.display !== "none";
-    });
-    if (!els.length) return;
-    for (var i = 0; i < els.length; i++) {
-      var s = getComputedStyle(els[i]);
-      if (s.strokeDasharray !== "none" || (s.animationName && s.animationName !== "none")) return;
-    }
-    if (eraAzul) els.forEach(function (e) { e.setAttribute("data-icg", ""); e.style.setProperty("stroke", "rgb(17,19,46)", "important"); });
-    var largos = els.map(function (e) { try { return e.getTotalLength() || 0; } catch (x) { return 0; } });
-    var total = largos.reduce(function (a, b) { return a + b; }, 0); if (total <= 0) return;
+    svg.__icgFirma = p.els;
+    if (!p.tenir) return;
+    var total = p.trazos.reduce(function (a, t) { return a + t.L; }, 0); if (total <= 0) return;
     var corte = total * CORTE, paso = (total - corte) / BANDAS, acum = 0;
-    els.forEach(function (e, k) {
-      var L = largos[k], a = acum, b = acum + L; acum = b;
+    p.trazos.forEach(function (t) {
+      var e = t.e, L = t.L, a = acum, b = acum + L; acum = b;
+      if (p.eraAzul) { e.setAttribute("data-icg", ""); e.style.setProperty("stroke", "rgb(17,19,46)", "important"); }
       if (b <= corte || L <= 0) return;
       e.setAttribute("data-icg", "");
-      if (corte > a) {
-        e.style.setProperty("stroke-dasharray", (corte - a) + " " + (L * 2 + 1), "important");
-      } else e.style.setProperty("visibility", "hidden", "important");
+      if (corte > a) e.style.setProperty("stroke-dasharray", (corte - a) + " " + (L * 2 + 1), "important");
+      else e.style.setProperty("visibility", "hidden", "important");
       var ref = e;
       for (var n = 0; n < BANDAS; n++) {
         var s0 = Math.max(a, corte + paso * n), s1 = Math.min(b, corte + paso * (n + 1));
@@ -628,28 +646,38 @@
         c.removeAttribute("id"); c.removeAttribute("data-icg");
         c.setAttribute("class", "ic-g"); c.setAttribute("aria-hidden", "true");
         c.style.setProperty("visibility", "visible", "important");
-        c.style.setProperty("stroke", tono(tinta, (n + 1) / BANDAS, usarActual), "important");
+        c.style.setProperty("stroke", tono(p.tinta, (n + 1) / BANDAS, p.usarActual), "important");
         c.style.setProperty("stroke-dasharray", (s1 - s0) + " " + (L * 2 + 1), "important");
         c.style.setProperty("stroke-dashoffset", String(-(s0 - a)), "important");
         ref.parentNode.insertBefore(c, ref.nextSibling); ref = c;
       }
     });
   }
-  function revisar(raiz) {
+  function juntar(raiz, lista) {
     if (!raiz || raiz.nodeType !== 1) return;
-    if (raiz.namespaceURI === NS) { var dueño = raiz.closest("svg"); if (dueño) { procesar(dueño); return; } }
-    if (raiz.querySelectorAll) [].slice.call(raiz.querySelectorAll('svg[viewBox="0 0 24 24"]')).forEach(procesar);
+    if (raiz.namespaceURI === NS) { var s = raiz.closest("svg"); if (s && lista.indexOf(s) < 0) lista.push(s); return; }
+    if (raiz.querySelectorAll) [].slice.call(raiz.querySelectorAll('svg[viewBox="0 0 24 24"]')).forEach(function (s) {
+      if (lista.indexOf(s) < 0) lista.push(s);
+    });
+  }
+  function procesarLote(svgs) {
+    var planes = [];
+    svgs.forEach(function (s) { var p = leer(s); if (p) planes.push(p); });   // todo lo que se lee, primero
+    planes.forEach(escribir);                                                     // y después todo lo que se escribe
   }
   var obs = new MutationObserver(function (lista) {
-    var vistos = [];
+    var svgs = [];
     lista.forEach(function (m) {
       [].slice.call(m.addedNodes).forEach(function (n) {
-        if (n.nodeType === 1 && !(n.classList && n.classList.contains("ic-g")) && vistos.indexOf(n) < 0) vistos.push(n);
+        if (n.nodeType === 1 && !(n.classList && n.classList.contains("ic-g"))) juntar(n, svgs);
       });
     });
-    vistos.forEach(revisar);
+    if (svgs.length) procesarLote(svgs);
     obs.takeRecords();                                             // descarta las copias que acabamos de insertar
   });
-  function iniciar() { revisar(document.body); obs.observe(document.body, { childList: true, subtree: true }); }
+  function iniciar() {
+    var svgs = []; juntar(document.body, svgs); procesarLote(svgs);
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
   if (document.body) iniciar(); else document.addEventListener("DOMContentLoaded", iniciar);
 })();
