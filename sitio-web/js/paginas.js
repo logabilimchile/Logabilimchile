@@ -489,7 +489,6 @@
   // Todo el proceso ocurre aquí: 1) buscar la cuenta, 2) recibir un enlace por correo o usar un código de recuperación
   // (que llega al correo, o lo entrega el negocio del cliente o el equipo de Soporte) y 3) crear la clave nueva.
   function escR(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function correoListo() { var c = window.CREDI_CORREO || {}; return !!(c.publicKey && c.serviceId && c.templateId); }
   function paginaOlvido() {
     return '<div class="pg-intro"><p>Recupera el acceso a tu cuenta de negocio o de cliente en tres pasos, sin salir de esta página.</p></div>' +
       '<div class="rec" id="rec">' +
@@ -524,7 +523,7 @@
     // Envío automático del código desde el servidor (función de Netlify) al correo registrado en la cuenta
     function enviarCodigo(c, boton) {
       boton.disabled = true; msg("Enviando el código a tu correo…", true);
-      fetch("/.netlify/functions/recuperar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "enviar", tipo: c.tipo, id: c.id }) })
+      fetch(db.urlFuncion("recuperar"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accion: "enviar", tipo: c.tipo, id: c.id }) })
         .then(function (r) {
           if (r.status === 404 && !/json/.test(r.headers.get("content-type") || "")) throw { sinServidor: true };
           return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "No se pudo enviar el código."); return j; });
@@ -534,25 +533,11 @@
             boton.disabled = false;
             if (ex instanceof TypeError) ex = { sinServidor: true };   // sin red o abierto desde el computador
             // Sin servidor (sitio publicado arrastrando la carpeta o en el computador): el correo puede usar el envío desde el navegador
-            if (ex && ex.sinServidor && correoListo()) return enviarEnlaceNavegador(c, boton);
             msg(ex && ex.sinServidor ? "El envío por correo aún no está activo en este sitio. Pide un código " + (c.tipo === "cliente" ? "al negocio donde estás registrado." : "al equipo de Soporte.") : ex.message);
           });
     }
-    // Envío desde el navegador con EmailJS (js/config-correo.js): funciona aunque el sitio no tenga la función de Netlify.
-    // Usa la misma plantilla que el servidor: {{codigo}}, {{enlace}}, {{minutos}}.
-    function enviarEnlaceNavegador(c, b) {
-      b.disabled = true; msg("Enviando el código a tu correo…", true);
-      db.crearRecuperacion(c.tipo, c.id, "codigo", "Correo desde la página ¿Olvidaste tu clave?", 15).then(function (r) {
-        var limpio = r.codigo.replace(/-/g, ""), cfg = window.CREDI_CORREO;
-        var enlace = location.origin + location.pathname + "?recuperar=" + limpio + "#olvido-clave";
-        // El logo se carga desde la dirección pública del sitio (los correos no muestran imágenes incrustadas)
-        var base = window.CREDI_BIENVENIDA ? window.CREDI_BIENVENIDA.baseSitio() : "";
-        return cargarEmailJs().then(function (ej) { ej.init({ publicKey: cfg.publicKey }); return ej.send(cfg.serviceId, cfg.templateId, { to_email: c.correo, to_name: c.nombre, codigo: r.codigo, enlace: enlace, minutos: 15, sitio: "CREDIBARRIO",
-          logo_url: (base || location.origin) + "/img/logo-correo.png", anio: String(new Date().getFullYear()) }); });
-      }).then(function () {
-        pantallaCodigo(c, "Te enviamos un código al correo " + c.correoOculto + ". Vence en 15 minutos.");
-      }, function (ex) { b.disabled = false; msg("No se pudo enviar el correo: " + ((ex && (ex.text || ex.message)) || "inténtalo de nuevo") + "."); });
-    }
+    // (30-nov-2026, auditoría caso 1) Ya no hay envío «desde el navegador»: creaba el código en el propio navegador y
+    // cualquiera podía generar uno válido para cualquier cuenta. El código solo lo crea y lo envía el servidor.
     // Paso 2: recibir el código en el correo o ingresar uno entregado por el negocio (clientes) o Soporte (negocios)
     function pantallaMetodo(c) {
       paso(2); cuenta = c;
@@ -570,14 +555,14 @@
       panel.querySelector("#rec-codigo").addEventListener("click", function () { pantallaCodigo(c); });
       var bCo = panel.querySelector("#rec-correo");
       bCo.addEventListener("click", function () { enviarCodigo(c, this); });
-      // Si el servidor no tiene el correo configurado (ni hay respaldo desde el navegador), el botón queda desactivado
+      // Si el servidor no tiene el correo configurado, el botón queda desactivado
       correoActivo().then(function (ok) {
-        if (!ok && !correoListo() && c.correo) { bCo.disabled = true; bCo.querySelector("small").textContent = "El envío por correo aún no está activado en este sitio."; }
+        if (!ok && c.correo) { bCo.disabled = true; bCo.querySelector("small").textContent = "El envío por correo aún no está activado en este sitio."; }
       });
     }
     var correoPromesa = null;
     function correoActivo() {
-      if (!correoPromesa) correoPromesa = fetch("/.netlify/functions/recuperar", { cache: "no-store" })
+      if (!correoPromesa) correoPromesa = fetch(db.urlFuncion("recuperar"), { cache: "no-store" })
         .then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; })
         .then(function (j) { return !!j.correo; });
       return correoPromesa;
@@ -643,18 +628,6 @@
         panel.querySelector("#rec-otra").addEventListener("click", function () { try { history.replaceState(null, "", location.pathname + "#olvido-clave"); } catch (er) {} pantallaBuscar(); });
       });
     } else pantallaBuscar();
-  }
-  var emailJs = null;
-  function cargarEmailJs() {
-    if (window.emailjs) return Promise.resolve(window.emailjs);
-    if (!emailJs) emailJs = new Promise(function (ok, mal) {
-      var s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4.4.1/dist/email.min.js";
-      s.onload = function () { window.emailjs ? ok(window.emailjs) : mal(new Error("no se cargó el servicio de correo")); };
-      s.onerror = function () { emailJs = null; mal(new Error("no se pudo conectar con el servicio de correo")); };
-      document.head.appendChild(s);
-    });
-    return emailJs;
   }
 
   // ---------------------------------------------------------------- VERIFICAR DOCUMENTOS

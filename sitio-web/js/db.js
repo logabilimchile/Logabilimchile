@@ -726,9 +726,7 @@
   // Colección «recuperaciones»: un documento por solicitud. Su ID es la huella SHA-256 del enlace o del código,
   // así el código nunca queda guardado tal cual. { tipo, cuentaId, via: "correo"|"codigo", creadoPor, creadaEn, expira, usada }
   // El enlace por correo vence en 60 minutos; el código que entrega el negocio o Soporte, en 24 horas. Ambos sirven una sola vez.
-  var ALFA_COD = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   function normRecuperacion(t) { return String(t || "").toUpperCase().replace(/[^0-9A-Z]/g, ""); }
-  function idRecuperacion(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode("credibarrio-recuperar:" + normRecuperacion(t))).then(hex); }
   function ocultarCorreo(c) {
     var m = /^([^@]+)@(.+)$/.exec(String(c || ""));
     if (!m) return "";
@@ -759,50 +757,48 @@
     });
     return l;
   }
-  // minutos (opcional): vigencia; por defecto 60 para enlaces de correo y 24 horas para códigos
-  function crearRecuperacion(tipo, cuentaId, via, creadoPor, minutos) {
-    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos. Intenta de nuevo en un momento."));
-    var a = new Uint8Array(via === "correo" ? 32 : 8);
-    crypto.getRandomValues(a);
-    var token = via === "correo" ? hex(a.buffer) : Array.prototype.map.call(a, function (b) { return ALFA_COD[b % ALFA_COD.length]; }).join("");
-    var mostrar = via === "correo" ? token : token.slice(0, 4) + "-" + token.slice(4);
-    var ahora = Date.now(), vence = new Date(ahora + (minutos || (via === "correo" ? 60 : 24 * 60)) * 60000);
-    return idRecuperacion(token).then(function (docId) {
-      return nube.collection("recuperaciones").doc(docId).set({ tipo: tipo, cuentaId: cuentaId, via: via, creadoPor: String(creadoPor || "").slice(0, 80),
-        creadaEn: new Date(ahora).toISOString(), expira: vence.toISOString(), usada: false });
-    }).then(function () { return { codigo: mostrar, expira: vence }; });
+  // (30-nov-2026, auditoría casos 1 y 7) Crear, verificar y canjear códigos lo hace SOLO el servidor
+  // (netlify/functions/recuperar.js). Antes el navegador escribía en «recuperaciones» y cualquiera podía fabricar un
+  // código para cualquier cuenta. Crear un código pide una autorización: la clave del negocio o de su trabajador
+  // ({ negocioId, clave, trabajadorId? }), la de un miembro de Soporte ({ correo, clave }) o la firma del administrador.
+  // La app instalada no tiene servidor propio (sirve el sitio en https://localhost): usa el del sitio publicado.
+  function urlFuncion(nombre) {
+    var base = "";
+    try { if (window.Capacitor || location.hostname === "localhost" && location.protocol === "https:") base = ((window.CREDI_CORREO && window.CREDI_CORREO.sitioUrl) || "https://credibarriochile.netlify.app").replace(/\/$/, ""); } catch (e) {}
+    return base + "/.netlify/functions/" + nombre;
+  }
+  function llamarRecuperar(cuerpo) {
+    return fetch(urlFuncion("recuperar"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) })
+      .then(function (r) {
+        if (r.status === 404 && !/json/.test(r.headers.get("content-type") || "")) throw new Error("La recuperación de clave necesita el servidor del sitio publicado. Inténtalo desde " + (((window.CREDI_CORREO || {}).sitioUrl) || "el sitio oficial") + ".");
+        return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "No se pudo completar la solicitud."); return j; });
+      }, function () { throw new Error("Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo."); });
+  }
+  // via y creadoPor se conservan por compatibilidad: el servidor decide la vigencia (24 h) y quién figura como emisor
+  function crearRecuperacion(tipo, cuentaId, via, creadoPor, minutos, autoriza) {
+    return llamarRecuperar({ accion: "crear", tipo: tipo, id: cuentaId, autoriza: autoriza || null })
+      .then(function (j) { return { codigo: j.codigo, expira: new Date(j.expira) }; });
   }
   function verificarRecuperacion(t) {
-    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos."));
     if (normRecuperacion(t).length < 8) return Promise.reject(new Error("El código no es válido."));
-    return idRecuperacion(t).then(function (docId) { return nube.collection("recuperaciones").doc(docId).get({ source: "server" }).then(function (d) {
-      if (!d.exists) throw new Error("El código o enlace no es válido. Revisa que esté bien escrito.");
-      var x = d.data();
-      if (x.usada) throw new Error("Este código o enlace ya se usó. Pide uno nuevo.");
-      if (new Date(x.expira) < new Date()) throw new Error("Este código o enlace venció. Pide uno nuevo.");
-      var bd = leerBD(), cuenta = x.tipo === "negocio" ? bd.negocios[x.cuentaId] : bd.clientes[x.cuentaId];
-      if (!cuenta) throw new Error("La cuenta ya no existe.");
-      return { docId: docId, tipo: x.tipo, cuentaId: x.cuentaId, nombre: x.tipo === "negocio" ? cuenta.nombre : cuenta.nombre + " " + cuenta.apellido, expira: x.expira };
-    }); });
+    return llamarRecuperar({ accion: "verificar", codigo: normRecuperacion(t) })
+      .then(function (j) { return { docId: "", tipo: j.tipo, cuentaId: j.cuentaId, nombre: j.nombre, expira: j.expira }; });
   }
   function restablecerClave(t, claveNueva) {
     claveNueva = String(claveNueva || "");
     if (claveNueva.length < 8) return Promise.reject(new Error("La clave nueva debe tener al menos 8 caracteres."));
-    var info, sal = nuevaSal();
-    return verificarRecuperacion(t).then(function (v) { info = v; return nuevaClave(claveNueva); }).then(function (r) {
-      var bd = leerBD(), nueva = r, ahora = new Date().toISOString();
-      if (info.tipo === "negocio") {
-        // Todos los negocios del mismo administrador comparten la clave
-        var rutDueno = bd.negocios[info.cuentaId].dueno.rut;
-        Object.keys(bd.negocios).forEach(function (k) { var n = bd.negocios[k]; if (rutIgual(n.dueno.rut, rutDueno)) { n.clave = JSON.parse(JSON.stringify(nueva)); agregarAviso(n, { tipo: "seguridad", texto: "Tu clave se restableció el " + new Date().toLocaleString("es-CL") + ". Si no fuiste tú, escribe a Soporte de inmediato." }); } });
-      } else {
-        var c = bd.clientes[info.cuentaId];
-        c.cuenta.clave = nueva; c.cuenta.modificadoEn = ahora;
-        agregarAviso(c, { tipo: "seguridad", texto: "Tu clave se restableció el " + new Date().toLocaleString("es-CL") + ". Si no fuiste tú, avisa a tu negocio o a Soporte." });
-      }
-      guardarBD(bd);
-      return nube.collection("recuperaciones").doc(info.docId).update({ usada: true, usadaEn: ahora });
-    }).then(function () { return { tipo: info.tipo, cuentaId: info.cuentaId, nombre: info.nombre }; });
+    return llamarRecuperar({ accion: "restablecer", codigo: normRecuperacion(t), clave: claveNueva })
+      .then(function (j) {
+        // La copia de este equipo toma la clave nueva al instante (la nube ya la tiene; aquí no se vuelve a subir)
+        if (j.clave && j.clave.huella) try {
+          if (j.tipo === "negocio") {
+            var n0 = cache.negocios[j.cuentaId], rut = n0 && n0.dueno && n0.dueno.rut;
+            Object.keys(cache.negocios).forEach(function (k) { var n = cache.negocios[k]; if (n.id === j.cuentaId || (rut && n.dueno && rutIgual(n.dueno.rut, rut))) n.clave = copia(j.clave); });
+          } else if (cache.clientes[j.cuentaId] && cache.clientes[j.cuentaId].cuenta) cache.clientes[j.cuentaId].cuenta.clave = copia(j.clave);
+          guardarLocal();
+        } catch (e) {}
+        return { tipo: j.tipo, cuentaId: j.cuentaId, nombre: j.nombre };
+      });
   }
 
   // ---------- ID único del negocio: RNEG + 6 números ----------
@@ -5877,6 +5873,7 @@
     crearRecuperacion: crearRecuperacion,
     verificarRecuperacion: verificarRecuperacion,
     restablecerClave: restablecerClave,
+    urlFuncion: urlFuncion,
     enviarCupon: enviarCupon,
     subirArchivo: subirArchivo,
     leerArchivo: leerArchivo,

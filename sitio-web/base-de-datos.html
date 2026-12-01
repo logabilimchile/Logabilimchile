@@ -1074,7 +1074,9 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     if (!esNeg && !x.cuenta) { $("ficha-recup-res").innerHTML = '<p class="sub">Este cliente aún no tiene cuenta en el sitio: no hay clave que recuperar.</p>'; return; }
     if (!confirm("¿Generar un código de recuperación? Entrégalo solo después de confirmar la identidad de la persona.")) return;
     var nombre = esNeg ? x.nombre : [x.nombre, x.apellido].join(" "), tel = esNeg ? ((x.dueno || {}).telefono || x.telefono) : x.telefono;
-    db.crearRecuperacion(esNeg ? "negocio" : "cliente", id, "codigo", "Soporte CREDIBARRIO" + (operador && operador.nombre ? " (" + operador.nombre + ")" : "")).then(function (r) {
+    autorizacionSoporte(esNeg ? "negocio" : "cliente", id).then(function (a) {
+      return db.crearRecuperacion(esNeg ? "negocio" : "cliente", id, "codigo", "Soporte CREDIBARRIO", 0, a);
+    }).then(function (r) {
       var dig = String(tel || "").replace(/\D/g, ""); if (dig.length === 9) dig = "56" + dig;
       var hasta = r.expira.toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
       var txt = "Hola, te escribe Soporte de CREDIBARRIO. Tu código para recuperar la clave de " + nombre + " es " + r.codigo + ". Ingrésalo en «¿Olvidaste tu clave?» antes del " + hasta + " h. Si no lo pediste, ignora este mensaje.";
@@ -1082,7 +1084,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
         '<div class="acciones">' + (dig.length >= 11 ? '<a class="primario" href="https://wa.me/' + esc(dig) + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">💬 Enviar por WhatsApp</a>' : '') +
         '<button type="button" id="ficha-recup-copiar">Copiar mensaje</button></div>';
       $("ficha-recup-copiar").addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { $("ficha-recup-copiar").textContent = "✓ Copiado"; }); });
-    }, function (ex) { $("ficha-recup-res").innerHTML = '<p class="sub">' + esc(ex.message) + '</p>'; });
+    }, function (ex) { if (operador && !operador.admin) claveMiembro = ""; $("ficha-recup-res").innerHTML = '<p class="sub">' + esc(ex.message) + '</p>'; });
   });
   $("ficha-nuevo-chat").addEventListener("click", function () { $("ficha-form").hidden = !$("ficha-form").hidden; if (!$("ficha-form").hidden) $("ficha-texto").focus(); });
   $("ficha-chats").addEventListener("click", function (e) {
@@ -1259,6 +1261,33 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   // ===================== Quién está conectado, reloj y permisos =====================
   // operador = { admin: true } para el administrador del sitio, o el miembro del equipo que ingresó con su correo
   var operador = null, CLAVE_MIEMBRO = "credi_bd_miembro";
+  // (30-nov-2026, auditoría caso 1) Clave del miembro del equipo, solo en memoria (nunca en el navegador): el servidor la
+  // pide para crear códigos de recuperación. Al recargar la página se vuelve a pedir.
+  var claveMiembro = "";
+  // Autorización para que el servidor cree un código: el administrador firma con su llave privada (ya desbloqueada);
+  // un miembro del equipo envía su correo y su clave.
+  function autorizacionSoporte(tipo, id) {
+    if (operador && operador.admin) {
+      var pk = null; try { pk = sessionStorage.getItem(CLAVE_ACCESO); } catch (e) {}
+      if (!pk) return Promise.reject(new Error("Vuelve a ingresar con la clave de administrador."));
+      var ts = Date.now();
+      return crypto.subtle.importKey("pkcs8", bytes(pk), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"])
+        .then(function (k) { return crypto.subtle.sign("RSASSA-PKCS1-v1_5", k, new TextEncoder().encode(["crear", tipo, id, ts].join("|"))); })
+        .then(function (f) { return { firma: b64(f), ts: ts }; });
+    }
+    if (!operador) return Promise.reject(new Error("Ingresa al panel."));
+    if (claveMiembro) return Promise.resolve({ correo: operador.correo, clave: claveMiembro });
+    return new Promise(function (ok, mal) {
+      $("ficha-recup-res").innerHTML = '<form id="ficha-recup-clave" class="campo"><label for="ficha-recup-pass">Confirma con tu clave del equipo</label>' +
+        '<input type="password" id="ficha-recup-pass" autocomplete="current-password" required><button type="submit" class="primario">Generar código</button></form>';
+      $("ficha-recup-clave").addEventListener("submit", function (e) {
+        e.preventDefault();
+        claveMiembro = $("ficha-recup-pass").value;
+        ok({ correo: operador.correo, clave: claveMiembro });
+      });
+      $("ficha-recup-pass").focus();
+    });
+  }
   var TODOS = { negocios: true, clientes: true, borrar: true, chat: true, asignar: true, blog: true, equipo: true };
   var NOMBRE_ROL = { jefe: "Jefe de asistentes", asistente: "Asistente de soporte", editor: "Editor" };
   function puede(p) { return !!operador && (operador.admin || !!(operador.permisos || {})[p]); }
@@ -1514,7 +1543,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     $("error-bloqueo").textContent = "";
     if (modoAcceso === "equipo") {
       window.CREDI_DB.listo.then(function () { return window.CREDI_DB.verificarMiembro($("correo-equipo").value, $("clave-admin").value); })
-        .then(function (m) { $("clave-admin").value = ""; entrarMiembro(m); })
+        .then(function (m) { claveMiembro = $("clave-admin").value; $("clave-admin").value = ""; entrarMiembro(m); })
         .catch(function (err) { $("error-bloqueo").textContent = err.message; })
         .then(function () { boton.disabled = false; });
       return;

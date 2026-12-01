@@ -3133,9 +3133,14 @@
     var b = e.target.closest && e.target.closest("[data-recup-cli]");
     if (!b) return;
     var c = clientes.filter(function (x) { return x.id === b.getAttribute("data-recup-cli"); })[0];
-    if (!c || !confirm("¿Generar un código para que " + c.nombre + " cambie su clave? Entrégaselo solo a la persona, después de confirmar que es ella.")) return;
+    if (!c) return;
+    // (30-nov-2026, auditoría caso 1) El servidor solo crea el código si recibe la clave del negocio (o del trabajador)
+    pedirClave({ titulo: "Código de recuperación", texto: "Se genera un código para que " + esc(c.nombre) + " cambie su clave. Entrégaselo solo a la persona, después de confirmar que es ella.",
+      boton: "Generar código", alOk: function (clave) {
+    if (!clave) { alert("Escribe la clave: para generar códigos no sirve la huella."); return; }
     b.disabled = true;
-    window.CREDI_DB.crearRecuperacion("cliente", c.id, "codigo", NEGOCIO.nombre).then(function (r) {
+    var tr = trabajador();
+    window.CREDI_DB.crearRecuperacion("cliente", c.id, "codigo", NEGOCIO.nombre, 0, { negocioId: NEGOCIO.id, clave: clave, trabajadorId: tr && tr.id || "" }).then(function (r) {
       b.disabled = false;
       var dig = String(c.telefono || "").replace(/\D/g, ""); if (dig.length === 9) dig = "56" + dig;
       var hasta = r.expira.toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -3148,6 +3153,7 @@
         '<button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>');
       m.el.querySelector("#rc-copiar").addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { m.el.querySelector("#rc-copiar").textContent = "✓ Copiado"; }); });
     }, function (ex) { b.disabled = false; alert(ex.message); });
+    } });
   });
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-reimprimir]");
@@ -3531,7 +3537,7 @@
         intentosClave = 0;
         aprobado = true;
         m.cerrar();
-        o.alOk();
+        o.alOk(inp.value);   // (auditoría caso 1) la clave escrita, para las acciones que la confirman en el servidor
       });
     });
   }

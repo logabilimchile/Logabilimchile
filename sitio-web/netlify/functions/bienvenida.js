@@ -7,52 +7,22 @@
 //   EMAILJS_TEMPLATE_BIENVENIDA   el Template ID de la plantilla de bienvenida (plantillas-correo/bienvenida.html)
 const { paramsBienvenida } = require("../../js/correo-bienvenida.js");
 
-const env = (k, d) => process.env[k] || d || "";
-const BASE = () => "https://firestore.googleapis.com/v1/projects/" + env("FIREBASE_PROJECT_ID", "credibarrio") + "/databases/(default)/documents";
-const KEY = () => "key=" + encodeURIComponent(env("FIREBASE_API_KEY"));
+// (30-nov-2026, auditoría) Acceso a la nube, orígenes y respuestas compartidos con recuperar.js: con la cuenta de servicio
+// (FIREBASE_SERVICE_ACCOUNT) escribe en «correos» aunque esa colección esté cerrada al navegador.
+const N = require("../nube-servidor.js");
+const env = N.env, leerDoc = N.leerDoc;
 const activo = () => !!(env("EMAILJS_PRIVATE") && env("EMAILJS_SERVICE") && env("EMAILJS_TEMPLATE_BIENVENIDA") && env("EMAILJS_PUBLIC"));
 const HORAS = 24;   // solo registros de las últimas 24 horas
-
-// (30-nov-2026, auditoría caso 14) Solo responde a llamadas desde el sitio oficial, la app instalada (Capacitor sirve
-// el sitio en https://localhost) y las pruebas locales. Una llamada sin «Origin» (misma página) se acepta.
-const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?credibarriochile\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
-const origenPermitido = (event) => { const h = event.headers || {}, o = String(h.origin || h.Origin || ""); return !o || ORIGENES.test(o); };
-
-function respuesta(statusCode, cuerpo) {
-  return { statusCode, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(cuerpo) };
-}
-function dec(v) {
-  if (!v) return null;
-  if ("stringValue" in v) return v.stringValue;
-  if ("booleanValue" in v) return v.booleanValue;
-  if ("integerValue" in v) return Number(v.integerValue);
-  if ("doubleValue" in v) return v.doubleValue;
-  if ("timestampValue" in v) return v.timestampValue;
-  if ("nullValue" in v) return null;
-  if ("mapValue" in v) { const o = {}; const f = v.mapValue.fields || {}; for (const k in f) o[k] = dec(f[k]); return o; }
-  if ("arrayValue" in v) return (v.arrayValue.values || []).map(dec);
-  return null;
-}
-async function leerDoc(col, id) {
-  const r = await fetch(BASE() + "/" + col + "/" + encodeURIComponent(id) + "?" + KEY());
-  if (r.status === 404) return null;
-  if (!r.ok) throw new Error("No se pudo leer la cuenta (" + r.status + ").");
-  const d = await r.json();
-  return dec({ mapValue: { fields: d.fields || {} } });
-}
-// Marca «enviado» de forma atómica: si ya existía, Firestore responde 409 y no se vuelve a enviar
-async function marcarEnvio(docId, datos) {
-  const fields = {};
-  for (const k in datos) fields[k] = { stringValue: String(datos[k]) };
-  const r = await fetch(BASE() + "/correos/" + encodeURIComponent(docId) + "?currentDocument.exists=false&" + KEY(), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields }) });
-  if (r.status === 409 || r.status === 400) return false;
-  if (!r.ok) throw new Error("No se pudo registrar el envío (" + r.status + ").");
-  return true;
-}
+let eventoActual = null;
+const respuesta = (statusCode, cuerpo) => N.respuesta(statusCode, cuerpo, eventoActual);
+// Marca «enviado» de forma atómica: si ya existía, no se vuelve a enviar
+const marcarEnvio = (docId, datos) => N.escribirCampos("correos", docId, datos, true);
 const reciente = (iso) => !!iso && Date.now() - new Date(iso).getTime() < HORAS * 3600000;
 
 exports.handler = async (event) => {
-  if (!origenPermitido(event)) return respuesta(403, { error: "Origen no permitido." });
+  eventoActual = event;
+  if (!N.origenPermitido(event)) return respuesta(403, { error: "Origen no permitido." });
+  if (event.httpMethod === "OPTIONS") return respuesta(204, null);
   if (event.httpMethod === "GET") return respuesta(200, { ok: true, correo: activo() });
   if (event.httpMethod !== "POST") return respuesta(405, { error: "Método no permitido." });
   let p;
