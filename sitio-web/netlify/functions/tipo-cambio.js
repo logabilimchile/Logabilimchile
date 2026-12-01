@@ -20,16 +20,21 @@ const SERIES = {
   MXN: "F072.CLP.MXN.N.O.D"
 };
 
-function respuesta(statusCode, cuerpo) {
-  return {
-    statusCode,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*" },
-    body: JSON.stringify(cuerpo)
-  };
+// (30-nov-2026, auditoría caso 13) Antes respondía «Access-Control-Allow-Origin: *» y cualquier sitio podía gastar la
+// cuota de la API del Banco Central. Ahora solo el sitio oficial, la app instalada (https://localhost) y las pruebas locales.
+const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?credibarriochile\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const origenDe = (event) => { const h = (event && event.headers) || {}; return String(h.origin || h.Origin || ""); };
+
+function respuesta(statusCode, cuerpo, origen) {
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600", "Vary": "Origin" };
+  if (origen) headers["Access-Control-Allow-Origin"] = origen;
+  return { statusCode, headers, body: JSON.stringify(cuerpo) };
 }
 function dia(d) { return d.toISOString().slice(0, 10); }
 
 // Último valor publicado de una serie del Banco Central (busca en los últimos 15 días por fines de semana y feriados)
+// La API del Banco Central solo acepta usuario y clave en la dirección. Por eso esta función nunca registra la URL ni
+// el error completo: si algo falla se descarta en silencio (los catch de abajo), y la clave no queda en los registros.
 async function serieBCCh(serie, user, pass) {
   const hasta = new Date(), desde = new Date(Date.now() - 15 * 86400000);
   const url = "https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx?user=" + encodeURIComponent(user) + "&pass=" + encodeURIComponent(pass) +
@@ -43,7 +48,9 @@ async function serieBCCh(serie, user, pass) {
   return { valor: Number(u.value), fecha: f.length === 3 ? f[2] + "-" + f[1] + "-" + f[0] : "" };
 }
 
-exports.handler = async function () {
+exports.handler = async function (event) {
+  const origen = origenDe(event);
+  if (origen && !ORIGENES.test(origen)) return respuesta(403, { error: "Origen no permitido." });
   const valores = {};
   let fecha = "", fuentes = [];
   const user = process.env.BCCH_USER, pass = process.env.BCCH_PASS;
@@ -71,6 +78,6 @@ exports.handler = async function () {
       fuentes.push("open.er-api.com (" + faltan.join(", ") + ")");
     } catch (e) {}
   }
-  if (!valores.USD) return respuesta(502, { error: "No se pudo obtener el valor del día." });
-  return respuesta(200, { fecha: fecha || dia(new Date()), fuente: fuentes.join(" · "), valores });
+  if (!valores.USD) return respuesta(502, { error: "No se pudo obtener el valor del día." }, origen);
+  return respuesta(200, { fecha: fecha || dia(new Date()), fuente: fuentes.join(" · "), valores }, origen);
 };

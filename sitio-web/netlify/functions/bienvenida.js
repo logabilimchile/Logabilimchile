@@ -13,6 +13,11 @@ const KEY = () => "key=" + encodeURIComponent(env("FIREBASE_API_KEY"));
 const activo = () => !!(env("EMAILJS_PRIVATE") && env("EMAILJS_SERVICE") && env("EMAILJS_TEMPLATE_BIENVENIDA") && env("EMAILJS_PUBLIC"));
 const HORAS = 24;   // solo registros de las últimas 24 horas
 
+// (30-nov-2026, auditoría caso 14) Solo responde a llamadas desde el sitio oficial, la app instalada (Capacitor sirve
+// el sitio en https://localhost) y las pruebas locales. Una llamada sin «Origin» (misma página) se acepta.
+const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?credibarriochile\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const origenPermitido = (event) => { const h = event.headers || {}, o = String(h.origin || h.Origin || ""); return !o || ORIGENES.test(o); };
+
 function respuesta(statusCode, cuerpo) {
   return { statusCode, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(cuerpo) };
 }
@@ -47,6 +52,7 @@ async function marcarEnvio(docId, datos) {
 const reciente = (iso) => !!iso && Date.now() - new Date(iso).getTime() < HORAS * 3600000;
 
 exports.handler = async (event) => {
+  if (!origenPermitido(event)) return respuesta(403, { error: "Origen no permitido." });
   if (event.httpMethod === "GET") return respuesta(200, { ok: true, correo: activo() });
   if (event.httpMethod !== "POST") return respuesta(405, { error: "Método no permitido." });
   let p;

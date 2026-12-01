@@ -20,6 +20,11 @@ const BASE = () => "https://firestore.googleapis.com/v1/projects/" + PROYECTO() 
 const KEY = () => "key=" + encodeURIComponent(env("FIREBASE_API_KEY"));
 const correoActivo = () => !!(env("EMAILJS_PRIVATE") && env("EMAILJS_SERVICE") && env("EMAILJS_TEMPLATE") && env("EMAILJS_PUBLIC"));
 
+// (30-nov-2026, auditoría caso 14) Solo responde a llamadas desde el sitio oficial, la app instalada (Capacitor sirve
+// el sitio en https://localhost) y las pruebas locales. Una llamada sin «Origin» (misma página) se acepta.
+const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?credibarriochile\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const origenPermitido = (event) => { const h = event.headers || {}, o = String(h.origin || h.Origin || ""); return !o || ORIGENES.test(o); };
+
 function respuesta(statusCode, cuerpo) {
   return { statusCode, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, body: JSON.stringify(cuerpo) };
 }
@@ -75,6 +80,7 @@ async function enviarCorreo(correo, nombre, codigo) {
 function ocultarCorreo(c) { const m = /^([^@]+)@(.+)$/.exec(c || ""); if (!m) return ""; const d = m[2].split("."); return m[1].slice(0, 2) + "•••@" + d[0].slice(0, 2) + "•••." + d.slice(1).join("."); }
 
 exports.handler = async (event) => {
+  if (!origenPermitido(event)) return respuesta(403, { error: "Origen no permitido." });
   if (event.httpMethod === "GET") return respuesta(200, { ok: true, correo: correoActivo() });
   if (event.httpMethod !== "POST") return respuesta(405, { error: "Método no permitido." });
   let p;
