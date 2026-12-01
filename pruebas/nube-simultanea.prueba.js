@@ -208,15 +208,18 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   PC.DB.recolectarItemPedido(nid, p1.id, "SKU-1001", true, "Ana");
   PC.DB.cambiarEstadoPedido(nid, p1.id, "listo", "Ana");
   await esp(LATENCIA * 12);
-  // Al mismo instante: el cliente pide de nuevo (el primero ya está listo) y el PC le escribe en el chat del primero
+  // Al mismo instante: el cliente pide de nuevo (el primero ya está listo) y el PC cancela el primero
+  // (01-dic-2026, punto 40: desde «Listo para retirar» el chat queda cerrado, así que el cambio simultáneo es la cancelación)
   var p2 = APP.DB.crearPedido(nid, [{ sku: "SKU-1002", cantidad: 2 }], "", retiro.toISOString());
-  PC.DB.mensajePedido(nid, p1.id, "Tu pedido ya está listo", "Ana");
+  PC.DB.cambiarEstadoPedido(nid, p1.id, "cancelado", "Ana", { motivo: "Prueba de simultaneidad" });
   await esp(LATENCIA * 20);
   var enNube = function (eq) { return eq.DB.pedidosDeNegocio(nid); };
   ok("Pedido nuevo hecho a la vez que el negocio cambiaba otro: no se pierde (PC)", enNube(PC).some(function (p) { return p.id === p2.id; }), JSON.stringify(enNube(PC).map(function (p) { return p.id + ":" + p.estado; })));
   ok("…y tampoco en el teléfono del negocio", enNube(TEL).some(function (p) { return p.id === p2.id; }));
   ok("…y la app del cliente lo sigue viendo", APP.DB.pedidosDeCliente(cli.id).some(function (p) { return p.id === p2.id; }));
-  ok("El cambio del negocio en el otro pedido tampoco se pierde", ((enNube(APP).filter(function (p) { return p.id === p1.id; })[0] || {}).chat || []).length === 1);
+  ok("El cambio del negocio en el otro pedido tampoco se pierde", (enNube(APP).filter(function (p) { return p.id === p1.id; })[0] || {}).estado === "cancelado");
+  var chatCerrado = ""; try { PC.DB.mensajePedido(nid, p2.id, "hola, huevón", "Ana"); } catch (e) { chatCerrado = e.message; }
+  ok("Chat del pedido: las groserías se tapan con negro", /■/.test(((PC.DB.pedidosDeNegocio(nid).filter(function (p) { return p.id === p2.id; })[0] || {}).chat || []).map(function (m) { return m.texto; }).join(" ")), chatCerrado);
 
   // 3) Dos cajas (PC y teléfono) venden a la vez: el stock baja por las dos ventas
   var stock0 = PC.DB.inventarioDe(nid).items.filter(function (x) { return x.sku === "SKU-1003"; })[0].stock;

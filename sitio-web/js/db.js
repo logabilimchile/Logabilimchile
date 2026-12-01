@@ -4378,6 +4378,7 @@
     if (p.estado === "listo") throw new Error("El pedido ya está listo para retiro.");
     var z = p.items.filter(function (x) { return x.sku === sku; })[0];
     if (!z) throw new Error("Ese producto ya no está en el pedido (el cliente lo cambió).");
+    if (recogido && z.noDisponible) throw new Error(z.nombre + " está marcado como no disponible: espera la respuesta del cliente.");
     z.recogido = !!recogido;
     z.recogidoEn = recogido ? new Date().toISOString() : "";
     z.recogidoPor = recogido ? String(quien || "").slice(0, 60) : "";
@@ -4387,6 +4388,61 @@
       var cli = bd.clientes[p.clienteId];
       if (cli) agregarAviso(cli, { tipo: "pedido", pedidoId: p.id, texto: "Tu pedido " + p.id + " en " + r.n.nombre + " está en preparación" });
     }
+    guardarBD(bd);
+    return copia(p);
+  }
+  // (01-dic-2026, punto 40) PRODUCTO NO DISPONIBLE EN LA RECOLECCIÓN. Si al juntar el pedido un producto no está (aunque el
+  // stock dijera que sí), el negocio lo marca «no disponible» y puede ofrecer el producto más parecido (escaneándolo o
+  // digitándolo). El cliente acepta el reemplazo o quita el producto del pedido. Mientras no responda, el pedido no puede
+  // quedar «Listo para retirar» (ese producto no está recolectado).
+  // item.noDisponible = { fecha, quien, reemplazo: { sku, nombre, valor, cantidad, emoji, medida } | null }
+  function marcarNoDisponible(negocioId, pedidoId, sku, reemplazoSku, cantidad, quien) {
+    var bd = leerBD(), r = pedidoAbierto(bd, negocioId, pedidoId), p = r.p, n = r.n;
+    if (r.cid) throw new Error("Solo el negocio marca un producto como no disponible.");
+    if (p.estado === "listo") throw new Error("El pedido ya está listo para retiro.");
+    var z = p.items.filter(function (x) { return x.sku === sku; })[0];
+    if (!z) throw new Error("Ese producto ya no está en el pedido.");
+    if (z.recogido) throw new Error("Ese producto ya está recolectado.");
+    var rem = null;
+    if (reemplazoSku) {
+      var x = (n.inventario || []).filter(function (y) { return y.sku === reemplazoSku || (y.barra && y.barra === reemplazoSku); })[0];
+      if (!x || x.inactivo) throw new Error("No se encontró el producto de reemplazo en tu inventario.");
+      if (x.sku === sku) throw new Error("El reemplazo debe ser un producto distinto.");
+      if (p.items.some(function (y) { return y.sku === x.sku; })) throw new Error(x.nombre + " ya está en el pedido: cambia su cantidad con el cliente por el chat.");
+      var l = lineaPedido(n, x, Number(cantidad) || z.cantidad), disp = disponibleN(x, apartadoN(n, p.id));
+      if (!n.venderSinStock && l.cantidad > disp) throw new Error("No hay stock suficiente de " + x.nombre + " (quedan " + disp + ").");
+      rem = { sku: l.sku, nombre: l.nombre, valor: l.valor, cantidad: l.cantidad, emoji: l.emoji || "", medida: l.medida || "" };
+    }
+    z.noDisponible = { fecha: new Date().toISOString(), quien: String(quien || "").slice(0, 60), reemplazo: rem };
+    var txt = z.nombre + " no está disponible." + (rem ? " El negocio te ofrece " + rem.cantidad + " × " + rem.nombre + " (" + pesosTxt0(Math.round(rem.cantidad * rem.valor)) + ") en su lugar: acéptalo o quítalo del pedido." : " Quítalo del pedido para seguir con la recolección.");
+    notaChat(p, txt);
+    var cli = bd.clientes[p.clienteId];
+    if (cli) agregarAviso(cli, { tipo: "pedido", pedidoId: p.id, texto: "Pedido " + p.id + " en " + n.nombre + ": " + txt });
+    guardarBD(bd);
+    return copia(p);
+  }
+  // El cliente responde: accion = "aceptar" (el reemplazo entra al pedido) | "quitar" (el producto sale del pedido)
+  function responderNoDisponible(negocioId, pedidoId, sku, accion) {
+    var bd = leerBD(), r = pedidoAbierto(bd, negocioId, pedidoId), p = r.p, n = r.n;
+    if (!r.cid) throw new Error("Lo responde el cliente desde su cuenta.");
+    var i = -1; p.items.forEach(function (x, k) { if (x.sku === sku) i = k; });
+    var z = i >= 0 ? p.items[i] : null;
+    if (!z || !z.noDisponible) throw new Error("Ese producto ya no tiene nada por responder.");
+    var rem = z.noDisponible.reemplazo, txt;
+    if (accion === "aceptar") {
+      if (!rem) throw new Error("No hay un reemplazo ofrecido.");
+      p.items[i] = { sku: rem.sku, nombre: rem.nombre, valor: rem.valor, cantidad: rem.cantidad, emoji: rem.emoji, medida: rem.medida, reemplazaA: z.nombre, recogido: false, recogidoEn: "", recogidoPor: "" };
+      txt = "El cliente aceptó " + rem.cantidad + " × " + rem.nombre + " en lugar de " + z.nombre + ".";
+    } else {
+      if (p.items.length === 1) throw new Error("Es el único producto del pedido: si ya no lo necesitas, cancela el pedido.");
+      p.items.splice(i, 1);
+      txt = "El cliente quitó " + z.nombre + " del pedido (no estaba disponible).";
+    }
+    var antes = p.total;
+    p.total = totalPedido(p.items);
+    txt += " Nuevo total: " + pesosTxt0(p.total) + (antes !== p.total ? " (antes " + pesosTxt0(antes) + ")" : "") + ".";
+    notaChat(p, txt);
+    agregarAviso(n, { tipo: "pedido", pedidoId: p.id, texto: "Pedido " + p.id + " de " + p.cliente + ": " + txt });
     guardarBD(bd);
     return copia(p);
   }
@@ -4436,10 +4492,22 @@
     return copia(p);
   }
   // Chat del pedido entre el cliente y el negocio, mientras el pedido está abierto. pedido.chat = [{ de: "cliente"|"negocio"|"sistema", quien, texto, fecha }]
+  // (01-dic-2026, punto 40) Groserías en el chat: se tapan con negro (■) en vez de bloquear el mensaje, así cada uno sigue
+  // escribiendo libremente pero nadie lee el insulto. Se comparan sin tildes ni mayúsculas y por palabra completa.
+  var GROSERIAS = ["huevon", "huevona", "hueon", "hueona", "weon", "weona", "aweonao", "aweonado", "ahueonao", "conchetumare", "conchetumadre", "conchesumadre", "ctm", "csm", "chucha", "puta", "puto", "putas", "putos",
+    "mierda", "culiao", "culia", "culiado", "culiada", "maricon", "maricona", "maraco", "hijueputa", "pendejo", "pendeja", "cabron", "cabrona", "imbecil", "estupido", "estupida", "idiota", "tarado", "tarada", "pelotudo", "pelotuda", "gil", "saco wea", "wea", "weas"];
+  function censurarTexto(t) {
+    return String(t || "").replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, function (w) {
+      var k = w.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      return GROSERIAS.indexOf(k) >= 0 ? new Array(w.length + 1).join("■") : w;
+    });
+  }
   function mensajePedido(negocioId, pedidoId, texto, quien) {
-    var t = String(texto || "").trim().slice(0, 400);
+    var t = censurarTexto(String(texto || "").trim().slice(0, 400));
     if (!t) throw new Error("Escribe un mensaje.");
     var bd = leerBD(), r = pedidoAbierto(bd, negocioId, pedidoId), p = r.p;
+    // (01-dic-2026, punto 40) Desde «Listo para retirar» en adelante ya no se envían mensajes
+    if (p.estado === "listo") throw new Error("El pedido ya está listo para retirar: el chat quedó cerrado.");
     p.chat = (p.chat || []).concat([{ de: r.cid ? "cliente" : "negocio", quien: String(quien || (r.cid ? p.cliente : r.n.nombre)).slice(0, 60), texto: t, fecha: new Date().toISOString() }]).slice(-150);
     guardarBD(bd);
     return copia(p);
@@ -6030,6 +6098,8 @@
     recolectarItemPedido: recolectarItemPedido,
     editarItemsPedido: editarItemsPedido,
     mensajePedido: mensajePedido,
+    marcarNoDisponible: marcarNoDisponible,
+    responderNoDisponible: responderNoDisponible,
     guardarDatoNegocio: guardarDatoNegocio,
     cambiarEstadoTrabajador: cambiarEstadoTrabajador,
     pedidosConProducto: pedidosConProducto,

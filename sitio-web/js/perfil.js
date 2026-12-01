@@ -434,6 +434,16 @@
   function vistaClientes(sec) {
     purgarEliminados();
     var h = cabSec(sec);
+    // (01-dic-2026, punto 25) Los clientes que se registraron con el ID del negocio también se avisan aquí, en Clientes
+    // (no solo en Notificaciones): los no leídos de los últimos 15 días, con acceso directo a su ficha
+    try {
+      var hace15 = Date.now() - 15 * 864e5;
+      var nuevosR = window.CREDI_DB.avisosDeNegocio(NEGOCIO.id).filter(function (a) { return (a.tipo === "cliente-registrado" || a.tipo === "cliente-agregado") && !a.leido && new Date(a.fecha).getTime() > hace15; }).slice(0, 5);
+      if (nuevosR.length) h += '<section class="db-card cl-nuevos" aria-label="Clientes nuevos"><h2>Clientes nuevos</h2><ul class="cl-nuevos-l">' + nuevosR.map(function (a) {
+        var i = -1; clientes.forEach(function (c, k) { if (c.id === a.clienteId) i = k; });
+        return '<li><span>' + esc(a.texto) + '</span>' + (i >= 0 ? '<a class="rc-sec" href="#perfil-cliente-' + i + '" data-perfil="cliente-' + i + '" data-av-leido="' + esc(a.id || "") + '">Ver ficha</a>' : '') + '</li>';
+      }).join("") + '</ul></section>';
+    } catch (eN) {}
     if (!clientes.length) {
       h += '<div class="perfil-vacio">' + sec.vacio + '</div>';
       h += '<div class="rc-accion-clientes"><a class="rc-btn" href="#perfil-nuevo-cliente" data-perfil="nuevo-cliente">Registrar cliente</a></div>';
@@ -1533,6 +1543,12 @@
     if (d && haySeccion(d[0])) return { sec: d[0], t: d[1], foco: a.pedidoId ? '[data-pk-card="' + a.pedidoId + '"]' : "" };
     return ficha;
   }
+  // (01-dic-2026, punto 25) «Ver ficha» en Clientes nuevos deja ese aviso leído
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-av-leido]");
+    if (!b || rol !== "negocio" || !b.getAttribute("data-av-leido")) return;
+    try { window.CREDI_DB.marcarAvisoLeido("negocio", NEGOCIO.id, b.getAttribute("data-av-leido")); pintarContadorAvisos(); } catch (ex) {}
+  }, true);
   // Al tocar «Ver…» la notificación queda leída, se abre su sección y, si es un pedido, se muestra resaltado
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-av-ir]");
@@ -4380,7 +4396,62 @@
   }
 
   // ---------- Exportar indicadores ----------
-  function guardarArchivo(nombre, datos) {
+  // (01-dic-2026, puntos 29 y 38) VISTA PREVIA ANTES DE DESCARGAR. Todo documento se ve primero al centro de la pantalla,
+  // flotando sobre el fondo borroso y del tamaño de la pantalla, con zoom; abajo está «Descargar» en el formato pedido.
+  // Así no se generan descargas (ni registros en la nube) por error. Los CLIENTES solo ven: descargan únicamente su estado
+  // de deuda, su reputación y sus datos personales (op.permitidoCliente).
+  // op = { titulo, html | url | img | srcdoc | texto, formato ("PDF", "Excel"…), alDescargar, permitidoCliente, boton }
+  function vistaPrevia(op) {
+    var bloqueado = rol === "cliente" && !op.permitidoCliente;
+    var cuerpo = op.img ? '<img src="' + esc(op.img) + '" alt="' + esc(op.titulo || "Vista previa") + '" style="display:block;max-width:100%;margin:0 auto">'
+      : op.url ? '<iframe src="' + esc(op.url) + '" title="' + esc(op.titulo || "Vista previa") + '" style="width:100%;height:70vh;border:0;background:#fff"></iframe>'
+      : op.srcdoc != null ? '<iframe sandbox="allow-same-origin" title="' + esc(op.titulo || "Vista previa") + '" style="width:100%;height:70vh;border:0;background:#fff" data-vp-srcdoc></iframe>'
+      : op.texto != null ? '<pre style="white-space:pre-wrap;font-size:.8rem;margin:0">' + esc(String(op.texto).slice(0, 20000)) + '</pre>'
+      : (op.html || "");
+    var m = abrirModal('<div class="vp" style="display:flex;flex-direction:column;gap:12px;height:100%">' +
+      '<div class="fl-cab"><div><h2>' + esc(op.titulo || "Vista previa") + '</h2><p class="mdl-p">' + (bloqueado ? 'Puedes verlo aquí. Como cliente, solo se descargan tu estado de deuda, tu reputación y tus datos personales.' : 'Revísalo antes de descargarlo.') + '</p></div>' +
+        '<div class="vp-zoom" role="group" aria-label="Zoom" style="display:flex;flex-wrap:nowrap;gap:6px;flex:0 0 auto"><button type="button" class="rc-sec" data-vp-z="-1" aria-label="Alejar">−</button><button type="button" class="rc-sec" data-vp-z="0" aria-label="Tamaño normal">100%</button><button type="button" class="rc-sec" data-vp-z="1" aria-label="Acercar">+</button></div></div>' +
+      '<div class="vp-hoja" style="flex:1 1 auto;min-height:0;overflow:auto;border:1px solid var(--linea, #E6E8EF);border-radius:12px;background:#fff;padding:12px;touch-action:pan-x pan-y pinch-zoom"><div class="vp-escala" style="transform-origin:0 0">' + cuerpo + '</div></div>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button>' + (bloqueado || !op.alDescargar ? '' : '<button type="button" class="rc-btn" id="vp-bajar">' + esc(op.boton || ("Descargar" + (op.formato ? " en " + op.formato : ""))) + '</button>') + '</div></div>',
+      "mdl-vista-previa");
+    m.el.style.cssText += ";width:min(96vw,1100px);max-width:none;height:min(94dvh,1000px);max-height:none;display:flex;flex-direction:column";
+    var fr = m.el.querySelector("[data-vp-srcdoc]"); if (fr) fr.srcdoc = op.srcdoc;
+    var z = 1, escala = m.el.querySelector(".vp-escala");
+    m.el.querySelector(".vp-zoom").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-vp-z]"); if (!b) return;
+      var d = +b.getAttribute("data-vp-z"); z = d === 0 ? 1 : Math.max(0.5, Math.min(3, Math.round((z + d * 0.25) * 100) / 100));
+      escala.style.transform = "scale(" + z + ")"; m.el.querySelector('[data-vp-z="0"]').textContent = Math.round(z * 100) + "%";
+    });
+    var bj = m.el.querySelector("#vp-bajar");
+    if (bj) bj.addEventListener("click", function () { m.cerrar(); if (op.alFinal) op.alFinal(); op.alDescargar(); });
+    m.el.querySelector("[data-cerrar]").addEventListener("click", function () { if (op.alFinal) op.alFinal(); });
+    return m;
+  }
+  // Tabla HTML con lo mismo que llevará el documento (para la vista previa de informes)
+  function tablaVistaPrevia(titulo, info, columnas, filas, totales) {
+    return '<h3 style="margin:0 0 6px">' + esc(titulo) + '</h3>' + ((info || []).length ? '<p class="db-sub" style="margin:0 0 10px">' + info.map(function (p) { return esc(p[0]) + ': <b>' + esc(p[1]) + '</b>'; }).join(" · ") + '</p>' : '') +
+      '<div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr>' + columnas.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join("") + '</tr></thead><tbody>' +
+      filas.slice(0, 500).map(function (f) { return '<tr>' + f.map(function (x) { return '<td>' + esc(x == null ? "" : x) + '</td>'; }).join("") + '</tr>'; }).join("") +
+      (filas.length > 500 ? '<tr><td colspan="' + columnas.length + '">… y ' + (filas.length - 500) + ' filas más (van en el archivo)</td></tr>' : '') + '</tbody></table></div>' +
+      ((totales || []).length ? '<p style="margin:10px 0 0">' + totales.map(function (t) { return esc(t[0]) + ': <b>' + esc(t[1]) + '</b>'; }).join(" · ") + '</p>' : '');
+  }
+  // guardarArchivo(nombre, datos, op): primero la vista previa; op.directo = sin vista previa (ya se mostró antes)
+  function guardarArchivo(nombre, datos, op) {
+    op = op || {};
+    if (!op.directo) {
+      var tipo = /\.pdf$/i.test(nombre) ? "PDF" : /\.png$/i.test(nombre) ? "PNG" : /\.xlsx$/i.test(nombre) ? "Excel" : /\.csv$/i.test(nombre) ? "Excel (CSV)" : /\.json$/i.test(nombre) ? "JSON" : "archivo";
+      var blobV = datos instanceof Blob ? datos : new Blob([datos], { type: tipo === "PDF" ? "application/pdf" : "text/plain" });
+      var urlV = (tipo === "PDF" || tipo === "PNG") ? URL.createObjectURL(tipo === "PDF" && blobV.type !== "application/pdf" ? new Blob([blobV], { type: "application/pdf" }) : blobV) : "";
+      var verOp = { titulo: op.titulo || nombre, formato: tipo, permitidoCliente: op.permitidoCliente, alDescargar: function () { guardarArchivo(nombre, datos, Object.assign({}, op, { directo: true })); },
+        alFinal: function () { if (urlV) setTimeout(function () { URL.revokeObjectURL(urlV); }, 3000); } };
+      if (tipo === "PNG") verOp.img = urlV;
+      else if (tipo === "PDF") verOp.url = urlV;
+      else if (typeof datos === "string") verOp.texto = datos.replace(/^\uFEFF/, "");
+      else verOp.html = '<p class="perfil-nota">Este archivo (' + esc(nombre) + ') no tiene vista previa. Descárgalo para abrirlo.</p>';
+      vistaPrevia(verOp);
+      return;
+    }
+    if (rol === "cliente" && !op.permitidoCliente) return;   // (punto 38) el cliente no descarga más que lo permitido
     function porEnlace() {
       var blob = datos instanceof Blob ? datos : new Blob([datos], { type: "application/octet-stream" });
       var url = URL.createObjectURL(blob);
@@ -5127,14 +5198,21 @@
     if (an.kpis.length) o.info = o.info.filter(function (p) {
       return !/^(Productos|Unidades en stock|Valor del stock|Sin stock|Stock bajo|N\.º de ventas|Total vendido|Ticket promedio|Clientes con deuda|Deuda total|Total atrasado|Clientes$|Total comprado|N\.º de abonos|Total abonado|Clientes que abonaron)/.test(p[0]);
     });
+    // (01-dic-2026, punto 29) Primero se ve; recién al tocar «Descargar» se arma el archivo y se registra la descarga
+    if (!o.directo) {
+      vistaPrevia({ titulo: o.titulo, formato: o.formato === "pdf" ? "PDF" : "Excel", permitidoCliente: o.permitidoCliente,
+        html: tablaVistaPrevia(o.titulo, o.info, o.columnas, filasTxt, totales),
+        alDescargar: function () { exportarDocumento(Object.assign({}, o, { directo: true })); } });
+      return Promise.resolve();
+    }
     registrarDescarga(o, filasTxt, totales, pie, an);
     return logosDocumento().then(function (logos) {
-      if (o.formato === "pdf") return guardarArchivo(o.archivo + ".pdf", pdfDocumento({ titulo: o.titulo, tipo: o.tipo, info: o.info, columnas: o.columnas, filas: filasTxt, totales: totales, pie: pie, kpis: an.kpis, graficos: an.graficos }, logos));
+      if (o.formato === "pdf") return guardarArchivo(o.archivo + ".pdf", pdfDocumento({ titulo: o.titulo, tipo: o.tipo, info: o.info, columnas: o.columnas, filas: filasTxt, totales: totales, pie: pie, kpis: an.kpis, graficos: an.graficos }, logos), { directo: true, permitidoCliente: o.permitidoCliente });
       return cargarExcelJs().then(function (X) {
-        return excelDocumento({ titulo: o.titulo, info: o.info, columnas: o.columnas, filas: o.filas, esPesos: o.esPesos, totales: totales, pie: pie, kpis: an.kpis, graficos: an.graficos }, logos, X).then(function (b) { guardarArchivo(o.archivo + ".xlsx", b); });
+        return excelDocumento({ titulo: o.titulo, info: o.info, columnas: o.columnas, filas: o.filas, esPesos: o.esPesos, totales: totales, pie: pie, kpis: an.kpis, graficos: an.graficos }, logos, X).then(function (b) { guardarArchivo(o.archivo + ".xlsx", b, { directo: true, permitidoCliente: o.permitidoCliente }); });
       }).catch(function () {
         // Sin conexión al generador de Excel: se descarga igual en CSV (abre en Excel, sin logos)
-        descargarCSV(o.archivo + ".csv", o.columnas, filasTxt);
+        guardarArchivo(o.archivo + ".csv", csvDe(o.columnas, filasTxt), { directo: true, permitidoCliente: o.permitidoCliente });
       });
     });
   }
@@ -6252,6 +6330,12 @@
         '<tr><th scope="row">Marca</th><td>' + esc(pr.marca || "—") + '</td></tr>' +
         '<tr><th scope="row">Contenido neto</th><td>' + esc(pr.contenido || "—") + '</td></tr>' +
         '<tr><th scope="row">Categoría</th><td>' + esc(pr.categoria || "—") + (pr.subcategoria ? ' › ' + esc(pr.subcategoria) : '') + '</td></tr>' +
+        // (01-dic-2026, punto 3) Ubicación en el local: la actual y la que tenía al registrarse
+        '<tr><th scope="row">Ubicación en el local</th><td>' + esc(pr.ubicacion || "—") + '</td></tr>' +
+        '<tr><th scope="row">Registrado</th><td>' + (function () {
+          var r = pr.registro || {}, b0 = (pr.bitacora || [])[0], f0 = r.fecha ? new Date(r.fecha) : b0 && b0.fecha ? new Date(b0.fecha) : null, u0 = r.fecha ? r.ubicacion : pr.ubicacion;
+          return (f0 ? fechaCorta(f0) + ', ' + horaDe(f0) + ' h' : '—') + (u0 ? ' · en ' + esc(u0) : ' · sin ubicación') + (r.quien ? ' · por ' + esc(r.quien) : '');
+        })() + '</td></tr>' +
         '<tr><th scope="row">Unidad de medida</th><td>' + esc((MEDIDAS.filter(function (x) { return x[0] === (pr.medida || "un"); })[0] || MEDIDAS[0])[1]) + '</td></tr>' +
         '<tr><th scope="row">Costo</th><td>' + pesos(f.costo) + '</td></tr>' +
         '<tr><th scope="row">Valor neto · IVA</th><td>' + pesos(f.neto) + ' · ' + pesos(f.iva) + '</td></tr>' +
@@ -6683,7 +6767,8 @@
         // (30-nov-2026) Si al modificar no se cambió nada, no se registra ningún movimiento (sería un registro vacío)
         if (!nuevo && relatoCambios(antes, ahora) === "Se guardó el producto sin cambios." && q("#inv-vence").value === venceDe(pr)) { m.cerrar(); return; }
         if (nuevo) {
-          var nuevoPr = { sku: sku, barra: barra, nombre: nombre, valor: valor, costo: costo, stock: stock, emoji: emoji, categoria: cat, subcategoria: sub, medida: medida, foto: foto, ubicacion: ubicacion, marca: marca, contenido: contenido, bitacora: [] };
+          var nuevoPr = { sku: sku, barra: barra, nombre: nombre, valor: valor, costo: costo, stock: stock, emoji: emoji, categoria: cat, subcategoria: sub, medida: medida, foto: foto, ubicacion: ubicacion, marca: marca, contenido: contenido, bitacora: [],
+            registro: { fecha: new Date().toISOString(), ubicacion: ubicacion, quien: quienSoy() } };   // (01-dic-2026, punto 3) dónde y cuándo se registró
           anotarBitacora(nuevoPr, "Se creó el producto «" + nombre + "» en la categoría " + (cat || "sin categoría") + (sub ? " › " + sub : "") +
             ", con un stock inicial de " + stock + " unidades, costo de " + pesos(costo) + " y precio de venta de " + pesos(valor) +
             " (margen de " + finanzasProducto(ahora).sobreVenta + "% sobre la venta).");
@@ -8709,7 +8794,15 @@
   }, true);
 
   // ===================== Utilidades: imprimir y código de barras en SVG =====================
-  function imprimirHtml(titulo, cuerpo, css) {
+  // (01-dic-2026, puntos 29 y 38) Imprimir o guardar en PDF también pasa por la vista previa; el cliente solo la ve
+  // (salvo lo permitido: op.permitidoCliente)
+  function imprimirHtml(titulo, cuerpo, css, op) {
+    op = op || {};
+    var doc = '<!doctype html><html lang="es"><head><meta charset="utf-8"><style>' + (css || "") + 'body{margin:12px;font-family:"Inter","Segoe UI",Arial,sans-serif}</style></head><body>' + cuerpo + '</body></html>';
+    vistaPrevia({ titulo: titulo, srcdoc: doc, permitidoCliente: op.permitidoCliente, boton: "Imprimir o guardar en PDF",
+      alDescargar: function () { imprimirHtmlDirecto(titulo, cuerpo, css); } });
+  }
+  function imprimirHtmlDirecto(titulo, cuerpo, css) {
     var puente = puenteApp();
     if (puente && typeof puente.imprimir === "function") {
       var doc = '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc(titulo) + '</title>' +
@@ -8907,7 +9000,7 @@
       if (total > 1000 && !confirm("Vas a imprimir " + total + " etiquetas. ¿Continuar?")) return;
       var html = "";
       l.forEach(function (x) { for (var i = 0; i < x.n; i++) html += etiquetaHtml(x.pr, q("#et-tam").value, q("#et-cant").value); });
-      imprimirHtml("Etiquetas · " + NEGOCIO.nombre, html, CSS_ETQ);
+      imprimirHtmlDirecto("Etiquetas · " + NEGOCIO.nombre, html, CSS_ETQ);
     });
     // Descargar ▾: PDF con las etiquetas listas para imprimir, o Excel con el listado de etiquetas
     iniciarDescarga(m.el, "et-dl", function (fmt) {
@@ -9174,8 +9267,9 @@
   // formulario de firma con «Enviar al teléfono»), la compra en curso lleva lo que eligió: cuánto se fía, en cuántas
   // cuotas y con qué medio. El cliente lo ve en vivo en su teléfono, le llega un aviso (por si no tiene la app abierta)
   // y la oferta aparece en sus Autorizaciones. Al firmar en su teléfono, la venta se genera sola en la caja.
+  function periodoCaja() { var p = document.getElementById("cx-periodo"); return (p && p.value) || PERIODO_BASE; }
   function propuestaFiado(credito, cuotas, medio, auto) {
-    return { credito: Math.round(credito), cuotas: cuotas || 1, periodo: PERIODO_BASE, medio: medio || "Crédito F", auto: !!auto, fecha: new Date().toISOString() };
+    return { credito: Math.round(credito), cuotas: cuotas || 1, periodo: periodoCaja(), medio: medio || "Crédito F", auto: !!auto, fecha: new Date().toISOString() };
   }
   function ofrecerFiadoVA(prop, quitar) {
     if (!cx.va || !window.CREDI_DB) return null;
@@ -9203,11 +9297,13 @@
     var v = cx.va && window.CREDI_DB ? window.CREDI_DB.ventaActiva(cx.va) : null;
     if (!v || !v.clienteId || v.estado !== "caja" || autorizacionVigente(v, cx.items)) return;
     var cuo = document.getElementById("cx-cuotas"), cuotas = cuo ? parseInt(cuo.value, 10) || 1 : 1;
-    var clave = cred > 0 ? cred + "/" + cuotas + "/" + medio : "";
+    var clave = cred > 0 ? cred + "/" + cuotas + "/" + medio + "/" + periodoCaja() : "";
     if (clave === ultimaPropuesta) return;
     ultimaPropuesta = clave;
     if (cred > 0) { ofrecerFiadoVA(propuestaFiado(cred, cuotas, medio, true)); avisoVA("📲 " + (v.clienteNombre || "El cliente") + " ve en su teléfono que eligiste fiado: " + pesos(cred) + " en " + cuotas + (cuotas === 1 ? " cuota." : " cuotas.") + " Puede firmarlo allí."); }
-    else if (v.fiadoPropuesto && v.fiadoPropuesto.auto) ofrecerFiadoVA(null, true);
+    // (01-dic-2026, punto 36) Si la caja cambia a un medio que no es fiado, la oferta se retira del teléfono (desaparece
+    // «Continuar con la firma»), venga del medio de pago o del botón «Ofrecer fiado»
+    else if (v.ofreceFiado) ofrecerFiadoVA(null, true);
     pintarOfrecerFiado();
   }
   document.addEventListener("click", function (e) {
@@ -9215,8 +9311,16 @@
     if (!b || !cx.va || !window.CREDI_DB) return;
     var v = window.CREDI_DB.ventaActiva(cx.va);
     if (!v) return;
-    if (v.ofreceFiado) ofrecerFiadoVA(null, true);
-    else ofrecerFiadoVA(v.total ? propuestaFiado(v.total, parseInt((document.getElementById("cx-cuotas") || {}).value, 10) || 1, medioFiadoDe(cx.cli >= 0 ? clientes[cx.cli] : null), false) : null);
+    // (01-dic-2026, punto 36) Ofrecer el fiado deja «Medio de pago» en el fiado que corresponde (Crédito F si el cliente tiene
+    // contrato, Fiado Lite si no); quitarlo vuelve a Efectivo. Así la caja y el teléfono dicen siempre lo mismo.
+    var selM = document.getElementById("cx-medio"), medF = medioFiadoDe(cx.cli >= 0 ? clientes[cx.cli] : null);
+    if (v.ofreceFiado) {
+      ofrecerFiadoVA(null, true);
+      if (selM && esFiadoAlguno(selM.value)) { selM.value = "Efectivo"; selM.dispatchEvent(new Event("change")); }
+    } else {
+      ofrecerFiadoVA(v.total ? propuestaFiado(v.total, parseInt((document.getElementById("cx-cuotas") || {}).value, 10) || 1, medF, false) : null);
+      if (selM && [].some.call(selM.options, function (o) { return o.value === medF; }) && selM.value !== medF) { ultimaPropuesta = ""; selM.value = medF; selM.dispatchEvent(new Event("change")); }
+    }
     pintarOfrecerFiado();
     avisoVA(!v.ofreceFiado ? "📲 Se le ofreció el fiado a " + (v.clienteNombre || "el cliente") + ": ya puede autorizarlo y firmarlo desde su teléfono."
       : "Se quitó el ofrecimiento de fiado. Puedes firmar la compra aquí en la caja.");
@@ -9225,6 +9329,12 @@
   var avisoAutAbierto = false;
   function avisoAutorizacionCentro(v, a, alSeguir) {
     if (avisoAutAbierto) return;
+    // (01-dic-2026, punto 36) Si el cliente ya autorizó y firmó, la venta queda lista: se genera sola, sin otro clic
+    if (alSeguir && !document.querySelector(".mdl-velo")) {
+      avisoVA("✍ " + (v.clienteNombre || "El cliente") + " autorizó el fiado desde su teléfono: la venta se generó sola.");
+      if (window.CREDI_SONIDO && window.CREDI_SONIDO.aviso) { try { window.CREDI_SONIDO.aviso(); } catch (ex0) {} }
+      alSeguir(); return;
+    }
     avisoAutAbierto = true;
     var m = abrirModal('<div class="rc-cierre-aviso cx-aut-aviso">' +
       '<div class="rc-cierre-ico" aria-hidden="true">✍</div>' +
@@ -9359,8 +9469,14 @@
       if (rol === "negocio" && cx.va && document.getElementById("cx-cli")) { revisarVACaja(); pintarContadorActivas(); if (vaModalRefrescar) vaModalRefrescar(); }
       else if (rol === "negocio" && secActual === "caja") pintarContadorActivas();
       if (rol === "cliente" && CLIENTE && secActual === "compras-cli" && ccVer && !document.querySelector(".mdl-velo")) pintarDetalleCC();
+      // (01-dic-2026, punto 43) «Mis pedidos» sigue en vivo lo que pasa en la caja con el retiro (medio de pago, oferta de fiado)
+      if (rol === "cliente" && CLIENTE && secActual === "pedir" && !document.querySelector(".mdl-velo")) {
+        var fRet = window.CREDI_DB.estable((window.CREDI_DB.ventasActivasDeCliente(CLIENTE.id) || []).filter(function (x) { return x.pedido; }).map(function (x) { return [x.id, x.estado, x.ofreceFiado, x.fiadoPropuesto, x.pago, !!x.autorizacion, x.total]; }));
+        if (fRet !== firmaRetiroCaja) { var habia = firmaRetiroCaja !== null; firmaRetiroCaja = fRet; if (habia) dibujar("pedir"); }
+      }
     } catch (e) {}
   }, 1000);
+  var firmaRetiroCaja = null;
   // La venta de la caja terminó: si tiene cliente queda «cerrada» (el cliente ve el N.º de venta); si no, se borra
   function cerrarVACaja(venta, c) {
     if (!cx.va || !window.CREDI_DB) return;
@@ -9519,7 +9635,9 @@
         '<div class="cx-pago">' +
           '<div class="campo"><label for="cx-cupon">Cupón</label><div class="cx-fila"><input id="cx-cupon" autocomplete="off" placeholder="Código" style="text-transform:uppercase"><button type="button" class="rc-sec" id="cx-cupon-ok">Aplicar</button></div></div>' +
           '<div class="campo"><label for="cx-medio">Medio de pago</label><select id="cx-medio"></select></div>' +
-          '<div class="campo" id="cx-cuotas-caja" hidden><label for="cx-cuotas">Cuotas del fiado</label><select id="cx-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (n === CUOTA_BASE ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></div>' +
+          '<div class="campo" id="cx-cuotas-caja" hidden><label for="cx-cuotas">Cuotas del fiado</label><select id="cx-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (n === CUOTA_BASE ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select>' +
+            // (01-dic-2026, punto 36) Período de las cuotas: mensual, semanal o quincenal
+            '<label for="cx-periodo" class="cx-per-et">Período</label><select id="cx-periodo">' + PERIODOS.map(function (o) { return '<option' + (o === PERIODO_BASE ? " selected" : "") + '>' + o + '</option>'; }).join("") + '</select></div>' +
           '<label class="cd-chk"><input type="checkbox" id="cx-dos"> Otro medio</label></div>' +
         '<p class="campo-ayuda" id="cx-cupon-txt"></p>' +
         '<div class="cx-pago" id="cx-dos-caja" hidden><div class="campo"><label for="cx-monto1">Monto con el primer medio</label><input id="cx-monto1" type="number" min="1" step="1"></div>' +
@@ -9608,7 +9726,8 @@
       '<div class="tk-l"></div><div class="tk-c tk-b">' + svgBarras(v.id, 220, 36) + '<br>' + esc(v.id) + '</div>' +
       '<p class="tk-c tk-gracias">¡Gracias por su compra!</p><p class="tk-c tk-p">Comprobante interno emitido con CREDIBARRIO. No reemplaza la boleta o factura electrónica del SII.</p>';
   }
-  function imprimirComprobante(v, c) { imprimirHtml("Comprobante " + v.id, comprobanteHtml(v, c), CSS_TICKET); }
+  // La boleta que imprime el negocio en la caja va directo a la impresora (no es una descarga); el cliente solo la ve
+  function imprimirComprobante(v, c) { (rol === "negocio" ? imprimirHtmlDirecto : imprimirHtml)("Comprobante " + v.id, comprobanteHtml(v, c), CSS_TICKET); }
   // ----- Cierre de caja: ventas, medios de pago y efectivo esperado del turno o del día -----
   // Cierre de caja del turno: 1) clave del administrador, 2) cajero, 3) conteo de monedas y billetes, 4) cuadratura
   // (saldo inicial + ventas en efectivo + abonos en efectivo = efectivo que debería haber) y detalle de ventas por medio de pago.
@@ -9729,7 +9848,7 @@
     }
     function imprimir(d, r) {
       var ahora = r ? new Date(r.fecha) : new Date();
-      imprimirHtml("Cierre de caja", '<div class="tk-c"><div class="tk-n">' + esc(NEGOCIO.nombre) + '</div>CIERRE DE CAJA' + (r ? ' ' + esc(r.id) : '') + '<br>' + fechaCorta(ahora) + ', ' + horaDe(ahora) + ' h</div><div class="tk-l"></div>' +
+      imprimirHtmlDirecto("Cierre de caja", '<div class="tk-c"><div class="tk-n">' + esc(NEGOCIO.nombre) + '</div>CIERRE DE CAJA' + (r ? ' ' + esc(r.id) : '') + '<br>' + fechaCorta(ahora) + ', ' + horaDe(ahora) + ' h</div><div class="tk-l"></div>' +
         '<div>Cajero: ' + esc(nomC) + (multi ? ' (puesto ' + numPuesto(cj.n) + ')' : '') + '<br>' + (multi ? 'Desde: ' : 'Turno desde: ') + fechaCorta(ini) + ', ' + horaDe(ini) + ' h</div><div class="tk-l"></div><table>' +
         DENOM.map(function (x) { var n = d.conteo.detalle[x[0]] || 0; return '<tr><td>' + pesos(x[0]) + ' × ' + n + '</td><td class="r">' + pesos(n * x[0]) + '</td></tr>'; }).join("") +
         '<tr class="tk-t"><td>TOTAL EN CAJA</td><td class="r">' + pesos(d.contado) + '</td></tr></table><div class="tk-l"></div><table>' +
@@ -10521,7 +10640,9 @@
         var v = DBV.ventaActiva(cx.va);
         if (!v || v.estado !== "caja") return;
         var c = cx.cli >= 0 ? clientes[cx.cli] : null;
-        var datos = { items: itemsVA(cx.items), total: total(), clienteId: c ? c.id : "", clienteNombre: c ? c.nombre + " " + c.apellido : "", pedido: cx.pedido || "" };
+        var datos = { items: itemsVA(cx.items), total: total(), clienteId: c ? c.id : "", clienteNombre: c ? c.nombre + " " + c.apellido : "", pedido: cx.pedido || "",
+          // (01-dic-2026, punto 37) Con qué medio(s) y cuánto paga: el cliente lo ve en vivo bajo el total
+          pago: (function () { try { return partes().filter(function (x) { return x.monto > 0; }).map(function (x) { return { medio: x.medio, monto: Math.round(x.monto) }; }); } catch (e) { return []; } })() };
         // Si el cliente acaba de escanear el QR y la caja aún no lo sabe, no se le quita
         if (!datos.clienteId && v.clienteId && v.clienteId !== cx.vaCli) { delete datos.clienteId; delete datos.clienteNombre; }
         var f = JSON.stringify(datos);
@@ -10796,7 +10917,7 @@
       $("cx-cupon-txt").textContent = v.ok ? "✓ " + v.msg + " (−" + pesos(v.monto) + ")" : v.msg;
       cx.cupon = v.ok ? v.cupon.codigo : null; pintar();
     });
-    ["cx-medio", "cx-medio2", "cx-dos", "cx-monto1", "cx-cuotas"].forEach(function (id) { $(id).addEventListener(id === "cx-monto1" ? "input" : "change", function () {
+    ["cx-medio", "cx-medio2", "cx-dos", "cx-monto1", "cx-cuotas", "cx-periodo"].forEach(function (id) { $(id).addEventListener(id === "cx-monto1" ? "input" : "change", function () {
       if (id === "cx-dos" && this.checked && !$("cx-monto1").value) $("cx-monto1").value = Math.round(total() / 2);
       pintar();
     }); });
@@ -10938,7 +11059,7 @@
       if (credito + lite > 0) {
         venta.credito = credito + lite;
         venta.cuotas = parseInt($("cx-cuotas").value, 10) || 1;
-        venta.periodo = PERIODO_BASE;
+        venta.periodo = ($("cx-periodo") && $("cx-periodo").value) || PERIODO_BASE;
         if (lite > 0) venta.fiadoLite = true;
       }
       if (cv && cv.ok) venta.descuento = { codigo: cv.cupon.codigo, monto: cv.monto };
@@ -11724,7 +11845,7 @@
       e.preventDefault();
       var o = datos(), n = Math.max(1, Math.min(60, Math.round(Number($("st-copias").value) || 1))), html = "";
       for (var i = 0; i < n; i++) html += stickerHtml(o);
-      imprimirHtml("Stickers · " + NEGOCIO.nombre, html, CSS_ST);
+      imprimirHtmlDirecto("Stickers · " + NEGOCIO.nombre, html, CSS_ST);
     });
     previa();
   }
@@ -11830,7 +11951,7 @@
       var falta = q.falta != null ? q.falta : Math.max(0, (q.monto || 0) - (q.pagado || 0));
       return [q.venta, q.n + " de " + q.de, fechaCorta(new Date(q.fecha)), q.monto || 0, q.pagado || 0, falta, EST_CUOTA[q.estado] || q.estado || ""];
     });
-    return exportarDocumento({ formato: "pdf", tipo: "informe", archivo: "informe-deuda-" + cliente.id, titulo: "Informe de deuda",
+    return exportarDocumento({ formato: "pdf", tipo: "informe", archivo: "informe-deuda-" + cliente.id, titulo: "Informe de deuda", permitidoCliente: true,
       info: infoDocumento("Informe de deuda", [["Cliente", cliente.nombre], ["ID del cliente", cliente.id], ["RUT del cliente", cliente.rut || "—"], ["Teléfono", cliente.telefono || "—"]].concat(resumen)),
       columnas: ["Compra", "Cuota", "Vence", "Monto", "Abonado", "Pendiente", "Estado"], filas: filas, esPesos: function (i) { return i >= 3 && i <= 5; } });
   }
@@ -14112,7 +14233,13 @@
           (paraNegocio ? '<td class="pk-chk"><input type="checkbox" data-pk-rec="' + esc(z.sku) + '"' + (z.recogido ? ' checked' : '') + (marcar ? '' : ' disabled') + ' aria-label="Recolectado: ' + esc(z.nombre) + '"' + (z.recogido && z.recogidoEn ? ' title="Recolectado ' + horaDe(new Date(z.recogidoEn)) + ' h' + (z.recogidoPor ? ' por ' + esc(z.recogidoPor) : '') + '"' : '') + '></td>' +
             '<td class="pk-ubic">' + (u ? '📍 ' + esc(u) : '<span class="db-sub">Sin ubicación</span>') + '</td>' : '') +
           '<td class="inv-sku">' + esc(z.sku) + '</td><td class="pk-prod"><span aria-hidden="true">' + (z.emoji || "📦") + '</span> ' + esc(z.nombre) + '</td><td class="num pk-cant">' + z.cantidad + ' ' + medidaCorta(z) + '</td><td class="num pk-val">' + pesos(z.valor) + '</td><td class="num db-monto pk-sub">' + pesos(z.cantidad * z.valor) + '</td>' +
-          (!paraNegocio && abierto ? '<td class="pk-rc">' + (z.recogido ? '<span class="pk-rec si">✔ Recolectado</span>' : '<span class="pk-rec">⏳ Pendiente</span>') + '</td>' : '') + '</tr>';
+          (!paraNegocio && abierto ? '<td class="pk-rc">' + (z.recogido ? '<span class="pk-rec si">✔ Recolectado</span>' : '<span class="pk-rec">⏳ Pendiente</span>') + '</td>' : '') + '</tr>' +
+          // (01-dic-2026, punto 40) Producto no disponible: el negocio lo marca (con o sin reemplazo) y el cliente responde
+          (abierto && z.noDisponible ? '<tr class="pk-nd"><td colspan="' + (cols + 1 + (!paraNegocio ? 1 : 0)) + '"><b>' + esc(z.nombre) + ' no está disponible.</b> ' +
+            (z.noDisponible.reemplazo ? 'Reemplazo ofrecido: ' + z.noDisponible.reemplazo.cantidad + ' × ' + esc(z.noDisponible.reemplazo.nombre) + ' (' + pesos(Math.round(z.noDisponible.reemplazo.cantidad * z.noDisponible.reemplazo.valor)) + ').' : 'Sin reemplazo.') +
+            (paraNegocio ? ' Esperando la respuesta del cliente.' : ' <span class="pk-nd-acc">' + (z.noDisponible.reemplazo ? '<button type="button" class="rc-btn" data-pk-nd-resp="aceptar" data-pk-nd-sku="' + esc(z.sku) + '">Aceptar reemplazo</button>' : '') +
+              '<button type="button" class="rc-sec" data-pk-nd-resp="quitar" data-pk-nd-sku="' + esc(z.sku) + '">Quitar del pedido</button></span>') + '</td></tr>'
+          : marcar && !z.recogido ? '<tr class="pk-nd-fila"><td colspan="' + (cols + 1) + '"><button type="button" class="rc-sec pk-nd-btn" data-pk-nodisp="' + esc(z.sku) + '">No está disponible…</button></td></tr>' : '');
       }).join("") +
       '</tbody><tfoot><tr><th colspan="' + cols + '">Total a pagar en el negocio al retirar</th><th class="num">' + pesos(p.total) + '</th>' + (!paraNegocio && abierto ? '<th></th>' : '') + '</tr></tfoot></table></div>' +
       (paraNegocio && abierto && p.items.some(function (z) { return !ubicacionDe(z); }) ? '<p class="perfil-nota">Agrega la ubicación de cada producto en Inventario (al modificarlo) para recorrer el local en orden.</p>' : '');
@@ -14130,7 +14257,9 @@
     var abierto = pkAbierto(p), n = (p.chat || []).length, con = paraNegocio ? p.cliente : p.negocio;
     if (!abierto && !n) return '';
     var cuerpo = '<div class="pk-chat-msjs" data-pk-msjs="' + esc(p.id) + '">' + chatMsjs(p, paraNegocio) + '</div>' +
-      (abierto ? '<form class="pk-chat-form" data-pk-chat="' + esc(p.id) + '"><input type="text" maxlength="400" autocomplete="off" placeholder="Escribe un mensaje para ' + esc(con) + '…" aria-label="Mensaje del pedido ' + esc(p.id) + '"><button type="submit" class="rc-btn">Enviar</button></form>' : '');
+      // (01-dic-2026, punto 40) Desde «Listo para retirar» el chat queda cerrado (solo lectura)
+      (abierto && p.estado === "listo" ? '<p class="pk-chat-vacio">El pedido está listo para retirar: el chat quedó cerrado.</p>' : '') +
+      (abierto && p.estado !== "listo" ? '<form class="pk-chat-form" data-pk-chat="' + esc(p.id) + '"><input type="text" maxlength="400" autocomplete="off" placeholder="Escribe un mensaje para ' + esc(con) + '…" aria-label="Mensaje del pedido ' + esc(p.id) + '"><button type="submit" class="rc-btn">Enviar</button></form>' : '');
     return abierto ? '<section class="pk-chat"><h4>💬 Chat del pedido <small>con ' + esc(con) + '</small></h4>' + cuerpo + '</section>'
       : '<details class="pk-chat"><summary>💬 Chat del pedido (' + n + ' mensaje' + (n === 1 ? '' : 's') + ')</summary>' + cuerpo + '</details>';
   }
@@ -14179,12 +14308,25 @@
         '<p class="db-sub">Pedido el ' + fechaCorta(new Date(p.creadoEn)) + ', ' + horaDe(new Date(p.creadoEn)) + ' h · <span data-pk-desde="' + esc(p.creadoEn) + '">' + haceTiempoDesde(p.creadoEn) + '</span>' +
         (abierto ? '' : ' · ' + (p.estado === "retirado" ? 'retirado' : 'cancelado') + ' el ' + fechaCorta(momentoDe(p, p.estado) || new Date()) + ', ' + horaDe(momentoDe(p, p.estado) || new Date()) + ' h') + '</p></div>' +
         '<span class="estado-chip pk-chip-' + p.estado + '">' + PK_NOMBRE[p.estado] + '</span></div>' +
-      retiroPedidoHtml(p, abierto) + pasosPedido(p) + (editando ? editorPedido(p) : detallePedido(p, paraNegocio)) +
+      retiroPedidoHtml(p, abierto) + (!paraNegocio && abierto ? retiroEnCajaHtml(p) : '') + pasosPedido(p) + (editando ? editorPedido(p) : detallePedido(p, paraNegocio)) +
       // (19-nov-2026) Cada pedido para retiro lleva su código QR: en la caja muestra sus productos y su valor
       (abierto ? '<div class="pk-qr-caja"><div class="cn-qr-chico" data-pk-qr="' + esc(p.id) + '" title="Código del pedido ' + esc(p.id) + '"></div>' +
         '<small>' + (paraNegocio ? 'El cliente muestra este código en la caja: aparecen sus productos y su valor.' : 'Muestra este código en la caja al retirar: el cajero ve tu pedido y su valor.') + '</small></div>' : '') +
       '<div class="pk-meta"><span>💵 Pago: <b>realiza el pago en el negocio al retirar en el local</b></span>' + (p.nota ? '<span>📝 Nota: ' + esc(p.nota) + '</span>' : '') + (p.editadoEn ? '<span>✏️ Modificado por el cliente ' + horaDe(new Date(p.editadoEn)) + ' h</span>' : '') + (p.ventaId ? '<span>🧾 Venta ' + esc(p.ventaId) + '</span>' : '') + (p.motivo ? '<span>Motivo: ' + esc(p.motivo) + '</span>' : '') + '</div>' +
       (acc ? '<div class="mdl-acc pk-acc">' + acc + '</div>' : '') + chatPedido(p, paraNegocio) + '</article>';
+  }
+  // (01-dic-2026, punto 43) Cuando el cliente está retirando su pedido en la caja, lo que pasa allí (el medio de pago y la
+  // oferta de fiado para autorizar) se ve en el mismo pedido, en «Mis pedidos»: no tiene que ir a Autorizaciones.
+  function retiroEnCajaHtml(p) {
+    var DB = window.CREDI_DB, v = null;
+    try { v = (DB.ventasActivasDeCliente(CLIENTE.id) || []).filter(function (x) { return x.pedido === p.id && vaAbierta(x); })[0] || null; } catch (e) {}
+    if (!v) return "";
+    var a = v.autorizacion, fp = v.fiadoPropuesto;
+    return '<div class="cc-aut pk-en-caja' + (autorizacionVigente(v) ? ' ok' : '') + '"><div><b>Tu pedido está en la caja (' + esc(v.numero) + ')</b>' +
+      '<span>Total ' + pesos(v.total) + ((v.pago || []).length ? ' · pagas con ' + v.pago.map(function (x) { return esc(x.medio) + ' ' + pesos(x.monto); }).join(" + ") : '') + '</span>' +
+      (autorizacionVigente(v) ? '<span>Autorizaste el fiado: ' + pesos(a.credito) + ' en ' + a.cuotas + (a.cuotas === 1 ? ' cuota' : ' cuotas') + '.</span>'
+        : v.ofreceFiado ? '<span>El cajero te ofrece pagar con fiado' + (fp ? ': ' + pesos(fp.credito) + ' en ' + fp.cuotas + (fp.cuotas === 1 ? ' cuota ' : ' cuotas ') + String(fp.periodo || PERIODO_BASE).toLowerCase() : '') + '.</span>' : '') + '</div>' +
+      (v.ofreceFiado && !autorizacionVigente(v) ? '<button type="button" class="rc-btn" data-au-va-firmar="' + esc(v.id) + '">Revisar y firmar</button>' : '<button type="button" class="rc-sec" data-au-va-ver="' + esc(v.id) + '">Ver en vivo</button>') + '</div>';
   }
   // (13-nov-2026) Horario de retiro elegido por el cliente y el plazo de 2 horas para pasar a buscarlo
   function horaCorta(d) { return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
@@ -14312,6 +14454,34 @@
     inp.value = "";
     if (pkEstados) pkEstados[id] = firmaPedido(p);
     var m = card.querySelector(".pk-chat-msjs"); if (m) { m.innerHTML = chatMsjs(p, rol === "negocio"); m.scrollTop = m.scrollHeight; }
+  });
+  // (01-dic-2026, punto 40) No disponible (negocio) y respuesta del cliente
+  contenido.addEventListener("click", function (e) {
+    if (!enPedidos() || !e.target.closest) return;
+    var nd = e.target.closest("[data-pk-nodisp]"), rs = e.target.closest("[data-pk-nd-resp]");
+    if (!nd && !rs) return;
+    var card = e.target.closest("[data-pk-card]"); if (!card) return;
+    var id = card.getAttribute("data-pk-card"), neg = card.getAttribute("data-pk-neg");
+    if (rs) {
+      var acc = rs.getAttribute("data-pk-nd-resp");
+      if (acc === "quitar" && !confirm("¿Quitar este producto de tu pedido?")) return;
+      try { var p1 = window.CREDI_DB.responderNoDisponible(neg, id, rs.getAttribute("data-pk-nd-sku"), acc); if (pkEstados) pkEstados[id] = firmaPedido(p1); } catch (ex) { alert(ex.message); return; }
+      repintarTarjeta(id); return;
+    }
+    var sku = nd.getAttribute("data-pk-nodisp"), ped = pedidoPorId(id), z = ped && ped.items.filter(function (x) { return x.sku === sku; })[0];
+    if (!z) return;
+    var m = abrirModal('<h2>' + esc(z.nombre) + ' no está disponible</h2><p class="mdl-p">El cliente recibe el aviso. Puedes ofrecerle el producto más parecido: escanéalo o digita su código, o elígelo de la lista. El cliente lo acepta o lo quita del pedido.</p>' +
+      '<div class="mdl-grid"><div class="campo"><label for="nd-cod">Código del reemplazo (opcional)</label><input id="nd-cod" autocomplete="off" inputmode="numeric" placeholder="Escanea o digita el código"></div>' +
+      '<div class="campo"><label for="nd-sel">O elígelo</label><select id="nd-sel"><option value="">Sin reemplazo</option>' + INVENTARIO.filter(function (x) { return !x.inactivo && x.sku !== sku; }).map(function (x) { return '<option value="' + esc(x.sku) + '">' + esc(x.nombre) + ' · ' + pesos(x.valor) + '</option>'; }).join("") + '</select></div>' +
+      '<div class="campo"><label for="nd-cant">Cantidad</label><input id="nd-cant" type="number" min="1" step="1" value="' + esc(z.cantidad) + '"></div></div>' +
+      '<p class="mdl-error" id="nd-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="nd-ok">Avisar al cliente</button></div>', "mdl-chica");
+    var cod = m.el.querySelector("#nd-cod"); botonEscanear(cod, "Escanear el producto de reemplazo", true);
+    m.el.querySelector("#nd-ok").addEventListener("click", function () {
+      var rem = cod.value.trim() || m.el.querySelector("#nd-sel").value;
+      try { var p2 = window.CREDI_DB.marcarNoDisponible(neg, id, sku, rem, Number(m.el.querySelector("#nd-cant").value) || z.cantidad, quienNegocio()); if (pkEstados) pkEstados[id] = firmaPedido(p2); }
+      catch (ex) { m.el.querySelector("#nd-err").textContent = ex.message; return; }
+      m.cerrar(); repintarTarjeta(id); pkMsg("Se avisó al cliente: " + z.nombre + " no está disponible.");
+    });
   });
   // Vecino de oro (Puntos CrediBarrio): prioridad en los pedidos para retirar
   function esOro(clienteId) { var r = window.CREDI_DB && window.CREDI_DB.puntosDe && NEGOCIO.id ? window.CREDI_DB.puntosDe(NEGOCIO.id, clienteId) : null; return r && r.activo && r.aceptado && r.nivel === "oro" ? 1 : 0; }
@@ -14493,6 +14663,9 @@
   }
   function detalleVA(v) {
     var neg = (CLIENTE.detalleNegocios || []).filter(function (n) { return n.id === v.negocioId; })[0], a = v.autorizacion, h = tablaItemsVA(v, v.estado === "cliente");
+    // (01-dic-2026, punto 37) Bajo el total: con qué medio y cuánto está pagando (lo que eligió el cajero)
+    if (v.estado === "caja" && (v.pago || []).length && v.items.length)
+      h += '<p class="cc-pago-vivo">Pagas con ' + v.pago.map(function (x) { return '<b>' + esc(x.medio) + '</b> ' + pesos(x.monto); }).join(" + ") + '</p>';
     if (vaAbierta(v) && v.items.length) {
       if (autorizacionVigente(v)) h += '<div class="cc-aut ok"><div><b>✍ Autorizaste pagar con fiado</b><span>' + pesos(a.credito) + ' en ' + a.cuotas + (a.cuotas === 1 ? ' cuota' : ' cuotas') + ' · firmado el ' + fechaHora(new Date(a.fecha)) + '</span></div>' +
         '<button type="button" class="rc-sec permitir" data-ver-firma="' + esc(JSON.stringify({ id: v.numero, firma: a.firma })) + '">Ver mi firma</button></div>';
@@ -14564,7 +14737,9 @@
     var m = abrirModal('<h2>Pagar con fiado</h2><p class="mdl-p">Compra <b>' + esc(v.numero) + '</b> en ' + esc(neg.nombre) + ' por <b>' + pesos(v.total) + '</b>' + (monto < v.total ? ': con fiado <b>' + pesos(monto) + '</b> y el resto en la caja' : '') + '. ' + (neg.monto > 0 ? 'Tu cupo disponible: ' + pesos(neg.disponible) + '.' : '') + '</p>' +
       (fp ? '<p class="campo-ayuda">El cajero eligió ' + fp.cuotas + (fp.cuotas === 1 ? ' cuota' : ' cuotas') + '. Puedes cambiarlo si prefieres otro plazo.</p>' : '') +
       '<div class="campo"><label for="cc-cuotas">¿En cuántas cuotas?</label><select id="cc-cuotas">' + CUOTAS_OPC.map(function (n) { return '<option value="' + n + '"' + (fp && fp.cuotas === n ? " selected" : "") + '>' + n + (n === 1 ? ' cuota' : ' cuotas') + ' de ' + pesos(Math.round(monto / n)) + '</option>'; }).join("") + '</select></div>' +
-      '<p class="campo-ayuda">Pagos ' + PERIODO_BASE.toLowerCase() + 'es, sin intereses ni recargos. En el siguiente paso firmas el consentimiento con tu RUT y tu firma.</p>' +
+      // (01-dic-2026, punto 36) El cliente ve y puede elegir el período de las cuotas (parte en el que eligió la caja)
+      '<div class="campo"><label for="cc-periodo">¿Cada cuánto pagas?</label><select id="cc-periodo">' + ["Semanal", "Quincenal", "Mensual"].map(function (o) { return '<option' + (o === ((fp && fp.periodo) || PERIODO_BASE) ? " selected" : "") + '>' + o + '</option>'; }).join("") + '</select></div>' +
+      '<p class="campo-ayuda">Sin intereses ni recargos. En el siguiente paso firmas el consentimiento con tu RUT y tu firma.</p>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cc-seguir">Continuar a la firma</button></div>', "mdl-chica");
     // (auditoría 28-nov-2026) CUOTAS EN VIVO entre el teléfono y la caja: lo que el cliente elige aquí llega solo al selector
     // de cuotas de la caja, y si el cajero cambia las cuotas mientras este formulario está abierto, aquí se actualiza.
@@ -14586,13 +14761,14 @@
     m.el.querySelector("#cc-seguir").addEventListener("click", function () {
       var cuotas = parseInt(m.el.querySelector("#cc-cuotas").value, 10) || 1;
       m.cerrar();
-      var sim = { id: v.numero, fecha: new Date(), items: v.items, total: v.total, credito: monto, cuotas: cuotas, periodo: PERIODO_BASE };
+      var perSel = m.el.querySelector("#cc-periodo"), periodoC = (perSel && perSel.value) || (fp && fp.periodo) || PERIODO_BASE;   // (01-dic-2026, punto 36)
+      var sim = { id: v.numero, fecha: new Date(), items: v.items, total: v.total, credito: monto, cuotas: cuotas, periodo: periodoC };
       firmarCompraFiada(CLIENTE, sim, function (firma) {
         if (!firma) return;
         var v2 = window.CREDI_DB.ventaActiva(v.id);
         if (!v2 || !vaAbierta(v2)) { alert("La compra ya terminó: la firma no se aplicó."); return; }
         if (claveItems(v2.items) !== claveItems(v.items)) { alert("La compra cambió mientras firmabas. Vuelve a autorizarla."); pintarDetalleCC(); return; }
-        window.CREDI_DB.actualizarVentaActiva(v.id, { autorizacion: { firma: firma, credito: monto, cuotas: cuotas, periodo: PERIODO_BASE, medio: medioF, total: v.total, clave: claveItems(v.items), fecha: firma.fecha } });
+        window.CREDI_DB.actualizarVentaActiva(v.id, { autorizacion: { firma: firma, credito: monto, cuotas: cuotas, periodo: periodoC, medio: medioF, total: v.total, clave: claveItems(v.items), fecha: firma.fecha } });
         try { window.CREDI_DB.avisarNegocio(v.negocioId, { tipo: "firma-compra", clienteId: CLIENTE.id, texto: CLIENTE.nombre + " " + CLIENTE.apellido + " firmó en su teléfono el fiado de la compra " + v.numero + " por " + pesos(monto) + " en " + cuotas + (cuotas === 1 ? " cuota." : " cuotas.") }); } catch (e) {}
         if (secActual === "autorizaciones") dibujar("autorizaciones"); else pintarDetalleCC();
       }, { autorizar: true, lite: medioF === "Fiado Lite", negocioId: neg.id, negocioNombre: neg.nombre, sinContrato: neg.sinContrato, diaPago: neg.diaPago });
@@ -15472,7 +15648,7 @@
   function pintarQRCanastas() {
     contenido.querySelectorAll("[data-cn-qr]").forEach(function (c) { pintarQREn(c, textoQRCanasta(c.getAttribute("data-cn-qr")), 64); });
     contenido.querySelectorAll("[data-cn-qr-cli]").forEach(function (c) { pintarQREn(c, textoQRCanasta(c.getAttribute("data-cn-qr-cli")), 120); });
-    contenido.querySelectorAll("[data-pk-qr]").forEach(function (c) { pintarQREn(c, textoQRPedido(c.getAttribute("data-pk-qr")), 96); });
+    contenido.querySelectorAll("[data-pk-qr]").forEach(function (c) { pintarQREn(c, textoQRPedido(c.getAttribute("data-pk-qr")), rol === "cliente" ? 140 : 96); });   // (01-dic-2026, punto 42) más grande en el teléfono del cliente
     contenido.querySelectorAll("[data-cl-qr]").forEach(function (c) { pintarQREn(c, textoQRCanastaLibre(c.getAttribute("data-cl-qr")), 64); });
   }
 
@@ -16224,10 +16400,10 @@
   function iniciarReputacionCli() {
     porId("rp-sw").addEventListener("change", function () { window.CREDI_DB.compartirReputacion(CLIENTE.id, this.checked); cargarSesion(); redibujarActual(); });
     // Score: imprimir (o «Guardar como PDF» desde la ventana de impresión) y descargar como imagen
-    porId("sc-imprimir").addEventListener("click", function () { imprimirHtml("Score personal · CREDIBARRIO", scoreInforme(scoreCliente()).svg, "@page{size:A4;margin:14mm}body{margin:0;display:flex;justify-content:center}svg{width:100%;max-width:170mm;height:auto}"); });
+    porId("sc-imprimir").addEventListener("click", function () { imprimirHtml("Score personal · CREDIBARRIO", scoreInforme(scoreCliente()).svg, "@page{size:A4;margin:14mm}body{margin:0;display:flex;justify-content:center}svg{width:100%;max-width:170mm;height:auto}", { permitidoCliente: true }); });
     porId("sc-descargar").addEventListener("click", function () {
       var b = this; b.disabled = true;
-      svgAPng(scoreInforme(scoreCliente())).then(function (png) { guardarArchivo("score-credibarrio-" + CLIENTE.id + ".png", png); }).catch(function (ex) { alert(ex.message); }).then(function () { b.disabled = false; });
+      svgAPng(scoreInforme(scoreCliente())).then(function (png) { guardarArchivo("score-credibarrio-" + CLIENTE.id + ".png", png, { permitidoCliente: true, titulo: "Score de mi reputación" }); }).catch(function (ex) { alert(ex.message); }).then(function () { b.disabled = false; });
     });
   }
 
@@ -16823,7 +16999,11 @@
       var abiertoT = activos.filter(function (p) { return p.negocioId === pedirNeg && (p.estado === "solicitado" || p.estado === "preparacion"); })[0];
       return cabSec(sec) + '<p class="vt-msg ok" id="pd-ok" role="status" hidden></p>' +
         (negs.length > 1 ? '<div class="vt-chips pk-negs" role="group" aria-label="Elige la tienda">' + negs.map(function (n) { return '<button type="button" data-pd-neg="' + esc(n.id) + '" aria-pressed="' + (n.id === pedirNeg) + '">🏪 ' + esc(n.nombre) + '</button>'; }).join("") + '</div>' : '') +
-        (abiertoT ? '<div class="pk-abierto-aviso"><b>Tienes el pedido ' + esc(abiertoT.id) + ' abierto</b><span>Lo que agregues a la canasta se suma a ese pedido. Podrás hacer un pedido nuevo cuando esté listo para retiro.</span><a class="rc-sec" href="#perfil-pedir" data-perfil="pedir">Ver mi pedido</a></div>' : '') +
+        (abiertoT ? '<div class="pk-abierto-aviso"><b>Tienes el pedido ' + esc(abiertoT.id) + ' abierto</b><span>Lo que agregues a la canasta se suma a ese pedido. Podrás hacer un pedido nuevo cuando esté listo para retiro.</span><a class="rc-sec" href="#perfil-pedir" data-perfil="pedir">Ver mi pedido</a></div>'
+          // (01-dic-2026, punto 41) La Tienda muestra solo la tienda: si hay pedidos en curso o listos para retirar, una línea
+          // bajo el encabezado lleva a «Mis pedidos», donde se siguen
+          : activos.length ? '<p class="pk-curso-linea">Tienes ' + activos.length + (activos.length === 1 ? ' pedido en curso' : ' pedidos en curso') +
+            (activos.some(function (p) { return p.estado === "listo"; }) ? ' (listo para retirar)' : '') + ' · <a href="#perfil-pedir" data-perfil="pedir">Ver en Mis pedidos</a></p>' : '') +
         tiendaHtml(window.CREDI_DB.tiendaPublica(pedirNeg), false);
     }
     return cabSec(sec) + '<p class="vt-msg ok" id="pd-ok" role="status" hidden></p>' +
@@ -19424,7 +19604,7 @@
   var TONOS_TXT = { vidrio: "Vidrio (predeterminado de alertas)", gota: "Gota (predeterminado de mensajes)", caja: "Caja registradora", silencio: "Silencio" };
   var DEPARTAMENTOS = ["Caja y ventas", "Bodega e inventario", "Cobranza", "Atención al cliente", "Reparto y pedidos", "Administración", "Contabilidad", "Otro"];
   var PERMISOS = [
-    ["Ventas", [["ventas.registrar", "Registrar ventas"], ["ventas.modificar", "Modificar ventas"], ["ventas.anular", "Anular ventas y devoluciones"], ["caja.abrir", "Abrir y cerrar caja (solo Encargado de ventas)"], ["cupones.aplicar", "Aplicar cupones y descuentos"]]],
+    ["Ventas", [["ventas.registrar", "Registrar ventas"], ["ventas.modificar", "Modificar ventas"], ["ventas.anular", "Anular ventas y devoluciones"], ["libro.editar", "Editar el Libro diario (asientos manuales y correcciones)"], ["caja.abrir", "Abrir y cerrar caja (solo Encargado de ventas)"], ["cupones.aplicar", "Aplicar cupones y descuentos"]]],
     // (12-nov-2026) Ver siempre se puede: los permisos son solo para hacer (agregar, modificar, descargar…)
     ["Clientes", [["clientes.registrar", "Registrar clientes"], ["clientes.modificar", "Modificar clientes y sus tarjetas"], ["cupos.asignar", "Asignar cupos y firmar autorizaciones"]]],
     ["Cobranza", [["abonos.registrar", "Registrar abonos, pagos y cobros"]]],
@@ -21934,7 +22114,7 @@
     });
     // 6 · Asientos escritos a mano por el negocio
     (NEGOCIO.asientos || []).forEach(function (a) {
-      l.push({ fecha: new Date(a.fecha), glosa: a.glosa, origen: "manual", ref: a.id, lineas: a.lineas, auto: false, id: a.id });
+      l.push({ fecha: new Date(a.fecha), glosa: a.glosa, origen: "manual", ref: a.id, lineas: a.lineas, auto: false, id: a.id, editado: a.editado || null });
     });
     // Orden cronológico, día por día (lo más nuevo primero para leerlo en pantalla)
     l.sort(function (a, b) { return b.fecha - a.fecha; });
@@ -21996,7 +22176,7 @@
       '<div class="gm-cab"><div><h2>Libro diario</h2>' +
         '<p class="db-sub">Todas las operaciones del negocio en orden cronológico, día por día, en asientos de partida doble. ' +
         'Cada asiento expresa el carácter y las circunstancias de la operación, como pide el Código de Comercio.</p></div>' +
-        '<button type="button" class="rc-btn" id="ld2-nuevo">+ Asiento manual</button></div>' +
+        (puedeEditarLibro() ? '<button type="button" class="rc-btn" id="ld2-nuevo">+ Asiento manual</button>' : '') + '</div>' +
       '<div class="vt-filtros">' + ldSelectorPeriodo("ld2") +
         '<div class="campo"><label for="ld2-origen">Tipo de operación</label><select id="ld2-origen"><option value="">Todas</option>' +
           Object.keys(ORIGEN_TXT).map(function (k) { return '<option value="' + k + '"' + (ldOrigen === k ? " selected" : "") + '>' + ORIGEN_TXT[k] + '</option>'; }).join("") + '</select></div>' +
@@ -22028,7 +22208,11 @@
               '<td class="ld2-cuenta"><b>' + esc(x.cuenta) + '</b> ' + esc(x.nombre) + '</td>' +
               (i === 0 ? '<td rowspan="' + a.lineas.length + '" class="ld2-glosa">' + esc(a.glosa) +
                 '<span class="ld2-origen">' + esc(ORIGEN_TXT[a.origen] || a.origen) + (a.ref ? ' · ' + esc(a.ref) : '') + '</span>' +
-                (a.auto ? '' : '<button type="button" class="ld2-borrar" data-ld2-borrar="' + esc(a.id) + '">Eliminar</button>') + '</td>' : '') +
+                // (01-dic-2026, punto 2) Editar el Libro diario: solo el administrador o quien tenga el permiso
+                (!puedeEditarLibro() ? '' : a.auto ? (asientoCorregible(a) ? '<button type="button" class="ld2-borrar" data-ld2-corregir="' + a.n + '">Corregir</button>' : '')
+                  : (asientoManual(a.id) && !asientoManual(a.id).producto ? '<button type="button" class="ld2-borrar" data-ld2-editar="' + esc(a.id) + '">Editar</button>' : '') +
+                    '<button type="button" class="ld2-borrar" data-ld2-borrar="' + esc(a.id) + '">Eliminar</button>') +
+                (a.editado ? '<span class="ld2-origen">Editado el ' + fechaCorta(new Date(a.editado.fecha)) + ' por ' + esc(a.editado.por || "—") + '</span>' : '') + '</td>' : '') +
               '<td class="num">' + (x.debe ? pesos(x.debe) : "") + '</td><td class="num">' + (x.haber ? pesos(x.haber) : "") + '</td></tr>';
           }).join("");
         }).join("") + '</tbody></table></div></div>';
@@ -22036,6 +22220,12 @@
     return h + '<p class="campo-ayuda">Los asientos de ventas, abonos, recepciones, gastos y cierres se arman solos con lo que registras en el sistema. ' +
       'Con «+ Asiento manual» anotas lo que no pasa por el sistema (aportes de capital, préstamos, ajustes).</p></section>';
   }
+  // (01-dic-2026, punto 2) ¿Quién edita el Libro diario? El administrador siempre; un trabajador solo con el permiso «libro.editar»
+  function puedeEditarLibro() { var t = trabajador(); return !t || trabPuede(t, ["libro.editar"]); }
+  function asientoManual(id) { return (NEGOCIO.asientos || []).filter(function (x) { return x.id === id; })[0] || null; }
+  // Un asiento automático se corrige con un asiento manual de reverso, salvo los que dependen de otra operación (ventas,
+  // abonos, devoluciones: esos se corrigen anulando o devolviendo, para que la ficha del cliente y el stock cambien también)
+  function asientoCorregible(a) { return a.origen !== "venta" && a.origen !== "abono" && a.origen !== "devolucion" && a.origen !== "anulacion" && !a.lineas.some(function (x) { return x.cuenta === "1103" || x.cuenta === "2105" || x.cuenta === "5101" || x.cuenta === "1104"; }); }
   function cuadreMercaderias() {
     var libro = 0;
     asientosAutomaticos().forEach(function (a) { a.lineas.forEach(function (x) { if (x.cuenta === "1104") libro += x.debe - x.haber; }); });
@@ -22202,6 +22392,18 @@
         resumen: '<div class="mdl-resumen"><b>' + pesos(Math.abs(cuadreMercaderias().dif)) + '</b></div>', boton: "Registrar el asiento",
         alOk: function () { cuadrarMercaderias(); dibujar("libro"); } });
     });
+    contenido.querySelectorAll("[data-ld2-editar]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var a = asientoManual(b.getAttribute("data-ld2-editar")); if (!a) return;
+        nuevoAsientoManual({ editarId: a.id, glosa: a.glosa, fecha: isoDia(new Date(a.fecha)), lineas: a.lineas });
+      });
+    });
+    contenido.querySelectorAll("[data-ld2-corregir]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var n = +b.getAttribute("data-ld2-corregir"), a = asientosAutomaticos().filter(function (x) { return x.n === n; })[0]; if (!a) return;
+        nuevoAsientoManual({ glosa: ("Corrección del asiento N.º " + n + ": " + a.glosa).slice(0, 200), lineas: a.lineas.map(function (x) { return { cuenta: x.cuenta, debe: x.haber, haber: x.debe }; }) });
+      });
+    });
     contenido.querySelectorAll("[data-ld2-borrar]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-ld2-borrar");
@@ -22282,22 +22484,24 @@
     descargaDirecta(fmt, "Informe de ventas", "informe-ventas-" + NEGOCIO.id, ["Sección", "Detalle", "Monto", "Observación"], filas, function (i) { return i === 2; }, null, "ventas");
   }
   // Ventana para escribir un asiento a mano (partida doble: debe = haber)
-  function nuevoAsientoManual() {
-    var opc = PLAN_CUENTAS.map(function (c) { return '<option value="' + c[0] + '">' + c[0] + ' · ' + c[1] + '</option>'; }).join("");
-    function fila() {
-      return '<tr><td><select class="as-cuenta">' + opc + '</select></td>' +
-        '<td><input type="number" class="as-debe" min="0" step="1" placeholder="0"></td>' +
-        '<td><input type="number" class="as-haber" min="0" step="1" placeholder="0"></td>' +
+  function nuevoAsientoManual(pre) {
+    pre = pre && pre.lineas ? pre : null;   // (01-dic-2026, punto 2) pre = { editarId?, glosa, fecha, lineas } para editar o corregir
+    if (!puedeEditarLibro()) { alert("Tu cuenta de trabajador no tiene permiso para editar el Libro diario. Pídeselo al administrador."); return; }
+    function opc(sel) { return PLAN_CUENTAS.map(function (c) { return '<option value="' + c[0] + '"' + (c[0] === sel ? " selected" : "") + '>' + c[0] + ' · ' + c[1] + '</option>'; }).join(""); }
+    function fila(x) {
+      return '<tr><td><select class="as-cuenta">' + opc(x && x.cuenta) + '</select></td>' +
+        '<td><input type="number" class="as-debe" min="0" step="1" placeholder="0" value="' + (x && x.debe ? x.debe : "") + '"></td>' +
+        '<td><input type="number" class="as-haber" min="0" step="1" placeholder="0" value="' + (x && x.haber ? x.haber : "") + '"></td>' +
         '<td><button type="button" class="as-x" aria-label="Quitar línea">✕</button></td></tr>';
     }
-    var m = abrirModal('<div class="fl-cab"><div><h2>Asiento manual</h2>' +
+    var m = abrirModal('<div class="fl-cab"><div><h2>' + (pre && pre.editarId ? 'Editar el asiento manual' : pre ? 'Asiento de corrección' : 'Asiento manual') + '</h2>' +
       '<p class="mdl-p">Para lo que no pasa por el sistema: aportes de capital, préstamos, ajustes contables. La suma del debe y la del haber tienen que ser iguales.</p></div>' +
       '<button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
       '<div class="mdl-grid"><div class="campo"><label for="as-fecha">Fecha</label><input type="date" id="as-fecha" value="' + hoyIso() + '" max="' + hoyIso() + '"></div>' +
       '<div class="campo fin-ancho"><label for="as-glosa">Glosa: carácter y circunstancias de la operación</label>' +
       '<input id="as-glosa" maxlength="200" placeholder="Ej: Aporte de capital del dueño en efectivo"></div></div>' +
       '<div class="rc-tabla-wrap"><table class="rc-tabla as-tabla"><thead><tr><th>Cuenta</th><th>Debe</th><th>Haber</th><th></th></tr></thead>' +
-      '<tbody id="as-cuerpo">' + fila() + fila() + '</tbody>' +
+      '<tbody id="as-cuerpo">' + (pre ? pre.lineas.map(fila).join("") : fila() + fila()) + '</tbody>' +
       '<tfoot><tr><th>Sumas</th><th id="as-td">$0</th><th id="as-th">$0</th><th></th></tr></tfoot></table></div>' +
       // (28-nov-2026) Si el asiento toca «Mercaderías», se dice qué producto entra o sale: su stock cambia con el asiento
       '<div class="mdl-grid" id="as-prod" hidden><div class="campo"><label for="as-sku">Producto que entra o sale (Mercaderías)</label><select id="as-sku"><option value="">Elige el producto…</option>' +
@@ -22309,6 +22513,7 @@
       '<button type="button" class="rc-btn" id="as-ok">Guardar asiento</button></div>' +
       '<p class="mdl-error" id="as-err" role="alert"></p>', "mdl-ancha");
     var q = function (s) { return m.el.querySelector(s); };
+    if (pre) { q("#as-glosa").value = pre.glosa || ""; if (pre.fecha) q("#as-fecha").value = pre.fecha; }
     function sumar() {
       var d = 0, h = 0;
       m.el.querySelectorAll("#as-cuerpo tr").forEach(function (tr) {
@@ -22380,6 +22585,16 @@
         if (!prA) { q("#as-err").textContent = "Elige el producto que entra o sale con este asiento."; q("#as-sku").focus(); return; }
         if (!(cantA > 0)) { q("#as-err").textContent = "Escribe cuántas unidades entran o salen."; q("#as-cant").focus(); return; }
         if (mer < 0 && cantA > (Number(prA.stock) || 0)) { q("#as-err").textContent = "Solo quedan " + (Number(prA.stock) || 0) + " de " + prA.nombre + "."; return; }
+      }
+      // (01-dic-2026, punto 2) Editar: el asiento se reemplaza (mismo N.º de registro), y queda quién, cuándo y cómo era antes
+      if (pre && pre.editarId) {
+        if (lineas.some(function (x) { return x.cuenta === "1104"; })) { q("#as-err").textContent = "Un asiento que mueve Mercaderías no se edita: elimínalo y regístralo de nuevo."; return; }
+        NEGOCIO.asientos = (NEGOCIO.asientos || []).map(function (x) {
+          if (x.id !== pre.editarId) return x;
+          return Object.assign({}, x, { fecha: f.toISOString(), glosa: glosa, lineas: lineas, editado: { fecha: new Date().toISOString(), por: quienSoy() },
+            versiones: (x.versiones || []).concat([{ fecha: x.fecha, glosa: x.glosa, lineas: x.lineas, cambiadoEn: new Date().toISOString(), por: quienSoy() }]).slice(-20) });
+        });
+        guardarAsientos(); m.cerrar(); dibujar("libro"); return;
       }
       var nuevoAs = { id: idAs, fecha: f.toISOString(), glosa: glosa, lineas: lineas, creadoEn: new Date().toISOString() };
       if (prA) nuevoAs.producto = { sku: prA.sku, nombre: prA.nombre, cantidad: mer > 0 ? cantA : -cantA };
