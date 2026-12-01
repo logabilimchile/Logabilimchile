@@ -4298,6 +4298,8 @@
       if (p.estado !== "listo") throw new Error("El pedido " + p.id + " todavía no está listo para retiro: primero se recolectan todos sus productos.");
       if (faltanRec) throw new Error("Faltan " + faltanRec + (faltanRec === 1 ? " producto" : " productos") + " por recolectar en el pedido " + p.id + ".");
       if (!extra || !extra.ventaId) throw new Error("La entrega se registra en la caja, con su cobro: usa «Entregar en caja».");
+      // (01-dic-2026, punto 45) Una entrega se une a UNA sola venta: si ya tiene una, no se acepta otra
+      if (p.ventaId && p.ventaId !== extra.ventaId) throw new Error("El pedido " + p.id + " ya está unido a la venta " + p.ventaId + ".");
     }
     p.estado = estado;
     if (estado === "cancelado") p.canceladoPor = cid ? "cliente" : "negocio";

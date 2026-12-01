@@ -2770,7 +2770,7 @@
         (x.anuladaInfo.devolver ? ' · se devolvieron ' + pesos(x.anuladaInfo.devolver) : '') + (x.anuladaInfo.repuesto ? ' · los productos volvieron al stock' : '') + '. No suma en las ventas, pero queda en el registro.</p></div>' : '') +
       (x.devoluciones && x.devoluciones.length ? '<div class="dv-lista">' + x.devoluciones.map(function (dv) {
         return '<p>↩ <b>Devolución ' + esc(dv.id) + '</b> · ' + fechaCorta(new Date(dv.fecha)) + ' · ' + esc(dv.items.map(function (z) { return z.cantidad + " × " + z.nombre; }).join(", ")) + ' · <b>' + pesos(dv.monto) + '</b> ' +
-          (dv.reembolso === "deuda" ? "descontado de la deuda" : "devuelto en " + esc(dv.reembolso)) + (dv.motivo ? ' · ' + esc(dv.motivo) : '') + '</p>'; }).join("") + '</div>' : '') +
+          (dv.reembolso === "deuda" ? "descontado de la deuda" : dv.reembolso === "favor" ? "como saldo a favor" : "devuelto en " + esc(dv.reembolso)) + (dv.motivo ? ' · ' + esc(dv.motivo) : '') + '</p>'; }).join("") + '</div>' : '') +
       '<dl class="db-des-datos">' +
         d2("Fecha", fechaCorta(x.fecha) + ' · ' + horaDe(x.fecha) + ' h') +
         d2("Medio de pago", '<b class="db-medio ' + claseMedio(x.medio) + '">' + x.medio + '</b>') +
@@ -2823,8 +2823,11 @@
   function abrirDevolucion(x, c) {
     var lineas = devolvibles(x);
     if (!lineas.length) return alert("Todos los productos de esta venta ya fueron devueltos.");
-    var real = c && !c.mostrador, d = real ? generarDatos(c) : null, fiada = real && creditoDe(x) > 0 && d.deuda > 0;
-    var medios = (fiada ? [["deuda", "Descontar de su deuda (" + pesos(d.deuda) + ")"]] : []).concat(MEDIOS_PAGO.map(function (m) { return [m, "Devolver en " + m.toLowerCase()]; }));
+    // (01-dic-2026, punto 47) LEY DEL SITIO: una compra hecha con fiado NUNCA devuelve dinero (ni efectivo ni otro medio),
+    // porque sería prestar plata. Solo se descuenta de la deuda; lo que supere la deuda queda como saldo a favor del cliente.
+    var real = c && !c.mostrador, d = real ? generarDatos(c) : null, conFiado = real && creditoDe(x) > 0, fiada = conFiado && d.deuda > 0;
+    var medios = conFiado ? (fiada ? [["deuda", "Descontar de su deuda (" + pesos(d.deuda) + ")"]] : []).concat([["favor", "Dejar como saldo a favor (no se devuelve dinero)"]])
+      : MEDIOS_PAGO.map(function (m) { return [m, "Devolver en " + m.toLowerCase()]; }).concat(real ? [["favor", "Dejar como saldo a favor"]] : []);
     var m = abrirModal('<h2>↩ Devolver productos</h2><p class="mdl-p">Venta <b>' + esc(x.id) + '</b> del ' + fechaCorta(x.fecha) + ' · ' + esc(real ? c.nombre + " " + c.apellido : "Cliente de mostrador") + '. Elige qué y cuánto se devuelve.</p>' +
       '<form class="mdl-form" novalidate><div class="rc-tabla-wrap"><table class="rc-tabla"><thead><tr><th>Producto</th><th class="num">Vendido</th><th class="num">Puede devolver</th><th class="num">Devolver</th><th class="num">Monto</th></tr></thead><tbody>' +
         lineas.map(function (o, j) {
@@ -2838,7 +2841,8 @@
         '<div class="campo"><label for="dv-reemb">¿Cómo se devuelve el dinero?</label><select id="dv-reemb">' + medios.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join("") + '</select></div>' +
         // (auditoría, punto 10) Si lo devuelto supera la deuda, el resto no desaparece: se pregunta cómo se entrega
         (fiada ? '<div class="campo" id="dv-resto-c" hidden><label for="dv-resto">Lo que supera la deuda (<span id="dv-resto-m"></span>)</label><select id="dv-resto">' +
-          MEDIOS_PAGO.map(function (mm) { return '<option value="' + mm + '">Devolver en ' + mm.toLowerCase() + '</option>'; }).join("") + '<option value="favor">Dejar como saldo a favor</option></select></div>' : '') + '</div>' +
+          (conFiado ? '' : MEDIOS_PAGO.map(function (mm) { return '<option value="' + mm + '">Devolver en ' + mm.toLowerCase() + '</option>'; }).join("")) + '<option value="favor">Dejar como saldo a favor</option></select></div>' : '') + '</div>' +
+      (conFiado ? '<p class="campo-ayuda">Compra con fiado: no se devuelve dinero. Lo devuelto se descuenta de la deuda y lo que sobre queda como saldo a favor.</p>' : '') +
       '<label class="cd-chk"><input type="checkbox" id="dv-repone" checked> Volver a poner los productos en el stock (desmárcalo si están dañados o vencidos)</label>' +
       '<div class="cx-totales"><div class="cx-total"><span>Total a devolver</span><b id="dv-total">$0</b></div></div>' +
       '<p class="dv-es-anula" id="dv-es-anula" hidden>Se devuelve <b>toda la compra</b>: eso es una <b>anulación</b>, no una devolución. Al continuar se abre la anulación de la venta (deja de estar vigente, sale de la deuda y del stock vendido, y queda como constancia).</p>' +
@@ -2873,7 +2877,7 @@
       if (!sel.length) return (q("#dv-error").textContent = "Escribe cuánto se devuelve de al menos un producto.");
       if (esTotal()) { m.cerrar(); abrirAnulacion(x, c, null, { motivo: "El cliente devolvió toda la compra", nota: motivo }); return; }
       var sobra = reemb === "deuda" ? Math.max(0, monto - d.deuda) : 0, restoMedio = sobra && q("#dv-resto") ? q("#dv-resto").value : "";
-      var txtComo = reemb === "deuda" ? " descontando " + pesos(monto - sobra) + " de la deuda del cliente" + (sobra ? " y " + (restoMedio === "favor" ? "dejando " + pesos(sobra) + " como saldo a favor" : "devolviendo " + pesos(sobra) + " en " + restoMedio.toLowerCase()) : "") + "." : " en " + reemb.toLowerCase() + ".";
+      var txtComo = reemb === "favor" ? " como saldo a favor del cliente." : reemb === "deuda" ? " descontando " + pesos(monto - sobra) + " de la deuda del cliente" + (sobra ? " y " + (restoMedio === "favor" ? "dejando " + pesos(sobra) + " como saldo a favor" : "devolviendo " + pesos(sobra) + " en " + restoMedio.toLowerCase()) : "") + "." : " en " + reemb.toLowerCase() + ".";
       m.cerrar();
       pedirClave({ titulo: "Confirmar devolución", texto: "Se devolverán " + pesos(monto) + txtComo + (repone ? " Los productos vuelven al stock." : " Los productos no vuelven al stock."), boton: "Registrar devolución",
         alOk: function () {
@@ -2894,11 +2898,12 @@
                 dd.pagos.sort(function (a, b2) { return b2.fecha - a.fecha || idNum(b2.id) - idNum(a.id); }); recalcular(dd); }
             }
             guardarMovs(c);
+            if (reemb === "favor") { try { window.CREDI_DB.moverSaldoFavor(NEGOCIO.id, c.id, monto, "devolución " + dv.id + " de la compra " + x.id, dv.id, quien); c.saldoFavor = (c.saldoFavor || 0) + monto; } catch (exS2) {} }
             if (sobra && restoMedio === "favor") { try { window.CREDI_DB.moverSaldoFavor(NEGOCIO.id, c.id, sobra, "devolución " + dv.id + " de la compra " + x.id, dv.id, quien); c.saldoFavor = (c.saldoFavor || 0) + sobra; } catch (exS) {} }
             try { window.CREDI_DB.ajustarAcuerdo(NEGOCIO.id, c.id, "Se registró la devolución " + dv.id); } catch (exA) {}
             var ddA = generarDatos(c);
             if (window.CREDI_DB && window.CREDI_DB.avisarCliente) window.CREDI_DB.avisarCliente(c.id, NEGOCIO.nombre + " registró la devolución " + dv.id + " de tu compra " + x.id + " por " + pesos(monto) +
-              (reemb === "deuda" ? ": se descontaron " + pesos(monto - sobra) + " de tu deuda" + (sobra ? (restoMedio === "favor" ? " y " + pesos(sobra) + " quedaron como saldo a tu favor" : " y te devolvieron " + pesos(sobra) + " en " + restoMedio.toLowerCase()) : "") + "." : ": te lo devolvieron en " + reemb.toLowerCase() + ".") +
+              (reemb === "favor" ? ": quedó como saldo a tu favor para tus próximas compras." : reemb === "deuda" ? ": se descontaron " + pesos(monto - sobra) + " de tu deuda" + (sobra ? (restoMedio === "favor" ? " y " + pesos(sobra) + " quedaron como saldo a tu favor" : " y te devolvieron " + pesos(sobra) + " en " + restoMedio.toLowerCase()) : "") + "." : ": te lo devolvieron en " + reemb.toLowerCase() + ".") +
               " Tu deuda total es " + pesos(ddA.deuda) + "." + (ddA.cupo ? " Cupo disponible: " + pesos(ddA.disponible) + "." : ""), "compra", { tipo: "venta", id: x.id });
           } else guardarMostrador();
           guardarInv();
@@ -2993,7 +2998,7 @@
       '<ul class="an-efectos">' +
         '<li>La venta <b>deja de estar vigente</b>: sale de las ventas activas, de la deuda y del stock vendido. No se borra: queda en su día marcada «anulada», con quién, cuándo y por qué.</li>' +
         (credito > 0 ? '<li>Era fiada: <b>se borran ' + pesos(credito) + ' de la deuda</b> del cliente y sus cuotas. No queda nada que cobrar por esta compra.</li>' : '') +
-        (devolver > 0 ? '<li>El cliente pagó <b>' + pesos(devolver) + '</b>' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + ': se le devuelve (abajo eliges cómo). La salida se registra hoy, en la caja del turno actual.</li>' : '') +
+        (devolver > 0 ? '<li>El cliente pagó <b>' + pesos(devolver) + '</b>' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + (credito > 0 && real ? ': como la compra fue con fiado, no se devuelve dinero: queda como saldo a favor del cliente.</li>' : ': se le devuelve (abajo eliges cómo). La salida se registra hoy, en la caja del turno actual.</li>') : '') +
         (aFavor > 0 ? '<li class="an-ojo">El cliente ya había abonado más de lo que debe sin esta compra: <b>' + pesos(aFavor) + '</b> son suyos.</li>' : '') +
         (devolver + aFavor === 0 && credito > 0 ? '<li>El cliente no había pagado nada de esta compra: no hay nada que devolver, solo se cancela su deuda.</li>' : '') +
         (x.descuento ? '<li>El cupón <b>' + esc(x.descuento.codigo) + '</b> se libera para volver a usarse.</li>' : '') +
@@ -3006,8 +3011,9 @@
       '<form class="mdl-form" novalidate><div class="mdl-grid"><div class="campo"><label for="an-motivo">Motivo</label><select id="an-motivo">' + MOTIVOS_ANULA.map(function (t) { return '<option>' + t + '</option>'; }).join("") + '</select></div>' +
         '<div class="campo"><label for="an-nota">Detalle (opcional)</label><input id="an-nota" maxlength="140" placeholder="Ej.: se marcó dos veces"></div>' +
         (devolver + aFavor > 0 ? '<div class="campo"><label for="an-dev">¿Cómo se devuelven ' + pesos(devolver + aFavor) + '?</label><select id="an-dev">' +
-          (devolver > 0 ? '<option value="medio">Entregar ahora' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + '</option>' : '') +
-          (aFavor > 0 && devolver === 0 ? '<option value="Efectivo">Entregar ahora en efectivo</option>' : '') +
+          // (01-dic-2026, punto 47) Compra con fiado: no se entrega dinero, solo saldo a favor
+          (devolver > 0 && !(real && credito > 0) ? '<option value="medio">Entregar ahora' + (medios ? ' en ' + esc(medios.toLowerCase()) : '') + '</option>' : '') +
+          (aFavor > 0 && devolver === 0 && !(real && credito > 0) ? '<option value="Efectivo">Entregar ahora en efectivo</option>' : '') +
           (real ? '<option value="favor">Dejar como saldo a favor del cliente</option>' : '') + '</select></div>' : '') + '</div>' +
       (conStock ? '<label class="cd-chk"><input type="checkbox" id="an-repone"' + (x.antigua ? '' : ' checked') + '> Volver a poner los productos en el stock (' + quedan.map(function (o) { return esc(redCant(o.n) + " × " + o.it.nombre); }).join(", ") + ')</label>' : '') +
       '<p class="mdl-error" id="an-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>No anular</button><button type="submit" class="rc-btn">Anular venta</button></div></form>', "mdl-ancha");
@@ -6635,8 +6641,11 @@
         }
         var o = motivoAjuste(q("#inv-aj-mot").value), costoU = redMonto(q("#inv-costo").value) || 0, monto = Math.round(Math.abs(dif) * costoU);
         q("#inv-aj-efecto").textContent = (sube ? "Entran " : "Salen ") + redCant(Math.abs(dif)) + " (" + stockAntes + " → " + leerStock() + "). " +
-          (!o ? "El motivo dice cómo queda en el Libro diario." : !o.cuenta ? "Sin efecto contable: solo queda la constancia." : !monto ? "Sin costo unitario no hay monto que llevar al Libro diario: anota el costo." :
-            "Libro diario: " + pesos(monto) + (sube ? " al debe de «Mercaderías» y al haber de «" + nombreCuenta(o.cuenta) + "»." : " al debe de «" + nombreCuenta(o.cuenta) + "» y al haber de «Mercaderías»."));
+          (!o ? "El motivo dice cómo queda en el Libro diario." : (function () {
+            var cu = esCorreccionAjuste(o.k) ? cuentaCorreccion(pr.sku) : o.cuenta;
+            return !cu ? "Sin efecto contable: solo queda la constancia." : !monto ? "Sin costo unitario no hay monto que llevar al Libro diario: anota el costo." :
+              "Libro diario: " + pesos(monto) + (sube ? " al debe de «Mercaderías» y al haber de «" + nombreCuenta(cu) + "»." : " al debe de «" + nombreCuenta(cu) + "» y al haber de «Mercaderías».");
+          })());
       }
       q("#inv-stock").addEventListener("input", revisarAjuste);
       q("#inv-costo").addEventListener("input", revisarAjuste);
@@ -9274,6 +9283,7 @@
     if (primera && primera.id !== v.id && !cx.items.length && !(v.items || []).length && !v.clienteId) {
       try { DB.borrarVentaActiva(v.id); } catch (e) {}
       cx = { items: itemsVA(primera.items), cupon: null, cli: -1, visor: "", modo: "cant", paga: 0, va: primera.id, vaCli: primera.clienteId || "", vaAut: "", vaFirma: "", cliTxt: primera.clienteId || "" };
+      if (primera.pedido) cx.pedido = primera.pedido;   // (01-dic-2026, punto 45) el pedido para retiro viaja con la venta en curso
       dibujar("caja");
       return true;
     }
@@ -9283,6 +9293,7 @@
       cx.vaItems = remoto;
       if (remoto !== JSON.stringify(itemsVA(cx.items))) {
         cx.items = itemsVA(v.items);
+        if (v.pedido) cx.pedido = v.pedido;   // (01-dic-2026, punto 45) el retiro viaja con la venta en curso
         if (cajaVivo) cajaVivo.repintar();
       }
     }
@@ -10487,6 +10498,7 @@
         var vg = guardada ? DBV.ventaActiva(guardada) : null;
         if (vg && vg.estado === "caja" && vg.negocioId === NEGOCIO.id) {
           cx.va = vg.id; cx.items = itemsVA(vg.items); cx.vaCli = vg.clienteId || ""; cx.vaFirma = ""; cx.vaAut = "";
+          if (vg.pedido) cx.pedido = vg.pedido;   // (01-dic-2026, punto 45) al refrescar la caja, el retiro sigue siendo retiro
           if (vg.clienteId) cx.cliTxt = vg.clienteId;
         }
       }
@@ -10496,7 +10508,7 @@
       if (!cx.va && !cx.items.length && sesVA && DBV.ventasActivasDeSesion) {
         var lComp = DBV.ventasActivasDeSesion(NEGOCIO.id, sesVA);
         var comp = lComp.filter(function (x) { return (x.items || []).length || x.clienteId; })[0] || lComp[0];
-        if (comp) { cx.va = comp.id; cx.items = itemsVA(comp.items); cx.vaCli = comp.clienteId || ""; cx.vaFirma = ""; cx.vaAut = ""; if (comp.clienteId) cx.cliTxt = comp.clienteId; }
+        if (comp) { cx.va = comp.id; cx.items = itemsVA(comp.items); cx.vaCli = comp.clienteId || ""; cx.vaFirma = ""; cx.vaAut = ""; if (comp.clienteId) cx.cliTxt = comp.clienteId; if (comp.pedido) cx.pedido = comp.pedido; }
       }
       var vaAct = cx.va ? DBV.ventaActiva(cx.va) : null;
       if (!vaAct || vaAct.estado === "cerrada" || vaAct.estado === "cancelada" || vaAct.negocioId !== NEGOCIO.id) {
@@ -10516,7 +10528,7 @@
         var v = DBV.ventaActiva(cx.va);
         if (!v || v.estado !== "caja") return;
         var c = cx.cli >= 0 ? clientes[cx.cli] : null;
-        var datos = { items: itemsVA(cx.items), total: total(), clienteId: c ? c.id : "", clienteNombre: c ? c.nombre + " " + c.apellido : "" };
+        var datos = { items: itemsVA(cx.items), total: total(), clienteId: c ? c.id : "", clienteNombre: c ? c.nombre + " " + c.apellido : "", pedido: cx.pedido || "" };
         // Si el cliente acaba de escanear el QR y la caja aún no lo sabe, no se le quita
         if (!datos.clienteId && v.clienteId && v.clienteId !== cx.vaCli) { delete datos.clienteId; delete datos.clienteNombre; }
         var f = JSON.stringify(datos);
@@ -10962,6 +10974,16 @@
       confirmarCobro(venta, c, concluirCaja);
       function concluirCaja() {
       clearTimeout(vaTimer);
+      // (01-dic-2026, punto 45) UNA ENTREGA = UNA VENTA. El pedido se cierra ANTES de registrar la venta (con el folio de esta
+      // venta). Si no se puede cerrar (otro equipo ya lo entregó, se canceló o cambió), la venta NO se registra. Antes se
+      // registraba primero y, si el cierre fallaba, el pedido seguía «Listo» y se podía cobrar otra vez.
+      if (cx.pedido) {
+        var pdF = pedidoDelNegocio(cx.pedido), errPed = "";
+        if (!pdF || pdF.estado !== "listo" || pdF.ventaId) errPed = "El pedido " + cx.pedido + (pdF && pdF.estado === "retirado" ? " ya se entregó" + (pdF.ventaId ? " con la venta " + pdF.ventaId : "") : pdF && pdF.estado === "cancelado" ? " está cancelado" : " ya no está listo para entregar") + ". No se registró ninguna venta.";
+        else { try { window.CREDI_DB.cambiarEstadoPedido(NEGOCIO.id, cx.pedido, "retirado", quienNegocio(), { ventaId: venta.id }); if (pkEstados && pkEstados[cx.pedido]) pkEstados[cx.pedido].e = "retirado"; } catch (exP) { errPed = exP.message + " No se registró ninguna venta."; } }
+        if (errPed) { falla(errPed); alert(errPed); return; }
+        venta.pickup = cx.pedido;
+      }
       // ¿La compra la armó el cliente en autoservicio? Entonces la boleta se muestra en pantalla con el agradecimiento
       var vaPrev = cx.va && DBV ? DBV.ventaActiva(cx.va) : null, deAuto = !!(vaPrev && vaPrev.origen === "cliente");
       cerrarVACaja(venta, c);
@@ -10984,7 +11006,7 @@
       // (14-nov-2026) Si la venta venía de una hora de la Agenda, la reserva queda atendida con esta venta
       if (cx.reserva) { try { window.CREDI_DB.cambiarEstadoReserva(NEGOCIO.id, cx.reserva, "atendida", { ventaId: venta.id }); } catch (exR) {} }
       // (20-nov-2026) Si la venta es el retiro de un pedido, el pedido queda entregado y unido a esta venta
-      var notaPedido = cx.pedido ? entregarPedidoDeCaja(cx.pedido, venta) : "";
+      var notaPedido = "";   // el pedido ya quedó entregado al comienzo (punto 45)
       var txtPedido = cx.pedido ? (notaPedido ? '<p class="rt-aviso">' + esc(notaPedido) + '</p>' : '<p class="rt-aviso ok">🛍 Pedido ' + esc(cx.pedido) + ' entregado: el cliente ya recibió el aviso.</p>') : "";
       if (c) { guardarMovs(c); avisarCompra(c, d, venta, "nueva"); }
       if (c && venta.colectiva) { try { window.CREDI_DB.movColectiva(NEGOCIO.id, venta.colectiva.id, "compra", { por: c.id, monto: venta.colectiva.monto, detalle: "Venta " + venta.id + " en caja", ventaId: venta.id, items: venta.items.map(function (z) { return { nombre: z.nombre, cantidad: z.cantidad }; }) }); } catch (exCol) { alert("La venta quedó registrada, pero no se pudo anotar en la cuenta colectiva: " + exCol.message); } }
@@ -14367,8 +14389,18 @@
   function ventasPickupHtml() {
     var l = todasLasVentas().filter(function (v) { return v.x.pickup; });
     var total = l.reduce(function (s, v) { return s + v.x.total; }, 0);
+    // (01-dic-2026, punto 46) Control de coherencia: un pedido se entrega con UNA sola venta. Si antes de la corrección del
+    // punto 45 un pedido quedó con varias ventas, se avisa aquí para anular las que sobran (la que vale es la unida al pedido).
+    var porPedido = {};
+    l.forEach(function (v) { (porPedido[v.x.pickup] = porPedido[v.x.pickup] || []).push(v.x.id); });
+    var pedidosN = {}; (window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []).forEach(function (p) { pedidosN[p.id] = p; });
+    var dobles = Object.keys(porPedido).filter(function (k) { return porPedido[k].length > 1; });
+    var nEnt = Object.keys(porPedido).length;
     return '<section class="db-card pk-ventas"><div class="dc-cab"><h2>Ventas de retiro en tienda (pickup)</h2>' +
-      '<span class="db-sub">' + l.length + (l.length === 1 ? " venta" : " ventas") + ' · ' + pesos(total) + ' en total</span></div>' +
+      '<span class="db-sub">' + l.length + (l.length === 1 ? " venta" : " ventas") + ' · ' + nEnt + (nEnt === 1 ? " entrega" : " entregas") + ' · ' + pesos(total) + ' en total</span></div>' +
+      (dobles.length ? '<p class="rt-aviso mal">Hay ' + dobles.length + (dobles.length === 1 ? ' pedido entregado' : ' pedidos entregados') + ' con más de una venta: ' +
+        dobles.map(function (k) { var vale = pedidosN[k] && pedidosN[k].ventaId; return '<b>' + esc(k) + '</b> (' + porPedido[k].map(function (id) { return esc(id) + (id === vale ? ' vale' : ''); }).join(", ") + ')'; }).join("; ") +
+        '. Revisa y anula en el Historial de ventas las que no corresponden.</p>' : '') +
       (l.length ? '<div class="rc-tabla-wrap"><table class="rc-tabla db-tabla"><thead><tr><th>Venta</th><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Medio</th><th class="num">Total</th></tr></thead><tbody>' +
         l.slice(0, 50).map(function (v) {
           return '<tr><td><b>' + esc(v.x.id) + '</b></td><td>' + esc(v.x.pickup) + '</td><td>' + esc(v.c.nombre + " " + v.c.apellido) + '</td>' +
@@ -14423,7 +14455,12 @@
       }).join("") + '</div>' : '<div class="perfil-vacio">No tienes compras abiertas. Escanea el QR de la caja o empieza una compra en autoservicio.</div>') +
       '<h2 class="pk-titulo">Tus compras</h2>' + (hist.length ? '<ul class="cc-hist">' + hist.map(function (o) {
         var x = o.x, f = new Date(x.fecha);
-        return '<li><span class="cc-h-fecha">' + fechaCorta(f) + '<small>' + horaDe(f) + ' h</small></span><span class="cc-h-txt"><b>' + esc(o.negocio) + ' · ' + esc(x.id) + '</b><small>' + x.items.map(function (z) { return esc(textoCant(z) + " × " + z.nombre); }).join(", ") + '</small></span>' +
+        return '<li><span class="cc-h-fecha">' + fechaCorta(f) + '<small>' + horaDe(f) + ' h</small></span><span class="cc-h-txt"><b>' + esc(o.negocio) + ' · ' + esc(x.id) + '</b><small>' + x.items.map(function (z) { return esc(textoCant(z) + " × " + z.nombre); }).join(", ") + '</small>' +
+          // (01-dic-2026, punto 39) La devolución también queda en el registro de la compra del cliente, con su comentario
+          (x.devoluciones || []).map(function (dv) {
+            return '<small class="cc-h-dev">Devolución ' + esc(dv.id || "") + ' del ' + fechaCorta(new Date(dv.fecha)) + ': ' + esc((dv.items || []).map(function (z) { return z.cantidad + " × " + z.nombre; }).join(", ")) + ' · ' + pesos(dv.monto) + ' ' +
+              (dv.reembolso === "deuda" ? "descontados de tu deuda" : dv.reembolso === "favor" ? "como saldo a tu favor" : "devueltos en " + esc(String(dv.reembolso || "").toLowerCase())) + (dv.motivo ? ' · ' + esc(dv.motivo) : '') + '</small>';
+          }).join("") + (x.anuladaInfo ? '<small class="cc-h-dev">Compra anulada' + (x.anuladaInfo.motivo ? ': ' + esc(x.anuladaInfo.motivo) : '') + '</small>' : '') + '</span>' +
           '<span class="cc-h-der"><b>' + pesos(x.total) + '</b><span class="db-medio ' + claseMedio(x.medio) + '">' + esc(x.medio) + '</span>' + (x.firma ? '<small>✍ firmada</small>' : x.firmaPendiente ? '<small class="ff-sin">⏳ por firmar</small>' : '') + '</span></li>';
       }).join("") + '</ul><p class="cc-mas"><a href="#perfil-historial" data-perfil="historial">Ver el historial completo →</a></p>' : '<div class="perfil-vacio">Aún no tienes compras registradas.</div>');
   }
@@ -18444,10 +18481,13 @@
           .map(function (o) { return '<option value="' + o.k + '">' + esc(o.t) + '</option>'; }).join("");
       }
       var o = motivoAjuste(sel.value), monto = Math.round(Math.abs(dif) * (Number(pr.costo) || 0));
+      var cuC = o && esCorreccionAjuste(o.k) ? cuentaCorreccion(pr.sku) : "";
       q("#aj-efecto").innerHTML = (sube ? "Entran " : "Salen ") + '<b>' + redCant(Math.abs(dif)) + ' ' + esc(medidaCorta(pr)) + '</b> (' + st0 + ' → ' + leerSt() + '). ' +
         (!o ? "Elige el motivo: dice cómo queda en la contabilidad." :
-          !o.cuenta ? "<b>Sin efecto contable</b>: el stock estaba mal ingresado y esas unidades nunca existieron. Solo queda la constancia." :
-          !monto ? "Sin costo unitario no hay monto que llevar al Libro diario: anota el costo en Precios." :
+          !monto && (o.cuenta || cuC) ? "Sin costo unitario no hay monto que llevar al Libro diario: anota el costo en Precios." :
+          // (01-dic-2026, punto 1) La corrección revierte el registro mal digitado en el Libro diario
+          cuC ? "<b>Corrección</b>: el stock estaba mal ingresado. El Libro diario se corrige en " + pesos(monto) + " al costo, contra «" + esc(nombreCuenta(cuC)) + "» (la misma cuenta del registro que se corrige)." :
+          !o.cuenta ? "<b>Sin efecto contable</b>: solo queda la constancia." :
           (sube ? "<b>Ingreso</b>: " + pesos(monto) + " al debe de «Mercaderías» y al haber de «" + esc(nombreCuenta(o.cuenta)) + "»."
                 : "<b>Pérdida del periodo</b> (NIC 2): " + pesos(monto) + " al costo, al debe de «" + esc(nombreCuenta(o.cuenta)) + "» y al haber de «Mercaderías»."));
     }
@@ -20364,9 +20404,10 @@
   }
   function hvLista() {
     var r = hvRango(), q = hvF.q.trim().toLowerCase();
-    var base = hvF.est === "anuladas" ? ventasAnuladasHist() : hvF.est === "vigentes" || hvF.est === "devueltas" ? todasLasVentas() : todasLasVentas().concat(ventasAnuladasHist());
+    var base = hvF.est === "anuladas" ? ventasAnuladasHist() : hvF.est === "vigentes" || hvF.est === "devueltas" || hvF.est === "retiros" ? todasLasVentas() : todasLasVentas().concat(ventasAnuladasHist());
     var l = base.filter(function (v) {
       if (hvF.est === "devueltas" && !(v.x.devoluciones || []).length) return false;
+      if (hvF.est === "retiros" && !v.x.pickup) return false;   // (01-dic-2026, punto 46) ventas que entregaron un pedido
       if (hvF.cli !== "" && String(v.c.id) !== hvF.cli) return false;
       if (hvF.med !== "" && v.x.medio !== hvF.med) return false;
       if (r && (v.x.fecha < r[0] || v.x.fecha > r[1])) return false;
@@ -20390,6 +20431,8 @@
         (deHoy ? '<span class="hv-chip-hoy">Hoy</span>' : '') +
         (x.antigua ? '<span class="rc-ejemplo">Venta antigua</span>' : '') +
         (x.modificada ? '<span class="rc-ejemplo">Modificada</span>' : '') +
+        // (01-dic-2026, punto 46) La venta que entregó un pedido para retiro lo dice, con el N.º del pedido
+        (x.pickup ? '<span class="estado-chip neutro hv-retiro" title="Esta venta entregó el pedido para retiro ' + esc(x.pickup) + '">Entrega ' + esc(x.pickup) + '</span>' : '') +
         (an ? '<span class="estado-chip vencido" title="Anulada el ' + (an.fecha ? fechaCorta(new Date(an.fecha)) : '') + (an.por ? ' por ' + esc(an.por) : '') + (an.motivo ? ' · ' + esc(an.motivo) : '') + '">⊘ Anulada</span>' : '') +
         (dev ? '<span class="estado-chip pronto" title="Devuelto: ' + pesos(dev) + '">↩ ' + (dev >= x.total ? 'Devuelta' : 'Devolución ' + pesos(dev)) + '</span>' : '') +
         (x.firma ? '<span class="ff-chip" title="Firmada por el cliente">✍ Firmada</span>' : x.firmaPendiente ? '<span class="ff-chip pend" title="El cliente aún no firma esta compra">⏳ Por firmar</span>' : '') + '</td>' +
@@ -20424,7 +20467,7 @@
         '<div class="campo"><label for="hv-med">Medio de pago</label><select id="hv-med"><option value="">Todos los medios</option>' +
           MEDIOS_COMPRA.map(function (m) { return '<option' + (hvF.med === m ? " selected" : "") + '>' + m + '</option>'; }).join("") + '</select></div>' +
         '<div class="campo"><label for="hv-est">Estado</label><select id="hv-est">' +
-          [["", "Todas (también anuladas)"], ["vigentes", "Solo vigentes"], ["devueltas", "Con devoluciones"], ["anuladas", "Anuladas"]]
+          [["", "Todas (también anuladas)"], ["vigentes", "Solo vigentes"], ["devueltas", "Con devoluciones"], ["retiros", "Entregas de pedidos para retiro"], ["anuladas", "Anuladas"]]
             .map(function (o) { return '<option value="' + o[0] + '"' + (hvF.est === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
         '<div class="campo"><label for="hv-hoja">Ventas por hoja</label><select id="hv-hoja">' +
           [10, 25, 50, 100].map(function (n) { return '<option value="' + n + '"' + (hvF.hoja === n ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></div>' +
@@ -21509,8 +21552,21 @@
     if (p.estado !== "listo" || faltanC) { alert("El pedido " + p.id + " todavía no se puede entregar: " + (faltanC ? "faltan " + faltanC + (faltanC === 1 ? " producto" : " productos") + " por recolectar." : "aún no está listo para retiro.")); return false; }
     if (!cajaAbierta()) { alert("Para cobrar el pedido, primero abre la caja: asigna un cajero a un punto de venta."); window.CREDI_IR("perfil-caja"); return false; }
     if (cx.items && cx.items.length && cx.pedido !== p.id && !confirm("La caja tiene otra venta en curso. ¿La reemplazas por el pedido " + p.id + "?")) return false;
+    // (01-dic-2026, puntos 44 y 45) El pedido se une a la venta en curso que muestra la caja (su mismo QR): lo que había
+    // en ella se borra y se reemplaza por el pedido. Antes se armaba una caja nueva sin su QR y, al refrescar o al
+    // sincronizar con otro equipo, los productos volvían SIN el pedido: se cobraban como venta suelta y el pedido seguía
+    // «Listo», así que una entrega podía generar varias ventas.
+    var vaPrevio = cx.va || null, sesPrevia = cx.vaSes || "";
     cx = { items: p.items.map(function (z) { var o = { sku: z.sku, nombre: z.nombre, cantidad: z.cantidad, valor: z.valor }; if (z.medida) o.medida = z.medida; return o; }),
       cupon: null, cli: -1, visor: "", modo: "cant", paga: 0, pedido: p.id };
+    var vaUnida = vaPrevio && window.CREDI_DB.ventaActiva ? window.CREDI_DB.ventaActiva(vaPrevio) : null;
+    if (vaUnida && vaUnida.estado === "caja") {
+      try {
+        window.CREDI_DB.actualizarVentaActiva(vaPrevio, { items: itemsVA(cx.items), total: p.total, pedido: p.id, clienteId: p.clienteId || "", clienteNombre: p.cliente || "",
+          autorizacion: undefined, ofreceFiado: false, fiadoPropuesto: null, avisoFiado: undefined });
+        cx.va = vaPrevio; cx.vaSes = sesPrevia; cx.vaCli = p.clienteId || ""; cx.vaFirma = ""; cx.vaAut = ""; cx.cliTxt = p.clienteId || "";
+      } catch (eVa) {}
+    }
     var listo = function () {
       var inp = document.getElementById("cx-cli");
       if (inp && p.clienteId) { inp.value = p.clienteId; inp.dispatchEvent(new Event("input")); }
@@ -21520,16 +21576,6 @@
     if (secActual !== "caja") { window.CREDI_IR("perfil-caja"); setTimeout(listo, 300); }
     else { dibujar("caja"); setTimeout(listo, 150); }
     return true;
-  }
-  // Al cobrar en la caja una venta que viene de un pedido: el pedido queda entregado y unido a la venta
-  function entregarPedidoDeCaja(pedidoId, venta) {
-    try {
-      var p = pedidoDelNegocio(pedidoId);
-      if (!p || p.estado === "retirado" || p.estado === "cancelado") return "El pedido " + pedidoId + " ya estaba " + (p ? (PK_NOMBRE[p.estado] || p.estado).toLowerCase() : "cerrado") + ": la venta quedó registrada igual.";
-      window.CREDI_DB.cambiarEstadoPedido(NEGOCIO.id, pedidoId, "retirado", quienNegocio(), { ventaId: venta.id });
-      if (pkEstados && pkEstados[pedidoId]) pkEstados[pedidoId].e = "retirado";
-      return "";
-    } catch (e) { return e.message; }
   }
   // Botón «Retiros» de la caja: los pedidos por entregar, lo listo primero
   function pintarContadorRetiros() {
@@ -21667,13 +21713,33 @@
     { k: "libro", t: "Asiento manual del Libro diario", cuenta: "", solo: true }
   ];
   function motivoAjuste(k) { return MOTIVOS_AJUSTE.filter(function (o) { return o.k === k; })[0]; }
+  // (01-dic-2026, punto 1) Una «corrección de un error de digitación» no es un movimiento nuevo: corrige el registro que se
+  // digitó mal. Antes no llevaba asiento y el Libro diario seguía mostrando la cantidad equivocada (ej. stock inicial 6 que
+  // eran 5). Ahora la corrección revierte, al costo, contra la MISMA cuenta del registro que corrige (stock inicial o aporte
+  // → «Capital»; sobrante o bonificación → «Otros ingresos»). Sin un registro anterior con cuenta, va contra «Capital».
+  function esCorreccionAjuste(k) { return k === "correccion-mas" || k === "correccion-menos"; }
+  function cuentaCorreccion(sku, antesDe) {
+    var l = (NEGOCIO.ajustesInventario || []).filter(function (a) {
+      if (a.sku !== sku || esCorreccionAjuste(a.motivo) || a.motivo === "libro" || (antesDe && String(a.fecha) >= String(antesDe))) return false;
+      var o = motivoAjuste(a.motivo); return !!(o && o.cuenta);
+    });
+    var ult = l[l.length - 1];
+    return ult ? motivoAjuste(ult.motivo).cuenta : "3101";
+  }
+  // Cuenta contable de un ajuste (las correcciones toman la del registro que corrigen; las antiguas se calculan al leer)
+  function cuentaDeAjuste(aj) {
+    if (aj.cuenta) return aj.cuenta;
+    var o = motivoAjuste(aj.motivo);
+    if (!o) return "";
+    return esCorreccionAjuste(o.k) ? cuentaCorreccion(aj.sku, aj.fecha) : o.cuenta;
+  }
   // Registra el ajuste (constancia + Libro diario) y lo anota en el historial del producto. dif = después − antes.
   function registrarAjusteStock(pr, antes, despues, motivo, detalle, extra) {
     var o = motivoAjuste(motivo), dif = redCant(despues - antes);
     if (!o || !dif) return null;
-    var costo = Math.round(Number(pr.costo) || 0);
+    var costo = Math.round(Number(pr.costo) || 0), cuenta = esCorreccionAjuste(o.k) ? cuentaCorreccion(pr.sku) : o.cuenta;
     var aj = Object.assign({ id: "AJ" + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 36).toString(36).toUpperCase(), fecha: new Date().toISOString(),
-      sku: pr.sku, nombre: pr.nombre, antes: antes, despues: despues, cantidad: dif, costo: costo, monto: o.cuenta ? Math.round(Math.abs(dif) * costo) : 0,
+      sku: pr.sku, nombre: pr.nombre, antes: antes, despues: despues, cantidad: dif, costo: costo, monto: cuenta ? Math.round(Math.abs(dif) * costo) : 0, cuenta: cuenta || "",
       motivo: o.k, motivoTxt: o.t, detalle: String(detalle || "").slice(0, 200), quien: quienSoy() }, extra || {});
     NEGOCIO.ajustesInventario = (NEGOCIO.ajustesInventario || []).concat([aj]).slice(-5000);
     window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "ajustesInventario", NEGOCIO.ajustesInventario);
@@ -21702,7 +21768,7 @@
       var aDeuda = dv.resto ? Math.round(Number(dv.aDeuda) || 0) : m;
       if (aDeuda) l.push(["1103", "Clientes (deudores por venta)", 0, aDeuda]);
       if (dv.resto && dv.resto.monto) l.push([dv.resto.medio === "favor" ? "2105" : cuentaDeMedio(dv.resto.medio), null, 0, Math.round(Number(dv.resto.monto) || 0)]);
-    } else l.push([cuentaDeMedio(dv.reembolso || dv.medio || "Efectivo"), null, 0, m]);
+    } else l.push([dv.reembolso === "favor" ? "2105" : cuentaDeMedio(dv.reembolso || dv.medio || "Efectivo"), null, 0, m]);
     return l;
   }
   // La cuenta de entrada del dinero según cómo pagó el cliente
@@ -21837,13 +21903,15 @@
     });
     // 5c · (28-nov-2026) Ajustes de stock a mano: entra o sale mercadería al costo, contra la cuenta del motivo.
     // Los que nacen de un asiento manual ya tienen su asiento (el manual): aquí no se repiten.
+    // (01-dic-2026, punto 1) Las correcciones de digitación también llevan asiento: revierten el registro mal digitado.
     (NEGOCIO.ajustesInventario || []).forEach(function (aj) {
-      var o = motivoAjuste(aj.motivo), m2 = Math.round(Number(aj.monto) || 0);
-      if (!o || !o.cuenta || !m2 || aj.asiento) return;
+      var o = motivoAjuste(aj.motivo), cu = cuentaDeAjuste(aj);
+      var m2 = Math.round(Number(aj.monto) || 0) || (cu ? Math.round(Math.abs(Number(aj.cantidad) || 0) * (Number(aj.costo) || 0)) : 0);
+      if (!o || !cu || !m2 || aj.asiento) return;
       var sube = Number(aj.cantidad) > 0;
-      asiento(new Date(aj.fecha), "Ajuste de stock " + aj.id + " · " + aj.nombre + " (" + aj.sku + ") · " + aj.antes + " → " + aj.despues + " · " + o.t + (aj.detalle ? " · " + aj.detalle : "") + " · por " + (aj.quien || "—"), "ajuste", aj.id,
-        sube ? [["1104", "Mercaderías (existencias)", m2, 0], [o.cuenta, nombreCuenta(o.cuenta), 0, m2]]
-             : [[o.cuenta, nombreCuenta(o.cuenta), m2, 0], ["1104", "Mercaderías (existencias)", 0, m2]]);
+      asiento(new Date(aj.fecha), (esCorreccionAjuste(o.k) ? "Corrección de stock " : "Ajuste de stock ") + aj.id + " · " + aj.nombre + " (" + aj.sku + ") · " + aj.antes + " → " + aj.despues + " · " + o.t + (aj.detalle ? " · " + aj.detalle : "") + " · por " + (aj.quien || "—"), "ajuste", aj.id,
+        sube ? [["1104", "Mercaderías (existencias)", m2, 0], [cu, nombreCuenta(cu), 0, m2]]
+             : [[cu, nombreCuenta(cu), m2, 0], ["1104", "Mercaderías (existencias)", 0, m2]]);
     });
     // 6 · Asientos escritos a mano por el negocio
     (NEGOCIO.asientos || []).forEach(function (a) {
