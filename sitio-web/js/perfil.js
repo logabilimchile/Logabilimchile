@@ -1509,6 +1509,9 @@
     var t = a.tipo || "", ficha = iCli >= 0 ? { sec: "cliente-" + iCli, t: "Ver ficha del cliente" } : null, d = null;
     var r = a.ref && DESTINO_REF[rol === "cliente" ? "cliente" : "negocio"][a.ref.tipo];
     if (r && haySeccion(r[0])) return { sec: r[0], t: r[1], foco: r[2] ? r[2].replace("{id}", String(a.ref.id).replace(/"/g, "")) : "" };
+    // (01-dic-2026, punto 31) La invitación del negocio a activar la huella lleva directo a Configuración › Seguridad,
+    // donde se activa (antes llevaba a Autorizaciones)
+    if (rol === "cliente" && t === "huella") return { sec: "config:seguridad", t: "Activar mi huella", foco: "" };
     if (rol === "cliente") {
       d = { pedido: ["pedir", "Ver mi pedido"], reserva: ["pedir", "Ver mi hora"], compra: ["historial", "Ver mis compras"], "firma-compra": ["historial", "Firmar en mis compras"],
         "firma-pendiente": ["historial", "Firmar en mis compras"], pago: ["pagos", "Ver mis pagos"], cobro: ["deuda", "Ver mi deuda"], promesa: ["deuda", "Ver mi deuda"],
@@ -1538,7 +1541,9 @@
     var leer = b.getAttribute("data-av-leer"), foco = b.getAttribute("data-av-foco");
     if (foco && /data-pk-card/.test(foco)) { pkFiltro = "todos"; pkBusca = ""; }   // que el pedido esté a la vista, sea cual sea su estado
     if (leer) { try { window.CREDI_DB.marcarAvisoLeido(rol, rol === "cliente" ? CLIENTE.id : NEGOCIO.id, leer); pintarContadorAvisos(); } catch (ex) {} }
-    window.CREDI_IR("perfil-" + b.getAttribute("data-av-ir"));
+    var irA = b.getAttribute("data-av-ir");
+    if (/^config:/.test(irA)) { abrirConfig(irA.slice(7)); return; }
+    window.CREDI_IR("perfil-" + irA);
     if (foco) setTimeout(function () {
       var el = document.querySelector(foco);
       if (!el) return;
@@ -1733,7 +1738,13 @@
       // (20-nov-2026) El inicio del cliente quedaba con cuatro cifras y media pantalla vacía. Ahora cada cifra lleva a su
       // sección, y debajo está lo que está pasando ahora (pedidos en curso, canasta de hoy, compras abiertas en la caja),
       // los accesos que más usa y sus últimas compras: todo conectado con el resto de su cuenta.
-      var h = '<div class="perfil-tarjetas">' + [["Deuda total", pesos(deuda), "deuda"], ["Negocios vinculados", String(c.detalleNegocios.length), "negocios"],
+      // (01-dic-2026, punto 34) El inicio del cliente abre con el mismo saludo y la fecha que el del administrador
+      var dS = new Date(), hS = dS.getHours(), salS = hS >= 5 && hS < 12 ? "Buenos días" : hS >= 12 && hS < 20 ? "Buenas tardes" : "Buenas noches";
+      var nomC = String(c.nombre || "").trim().split(/\s+/)[0] || "";
+      if (nomC) nomC = nomC.charAt(0).toLocaleUpperCase("es-CL") + nomC.slice(1).toLocaleLowerCase("es-CL");
+      var h = '<section class="hoy hoy-cli"><div class="hoy-encab"><div class="hoy-cab"><div><b>' + salS + (nomC ? ', ' + esc(nomC) : '') + '</b><span>' +
+        esc(dS.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" })) + '</span></div></div></div></section>' +
+        '<div class="perfil-tarjetas">' + [["Deuda total", pesos(deuda), "deuda"], ["Negocios vinculados", String(c.detalleNegocios.length), "negocios"],
         ["Próximo vencimiento", p ? fechaCorta(new Date(p.fecha)) + " · " + pesos(p.monto) : "—", "deuda"], ["Cupo disponible", pesos(disp), "cupo"]].map(function (t) {
         return '<a class="perfil-tarjeta cr-kpi" href="#perfil-' + t[2] + '" data-perfil="' + t[2] + '"><span class="et">' + t[0] + '</span><span class="val">' + t[1] + '</span><small class="cr-ver">ver →</small></a>';
       }).join("") + '</div>';
@@ -1978,11 +1989,12 @@
       h += '<div class="mc-acc"><button type="button" class="rc-btn permitir" id="mc-editar"' + (c.proxima ? " disabled" : "") + '>Modificar mis datos</button></div>';
     } else {
       h += '<form class="mdl-form permitir" id="mc-form" novalidate><h3>Modificar mis datos</h3>' +
-        '<p class="db-sub">Los cambios se aplican en todo el sistema (también para ingresar) y solo se pueden hacer una vez cada 7 días. Deja vacío lo que no quieras cambiar.</p>' +
+        '<p class="db-sub">Los cambios se aplican en todo el sistema (también para ingresar) y se pueden hacer hasta 3 veces al mes' + (c.restantes != null ? ' (te quedan ' + c.restantes + ')' : '') + '. El nombre registrado solo lo corrige Soporte. Deja vacío lo que no quieras cambiar.</p>' +
         '<div class="mdl-grid">' +
         bloqueado("ID de la cuenta", c.id) + bloqueado("RUT", ultimos4(c.rut)) + bloqueado("Cuenta creada", c.creadaEn ? fechaLarga(new Date(c.creadaEn)) : "—") +
-        '<div class="campo"><label for="mc-nombre">Nombre</label><input id="mc-nombre" value="' + esc(c.nombre) + '"></div>' +
-        (c.tipo === "cliente" ? '<div class="campo"><label for="mc-apellido">Apellido</label><input id="mc-apellido" value="' + esc(c.apellido) + '"></div>' : '') +
+        // (01-dic-2026, punto 28) El nombre no se edita aquí: se corrige con Soporte
+        '<div class="campo"><label for="mc-nombre">Nombre</label><input id="mc-nombre" value="' + esc(c.nombre) + '" readonly aria-readonly="true" title="Para corregir tu nombre, escríbele a Soporte"></div>' +
+        (c.tipo === "cliente" ? '<div class="campo"><label for="mc-apellido">Apellido</label><input id="mc-apellido" value="' + esc(c.apellido) + '" readonly aria-readonly="true" title="Para corregir tu apellido, escríbele a Soporte"></div>' : '') +
         '<div class="campo"><label for="mc-apodo">Apodo</label><input id="mc-apodo" placeholder="@miapodo" value="' + esc(c.apodo) + '"></div>' +
         '<div class="campo"><label for="mc-correo">Nuevo correo</label><input id="mc-correo" type="email" placeholder="Actual: ' + esc(ultimos4(c.correo)) + '"></div>' +
         '<div class="campo"><label for="mc-tel">Nuevo teléfono</label><input id="mc-tel" type="tel" placeholder="Actual: ' + esc(ultimos4(c.telefono)) + '"></div>' +
@@ -2010,7 +2022,7 @@
       '<p class="db-sub">Protege tu cuenta: tu clave de acceso y ' + (c.tipo === "cliente" ? 'la firma con huella para autorizar tus compras fiadas.' : 'tu huella para confirmar las acciones del administrador sin escribir la clave.') + '</p></div></div>' +
       '<p class="vt-msg ok" id="seg-ok" role="status" hidden></p>';
     h += '<div class="seg-bloque" id="seg-clave"><div class="hu-cab"><span class="hu-ico" aria-hidden="true">🔑</span><div><h3>Clave de acceso</h3>' +
-      '<p class="db-sub">Modifícala cuando lo necesites (no depende de la regla de 7 días de tus datos). Usa al menos 8 caracteres y no la compartas con nadie.' +
+      '<p class="db-sub">Modifícala cuando lo necesites (no cuenta para el límite de 3 cambios al mes de tus datos). Usa al menos 8 caracteres y no la compartas con nadie.' +
       (c.claveCambiadaEn ? ' Último cambio: ' + fechaHora(new Date(c.claveCambiadaEn)) + '.' : '') + '</p></div></div>' +
       (!segClaveAbierta ? '<div class="mdl-acc"><button type="button" class="rc-sec permitir" id="seg-clave-btn">Cambiar clave</button></div>'
         : '<form class="mdl-form permitir seg-form" id="seg-clave-form" novalidate><div class="mdl-grid">' +
@@ -2129,7 +2141,7 @@
     }).join("") + '</div>';
     // (28-nov-2026) Aquí solo se ven los negocios registrados: los negocios nuevos se crean en Configuración › Negocios
     if (!n) return h;
-    var prox = n.modificadoEn && new Date(new Date(n.modificadoEn).getTime() + 7 * DIA) > new Date() ? new Date(new Date(n.modificadoEn).getTime() + 7 * DIA) : null;
+    var prox = window.CREDI_DB.edicionNegocio ? window.CREDI_DB.edicionNegocio(n).proxima : null;   // (01-dic-2026, punto 18) hasta 3 cambios al mes
     h += '<section class="db-card mc"><div class="mc-cab">' + fotoEditable("negocio", n.id, n.foto, n.nombre, "grande cuadrado") + '<div><h2>' + esc(n.nombre) + '</h2>' +
       '<p class="db-sub">ID <b class="id-cli">' + esc(n.id) + '</b> · RUT ' + esc(n.rutNegocio) + ' (el ID y el RUT no se pueden cambiar)</p>' +
       (n.estado === "desactivado" ? '<span class="estado-chip vencido">Negocio desactivado</span>' : '<span class="estado-chip aldia">Negocio activo</span>') +
@@ -2151,7 +2163,7 @@
     if (!editandoNegocio) {
       h += '<div class="mc-acc"><button type="button" class="rc-btn" id="mn-editar"' + (prox ? " disabled" : "") + '>Modificar datos del negocio</button></div>';
     } else {
-      h += '<form class="mdl-form" id="mn-form" novalidate><h3>Modificar datos del negocio</h3><p class="db-sub">Solo una vez cada 7 días. El ID, el RUT y el nombre del negocio no se pueden cambiar.</p><div class="mdl-grid">' +
+      h += '<form class="mdl-form" id="mn-form" novalidate><h3>Modificar datos del negocio</h3><p class="db-sub">Hasta 3 veces al mes' + (window.CREDI_DB.edicionNegocio ? ' (quedan ' + window.CREDI_DB.edicionNegocio(n).restantes + ')' : '') + '. El ID, el RUT y el nombre del negocio no se pueden cambiar (el nombre y los datos legales los corrige Soporte).</p><div class="mdl-grid">' +
         bloqueado("ID del negocio", n.id) + bloqueado("RUT del negocio", n.rutNegocio) + bloqueado("Nombre del negocio", n.nombre) +
         '<div class="campo"><label>Rubro / giro</label><select name="rubro">' + RUBROS.map(function (r) { return '<option' + (r === n.rubro ? " selected" : "") + '>' + r + '</option>'; }).join("") + '</select></div>' +
         '<div class="campo"><label>Horario</label><input name="horario" value="' + esc(n.horario || "") + '" placeholder="Lunes a sábado, 9:00 a 21:00"></div>' +
@@ -2602,7 +2614,7 @@
     h += '<div class="db-volver-fila"><a class="db-volver" href="#perfil-clientes" data-perfil="clientes">← Volver a clientes</a>' +
       '<span class="db-volver-acc">' + (generarDatos(c).deuda > 0 && urlWhatsApp(c) ? '<a class="rc-sec dc-wa permitir" href="' + esc(urlWhatsApp(c)) + '" target="_blank" rel="noopener">💬 Recordar por WhatsApp</a>' : '') +
       '<button type="button" class="rc-sec permitir" data-informe-deuda="' + esc(c.id) + '">⭳ Informe de deuda (PDF)</button>' +
-      (c.cuentaActiva ? '<button type="button" class="rc-sec permitir" data-recup-cli="' + esc(c.id) + '" title="Si el cliente olvidó su clave, genera un código para que la cambie">🔑 Código de recuperación</button>' : '') + '</span></div>';
+      '</span></div>';
 
     // Ficha del cliente (dashboard): sello de estado + tabla de datos
     h += '<section class="db-ficha" aria-label="Datos del cliente">' +
@@ -3134,33 +3146,7 @@
       }).join("") + '</tbody></table></div></details>';
   }
 
-  // Código de recuperación de clave para un cliente: el negocio donde está registrado lo genera y se lo envía por WhatsApp
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-recup-cli]");
-    if (!b) return;
-    var c = clientes.filter(function (x) { return x.id === b.getAttribute("data-recup-cli"); })[0];
-    if (!c) return;
-    // (30-nov-2026, auditoría caso 1) El servidor solo crea el código si recibe la clave del negocio (o del trabajador)
-    pedirClave({ titulo: "Código de recuperación", texto: "Se genera un código para que " + esc(c.nombre) + " cambie su clave. Entrégaselo solo a la persona, después de confirmar que es ella.",
-      boton: "Generar código", alOk: function (clave) {
-    if (!clave) { alert("Escribe la clave: para generar códigos no sirve la huella."); return; }
-    b.disabled = true;
-    var tr = trabajador();
-    window.CREDI_DB.crearRecuperacion("cliente", c.id, "codigo", NEGOCIO.nombre, 0, { negocioId: NEGOCIO.id, clave: clave, trabajadorId: tr && tr.id || "" }).then(function (r) {
-      b.disabled = false;
-      var dig = String(c.telefono || "").replace(/\D/g, ""); if (dig.length === 9) dig = "56" + dig;
-      var hasta = r.expira.toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-      var txt = "Hola " + c.nombre + ", tu código para recuperar tu clave de CREDIBARRIO es " + r.codigo + ". Ingrésalo en «¿Olvidaste tu clave?» antes del " + hasta + " h. Si no lo pediste, ignora este mensaje.";
-      var m = abrirModal('<h2>Código de recuperación</h2><p class="mdl-p">Para <b>' + esc(c.nombre + " " + c.apellido) + '</b> (' + esc(c.id) + '). Vence el ' + esc(hasta) + ' h y sirve una sola vez.</p>' +
-        '<div class="recup-cod">' + esc(r.codigo) + '</div>' +
-        '<p class="db-sub">El cliente lo ingresa en «¿Olvidaste tu clave?», en la pantalla de ingreso, y crea su clave nueva.</p>' +
-        '<div class="mdl-acc"><button type="button" class="rc-sec" id="rc-copiar">Copiar mensaje</button>' +
-        (dig.length >= 11 ? '<a class="rc-btn" href="https://wa.me/' + esc(dig) + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">💬 Enviar por WhatsApp</a>' : '') +
-        '<button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>');
-      m.el.querySelector("#rc-copiar").addEventListener("click", function () { if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { m.el.querySelector("#rc-copiar").textContent = "✓ Copiado"; }); });
-    }, function (ex) { b.disabled = false; alert(ex.message); });
-    } });
-  });
+  // (01-dic-2026, punto 30) El código de recuperación de clave ya no lo genera el negocio desde la ficha: solo Soporte.
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-reimprimir]");
     if (!b) return;
@@ -3177,6 +3163,9 @@
     var pc = document.fullscreenElement;
     return pc && pc !== document.documentElement && pc !== document.body ? pc : document.body;
   }
+  // Pantalla táctil sin mouse (teléfono, tablet, app instalada)
+  function esPantallaTactil() { try { return window.matchMedia("(hover: none) and (pointer: coarse)").matches; } catch (e) { return false; } }
+  function esCampoTexto(el) { return !!el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(button|checkbox|radio|submit|reset|file|range|color)$/i.test(el.type || ""))); }
   function abrirModal(html, clase) {
     var velo = document.createElement("div");
     velo.className = "mdl-velo";
@@ -3185,16 +3174,20 @@
     // la ventana se abre ahí para que aparezca de inmediato y no recién al salir de la pantalla completa
     capaSobreTodo().appendChild(velo);
     var previo = document.activeElement, caja = velo.firstChild;
+    // (01-dic-2026, punto 23) En teléfono, tablet y app el teclado aparece solo cuando la persona toca el campo: la ventana
+    // ya no enfoca sola su primer campo (eso abría el teclado, por ejemplo al tocar el buscador), ni lo devuelve a un campo
+    // de texto al cerrarse. En el computador sigue igual (el cursor queda listo para escribir).
+    var tactil = esPantallaTactil();
     function cerrar() {
       document.removeEventListener("keydown", tecla, true);
       velo.remove();
-      if (previo && previo.focus) { try { previo.focus({ preventScroll: true }); } catch (e) {} }
+      if (previo && previo.focus && !(tactil && esCampoTexto(previo))) { try { previo.focus({ preventScroll: true }); } catch (e) {} }
     }
     function tecla(e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } }
     document.addEventListener("keydown", tecla, true);
     velo.addEventListener("mousedown", function (e) { if (e.target === velo) cerrar(); });
     Array.prototype.forEach.call(velo.querySelectorAll("[data-cerrar]"), function (b) { b.addEventListener("click", cerrar); });
-    var foco = caja.querySelector("input, select") || caja;
+    var foco = (tactil ? null : caja.querySelector("input, select")) || caja;
     foco.focus({ preventScroll: true });
     return { el: caja, cerrar: cerrar };
   }
@@ -10734,8 +10727,19 @@
       if (document.querySelector(".mdl-velo")) return;
       if (e.key === "F9") { e.preventDefault(); $("cx-cobrar").click(); return; }
       var t = e.target, enCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""), numpad = String(e.code || "").indexOf("Numpad") === 0;
+      // (01-dic-2026, punto 35) El teclado numérico tipo calculadora funciona aunque «Bloq Num» esté apagado: con Bloq Num
+      // apagado el navegador entrega «Fin», «Flecha abajo»… en vez del número, así que se lee la tecla física (Numpad0–9).
+      var digPad = /^Numpad[0-9]$/.test(e.code || "") ? String(e.code).slice(6) : null;
+      var kPad = digPad || ({ NumpadEnter: "Enter", NumpadMultiply: "*", NumpadAdd: "+" })[e.code] || null;
+      if (enCampo && digPad && e.key !== digPad && t.id !== "cx-cod" && t.tagName === "INPUT" && !e.ctrlKey && !e.altKey) {
+        // En un campo (cliente, paga con…): se escribe el número como si Bloq Num estuviera encendido
+        e.preventDefault();
+        try { var ini = t.selectionStart, fin = t.selectionEnd; t.setRangeText(digPad, ini, fin, "end"); } catch (exS) { t.value += digPad; }
+        t.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+      }
       if (enCampo && !(numpad && t.id === "cx-cod")) return;
-      var k = e.key, m = /^[0-9]$/.test(k) ? k : k === "Backspace" ? "⌫" : (k === "Escape" || k === "Delete") ? "C" : k === "Enter" ? "OK" : null;
+      var k = kPad || e.key, m = /^[0-9]$/.test(k) ? k : k === "Backspace" ? "⌫" : (k === "Escape" || k === "Delete") ? "C" : k === "Enter" ? "OK" : null;
       if (k === "*") { e.preventDefault(); cambiarModo("cant"); return; }
       if (k === "+") { e.preventDefault(); cambiarModo("paga"); return; }
       if (!m) return;
@@ -11682,7 +11686,7 @@
       var teclado = function (e) {
         if (!document.querySelector(".hc")) { document.removeEventListener("keydown", teclado); return; }
         if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || ""))) return;
-        var m = { "*": "×", "/": "÷", "-": "−", "+": "+", "Enter": "=", "=": "=", "Escape": "C", ".": ",", ",": ",", "%": "%" }[e.key] || (/^[0-9]$/.test(e.key) ? e.key : null);
+        var m = { "*": "×", "/": "÷", "-": "−", "+": "+", "Enter": "=", "=": "=", "Escape": "C", ".": ",", ",": ",", "%": "%" }[e.key] || (/^[0-9]$/.test(e.key) ? e.key : /^Numpad[0-9]$/.test(e.code || "") ? String(e.code).slice(6) : null);   // (01-dic-2026, punto 35) también con Bloq Num apagado
         if (e.key === "Backspace") { txt = txt.length > 1 ? txt.slice(0, -1) : "0"; pintar(); e.preventDefault(); return; }
         if (m) { tecla(m); e.preventDefault(); }
       };
@@ -11883,7 +11887,9 @@
         'En tu cuenta' + (esCliB ? ' y en la de tus negocios' : '') + ' queda solo la <b>llave pública</b>: con ella se comprueba que fuiste tú, pero nadie puede firmar con ella.</p>' +
         (esCliB ? '<p>Cuando el negocio registre una compra con fiado, te llega la solicitud a tu teléfono y la autorizas con tu huella. También puedes usarla al autorizar una compra desde «Compras».</p>'
           : '<p>Funciona en el teléfono o tablet donde la actives, en el sitio o en la app instalada (cada uno se activa por separado): donde se pida ' + (esTrab ? 'tu clave' : 'la clave del administrador') + ' aparecerá «👆 Usar mi huella».</p>') + '</details>' +
-      (huellaPosible() ? '<label class="terminos hu-acepto"><input type="checkbox" id="hu-acepto"><span>Acepto, de forma voluntaria, usar la huella de este teléfono ' + (esCliB ? 'para autorizar mis compras con pago diferido.' : esTrab ? 'para confirmar las acciones de mi cuenta de trabajador.' : 'para confirmar las acciones del administrador del negocio.') + '</span></label>' +
+      // (01-dic-2026, punto 9) Si este dispositivo ya está registrado, no se ofrece agregarlo otra vez
+      (huellaPosible() && equipoRegistrado(hs) ? '<p class="perfil-nota">Este dispositivo ya tiene la huella registrada. Puedes agregarla en otro dispositivo distinto abriendo CREDIBARRIO allí.</p>' :
+       huellaPosible() ? '<label class="terminos hu-acepto"><input type="checkbox" id="hu-acepto"><span>Acepto, de forma voluntaria, usar la huella de este teléfono ' + (esCliB ? 'para autorizar mis compras con pago diferido.' : esTrab ? 'para confirmar las acciones de mi cuenta de trabajador.' : 'para confirmar las acciones del administrador del negocio.') + '</span></label>' +
           '<p class="mdl-error" id="hu-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-btn" id="hu-activar">👆 ' + (hs.length ? 'Agregar este teléfono' : 'Activar con mi huella') + '</button></div>'
         : '<p class="perfil-nota">Para activarla, abre CREDIBARRIO en tu teléfono con lector de huella (la app instalada o el sitio publicado).</p>') + '</div>';
   }
@@ -12148,11 +12154,22 @@
   // con los Servicios de Google Play desactualizados). CREDIBARRIO no necesita esa llave en la nube: siempre firma indicando
   // la llave por su ID. Ahora se pide una llave que vive solo en el teléfono (residentKey: "discouraged"), que no depende de
   // ese gestor. Si aun así el teléfono responde con ese error, se reintenta una vez de la forma anterior.
+  // (01-dic-2026, punto 9) Identificador propio de este navegador o app (no es un dato personal): sirve para no registrar
+  // la huella dos veces en el mismo dispositivo. Si el almacenamiento está bloqueado, queda vacío y no se compara.
+  function idEquipo() {
+    try {
+      var k = "credi_equipo", v = localStorage.getItem(k);
+      if (!v) { v = "EQ" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem(k, v); }
+      return v;
+    } catch (e) { return ""; }
+  }
+  function equipoRegistrado(hs) { var eq = idEquipo(); return !!eq && (hs || []).some(function (x) { return x.equipo === eq; }); }
   function crearHuella(c, ya) {
     ya = ya || [];
+    if (equipoRegistrado(ya)) return Promise.reject(new Error("Este dispositivo ya tiene la huella registrada en tu cuenta. Puedes agregarla en otro dispositivo distinto."));
     if (huellaApp()) {
       return pedirApp("crear", [(c.nombre + " " + (c.apellido || "")).trim() || c.id]).then(function (h) {
-        return { id: h.id, clave: h.clave, alg: -7, rpId: location.hostname, dispositivo: nombreDispositivo() + " (app)" };
+        return { id: h.id, clave: h.clave, alg: -7, rpId: location.hostname, dispositivo: nombreDispositivo() + " (app)", equipo: idEquipo() };
       });
     }
     function pedir(residente, excluir) {
@@ -12173,7 +12190,7 @@
       var r = cred.response, clave = r.getPublicKey ? r.getPublicKey() : null, alg = r.getPublicKeyAlgorithm ? r.getPublicKeyAlgorithm() : -7;
       // Algunos teléfonos no entregan la llave por getPublicKey: se lee de la atestación
       if (!clave || !clave.byteLength) { clave = claveDesdeAtestacion(r.attestationObject); alg = -7; }
-      return { id: b64u(cred.rawId), clave: b64u(clave), alg: alg, rpId: location.hostname, dispositivo: nombreDispositivo() };
+      return { id: b64u(cred.rawId), clave: b64u(clave), alg: alg, rpId: location.hostname, dispositivo: nombreDispositivo(), equipo: idEquipo() };
     });
   }
   // Firma: el teléfono pide la huella y firma el «desafío» (resumen SHA-256 de la compra)
@@ -13020,7 +13037,7 @@
       inp.value = b.getAttribute("data-pal-p"); sel = 0; pintarP(); inp.focus();
     });
     pintarP();
-    setTimeout(function () { inp.focus(); }, 30);
+    if (!esPantallaTactil() || inicial) setTimeout(function () { inp.focus(); }, 30);   // (01-dic-2026, punto 23) en el teléfono el teclado sale al tocar el campo
   }
   document.addEventListener("keydown", function (e) {
     if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K") && document.getElementById("perfil") && !document.getElementById("perfil").hidden && document.getElementById("perfil-contenido")) {
@@ -19492,6 +19509,7 @@
     try { clientesDe = null; cargarSesion(); if (secActual) dibujar(secActual); } catch (e) {}
   }
   window.CREDI_CONFIG_ABRIR = abrirConfig;
+  window.CREDI_CONFIG_SEC = function () { return cfg.velo && !cfg.velo.hidden ? cfg.sec || "cuenta" : ""; };   // (01-dic-2026, punto 20)
   function pintarConfig() {
     var trab = trabajador();
     var secs = trab ? [{ id: "trabajador", t: "Mi cuenta", i: "cuenta", d: "Tu cuenta de trabajador en " + NEGOCIO.nombre + ": tus datos, lo que tienes permitido hacer y tu clave." }]
@@ -19536,13 +19554,14 @@
       // (28-nov-2026) El perfil se muestra en modo lectura: «Editar perfil» habilita los campos y el botón pasa a «Guardar perfil»;
       // al guardar (o cancelar) vuelve a «Editar perfil». La foto se cambia en cualquier momento.
       '<fieldset class="mdl-grid cfg-grid cfg-lectura" id="cf-perfil-campos" disabled>' +
-        campo("cf-nombre", "Nombre", entrada("cf-nombre", nombre, ' maxlength="80" autocomplete="name"')) +
+        // (01-dic-2026, punto 28) El nombre registrado no se cambia aquí: se pide a Soporte, que sigue su protocolo
+        campo("cf-nombre", "Nombre", entrada("cf-nombre", nombre, ' maxlength="80" autocomplete="name" readonly aria-readonly="true" title="Para corregir tu nombre, escríbele a Soporte"') + '<p class="campo-ayuda">Para corregir tu nombre, escríbele a Soporte.</p>') +
         campo("cf-nac", "Fecha de nacimiento", '<input type="date" id="cf-nac" value="' + esc(a.nacimiento || "") + '" max="' + new Date().toISOString().slice(0, 10) + '">') +
         campo("cf-apodo", "Apodo", '<div class="cfg-arroba"><span aria-hidden="true">@</span>' + entrada("cf-apodo", String(c.apodo || "").replace(/^@+/, ""), ' maxlength="24" placeholder="tuapodo" autocomplete="nickname"') + '</div>') +
         campo("cf-prof", "Rol o profesión", '<div class="cf-combo">' + entrada("cf-prof", a.profesion || "", ' maxlength="60" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cf-prof-l" autocomplete="off" placeholder="Ej.: Almacenero/a"') +
           '<button type="button" class="cf-combo-btn" data-cf-combo="cf-prof" tabindex="-1" aria-label="Ver las opciones">' + icono("chevron") + '</button>' +
           '<ul class="cf-combo-lista" id="cf-prof-l" role="listbox" hidden>' + PROFESIONES.map(function (p) { return '<li role="option" data-cf-opcion="' + esc(p) + '">' + esc(p) + '</li>'; }).join("") + '</ul></div>') +
-        '<div class="campo cfg-ancho" id="cf-clave-perfil" hidden><label for="cf-clave-p">Tu clave (para cambiar el nombre o el apodo)</label><input type="password" id="cf-clave-p" autocomplete="current-password"><p class="campo-ayuda">El nombre y el apodo se pueden cambiar una vez cada 7 días.' + (c.proxima ? ' Próximo cambio posible: ' + fechaLarga(c.proxima) + '.' : '') + '</p></div>' +
+        '<div class="campo cfg-ancho" id="cf-clave-perfil" hidden><label for="cf-clave-p">Tu clave (para cambiar el apodo)</label><input type="password" id="cf-clave-p" autocomplete="current-password"><p class="campo-ayuda">El apodo es único (nadie más puede usarlo) y se puede cambiar hasta 3 veces al mes.' + (c.proxima ? ' Próximo cambio posible: ' + fechaLarga(c.proxima) + '.' : '') + '</p></div>' +
       '</fieldset></div><div class="cfg-acc"><span class="cfg-id">ID ' + esc(c.id) + ' · ' + (c.tipo === "negocio" ? "Administrador de negocio" : "Cliente") + '</span><span class="cfg-acc-btns"><button type="button" class="rc-sec" data-cfg-cancelar-perfil hidden>Cancelar</button>' +
       '<button type="button" class="rc-btn" data-cfg-editar-perfil' + (bloqueada ? " disabled" : "") + '>Editar perfil</button>' +
       '<button type="submit" class="rc-btn" data-cfg-guardar-perfil hidden>Guardar perfil</button></span></div></form></section>';
@@ -19565,7 +19584,7 @@
     h += '<section class="cfg-bloque" id="cf-datos"><h4>Cuenta</h4><form class="cfg-form" data-cfg-form="datos" novalidate><div class="mdl-grid cfg-grid">' +
       campo("cf-correo", "Correo", entrada("cf-correo", c.correo, ' type="email" autocomplete="email"')) +
       campo("cf-tel", "Teléfono", entrada("cf-tel", c.telefono, ' type="tel" autocomplete="tel"')) +
-      '<div class="campo cfg-ancho" id="cf-clave-contacto" hidden><label for="cf-clave-c">Tu clave (para cambiar el correo o el teléfono)</label><input type="password" id="cf-clave-c" autocomplete="current-password"><p class="campo-ayuda">El correo y el teléfono se usan para ingresar y recuperar la clave; se pueden cambiar una vez cada 7 días.</p></div>' +
+      '<div class="campo cfg-ancho" id="cf-clave-contacto" hidden><label for="cf-clave-c">Tu clave (para cambiar el correo o el teléfono)</label><input type="password" id="cf-clave-c" autocomplete="current-password"><p class="campo-ayuda">El correo y el teléfono se usan para ingresar y recuperar la clave; se pueden cambiar hasta 3 veces al mes.</p></div>' +
       campo("cf-dir", "Dirección", entrada("cf-dir", a.direccion || "", ' maxlength="160" autocomplete="street-address" placeholder="Calle, número, depto."'), "cfg-ancho") +
       campo("cf-genero", "Género", '<select id="cf-genero">' + opciones([["", "Prefiero no decirlo"], ["femenino", "Femenino"], ["masculino", "Masculino"], ["no-binario", "No binario"], ["otro", "Otro"]], a.genero || "") + '</select>') +
       campo("cf-pais", "País", '<select id="cf-pais">' + opciones(PAISES, a.pais || "Chile") + '</select>') +

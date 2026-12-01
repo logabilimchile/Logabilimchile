@@ -125,6 +125,15 @@
       h = r.h;
       try { history.replaceState(null, "", location.pathname + location.search + "#" + h); } catch (e) {}
     }
+    // (01-dic-2026, punto 20) Si se refrescó con Configuración abierta, se vuelve a abrir en la misma sección apenas el perfil
+    // (que carga después) está listo
+    if (r && r.cfg && Date.now() - (r.t || 0) < 60000) {
+      var intentos = 0, abrirCfg = setInterval(function () {
+        intentos++;
+        if (window.CREDI_CONFIG_ABRIR && document.body.classList.contains("ver-perfil")) { clearInterval(abrirCfg); setTimeout(function () { try { window.CREDI_CONFIG_ABRIR(r.cfg); } catch (e) {} }, 200); }
+        else if (intentos > 60) clearInterval(abrirCfg);
+      }, 150);
+    }
     return h;
   }
   // El logo (del menú del perfil o de las páginas) lleva a la página principal y la refresca: el Resumen con la sesión

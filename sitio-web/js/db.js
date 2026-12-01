@@ -1168,12 +1168,20 @@
   }
 
   // ---------- Mi cuenta (persona: dueño o cliente) ----------
-  var DIAS_EDICION = 7;
-  function proximaEdicion(ultima) {
-    if (!ultima) return null;
-    var f = new Date(new Date(ultima).getTime() + DIAS_EDICION * 86400000);
-    return f > new Date() ? f : null;
+  // (01-dic-2026, punto 18) Los datos de la cuenta y del negocio se pueden modificar hasta 3 veces por mes calendario
+  // (antes, una vez cada 7 días). Cada cambio guarda su fecha en «ediciones» (solo las del mes en curso). Los registros
+  // antiguos, que solo tienen «modificadoEn», cuentan como un cambio si fue este mes.
+  var MAX_EDICIONES_MES = 3;
+  function edicionesDelMes(lista, ultima) {
+    var h = new Date(), l = Array.isArray(lista) && lista.length ? lista : (ultima ? [ultima] : []);
+    return l.filter(function (f) { var d = new Date(f); return d.getFullYear() === h.getFullYear() && d.getMonth() === h.getMonth(); });
   }
+  function proximaEdicion(ultima, lista) {
+    if (edicionesDelMes(lista, ultima).length < MAX_EDICIONES_MES) return null;
+    var h = new Date(); return new Date(h.getFullYear(), h.getMonth() + 1, 1, 0, 0, 0);
+  }
+  function edicionesRestantes(ultima, lista) { return Math.max(0, MAX_EDICIONES_MES - edicionesDelMes(lista, ultima).length); }
+  function anotarEdicion(obj, ahora) { obj.ediciones = edicionesDelMes(obj.ediciones, obj.modificadoEn).concat([ahora]).slice(-MAX_EDICIONES_MES); obj.modificadoEn = ahora; }
   // Datos de la persona con la sesión abierta, en un formato común para la vista "Mi cuenta"
   function miCuenta() {
     var s = leerSesion();
@@ -1186,14 +1194,14 @@
       return { tipo: "negocio", id: (suyos[0] || n).id, nombre: n.dueno.nombre, apellido: "", apodo: n.dueno.apodo || "", foto: n.dueno.foto || "",
         rut: n.dueno.rut, correo: n.dueno.correo, telefono: n.dueno.telefono,
         creadaEn: n.dueno.creadoEn || (suyos[0] && suyos[0].creadoEn), estado: n.dueno.estado || "activa",
-        eliminadaEn: n.dueno.eliminadaEn, modificadoEn: n.dueno.modificadoEn, proxima: proximaEdicion(n.dueno.modificadoEn), claveCambiadaEn: n.dueno.claveCambiadaEn || "",
+        eliminadaEn: n.dueno.eliminadaEn, modificadoEn: n.dueno.modificadoEn, proxima: proximaEdicion(n.dueno.modificadoEn, n.dueno.ediciones), restantes: edicionesRestantes(n.dueno.modificadoEn, n.dueno.ediciones), claveCambiadaEn: n.dueno.claveCambiadaEn || "",
         ajustes: copia(n.dueno.ajustes || {}) };
     }
     var c = bd.clientes[s.id];
     if (!c || !c.cuenta) return null;
     return { tipo: "cliente", id: c.id, nombre: c.nombre, apellido: c.apellido, apodo: c.apodo || "", foto: c.foto || "",
       rut: c.rut, correo: c.correo, telefono: c.telefono, creadaEn: c.cuenta.activadaEn, estado: c.cuenta.estado || "activa",
-      eliminadaEn: c.cuenta.eliminadaEn, modificadoEn: c.cuenta.modificadoEn, proxima: proximaEdicion(c.cuenta.modificadoEn), claveCambiadaEn: c.cuenta.claveCambiadaEn || "",
+      eliminadaEn: c.cuenta.eliminadaEn, modificadoEn: c.cuenta.modificadoEn, proxima: proximaEdicion(c.cuenta.modificadoEn, c.cuenta.ediciones), restantes: edicionesRestantes(c.cuenta.modificadoEn, c.cuenta.ediciones), claveCambiadaEn: c.cuenta.claveCambiadaEn || "",
       ajustes: copia(c.ajustes || {}) };
   }
   function verificarClaveSesion(clave) {
@@ -1251,17 +1259,47 @@
   }
   // Cambios de "Mi cuenta": se aplican en todo el sistema (en todos los negocios del administrador del negocio, o en el
   // cliente en todos sus negocios) y solo se permiten una vez cada 7 días. El ID nunca cambia.
+  // (01-dic-2026, punto 32) ¿Otra cuenta ya usa ese apodo? Se compara sin mayúsculas ni la @. «yo» = la cuenta que lo pide.
+  function normApodo(a) { return String(a || "").trim().replace(/^@+/, "").toLowerCase(); }
+  function apodoOcupado(bd, apodo, yo) {
+    var k = normApodo(apodo);
+    if (!k) return false;
+    var deCliente = Object.keys(bd.clientes).some(function (id) { return !(yo && yo.tipo === "cliente" && id === yo.id) && normApodo(bd.clientes[id].apodo) === k; });
+    var deNegocio = Object.keys(bd.negocios).some(function (id) {
+      var n = bd.negocios[id], mio = yo && yo.tipo === "negocio" && rutIgual(n.dueno.rut, yo.rut);
+      return (!mio && normApodo(n.dueno.apodo) === k) || normApodo(n.apodo) === k;
+    });
+    return deCliente || deNegocio;
+  }
+  // @Apodo del negocio a partir de su nombre de fantasía (sin tildes ni espacios); si ya existe, se le suma un número
+  function apodoParaNegocio(bd, nombre, propioId) {
+    var base = String(nombre || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]/g, "").slice(0, 20) || "Negocio", ap = base, i = 1;
+    function ocupado(a) {
+      var k = normApodo(a);
+      return Object.keys(bd.negocios).some(function (id) { return id !== propioId && (normApodo(bd.negocios[id].apodo) === k || normApodo(bd.negocios[id].dueno.apodo) === k); }) ||
+        Object.keys(bd.clientes).some(function (id) { return normApodo(bd.clientes[id].apodo) === k; });
+    }
+    while (ocupado(ap) && i < 999) { i++; ap = base + i; }
+    return "@" + ap;
+  }
   function actualizarMiCuenta(cambios) {
     var cta = miCuenta();
     if (!cta) return Promise.reject(new Error("Inicia sesión para modificar tu cuenta."));
     if (cta.estado === "desactivada") return Promise.reject(new Error("Tu cuenta está desactivada. Actívala para hacer cambios."));
-    if (cta.proxima) return Promise.reject(new Error("Ya hiciste cambios hace poco. Podrás volver a modificar tu cuenta el " + fechaTxt(cta.proxima) + "."));
+    if (cta.proxima) return Promise.reject(new Error("Ya hiciste los 3 cambios permitidos este mes. Podrás volver a modificar tu cuenta el " + fechaTxt(cta.proxima) + "."));
     var bd = leerBD(), c = {};
-    ["nombre", "apellido", "telefono", "foto"].forEach(function (k) { if (cambios[k] != null) c[k] = String(cambios[k]).trim(); });
+    // (01-dic-2026, punto 28) El nombre y el apellido registrados no se cambian desde la cuenta: se piden a Soporte, que
+    // sigue su protocolo (igual que el RUT y los datos legales).
+    if ((cambios.nombre != null && String(cambios.nombre).trim() !== String(cta.nombre || "").trim()) || (cambios.apellido != null && String(cambios.apellido).trim() !== String(cta.apellido || "").trim()))
+      return Promise.reject(new Error("El nombre registrado no se puede cambiar desde aquí. Escríbele a Soporte: ellos siguen el protocolo para corregirlo."));
+    ["telefono", "foto"].forEach(function (k) { if (cambios[k] != null) c[k] = String(cambios[k]).trim(); });
     if (cambios.apodo != null) {
       var ap = String(cambios.apodo).trim().replace(/^@+/, "").replace(/\s+/g, "");
       if (ap && !/^[A-Za-z0-9._ñÑ]{2,24}$/.test(ap)) return Promise.reject(new Error("El apodo puede tener de 2 a 24 letras, números, punto o guion bajo."));
       c.apodo = ap ? "@" + ap : "";
+      // (01-dic-2026, punto 32) Ningún usuario repite apodo (clientes, administradores ni el @ de un negocio)
+      if (c.apodo && apodoOcupado(bd, c.apodo, cta)) return Promise.reject(new Error("El apodo " + c.apodo + " ya lo usa otra cuenta. Elige otro."));
+      if (c.apodo === (cta.apodo || "")) delete c.apodo;
     }
     if (cambios.correo != null) {
       c.correo = String(cambios.correo).trim().toLowerCase();
@@ -1285,13 +1323,13 @@
       if (cta.tipo === "negocio") {
         negociosDelDueno(bd2, cta.rut).forEach(function (n) {
           Object.keys(c).forEach(function (k) { if (k !== "apellido") n.dueno[k] = c[k]; });
-          n.dueno.modificadoEn = ahora;
+          anotarEdicion(n.dueno, ahora);
           if (claveNueva) n.clave = copia(claveNueva);
         });
       } else {
         var cl = bd2.clientes[cta.id];
         Object.keys(c).forEach(function (k) { cl[k] = c[k]; });
-        cl.cuenta.modificadoEn = ahora;
+        anotarEdicion(cl.cuenta, ahora);
         if (claveNueva) cl.cuenta.clave = claveNueva;
       }
       guardarBD(bd2);
@@ -1399,8 +1437,8 @@
   function actualizarNegocio(id, cambios) {    var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
     if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut)) return Promise.reject(new Error("Este negocio no es tuyo."));
     if (n.dueno.estado === "desactivada" || n.estado === "desactivado") return Promise.reject(new Error("Este negocio o tu cuenta están desactivados. Actívalos para hacer cambios."));
-    var prox = proximaEdicion(n.modificadoEn);
-    if (prox) return Promise.reject(new Error("Este negocio ya tuvo cambios hace poco. Podrás volver a modificarlo el " + fechaTxt(prox) + "."));
+    var prox = proximaEdicion(n.modificadoEn, n.ediciones);
+    if (prox) return Promise.reject(new Error("Este negocio ya tuvo los 3 cambios permitidos este mes. Podrás volver a modificarlo el " + fechaTxt(prox) + "."));
     var hubo = false;
     // El ID, el RUT y el nombre del negocio no se pueden cambiar
     ["rubro", "direccion", "comuna", "telefono", "horario", "foto"].forEach(function (k) {
@@ -1413,7 +1451,7 @@
     }
     if (n.nombre === "") return Promise.reject(new Error("El nombre del negocio no puede quedar vacío."));
     if (!hubo) return Promise.reject(new Error("No hay cambios para guardar."));
-    n.modificadoEn = new Date().toISOString();
+    anotarEdicion(n, new Date().toISOString());
     guardarBD(bd);
     return Promise.resolve(publico(n));
   }
@@ -1444,7 +1482,13 @@
     var logo = String(d.logo || "");
     if (logo && !/^data:image\/(png|jpeg|webp);base64,/.test(logo)) throw new Error("El logo debe ser una imagen.");
     if (logo.length > 400000) throw new Error("El logo es demasiado pesado. Usa una imagen más liviana.");
-    n.nombre = t(d.nombre); n.tipoSociedad = d.tipoSociedad; n.rutNegocio = formatearRut(d.rutNegocio);
+    // (01-dic-2026, punto 28) Ya configurado, el nombre y los datos legales (RUT, tipo de sociedad, giro) solo los corrige Soporte
+    if (n.configurado && (t(d.nombre) !== n.nombre || !rutIgual(d.rutNegocio, n.rutNegocio) || d.tipoSociedad !== n.tipoSociedad || (n.giro && String(g.codigo) !== String(n.giro.codigo))))
+      throw new Error("El nombre y los datos legales del negocio no se cambian desde aquí. Escríbele a Soporte: ellos siguen el protocolo para corregirlos.");
+    n.nombre = t(d.nombre);
+    // (01-dic-2026, punto 32) El negocio tiene su @apodo = su nombre de fantasía, único y no editable
+    if (!n.apodo) n.apodo = apodoParaNegocio(bd, n.nombre, id);
+    n.tipoSociedad = d.tipoSociedad; n.rutNegocio = formatearRut(d.rutNegocio);
     n.giro = { codigo: String(g.codigo), glosa: t(g.glosa, 200) }; n.rubro = t(g.glosa, 200);
     n.direccion = t(d.direccion, 160); n.region = t(d.region); n.comuna = t(d.comuna); n.telefono = t(d.telefono, 30);
     n.representante = { nombre: t(r.nombre), rut: formatearRut(r.rut) };
@@ -4884,12 +4928,19 @@
     var c = cache.clientes[clienteId];
     return c && Array.isArray(c.huellas) ? copia(c.huellas) : [];
   }
+  // (01-dic-2026, punto 9) Una cuenta puede tener la huella en varios dispositivos, pero no dos veces en el mismo.
+  // «equipo» es el identificador que cada navegador o app guarda para sí (no cambia aunque se renueve la llave).
+  function sinEquipoRepetido(lista, nueva) {
+    var otra = nueva.equipo ? (lista || []).filter(function (x) { return x.equipo === nueva.equipo && x.id !== nueva.id; })[0] : null;
+    if (otra) throw new Error("Este dispositivo ya tiene la huella registrada en tu cuenta (" + (otra.dispositivo || "este teléfono") + "). Para cambiarla, quítala primero.");
+  }
   function registrarHuella(clienteId, h) {
     var bd = leerBD(), c = bd.clientes[clienteId];
     if (!c || !c.cuenta) throw new Error("Inicia sesión en tu cuenta para activar la huella.");
     if (!h || !h.id || !h.clave) throw new Error("El teléfono no entregó la llave de la huella.");
     var nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
-      dispositivo: String(h.dispositivo || "").slice(0, 120), creadoEn: new Date().toISOString() };
+      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), creadoEn: new Date().toISOString() };
+    sinEquipoRepetido(c.huellas, nueva);
     c.huellas = (c.huellas || []).filter(function (x) { return x.id !== nueva.id; }).concat([nueva]).slice(-3);
     var nombre = [c.nombre, c.apellido].join(" ").trim();
     Object.keys(c.fichas || {}).forEach(function (nid) {
@@ -5016,7 +5067,8 @@
     if (!cta || cta.tipo !== "negocio") throw new Error("Inicia sesión con tu cuenta de negocio para activar la huella.");
     if (!h || !h.id || !h.clave) throw new Error("El teléfono no entregó la llave de la huella.");
     var bd = leerBD(), nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
-      dispositivo: String(h.dispositivo || "").slice(0, 120), creadoEn: new Date().toISOString() };
+      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), creadoEn: new Date().toISOString() };
+    sinEquipoRepetido((negociosDelDueno(bd, cta.rut)[0] || { dueno: {} }).dueno.huellas, nueva);
     negociosDelDueno(bd, cta.rut).forEach(function (n) { n.dueno.huellas = (n.dueno.huellas || []).filter(function (x) { return x.id !== nueva.id; }).concat([nueva]).slice(-3); });
     guardarBD(bd);
     return copia(nueva);
@@ -5043,7 +5095,8 @@
     if (!x) throw new Error("Inicia sesión con tu cuenta de trabajador para activar la huella.");
     if (x.estado === "suspendida") throw new Error("Tu cuenta de trabajador está suspendida.");
     var nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
-      dispositivo: String(h.dispositivo || "").slice(0, 120), creadoEn: new Date().toISOString() };
+      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), creadoEn: new Date().toISOString() };
+    sinEquipoRepetido(x.huellas, nueva);
     x.huellas = (x.huellas || []).filter(function (y) { return y.id !== nueva.id; }).concat([nueva]).slice(-3);
     guardarBD(bd);
     return copia(nueva);
@@ -5061,7 +5114,7 @@
     if (!c || !n || !c.fichas || !c.fichas[negocioId]) throw new Error("No se encontró el cliente.");
     if (!c.cuenta) throw new Error("Este cliente aún no crea su cuenta en CREDIBARRIO: la huella se activa desde su cuenta, en su teléfono.");
     c.fichas[negocioId].solicitudHuella = { fecha: new Date().toISOString() };
-    agregarAviso(c, { tipo: "huella", texto: (n.nombre || negocioId) + " te invita a activar la firma con huella: así autorizas tus compras fiadas con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT. Es voluntario: actívala en Mi cuenta › Ajustes de seguridad." });
+    agregarAviso(c, { tipo: "huella", texto: (n.nombre || negocioId) + " te invita a activar la firma con huella: así autorizas tus compras fiadas con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT. Es voluntario: actívala en Configuración › Seguridad." });
     guardarBD(bd);
   }
 
@@ -5822,6 +5875,7 @@
     cambiarMiClave: cambiarMiClave,
     estadoMiCuenta: estadoMiCuenta,
     actualizarNegocio: actualizarNegocio,
+    edicionNegocio: function (n) { return n ? { proxima: proximaEdicion(n.modificadoEn, n.ediciones), restantes: edicionesRestantes(n.modificadoEn, n.ediciones) } : { proxima: null, restantes: MAX_EDICIONES_MES }; },
     guardarCondiciones: guardarCondiciones,
     estadoNegocio: estadoNegocio,
     clientesDeNegocioCuenta: clientesDeNegocioCuenta,

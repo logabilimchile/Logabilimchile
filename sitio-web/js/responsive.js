@@ -423,9 +423,16 @@
   function hojaAbierta() { var v = document.querySelectorAll(".mdl-velo"); return v.length ? v[v.length - 1] : null; }
   // (29-nov-2026) La zona que se desplaza: la del perfil o la de las páginas del sitio (ayuda, términos, blog…)
   function scroller() { return document.getElementById(document.body.classList.contains("ver-pagina") ? "vista-scroll" : "perfil-scroll"); }
-  function arriba() {
+  // (01-dic-2026, punto 33) «Arriba del todo» también mira la hoja o el panel que se está tocando (Configuración, menús,
+  // listas con su propio desplazamiento): si cualquiera de ellos no está en su tope, tirar hacia abajo solo desplaza.
+  // Antes solo miraba la página, y en Configuración refrescaba a mitad de la hoja.
+  function arriba(obj) {
     var s = scroller(), d = document.scrollingElement || document.documentElement;
-    return (!s || s.scrollTop <= 0) && d.scrollTop <= 0;
+    if (!((!s || s.scrollTop <= 0) && d.scrollTop <= 0)) return false;
+    for (var el = obj && obj.nodeType === 1 ? obj : null; el && el !== document.body; el = el.parentElement) {
+      if (el.scrollTop > 0 && el.scrollHeight > el.clientHeight + 1) return false;
+    }
+    return true;
   }
   function seccionActual() { var m = /^#perfil-(.+)$/.exec(location.hash); return m ? m[1] : ""; }
 
@@ -467,7 +474,9 @@
     }
     // (29-nov-2026) Refrescar deja a la persona en la MISMA página (sección del perfil o página del sitio): se anota antes
     // de recargar y js/navegacion.js la restaura si al volver la dirección llegara sin ella. Solo el logo lleva al inicio.
-    try { sessionStorage.setItem("credi_refresco", JSON.stringify({ h: location.hash.replace(/^#/, ""), t: Date.now() })); } catch (e) {}
+    // (01-dic-2026, punto 20) Si Configuración estaba abierta, se anota su sección para volver a abrirla en el mismo lugar
+    var cfgSec = ""; try { cfgSec = window.CREDI_CONFIG_SEC ? window.CREDI_CONFIG_SEC() : ""; } catch (e) {}
+    try { sessionStorage.setItem("credi_refresco", JSON.stringify({ h: location.hash.replace(/^#/, ""), t: Date.now(), cfg: cfgSec })); } catch (e) {}
     setTimeout(function () { location.reload(); }, 250);
   }
 
@@ -486,7 +495,7 @@
     // Con el menú a la derecha todo va en espejo: «volver» se desliza desde el borde derecho hacia la izquierda
     if (ladoDerecho() ? t.clientX >= window.innerWidth - BORDE : t.clientX <= BORDE) { g.tipo = "atras?"; return; }
     // (29-nov-2026) Tirar para refrescar en todo el sitio (perfil, páginas e inicio), también en la app y la tablet
-    if (arriba()) g.tipo = "refrescar?";
+    if (arriba(obj)) g.tipo = "refrescar?";
   }, { passive: true });
 
   document.addEventListener("touchmove", function (e) {
@@ -500,7 +509,7 @@
       var base = g.tipo.slice(0, -1);
       if (base === "atras" && horiz && (ladoDerecho() ? g.dx < 0 : g.dx > 0)) g.tipo = "atras";
       else if (base === "menu" && horiz && (ladoDerecho() ? g.dx > 0 : g.dx < 0)) g.tipo = "menu";
-      else if (base === "refrescar" && !horiz && g.dy > 0 && arriba()) g.tipo = "refrescar";
+      else if (base === "refrescar" && !horiz && g.dy > 0 && arriba(g.obj)) g.tipo = "refrescar";
       else if (base === "hoja" && !horiz && g.dy > 0) g.tipo = "hoja";
       else { g = null; return; }
     }
