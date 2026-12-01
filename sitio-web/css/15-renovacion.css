@@ -4468,7 +4468,7 @@ html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a:not([aria-curr
 html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___) { position: relative !important; border-color: transparent !important; background: #F0F1F8 !important; color: var(--rp-texto) !important; font-weight: 600 !important; box-shadow: none !important; }
 html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___)::before { content: "" !important; position: absolute !important; left: -12px !important; top: 9px !important; bottom: 9px !important; width: 3px !important; border-radius: 0 3px 3px 0 !important; background: var(--ds-marca) !important; }
 html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg:not(#_):not(#__):not(#___) { color: var(--ds-marca) !important; }
-html body .perfil .perfil-lateral #perfil-menu .menu-grupo:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; font-size: .6875rem !important; font-weight: 600 !important; letter-spacing: .02em !important; }
+html body .perfil .perfil-lateral #perfil-menu .menu-grupo:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; font-size: .75rem !important; font-weight: 600 !important; letter-spacing: .02em !important; }
 html body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__):not(#___) { border-top-color: var(--rp-linea) !important; }
 html body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) { border-bottom-color: var(--rp-linea) !important; }
 html body .perfil:not(.contraido) .perfil-lateral .perfil-rol:not(#_):not(#__):not(#___) { border-top-color: var(--rp-linea) !important; }
@@ -5508,7 +5508,7 @@ html body select[data-vacio] option:not(#_) { color: #11132E; }
 /* 57. Letra mínima de 12 px en el Resumen, el tablero y el menú (había textos de 10 y 11 px) */
 html body .perfil :is(.perfil-rol, .menu-grupo, .neg-tag, .hoy-t > span, .hoy-chip i, .hoy-chip em, .hoy-graf-cab span, .hoy-graf-cab small,
   .tb-et, .tb-t, .tb-mes-tit, .tb-mesb .v, .tb-mesb .et, .tb-dias-pie span, .perfil-nota):not(#_):not(#__):not(#___) { font-size: .75rem !important; }
-html body .perfil .menu-dev-tag:not(#_):not(#__):not(#___) { font-size: .6875rem !important; }
+html body .perfil .menu-dev-tag:not(#_):not(#__):not(#___) { font-size: .75rem !important; }
 
 /* 58. Áreas táctiles en teléfono: íconos del encabezado de 40 px y etiquetas-enlace de al menos 32 px de alto */
 @media (max-width: 839px) {
@@ -5535,3 +5535,15 @@ html body .in-eco li:not(#_):not(#__)::after { content: "Pronto"; font-size: .62
 html body svg.ic-linea:not(#_):not(#__), html body svg.ic-linea:not(#_):not(#__) :is(path, circle, rect, line, polyline, polygon, ellipse) {
   stroke-width: 1.15 !important; stroke-linecap: round !important; stroke-linejoin: round !important;
 }
+
+/* =====================================================================================================================
+   AUDITORÍA GENERAL (30-nov-2026), caso 16: letra mínima de 12 px y áreas táctiles de 44 px en el menú y el tablero.
+   Las áreas táctiles crecen con un ::after invisible: el diseño no se mueve, solo se agranda la zona que recibe el toque.
+   ===================================================================================================================== */
+html body .tb-ejes > span:not(#_):not(#__) { font-size: 12px !important; }
+html body .menu-plegar:not(#_):not(#__)::after,
+html body a.neg-tag:not(#_):not(#__)::after {
+  content: "" !important; position: absolute !important; left: 50% !important; top: 50% !important;
+  width: max(100%, 44px) !important; height: max(100%, 44px) !important; transform: translate(-50%, -50%) !important;
+}
+html body a.neg-tag:not(#_):not(#__) { position: relative !important; }

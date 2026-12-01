@@ -700,16 +700,8 @@
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(sal + ":" + clave)).then(hex);
   }
 
-  // ---------- Copia cifrada de la clave (solo para la página de administración) ----------
-  // Se cifra con la llave pública de abajo; la llave privada está en base-de-datos.html, protegida
-  // con la clave de administrador. Sin esa clave no se puede leer.
-  var LLAVE_PUBLICA = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuNIBXmzT0fltiNVsiY4C+U4mOXOAnKyECiksAURzwwKjoNpfklqbzczZKHbCPrmZjvbdblYphIeNth2FTdDT2vB6PTUD/Mnt0LRo4mn2jmWRtjRlrebpwVI2eRkn7QZhwlqs10ROG1lHbfGL9esJWscMzP6QlnvQx24b6QPy2tdX3oyO6s0PXxbWLB1tVuBC7n/0XQzGHG1n1sWkZ0Du+ENycc5T0ujgjBJMHFZIiT8LrsGUct7UbzqwyRbIqG+siYNf7dEiL6cYDctfuvrCnC/yuqezm1bp9byPPcc+yNbZPOozKcKCC4mnQ+PwY73aW6NZRXoJeM0ws9tWn0I13wIDAQAB";
-  function cifrarClave(clave) {
-    var der = Uint8Array.from(atob(LLAVE_PUBLICA), function (ch) { return ch.charCodeAt(0); });
-    return crypto.subtle.importKey("spki", der, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"])
-      .then(function (k) { return crypto.subtle.encrypt({ name: "RSA-OAEP" }, k, new TextEncoder().encode(clave)); })
-      .then(function (buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); });
-  }
+  // (30-nov-2026, auditoría caso 5) Ya no se guarda una copia cifrada de la clave para la administración: nadie, ni el
+  // administrador, debe poder leer la clave de otra persona. Si alguien la olvida, se le da un código de recuperación.
 
   // ---------- Recuperación de clave ----------
   // Colección «recuperaciones»: un documento por solicitud. Su ID es la huella SHA-256 del enlace o del código,
@@ -778,8 +770,8 @@
     claveNueva = String(claveNueva || "");
     if (claveNueva.length < 8) return Promise.reject(new Error("La clave nueva debe tener al menos 8 caracteres."));
     var info, sal = nuevaSal();
-    return verificarRecuperacion(t).then(function (v) { info = v; return Promise.all([huella(claveNueva, sal), cifrarClave(claveNueva)]); }).then(function (r) {
-      var bd = leerBD(), nueva = { sal: sal, huella: r[0], cifrada: r[1] }, ahora = new Date().toISOString();
+    return verificarRecuperacion(t).then(function (v) { info = v; return Promise.all([huella(claveNueva, sal)]); }).then(function (r) {
+      var bd = leerBD(), nueva = { sal: sal, huella: r[0] }, ahora = new Date().toISOString();
       if (info.tipo === "negocio") {
         // Todos los negocios del mismo administrador comparten la clave
         var rutDueno = bd.negocios[info.cuentaId].dueno.rut;
@@ -858,7 +850,7 @@
     if (String(d.clave || "").length < 8) return Promise.reject(new Error("La clave debe tener al menos 8 caracteres."));
 
     var sal = nuevaSal();
-    return Promise.all([huella(d.clave, sal), cifrarClave(d.clave)]).then(function (r) {
+    return Promise.all([huella(d.clave, sal)]).then(function (r) {
       var h = r[0];
       var negocio = {
         id: id,
@@ -873,7 +865,7 @@
         comuna: String(d.comuna || "").trim(),
         telefono: String(d.telefonoNegocio || "").trim(),
         creadoEn: new Date().toISOString(),
-        clave: { sal: sal, huella: h, cifrada: r[1] }
+        clave: { sal: sal, huella: h }
       };
       bd.negocios[id] = negocio;
       guardarBD(bd);
@@ -1212,7 +1204,7 @@
       if (!ok) throw new Error("Tu clave actual no es correcta.");
       if (!nueva) return null;
       var sal = nuevaSal();
-      return Promise.all([huella(nueva, sal), cifrarClave(nueva)]).then(function (r) { return { sal: sal, huella: r[0], cifrada: r[1] }; });
+      return Promise.all([huella(nueva, sal)]).then(function (r) { return { sal: sal, huella: r[0] }; });
     }).then(function (claveNueva) {
       var bd2 = leerBD(), ahora = new Date().toISOString();
       if (cta.tipo === "negocio") {
@@ -1244,7 +1236,7 @@
     return verificarClaveSesion(actual || "").then(function (ok) {
       if (!ok) throw new Error("Tu clave actual no es correcta.");
       var sal = nuevaSal();
-      return Promise.all([huella(nueva, sal), cifrarClave(nueva)]).then(function (r) { return { sal: sal, huella: r[0], cifrada: r[1] }; });
+      return Promise.all([huella(nueva, sal)]).then(function (r) { return { sal: sal, huella: r[0] }; });
     }).then(function (k) {
       var bd2 = leerBD(), ahora = new Date().toISOString();
       if (cta.tipo === "negocio") negociosDelDueno(bd2, cta.rut).forEach(function (n) { n.clave = copia(k); n.dueno.claveCambiadaEn = ahora; });
@@ -1506,17 +1498,14 @@
     return huella(clave, n.clave.sal).then(function (h) { return h === n.clave.huella; }).catch(function () { return false; });
   }
 
-  // Cuentas creadas antes de guardar la copia cifrada: al ingresar con la clave correcta, se agrega
-  function completarCifrada(tipo, id, clave) {
+  // (30-nov-2026, auditoría caso 5) Cuentas que aún tienen la copia cifrada antigua: al ingresar, se borra de la nube
+  function completarCifrada(tipo, id) {
     var bd = leerBD();
     var c = tipo === "negocio" ? bd.negocios[id] && bd.negocios[id].clave : bd.clientes[id] && bd.clientes[id].cuenta && bd.clientes[id].cuenta.clave;
-    if (!c || c.cifrada) return Promise.resolve();
-    return cifrarClave(clave).then(function (cif) {
-      var bd2 = leerBD();   // se relee por si cambió algo mientras se cifraba
-      var c2 = tipo === "negocio" ? bd2.negocios[id].clave : bd2.clientes[id].cuenta.clave;
-      c2.cifrada = cif;
-      guardarBD(bd2);
-    }).catch(function () {});
+    if (!c || !("cifrada" in c)) return Promise.resolve();
+    delete c.cifrada;
+    try { guardarBD(bd); } catch (e) {}
+    return Promise.resolve();
   }
 
   // ---------- Sesión: queda abierta en este navegador hasta "Cerrar sesión" o 3 días sin entrar ----------
@@ -1899,8 +1888,8 @@
     }
     if (c.cuenta) return Promise.reject(new Error("Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."));
     var sal = nuevaSal();
-    return Promise.all([huella(d.clave, sal), cifrarClave(d.clave)]).then(function (r) {
-      c.cuenta = { clave: { sal: sal, huella: r[0], cifrada: r[1] }, activadaEn: new Date().toISOString() };
+    return Promise.all([huella(d.clave, sal)]).then(function (r) {
+      c.cuenta = { clave: { sal: sal, huella: r[0] }, activadaEn: new Date().toISOString() };
       if (d.region) c.region = String(d.region).trim();
       if (d.comuna) c.comuna = String(d.comuna).trim();
       agregarAviso(bd.negocios[negocioId], {
@@ -5567,15 +5556,9 @@
       .sort(function (a, b) { return String(a.fecha).localeCompare(String(b.fecha)); });
   }
 
-  // Claves cifradas (solo se pueden leer con la llave privada de base-de-datos.html)
-  function clavesCifradas() {
-    var bd = leerBD(), r = { negocios: {}, clientes: {} };
-    // (30-nov-2026) Un negocio eliminado queda sin «clave» (eliminarNegocio la borra). Antes eso rompía esta lista y el
-    // panel de la base de datos no pintaba nada: mostraba 0 negocios y 0 clientes aunque la nube los tenía.
-    Object.keys(bd.negocios).forEach(function (k) { var cl = bd.negocios[k].clave; r.negocios[k] = cl && cl.cifrada || null; });
-    Object.keys(bd.clientes).forEach(function (k) { var cu = bd.clientes[k].cuenta; r.clientes[k] = cu && cu.clave && cu.clave.cifrada || null; });
-    return r;
-  }
+  // (30-nov-2026, auditoría caso 5) Ya no hay claves legibles para la administración: se mantiene la función vacía
+  // para que una página vieja guardada en caché no falle.
+  function clavesCifradas() { return { negocios: {}, clientes: {} }; }
 
   // Listados para la página de administración (sin claves), del más reciente al más antiguo
   function porFecha(a, b) { return String(b.creadoEn).localeCompare(String(a.creadoEn)); }

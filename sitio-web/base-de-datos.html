@@ -41,7 +41,7 @@ h1 span { color: var(--acento); }
 .tn-mi { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--linea); border-radius: 12px; background: var(--fondo); font-size: .76rem; }
 .tn-mi:empty { display: none; }
 .eq-permisos { display: flex; flex-wrap: wrap; gap: 8px 18px; border: 1px solid var(--linea); border-radius: 10px; padding: 10px 12px; font-size: .7rem; }
-.sin-borrar [data-borrar], .sin-claves #ver-claves { display: none !important; }
+.sin-borrar [data-borrar] { display: none !important; }
 /* Encabezado con el logo del sitio */
 .bd-marca { display: flex; flex-direction: column; gap: 6px; }
 .bd-marca .bd-titulo { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
@@ -339,7 +339,6 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     <div class="bd-acciones">
       
       <button type="button" id="bd-sonido" class="bd-sonido" aria-pressed="false" title="Silenciar los sonidos"></button>
-      <button type="button" id="ver-claves" aria-pressed="true">Ocultar claves</button>
       <button type="button" id="recargar">Actualizar</button>
       <button type="button" id="salir">Bloquear</button>
     </div>
@@ -581,8 +580,8 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     </form>
   </dialog>
 
-  <p class="nota">Las claves se guardan cifradas y solo se pueden leer aquí, con la clave de administrador. Las cuentas
-  creadas antes de este cambio se cifran solas la próxima vez que la persona inicia sesión. Los datos están en la nube (Firebase)
+  <p class="nota">Las claves de los usuarios no se pueden ver: solo su dueño las conoce. Si alguien olvida la suya, dale un
+  código de recuperación desde su ficha. Los datos están en la nube (Firebase)
   y se actualizan en tiempo real: lo que agregue o borre un compañero aparece aquí al instante.</p>
 </div>
 
@@ -640,7 +639,6 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   var CLAVE_ACCESO = "credi_bd_acceso";
   function b64(buf) { return btoa(String.fromCharCode.apply(null, new Uint8Array(buf))); }
   var claves = { negocios: {}, clientes: {} };
-  var mostrarClaves = true;
 
   function desbloquear(clave) {
     return crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveKey"])
@@ -660,21 +658,11 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
       .then(function (b) { return new TextDecoder().decode(b); })
       .catch(function () { return null; });
   }
-  function descifrarTodas() {
-    var c = window.CREDI_DB.clavesCifradas(), tareas = [];
-    claves = { negocios: {}, clientes: {} };
-    ["negocios", "clientes"].forEach(function (tipo) {
-      Object.keys(c[tipo]).forEach(function (id) {
-        tareas.push(descifrar(c[tipo][id]).then(function (txt) { claves[tipo][id] = txt; }));
-      });
-    });
-    return Promise.all(tareas);
-  }
+  // (30-nov-2026, auditoría caso 5) Las claves de los usuarios ya no se pueden leer aquí: solo se indica si la cuenta la tiene.
+  function descifrarTodas() { claves = { negocios: {}, clientes: {} }; return Promise.resolve(); }
   function celdaClave(tipo, id, tieneCuenta) {
     if (tipo === "clientes" && !tieneCuenta) return '<td class="sin-clave">Sin cuenta aún</td>';
-    var c = claves[tipo][id];
-    if (!c) return '<td class="sin-clave" title="Cuenta creada antes de cifrar claves: aparecerá cuando vuelva a iniciar sesión">Pendiente: aparece al volver a ingresar</td>';
-    return '<td class="clave">' + (mostrarClaves ? esc(c) : "••••••••") + '</td>';
+    return '<td class="clave" title="La clave solo la conoce su dueño. Si la olvidó, dale un código de recuperación.">Protegida</td>';
   }
 
   var FILAS = {
@@ -1510,12 +1498,6 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     }
   });
   $("recargar").addEventListener("click", cargar);
-  $("ver-claves").addEventListener("click", function () {
-    mostrarClaves = !mostrarClaves;
-    this.textContent = mostrarClaves ? "Ocultar claves" : "Mostrar claves";
-    this.setAttribute("aria-pressed", String(mostrarClaves));
-    pintarTodo();
-  });
   $("salir").addEventListener("click", function () {
     llave = null; claves = { negocios: {}, clientes: {} };
     cerrarPropuesta();   // al bloquear, el documento descifrado se borra de la pantalla
