@@ -13,6 +13,9 @@
   function esFiadoMedio(m) { return m === "Crédito F" || m === "Fiado Lite"; }
   // «ventas_activas»: compras en curso compartidas en tiempo real entre la caja del negocio y la cuenta del cliente
   var COLECCIONES = ["negocios", "clientes", "chats", "bajas", "ia", "conversaciones", "blog", "equipo", "ventas_activas"];
+  // (30-nov-2026, auditoría caso 3) El equipo de Soporte (con las huellas de sus claves) solo lo usa base-de-datos.html:
+  // la app y la portada ya no lo descargan en cada visita.
+  if (typeof location !== "undefined" && location.pathname && !/base-de-datos\.html$/.test(location.pathname)) COLECCIONES = COLECCIONES.filter(function (c) { return c !== "equipo"; });
 
   var FIREBASE_CONFIG = {
     apiKey: "AIzaSyDkJgcfYqTHxHaPhbXWJxDdHNMoGVfP68M",
@@ -36,7 +39,7 @@
     if (!bd.ia) bd.ia = {};
     if (!bd.conversaciones) bd.conversaciones = {};
     if (!bd.blog) bd.blog = {};
-    if (!bd.equipo) bd.equipo = {};
+    if (!bd.equipo || COLECCIONES.indexOf("equipo") < 0) bd.equipo = {};   // fuera del panel no se guarda copia del equipo
     if (!bd.ventas_activas) bd.ventas_activas = {};
     return bd;
   }

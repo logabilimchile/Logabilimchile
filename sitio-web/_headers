@@ -21,3 +21,8 @@
 /sw.js
   Cache-Control: no-cache
   Service-Worker-Allowed: /
+
+# (30-nov-2026, auditoría caso 18) El panel de Soporte no se indexa en buscadores (además de robots.txt y su meta noindex).
+# Lo sensible ya no depende de esconder la página: las reglas de la nube exigen la credencial firmada del administrador.
+/base-de-datos.html
+  X-Robots-Tag: noindex, nofollow
