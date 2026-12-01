@@ -773,24 +773,74 @@
   function llamarRecuperar(cuerpo) {
     return fetch(urlFuncion("recuperar"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) })
       .then(function (r) {
-        if (r.status === 404 && !/json/.test(r.headers.get("content-type") || "")) throw new Error("La recuperación de clave necesita el servidor del sitio publicado. Inténtalo desde " + (((window.CREDI_CORREO || {}).sitioUrl) || "el sitio oficial") + ".");
+        if (r.status === 404 && !/json/.test(r.headers.get("content-type") || "")) { var e404 = new Error("sin servidor"); e404.sinServidor = true; throw e404; }
         return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "No se pudo completar la solicitud."); return j; });
-      }, function () { throw new Error("Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo."); });
+      }, function () { var eRed = new Error("sin servidor"); eRed.sinServidor = true; throw eRed; });
+  }
+  // (1-dic-2026) MODO DESARROLLO: el sitio se publica arrastrando la carpeta y así Netlify no instala las funciones.
+  // Sin servidor, la recuperación sigue funcionando como antes de la auditoría (directo en la nube, desde el navegador).
+  // Cuando las funciones estén activas, se usa siempre el servidor y este respaldo deja de usarse solo.
+  function conRespaldo(promesa, respaldo) {
+    return promesa.catch(function (e) { if (e && e.sinServidor) return respaldo(); throw e; });
+  }
+  var ALFA_COD = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  function idRecuperacion(t) { return crypto.subtle.digest("SHA-256", new TextEncoder().encode("credibarrio-recuperar:" + normRecuperacion(t))).then(hex); }
+  function crearRecuperacionLocal(tipo, cuentaId, via, creadoPor, minutos) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos. Intenta de nuevo en un momento."));
+    var a = new Uint8Array(8);
+    crypto.getRandomValues(a);
+    var token = Array.prototype.map.call(a, function (b) { return ALFA_COD[b % ALFA_COD.length]; }).join("");
+    var ahora = Date.now(), vence = new Date(ahora + (minutos || 24 * 60) * 60000);
+    return idRecuperacion(token).then(function (docId) {
+      return nube.collection("recuperaciones").doc(docId).set({ tipo: tipo, cuentaId: cuentaId, via: via || "codigo", creadoPor: String(creadoPor || "").slice(0, 80),
+        creadaEn: new Date(ahora).toISOString(), expira: vence.toISOString(), usada: false });
+    }).then(function () { return { codigo: token.slice(0, 4) + "-" + token.slice(4), expira: vence }; });
+  }
+  function verificarRecuperacionLocal(t) {
+    if (!nube) return Promise.reject(new Error("Sin conexión con la base de datos."));
+    return idRecuperacion(t).then(function (docId) { return nube.collection("recuperaciones").doc(docId).get({ source: "server" }).then(function (d) {
+      if (!d.exists) throw new Error("El código o enlace no es válido. Revisa que esté bien escrito.");
+      var x = d.data();
+      if (x.usada) throw new Error("Este código o enlace ya se usó. Pide uno nuevo.");
+      if (new Date(x.expira) < new Date()) throw new Error("Este código o enlace venció. Pide uno nuevo.");
+      var bd = leerBD(), cuenta = x.tipo === "negocio" ? bd.negocios[x.cuentaId] : bd.clientes[x.cuentaId];
+      if (!cuenta) throw new Error("La cuenta ya no existe.");
+      return { docId: docId, tipo: x.tipo, cuentaId: x.cuentaId, nombre: x.tipo === "negocio" ? cuenta.nombre : cuenta.nombre + " " + cuenta.apellido, expira: x.expira };
+    }); });
+  }
+  function restablecerClaveLocal(t, claveNueva) {
+    var info;
+    return verificarRecuperacionLocal(t).then(function (v) { info = v; return nuevaClave(claveNueva); }).then(function (nueva) {
+      var bd = leerBD(), ahora = new Date().toISOString();
+      if (info.tipo === "negocio") {
+        // Todos los negocios del mismo administrador comparten la clave
+        var rutDueno = bd.negocios[info.cuentaId].dueno.rut;
+        Object.keys(bd.negocios).forEach(function (k) { var n = bd.negocios[k]; if (rutIgual(n.dueno.rut, rutDueno)) { n.clave = copia(nueva); agregarAviso(n, { tipo: "seguridad", texto: "Tu clave se restableció el " + new Date().toLocaleString("es-CL") + ". Si no fuiste tú, escribe a Soporte de inmediato." }); } });
+      } else {
+        var c = bd.clientes[info.cuentaId];
+        c.cuenta.clave = nueva; c.cuenta.modificadoEn = ahora;
+        agregarAviso(c, { tipo: "seguridad", texto: "Tu clave se restableció el " + new Date().toLocaleString("es-CL") + ". Si no fuiste tú, avisa a tu negocio o a Soporte." });
+      }
+      guardarBD(bd);
+      return nube.collection("recuperaciones").doc(info.docId).update({ usada: true, usadaEn: ahora });
+    }).then(function () { return { tipo: info.tipo, cuentaId: info.cuentaId, nombre: info.nombre }; });
   }
   // via y creadoPor se conservan por compatibilidad: el servidor decide la vigencia (24 h) y quién figura como emisor
   function crearRecuperacion(tipo, cuentaId, via, creadoPor, minutos, autoriza) {
-    return llamarRecuperar({ accion: "crear", tipo: tipo, id: cuentaId, autoriza: autoriza || null })
-      .then(function (j) { return { codigo: j.codigo, expira: new Date(j.expira) }; });
+    return conRespaldo(llamarRecuperar({ accion: "crear", tipo: tipo, id: cuentaId, autoriza: autoriza || null })
+      .then(function (j) { return { codigo: j.codigo, expira: new Date(j.expira) }; }),
+      function () { return crearRecuperacionLocal(tipo, cuentaId, via, creadoPor, minutos); });
   }
   function verificarRecuperacion(t) {
     if (normRecuperacion(t).length < 8) return Promise.reject(new Error("El código no es válido."));
-    return llamarRecuperar({ accion: "verificar", codigo: normRecuperacion(t) })
-      .then(function (j) { return { docId: "", tipo: j.tipo, cuentaId: j.cuentaId, nombre: j.nombre, expira: j.expira }; });
+    return conRespaldo(llamarRecuperar({ accion: "verificar", codigo: normRecuperacion(t) })
+      .then(function (j) { return { docId: "", tipo: j.tipo, cuentaId: j.cuentaId, nombre: j.nombre, expira: j.expira }; }),
+      function () { return verificarRecuperacionLocal(t); });
   }
   function restablecerClave(t, claveNueva) {
     claveNueva = String(claveNueva || "");
     if (claveNueva.length < 8) return Promise.reject(new Error("La clave nueva debe tener al menos 8 caracteres."));
-    return llamarRecuperar({ accion: "restablecer", codigo: normRecuperacion(t), clave: claveNueva })
+    return conRespaldo(llamarRecuperar({ accion: "restablecer", codigo: normRecuperacion(t), clave: claveNueva })
       .then(function (j) {
         // La copia de este equipo toma la clave nueva al instante (la nube ya la tiene; aquí no se vuelve a subir)
         if (j.clave && j.clave.huella) try {
@@ -801,7 +851,7 @@
           guardarLocal();
         } catch (e) {}
         return { tipo: j.tipo, cuentaId: j.cuentaId, nombre: j.nombre };
-      });
+      }), function () { return restablecerClaveLocal(t, claveNueva); });
   }
 
   // ---------- ID único del negocio: RNEG + 6 números ----------
