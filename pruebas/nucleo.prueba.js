@@ -27,7 +27,12 @@ localStorage.setItem("credibarrio_bd", JSON.stringify({ version: 1, negocios: { 
   clientes: { [C]: { id: C, nombre: "Ana", apellido: "Rojas", rut: "12.345.678-5", negocios: [N], fichas: { [N]: { monto: 50000, montoContrato: 50000, movs: { compras: [], pagos: [] } } } } },
   chats: {}, bajas: {}, ia: {}, conversaciones: {}, blog: {}, equipo: {}, ventas_activas: {} }));
 
-eval(fs.readFileSync(path.join(__dirname, "..", "sitio-web", "js", "db.js"), "utf8"));
+// (30-nov-2026) db.js hace una limpieza única de la copia local (constante LIMPIEZA). Sin esta marca borraba los datos
+// de partida de la prueba y todo lo demás fallaba («El negocio no existe»). Se lee la fecha vigente del propio db.js.
+const fuenteDB = fs.readFileSync(path.join(__dirname, "..", "sitio-web", "js", "db.js"), "utf8");
+const limpieza = /var LIMPIEZA = "([^"]+)"/.exec(fuenteDB);
+if (limpieza) localStorage.setItem("credi_limpieza", limpieza[1]);
+eval(fuenteDB);
 const DB = window.CREDI_DB, NU = DB.nucleo;
 
 // ---------- Mini marco de pruebas ----------

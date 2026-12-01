@@ -12,7 +12,10 @@ service cloud.firestore {
     function coleccionDelSitio(col) {
       return col in ['negocios', 'negocios_partes', 'clientes', 'chats', 'bajas', 'ia', 'conversaciones', 'blog',
                      'equipo', 'ventas_activas', 'archivos', 'emitidos', 'verificaciones', 'firmas_ventas',
-                     'suscripciones', 'recuperaciones'];
+                     'suscripciones', 'recuperaciones',
+                     // (30-nov-2026, auditoría caso 6) la función bienvenida.js marca aquí cada correo enviado; sin esta
+                     // línea la nube la rechazaba y el correo de bienvenida nunca salía
+                     'correos'];
     }
     match /{col}/{id} {
       allow read, write: if coleccionDelSitio(col);

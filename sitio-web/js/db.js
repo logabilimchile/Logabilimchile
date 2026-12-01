@@ -536,6 +536,9 @@
     var tope = new Promise(function (ok) { setTimeout(ok, 3000); });
     return Promise.race([borrado, tope]).then(function () { try { localStorage.setItem("credi_limpieza", LIMPIEZA); } catch (e) {} });
   }
+  // (30-nov-2026, auditoría general caso 8) Sin la nube y con la limpieza ya hecha, la copia del navegador queda
+  // disponible al instante, como antes de la v106 (la espera de limpiezaUnica la dejaba vacía hasta el siguiente turno).
+  try { if (!(window.firebase && firebase.firestore) && localStorage.getItem("credi_limpieza") === LIMPIEZA) cache = leerLocal(); } catch (e) {}
   // Conexión con Firestore: primera carga + cambios en tiempo real
   var listo = limpiezaUnica().then(function () { return new Promise(function (resolver) {
     var local = leerLocal();
