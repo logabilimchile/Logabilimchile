@@ -2,6 +2,28 @@
   var P = {"registrar": "Registrar", "olvido-clave": "¿Olvidaste tu clave?", "terminos": "Términos y condiciones", "ayuda": "Centro de ayuda", "instructivo": "Cómo funciona", "privacidad": "Política de privacidad", "cursos": "Cursos y financiamiento estatal", "nosotros": "Sobre CREDIBARRIO", "blog": "Blog y novedades", "verificar": "Verificación de documentos", "libreta": "Libreta familiar", "precios": "Planes y precios", "instagram": "Instagram", "facebook": "Facebook", "x": "X (Twitter)", "youtube": "YouTube", "ingreso-negocio": "Ingresar como negocio", "ingreso-cliente": "Ingresar como cliente"};
   var titulo = document.getElementById("vista-titulo");
 
+  // (30-nov-2026, auditoría caso 10) El perfil (js/perfil.js, 2 MB) se descarga solo cuando se entra a él. En la portada
+  // se adelanta con baja prioridad unos segundos después de cargar, para que el ingreso no espere.
+  var cargaPerfil = null;
+  function cargarPerfil() {
+    if (window.CREDI_PERFIL_IR) return Promise.resolve();
+    if (!cargaPerfil) cargaPerfil = new Promise(function (ok) {
+      var s = document.createElement("script");
+      s.src = "js/perfil.js";
+      s.onload = function () { ok(); };
+      s.onerror = function () { cargaPerfil = null; ok(); };   // sin señal: se reintenta en la próxima entrada
+      document.body.appendChild(s);
+    });
+    return cargaPerfil;
+  }
+  window.CREDI_CARGAR_PERFIL = cargarPerfil;
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      if (window.CREDI_PERFIL_IR || document.querySelector('link[href="js/perfil.js"]')) return;
+      var l = document.createElement("link"); l.rel = "prefetch"; l.as = "script"; l.href = "js/perfil.js"; document.head.appendChild(l);
+    }, 4000);
+  });
+
   // El perfil (de negocio o de cliente) solo se ve con la sesión iniciada.
   // Devuelve el rol al que le falta la sesión, o null si puede entrar.
   function rolSinSesion() {
@@ -48,7 +70,7 @@
       document.title = "Perfil · CREDIBARRIO";
       document.body.scrollTop = 0;
       window.scrollTo(0, 0);
-      if (window.CREDI_PERFIL_IR) window.CREDI_PERFIL_IR(n.slice(7));
+      cargarPerfil().then(function () { if (window.CREDI_PERFIL_IR) window.CREDI_PERFIL_IR(n.slice(7)); });
     } else if (P[n]) {
       titulo.textContent = P[n];
       document.title = P[n] + " · CREDIBARRIO";
