@@ -1,0 +1,6 @@
+# CREDIBARRIO (30-nov-2026, auditoría caso 19): la portada se puede indexar; el panel de administración no.
+User-agent: *
+Disallow: /base-de-datos.html
+Disallow: /.netlify/
+
+Sitemap: https://credibarriochile.netlify.app/sitemap.xml

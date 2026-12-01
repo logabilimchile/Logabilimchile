@@ -4189,7 +4189,10 @@ html body .tn-tienda :is(.tn-cats button, .tn-sec h3, .tn-cat):not(#_)::first-le
 /* 1. Separación pareja entre contenedores de cada sección */
 html body #perfil-contenido:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column !important; gap: var(--ds-gap) !important; }
 html body #perfil-contenido > *:not(#_):not(#__):not(#___) { margin-top: 0 !important; margin-bottom: 0 !important; }
-html body #perfil-contenido > [hidden]:not(#_):not(#__):not(#___), html body #perfil-contenido > .solo-lector:not(#_):not(#__):not(#___) { display: none !important; }
+html body #perfil-contenido > [hidden]:not(#_):not(#__):not(#___) { display: none !important; }
+/* (30-nov-2026, auditoría caso 17) El título de cada sección (h1.solo-lector) ya no se apaga con display:none, que lo
+   escondía también de los lectores de pantalla: fuera del flujo (absoluto) no suma separación y sigue sin verse. */
+html body #perfil-contenido > .solo-lector:not(#_):not(#__):not(#___) { display: block !important; position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 html body #perfil-contenido .fx-raiz > *:not(#_):not(#__):not(#___) { margin: 0 0 var(--ds-gap) !important; }
 html body #perfil-contenido .fx-raiz:not(#_):not(#__) { column-gap: var(--ds-gap) !important; }
 html body #perfil-contenido :is(#dvc-raiz, #rv-raiz, #tn-cuerpo) > *:not(#_):not(#__):not(#___) { margin-top: 0 !important; margin-bottom: var(--ds-gap) !important; }
