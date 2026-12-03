@@ -413,6 +413,12 @@ html.con-caja-completa .flotante, html.con-caja-completa .rc-pop { z-index: 9450
 html.con-caja-completa, html.con-caja-completa body { overflow: hidden !important; }
 .cx-envoltura.completa .cx { grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); }
 .cx-envoltura.completa .cx-izq { position: static; }
+/* (01-dic-2026, pedido del dueño) Caja maximizada en el computador: lo que va del cupón hasta «Cobrar» queda abajo en su
+   columna, alineado con el teclado de la caja; arriba quedan el cliente y los avisos */
+@media (min-width: 840px) {
+  .cx-envoltura.completa .cx-der { display: flex; flex-direction: column; }
+  .cx-envoltura.completa .cx-der > .cx-pago:has(#cx-cupon) { margin-top: auto; }
+}
 .cx-frec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .cx-frec button { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; text-align: left; border: 1px solid var(--linea); border-radius: 12px; background: transparent; color: var(--tinta); font: inherit; cursor: pointer; min-width: 0; }
 .cx-frec button:hover { background: color-mix(in srgb, var(--tinta) 6%, transparent); }

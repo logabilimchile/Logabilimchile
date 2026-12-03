@@ -1098,8 +1098,8 @@
     }).then(function () {
       // (caso 4) huella antigua → PBKDF2, con la clave recién comprobada
       if (claveAntigua(x.clave)) nuevaClave(clave).then(function (k) { var bd2 = leerBD(); (bd2.negocios[n.id].cuentasEquipo || []).forEach(function (y) { if (y.id === x.id) y.clave = k; }); guardarBD(bd2); }).catch(function () {});
+      ponerTrabajador(n.id, x.id);   // (01-dic-2026, punto 14) primero la marca: la sesión del trabajador no se anota como del administrador
       guardarSesion("negocio", n.id);
-      ponerTrabajador(n.id, x.id);
       return publico(n);
     });
   }
@@ -1696,10 +1696,83 @@
     return s;
   }
   function guardarSesion(tipo, id) {
+    var antes = leerSesion();
     try {
       if (id) localStorage.setItem(CLAVE_SESION_ACTIVA, JSON.stringify({ tipo: tipo, id: id, ultimo: Date.now() }));
       else localStorage.removeItem(CLAVE_SESION_ACTIVA);
     } catch (e) {}
+    try { anotarSesionEquipo(antes, tipo, id); } catch (e) {}
+  }
+  // ===================== Sesiones por dispositivo (01-dic-2026, punto 14) =====================
+  // Cada cuenta guarda sus sesiones: en qué dispositivo, cuándo empezó, la última actividad y su estado. Desde Seguridad se
+  // ven y se puede cerrar la de otro dispositivo: ese dispositivo sale solo apenas lo nota. Las cuentas de trabajador usan la
+  // sesión del negocio y no se anotan aquí. Se guardan las 30 más recientes.
+  // cuenta.sesiones = [{ id, equipo, dispositivo, inicio, ultimo, estado: "abierta"|"cerrada"|"cerrada-remota", cerradaEn }]
+  var CLAVE_SES_EQUIPO = "credi_ses_equipo";
+  function equipoId() {
+    try { var v = localStorage.getItem("credi_equipo"); if (!v) { v = "EQ" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem("credi_equipo", v); } return v; } catch (e) { return ""; }
+  }
+  function nombreEquipo() {
+    var u = navigator.userAgent || "", so = /Android/i.test(u) ? "Android" : /iPhone|iPad|iPod/i.test(u) ? "iPhone o iPad" : /Windows/i.test(u) ? "Windows" : /Mac OS/i.test(u) ? "Mac" : /Linux/i.test(u) ? "Linux" : "Equipo";
+    var nav = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Chrome\//.test(u) ? "Chrome" : /Firefox\//.test(u) ? "Firefox" : /Safari\//.test(u) ? "Safari" : "navegador";
+    var app = window.CrediApp || window.CREDI_APP || /wv\)/.test(u) ? "app CREDIBARRIO" : nav;
+    return so + " · " + app;
+  }
+  function docsDeSesion(bd, tipo, id) {
+    if (tipo === "negocio") { var n = bd.negocios[id]; return n && n.dueno ? negociosDelDueno(bd, n.dueno.rut).map(function (x) { return x.dueno; }) : []; }
+    var c = bd.clientes[id]; return c && c.cuenta ? [c.cuenta] : [];
+  }
+  function leerSesEquipo() { try { return JSON.parse(localStorage.getItem(CLAVE_SES_EQUIPO) || "null"); } catch (e) { return null; } }
+  function anotarSesionEquipo(antes, tipo, id) {
+    if (typeof leerTrabajador === "function" && leerTrabajador()) return;
+    var reg = leerSesEquipo(), ahora = new Date().toISOString(), bd = null;
+    // Cierre: la sesión anterior de este equipo queda «cerrada»
+    if (antes && (!id || antes.id !== id) && reg && reg.cuenta === antes.tipo + ":" + antes.id) {
+      bd = leerBD();
+      docsDeSesion(bd, antes.tipo, antes.id).forEach(function (d) { (d.sesiones || []).forEach(function (x) { if (x.id === reg.ses && x.estado === "abierta") { x.estado = "cerrada"; x.cerradaEn = ahora; } }); });
+      try { localStorage.removeItem(CLAVE_SES_EQUIPO); } catch (e) {} reg = null;
+    }
+    if (!id) { if (bd) guardarBD(bd); return; }
+    var cuenta = tipo + ":" + id;
+    // Misma sesión: solo se renueva la última actividad (cada 30 minutos, para no escribir en la nube en cada visita)
+    if (reg && reg.cuenta === cuenta) {
+      if (Date.now() - (reg.t || 0) < 30 * 60000) { if (bd) guardarBD(bd); return; }
+      bd = bd || leerBD();
+      docsDeSesion(bd, tipo, id).forEach(function (d) { (d.sesiones || []).forEach(function (x) { if (x.id === reg.ses && x.estado === "abierta") x.ultimo = ahora; }); });
+      reg.t = Date.now();
+    } else {
+      bd = bd || leerBD();
+      var nueva = { id: "SE" + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 1296).toString(36).toUpperCase(), equipo: equipoId(), dispositivo: nombreEquipo(), inicio: ahora, ultimo: ahora, estado: "abierta" };
+      docsDeSesion(bd, tipo, id).forEach(function (d) {
+        // Un mismo dispositivo no queda con dos sesiones abiertas: la anterior se da por cerrada
+        (d.sesiones || []).forEach(function (x) { if (x.equipo && x.equipo === nueva.equipo && x.estado === "abierta") { x.estado = "cerrada"; x.cerradaEn = ahora; } });
+        d.sesiones = (d.sesiones || []).concat([copia(nueva)]).slice(-30);
+      });
+      reg = { cuenta: cuenta, ses: nueva.id, t: Date.now() };
+    }
+    try { localStorage.setItem(CLAVE_SES_EQUIPO, JSON.stringify(reg)); } catch (e) {}
+    guardarBD(bd);
+  }
+  // Las sesiones de la cuenta abierta (lo más reciente primero) y cuál es la de este equipo
+  function sesionesDeMiCuenta() {
+    var s = leerSesion(); if (!s) return [];
+    var d = docsDeSesion(leerBD(), s.tipo, s.id)[0], reg = leerSesEquipo();
+    return ((d && d.sesiones) || []).map(function (x) { return Object.assign(copia(x), { esta: !!(reg && reg.ses === x.id) }); })
+      .sort(function (a, b) { return String(b.ultimo || b.inicio).localeCompare(String(a.ultimo || a.inicio)); });
+  }
+  // Cierra una sesión abierta de OTRO dispositivo (la de este equipo se cierra con «Cerrar sesión»)
+  function cerrarSesionRemota(sesId) {
+    var s = leerSesion(); if (!s) throw new Error("Inicia sesión primero.");
+    var bd = leerBD(), hubo = false, ahora = new Date().toISOString();
+    docsDeSesion(bd, s.tipo, s.id).forEach(function (d) { (d.sesiones || []).forEach(function (x) { if (x.id === sesId && x.estado === "abierta") { x.estado = "cerrada-remota"; x.cerradaEn = ahora; hubo = true; } }); });
+    if (!hubo) throw new Error("Esa sesión ya estaba cerrada.");
+    guardarBD(bd);
+  }
+  // ¿Cerraron la sesión de este equipo desde otro dispositivo? Entonces este equipo sale
+  function sesionCerradaRemota() {
+    var s = leerSesion(), reg = leerSesEquipo(); if (!s || !reg || reg.cuenta !== s.tipo + ":" + s.id) return false;
+    var d = docsDeSesion(leerBD(), s.tipo, s.id)[0], x = d && (d.sesiones || []).filter(function (y) { return y.id === reg.ses; })[0];
+    return !!(x && x.estado === "cerrada-remota");
   }
   // Cada visita renueva el plazo de 3 días
   function renovarSesion() {
@@ -1712,7 +1785,7 @@
   function haySesion() { return !!(sesionActual() || sesionCliente()); }
 
   // (abrir la sesión como administrador borra la marca de trabajador; la sesión de trabajador la abre iniciarSesionTrabajador)
-  function abrirSesion(id) { guardarSesion("negocio", id); ponerTrabajador(null, null); }
+  function abrirSesion(id) { ponerTrabajador(null, null); guardarSesion("negocio", id); }
   function cerrarSesion() { if (idSesion("negocio")) guardarSesion(null, null); ponerTrabajador(null, null); soltarCredencial(); }
   // Negocio con la sesión abierta (o null)
   function sesionActual() {
@@ -4048,7 +4121,11 @@
     if (Array.isArray(n.horarios) && n.horarios.length) return { fuente: "local", dias: n.horarios };
     return { fuente: "simple", dias: [1, 2, 3, 4, 5, 6, 7].map(function (d) { return { dia: d, abre: t.retiroDesde || "09:00", cierra: t.retiroHasta || "21:00", cerrado: false }; }) };
   }
-  function diaDe(lista, dia) { var h = (lista || []).filter(function (x) { return Number(x.dia) === dia; })[0]; return h && !h.cerrado && h.abre && h.cierra && h.abre < h.cierra ? { abre: h.abre, cierra: h.cierra } : null; }
+  // (01-dic-2026, punto 17) Un día puede tener un ENTRETIEMPO (pausa): { desde, hasta } dentro del horario. En ese rato el
+  // local no atiende: no se retiran pedidos ni se reservan horas.
+  function pausaValida(h) { var z = h && h.pausa; return z && z.desde && z.hasta && z.desde < z.hasta && z.desde > h.abre && z.hasta < h.cierra ? { desde: z.desde, hasta: z.hasta } : null; }
+  function enPausa(h, hm) { return !!(h && h.pausa && hm >= h.pausa.desde && hm < h.pausa.hasta); }
+  function diaDe(lista, dia) { var h = (lista || []).filter(function (x) { return Number(x.dia) === dia; })[0]; return h && !h.cerrado && h.abre && h.cierra && h.abre < h.cierra ? { abre: h.abre, cierra: h.cierra, pausa: pausaValida(h) } : null; }
   // Horario de retiro de un día (1 = lunes … 7 = domingo)
   function horarioRetiroDia(n, dia) { return diaDe(horarioTienda(n).dias, dia); }
   // Horario de atención presencial del local (la agenda de servicios se rige por este, no por el de la tienda)
@@ -4070,7 +4147,7 @@
       if (!hx || (i === 0 && hm >= hx.abre)) continue;
       proxima = { dia: dd, abre: hx.abre, texto: i === 0 ? "hoy a las " + hx.abre : i === 1 ? "mañana a las " + hx.abre : "el " + DIAS_TXT[dd] + " a las " + hx.abre };
     }
-    var dentro = !!h && hm >= h.abre && hm < h.cierra;
+    var dentro = !!h && hm >= h.abre && hm < h.cierra && !enPausa(h, hm);
     if (modo === "abierta") return Object.assign(base, { abierta: true, dentroHorario: dentro, hasta: dentro ? h.cierra : null, proxima: proxima,
       texto: "Abierta: recibe pedidos" + (dentro ? " (retiro hoy hasta las " + h.cierra + ")" : proxima ? " para retirar desde " + proxima.texto : "") + "." });
     if (dentro) return Object.assign(base, { abierta: true, dentroHorario: true, hasta: h.cierra, texto: "Abierta según su horario, hasta las " + h.cierra + "." });
@@ -4088,6 +4165,7 @@
     var cc = h.cierra.split(":"), ult = new Date(d); ult.setHours(+cc[0], +cc[1] - prep, 0, 0);
     var ultTxt = ("0" + ult.getHours()).slice(-2) + ":" + ("0" + ult.getMinutes()).slice(-2);
     if (hm < h.abre || d.getTime() > ult.getTime()) throw new Error("Ese día se retira entre " + h.abre + " y " + ultTxt + " h (el local cierra a las " + h.cierra + " h).");
+    if (enPausa(h, hm)) throw new Error("Entre las " + h.pausa.desde + " y las " + h.pausa.hasta + " h el local está en entretiempo. Elige otra hora.");
     return d;
   }
   // Los pedidos que no se retiraron dentro de las 2 horas siguientes a la hora elegida se anulan solos (con aviso a ambos)
@@ -4161,6 +4239,8 @@
     var ocupadas = (n.reservas || []).filter(reservaActiva).map(function (r) { return [new Date(r.inicio).getTime(), new Date(r.fin).getTime()]; });
     for (var t = ini.getTime(); t + dur <= fin.getTime(); t += paso) {
       if (t < desde) continue;
+      // (01-dic-2026, punto 17) La atención no puede caer dentro del entretiempo
+      if (h.pausa) { var pd = h.pausa.desde.split(":"), ph = h.pausa.hasta.split(":"), p0 = new Date(d).setHours(+pd[0], +pd[1], 0, 0), p1 = new Date(d).setHours(+ph[0], +ph[1], 0, 0); if (t < p1 && t + dur > p0) continue; }
       var cruces = ocupadas.filter(function (o) { return o[0] < t + dur && o[1] > t; }).length;
       if (cruces < ag.capacidad) l.push(new Date(t).toISOString());
     }
@@ -5954,6 +6034,9 @@
     rolSesion: rolSesion,
     haySesion: haySesion,
     renovarSesion: renovarSesion,
+    sesionesDeMiCuenta: sesionesDeMiCuenta,
+    cerrarSesionRemota: cerrarSesionRemota,
+    sesionCerradaRemota: sesionCerradaRemota,
     nuevoIdCliente: nuevoIdCliente,
     clientePorRut: clientePorRut,
     guardarClienteDeNegocio: guardarClienteDeNegocio,

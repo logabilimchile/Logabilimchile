@@ -2165,7 +2165,8 @@
     h += '<table class="db-ficha-tabla mc-tabla"><tbody>' +
       '<tr class="fila-bloqueada" title="Estos datos no se pueden modificar"><th scope="row">Nombre 🔒</th><td>' + esc(n.nombre) + '</td><th scope="row">RUT del negocio 🔒</th><td>' + esc(n.rutNegocio) + '</td></tr>' +
       '<tr class="fila-bloqueada" title="Este dato no se puede modificar"><th scope="row">ID del negocio 🔒</th><td colspan="3">' + esc(n.id) + '</td></tr>' +
-      '<tr><th scope="row">Rubro / giro</th><td>' + dato(n.rubro) + '</td><th scope="row">Horario</th><td>' + dato(n.horario) + '</td></tr>' +
+      // (01-dic-2026, punto 17) Sin «Horario» en la presentación: el horario de atención va abajo, en su propio bloque
+      '<tr><th scope="row">Rubro / giro</th><td colspan="3">' + dato(n.rubro) + '</td></tr>' +
       '<tr><th scope="row">Dirección</th><td>' + dato(n.direccion) + '</td><th scope="row">Comuna</th><td>' + dato(n.comuna) + '</td></tr>' +
       '<tr><th scope="row">Teléfono</th><td>' + dato(n.telefono) + '</td><th scope="row">Correo</th><td>' + dato(n.correo) + '</td></tr>' +
       '<tr><th scope="row">Registrado</th><td colspan="3">' + (n.creadoEn ? fechaLarga(new Date(n.creadoEn)) : "—") + '</td></tr></tbody></table>';
@@ -2182,7 +2183,7 @@
       h += '<form class="mdl-form" id="mn-form" novalidate><h3>Modificar datos del negocio</h3><p class="db-sub">Hasta 3 veces al mes' + (window.CREDI_DB.edicionNegocio ? ' (quedan ' + window.CREDI_DB.edicionNegocio(n).restantes + ')' : '') + '. El ID, el RUT y el nombre del negocio no se pueden cambiar (el nombre y los datos legales los corrige Soporte).</p><div class="mdl-grid">' +
         bloqueado("ID del negocio", n.id) + bloqueado("RUT del negocio", n.rutNegocio) + bloqueado("Nombre del negocio", n.nombre) +
         '<div class="campo"><label>Rubro / giro</label><select name="rubro">' + RUBROS.map(function (r) { return '<option' + (r === n.rubro ? " selected" : "") + '>' + r + '</option>'; }).join("") + '</select></div>' +
-        '<div class="campo"><label>Horario</label><input name="horario" value="' + esc(n.horario || "") + '" placeholder="Lunes a sábado, 9:00 a 21:00"></div>' +
+
         '<div class="campo"><label>Dirección</label><input name="direccion" value="' + esc(n.direccion || "") + '"></div>' +
         '<div class="campo"><label>Comuna</label><input name="comuna" value="' + esc(n.comuna || "") + '"></div>' +
         '<div class="campo"><label>Teléfono</label><input name="telefono" value="' + esc(n.telefono || "") + '"></div>' +
@@ -3223,9 +3224,8 @@
     p = document.createElement("aside");
     p.id = "perfil-derecho"; p.className = "perfil-derecho hc-lado hoja-menu"; p.tabIndex = -1;
     p.setAttribute("aria-label", "Panel del encabezado");
-    p.innerHTML = '<div class="pd-cab"><nav class="hc-tabs" role="tablist" aria-label="Menús del encabezado">' + LADO_PESTANAS.map(function (t) {
-      return '<button type="button" role="tab" data-hc-tab="' + t[0] + '" aria-selected="false">' + t[1] + '</button>';
-    }).join("") + '</nav><button type="button" class="pd-cerrar" aria-label="Cerrar el panel" title="Cerrar">' +
+    // (01-dic-2026, punto 21) Sin pestañas: cada menú se abre desde su botón del encabezado y el contenido parte desde arriba
+    p.innerHTML = '<div class="pd-cab"><button type="button" class="pd-cerrar" aria-label="Cerrar el panel" title="Cerrar">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="pd-cuerpo"></div>';
     p.addEventListener("click", function (e) {
       if (e.target.closest(".pd-cerrar")) { if (ladoActual) ladoActual.cerrar(); return; }
@@ -5635,7 +5635,7 @@
           '<dl class="neg-col"><dt>Administrador</dt><dd>' + dato(NEGOCIO.admin) + '</dd><dt>Teléfono</dt><dd>' + dato(NEGOCIO.telefono) + '</dd><dt>Correo</dt><dd>' + dato(NEGOCIO.correo) + '</dd></dl>' +
           '<dl class="neg-col"><dt>Dirección</dt><dd>' + dato(NEGOCIO.direccion) + '</dd><dt>Localidad</dt><dd>' + dato([NEGOCIO.comuna, NEGOCIO.region].filter(Boolean).join(", ")) + '</dd></dl>' +
           '<div class="neg-col neg-col-hora"><span class="neg-col-t">Horario de atención</span>' + (hs ? '<ul class="neg-horario">' + hs.map(function (x) {
-            return '<li' + (x.dia === diaHoy ? ' class="hoy"' : '') + '><span>' + DIAS_LARGOS[x.dia] + '</span><b>' + (x.cerrado ? "Cerrado" : x.abre + " – " + x.cierra) + '</b></li>';
+            return '<li' + (x.dia === diaHoy ? ' class="hoy"' : '') + '><span>' + DIAS_LARGOS[x.dia] + '</span><b>' + (x.cerrado ? "Cerrado" : x.abre + " – " + x.cierra + (x.pausa && x.pausa.desde ? " (entretiempo " + x.pausa.desde + "–" + x.pausa.hasta + ")" : "")) + '</b></li>';
           }).join("") + '</ul>' : '<p class="neg-sin-hora">' + dato(NEGOCIO.horario) + '</p>') + '</div>' +
         '</div></div></details>';
     // (14-nov-2026) Si el negocio aún no dice qué vende, se le pregunta aquí (el menú se adapta a su respuesta)
@@ -6230,8 +6230,9 @@
             '<option value="valor">Mayor valor de venta</option><option value="margen">Mayor margen</option><option value="nombre">Nombre (A–Z)</option></select></div>' +
           '<div class="campo"><label for="inv-stock-f">Stock</label><select id="inv-stock-f"><option value="">Todos</option><option value="bajo">Stock bajo (' + stockMin() + ' o menos)</option><option value="cero">Sin stock</option><option value="vence">Vencidos o por vencer</option><option value="inactivos">Desactivados</option><option value="activos">Solo activos</option></select></div>' +
         '</div></div>' +
-      '<div class="inv-buscar-caja"><input type="search" id="inv-buscar" placeholder="🔎 Buscar producto por SKU, código de barra, nombre o categoría" aria-label="Buscar producto" autocomplete="off"></div>' +
-      '<div class="rc-tabla-wrap"><table class="rc-tabla" data-filtro="propio"><thead><tr><th><span class="solo-lector">Imagen</span></th><th>SKU</th><th>Código de barra</th><th>Producto</th>' +
+      // (01-dic-2026, punto 24) El buscador va dentro del listado, al centro y al principio, pegado a la tabla que filtra
+      '<div class="rc-tabla-wrap inv-listado"><div class="inv-buscar-caja" style="display:flex;justify-content:center;padding:12px 12px 8px;margin:0;position:sticky;left:0"><input type="search" id="inv-buscar" style="width:100%;max-width:560px" placeholder="Buscar producto por SKU, código de barra, nombre o categoría" aria-label="Buscar producto" autocomplete="off"></div>' +
+      '<table class="rc-tabla" data-filtro="propio"><thead><tr><th><span class="solo-lector">Imagen</span></th><th>SKU</th><th>Código de barra</th><th>Producto</th>' +
       '<th class="num">Stock</th><th class="num">Costo</th><th class="num">Valor neto</th><th class="num">IVA (19%)</th><th class="num">Valor de venta</th>' +
       '<th class="num">Margen</th><th class="db-acc-col">Acciones</th></tr></thead>' +
       '<tbody id="inv-cuerpo"></tbody></table></div>' +
@@ -11862,14 +11863,16 @@
     if (!hs) return null;
     var d = new Date(), dia = d.getDay() || 7, hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
     var x = hs.filter(function (z) { return z.dia === dia; })[0];
-    return !!x && !x.cerrado && hm >= x.abre && hm < x.cierra;
+    return !!x && !x.cerrado && hm >= x.abre && hm < x.cierra && !(x.pausa && hm >= x.pausa.desde && hm < x.pausa.hasta);   // (punto 17) entretiempo
   }
   function horariosHtml(n) {
     var hs = n.horarios || (n.id === NEGOCIO.id ? NEGOCIO.horarios : null) || horariosBase(), u = n.ubicacion || (n.id === NEGOCIO.id ? NEGOCIO.ubicacion : null) || {};
     return '<form class="mdl-form hz" id="hz-form" data-neg="' + esc(n.id) + '" novalidate><h3>Horario de atención y ubicación</h3><p class="db-sub">Tus clientes lo ven en «Mis negocios», con un enlace para llegar al local.</p>' +
       '<div class="hz-dias">' + hs.map(function (x) {
         return '<div class="hz-dia" data-dia="' + x.dia + '"><b>' + DIAS_LARGOS[x.dia] + '</b><label class="cd-chk"><input type="checkbox" data-hz="abierto"' + (x.cerrado ? "" : " checked") + '> Abierto</label>' +
-          '<input type="time" data-hz="abre" value="' + esc(x.abre) + '" aria-label="Abre el ' + DIAS_LARGOS[x.dia] + '"><span>a</span><input type="time" data-hz="cierra" value="' + esc(x.cierra) + '" aria-label="Cierra el ' + DIAS_LARGOS[x.dia] + '"></div>';
+          '<input type="time" data-hz="abre" value="' + esc(x.abre) + '" aria-label="Abre el ' + DIAS_LARGOS[x.dia] + '"><span>a</span><input type="time" data-hz="cierra" value="' + esc(x.cierra) + '" aria-label="Cierra el ' + DIAS_LARGOS[x.dia] + '"' +
+          // (01-dic-2026, punto 17) Entretiempo opcional: para los negocios que no atienden en un rato del día
+          '><span class="hz-pausa"><small>Entretiempo</small><input type="time" data-hz="p-desde" value="' + esc(x.pausa ? x.pausa.desde : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' desde"><span>a</span><input type="time" data-hz="p-hasta" value="' + esc(x.pausa ? x.pausa.hasta : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' hasta"></span></div>';
       }).join("") + '</div><div class="mdl-grid">' +
       '<div class="campo"><label for="hz-ref">Referencia para llegar (opcional)</label><input id="hz-ref" maxlength="150" value="' + esc(u.referencia || "") + '" placeholder="Ej: frente a la plaza, al lado de la farmacia"></div>' +
       '<div class="campo"><label for="hz-mapa">Enlace de Google Maps (opcional)</label><input id="hz-mapa" type="url" value="' + esc(u.mapa || "") + '" placeholder="https://maps.app.goo.gl/…"><p class="campo-ayuda">Si lo dejas vacío, se usa tu dirección. <a href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Ver en el mapa</a></p></div></div>' +
@@ -11883,10 +11886,15 @@
     var f = e.target, id = f.getAttribute("data-neg"), err = f.querySelector("#hz-error");
     var hs = [].slice.call(f.querySelectorAll(".hz-dia")).map(function (r) {
       var v = function (k) { return r.querySelector('[data-hz="' + k + '"]'); };
-      return { dia: +r.getAttribute("data-dia"), abre: v("abre").value || "09:00", cierra: v("cierra").value || "21:00", cerrado: !v("abierto").checked };
+      var o = { dia: +r.getAttribute("data-dia"), abre: v("abre").value || "09:00", cierra: v("cierra").value || "21:00", cerrado: !v("abierto").checked };
+      var pd = v("p-desde") ? v("p-desde").value : "", ph = v("p-hasta") ? v("p-hasta").value : "";
+      if (pd || ph) o.pausa = { desde: pd, hasta: ph };
+      return o;
     });
     var malo = hs.filter(function (x) { return !x.cerrado && x.abre >= x.cierra; })[0];
     if (malo) { err.textContent = "El " + DIAS_LARGOS[malo.dia].toLowerCase() + " la hora de cierre debe ser después de la de apertura."; return; }
+    var maloP = hs.filter(function (x) { return !x.cerrado && x.pausa && !(x.pausa.desde && x.pausa.hasta && x.abre < x.pausa.desde && x.pausa.desde < x.pausa.hasta && x.pausa.hasta < x.cierra); })[0];
+    if (maloP) { err.textContent = "El entretiempo del " + DIAS_LARGOS[maloP.dia].toLowerCase() + " debe tener inicio y fin, y quedar dentro del horario (después de abrir y antes de cerrar)."; return; }
     var mapa = f.querySelector("#hz-mapa").value.trim();
     if (mapa && !/^https:\/\//.test(mapa)) { err.textContent = "El enlace del mapa debe empezar con https://"; return; }
     try {
@@ -16780,7 +16788,7 @@
   }
   function tnUbicacion(tp) {
     var dir = [tp.direccion, tp.comuna].filter(Boolean).join(", "), filas = "";
-    for (var d = 1; d <= 7; d++) { var h = window.CREDI_DB.horarioRetiroDia(tp.id, d); filas += '<li><span>' + DIAS_LARGOS[d] + '</span><b>' + (h ? h.abre + " a " + h.cierra + " h" : "Cerrado") + '</b></li>'; }
+    for (var d = 1; d <= 7; d++) { var h = window.CREDI_DB.horarioRetiroDia(tp.id, d); filas += '<li><span>' + DIAS_LARGOS[d] + '</span><b>' + (h ? h.abre + " a " + h.cierra + " h" + (h.pausa ? " (entretiempo " + h.pausa.desde + "–" + h.pausa.hasta + ")" : "") : "Cerrado") + '</b></li>'; }
     return '<section class="tn-sec tn-ubic" id="tn-sec-ubicacion"><div class="tn-sec-cab"><h2>' + tnI("pin") + 'Dónde retirar</h2></div><div class="tn-ubic-grid"><div><p class="tn-dir"><b>' + esc(tp.nombre) + '</b><br>' + esc(dir || "Dirección no informada") + '</p>' +
       (tp.telefono ? '<p>' + tnI("fono") + esc(tp.telefono) + '</p>' : '') + (dir ? '<a class="rc-sec" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dir) + '" target="_blank" rel="noopener">Ver en el mapa</a>' : '') +
       '<p class="tn-plazo-nota">Retiras y pagas en efectivo en el local. Tienes hasta <b>2 horas</b> después de la hora que elijas; si no, el pedido se anula.</p></div>' +
@@ -18882,7 +18890,7 @@
       return hs;
     }
     function textoHorarioTienda(hs) {
-      return hs.filter(function (x) { return !x.cerrado; }).map(function (x) { return DIAS_LARGOS[x.dia].slice(0, 3).toLowerCase() + " " + x.abre + "–" + x.cierra; }).join(" · ");
+      return hs.filter(function (x) { return !x.cerrado; }).map(function (x) { return DIAS_LARGOS[x.dia].slice(0, 3).toLowerCase() + " " + x.abre + "–" + (x.pausa && x.pausa.desde ? x.pausa.desde + " y " + x.pausa.hasta + "–" : "") + x.cierra; }).join(" · ");
     }
     // Estado de la tienda: se guarda apenas se elige el modo
     f.querySelectorAll("[data-tn-modo]").forEach(function (b) {
@@ -19594,7 +19602,10 @@
     { id: "negocios", t: "Mi negocio", i: "negocio", d: "Tus negocios y todos sus datos: legales, de contacto, redes sociales, moneda y unidades.", soloNegocio: true },
     { id: "horarios", t: "Horarios y mapa", i: "mapa", d: "El horario de atención de cada día y la ubicación de tu local, como la ven tus clientes.", soloNegocio: true },
     { id: "cuentas", t: "Cuentas", i: "turno", d: "Cuentas para tus empleados de cualquier área, con los permisos de lo que pueden ver, registrar y modificar.", soloNegocio: true },
-    { id: "suscripcion", t: "Suscripción", i: "tarjeta", d: "Tu plan actual, el cambio de plan, el historial de facturación y los medios de pago.", soloNegocio: true }
+    { id: "suscripcion", t: "Suscripción", i: "tarjeta", d: "Tu plan actual, el cambio de plan, el historial de facturación y los medios de pago.", soloNegocio: true },
+    // (01-dic-2026, punto 11) Hojas propias: tus datos personales (para verlos y descargarlos) y la baja de la cuenta
+    { id: "datos", t: "Mis datos personales", i: "firma", d: "Ve y descarga todos los datos que CREDIBARRIO guarda de tu cuenta: es tu derecho de acceso y portabilidad." },
+    { id: "baja", t: "Desactivar o eliminar", i: "borrar", d: "Desactiva tu cuenta por un tiempo o elimínala. Solo desde esta hoja." }
   ];
   var PAISES = ["Chile", "Argentina", "Bolivia", "Brasil", "Colombia", "Ecuador", "España", "Estados Unidos", "México", "Paraguay", "Perú", "Uruguay", "Venezuela", "Otro"];
   var ZONAS = [["America/Santiago", "Chile continental (Santiago)"], ["America/Punta_Arenas", "Magallanes (Punta Arenas)"], ["Pacific/Easter", "Isla de Pascua"], ["America/Argentina/Buenos_Aires", "Argentina (Buenos Aires)"], ["America/Lima", "Perú (Lima)"], ["America/Bogota", "Colombia (Bogotá)"], ["America/Mexico_City", "México (Ciudad de México)"], ["Europe/Madrid", "España (Madrid)"], ["UTC", "Tiempo universal (UTC)"]];
@@ -19647,7 +19658,7 @@
   ICONOS.camara = '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>';
 
   function abrirConfig(sec) {
-    if (rol !== "negocio" && sec !== "cuenta" && sec !== "seguridad") sec = "cuenta";
+    if (rol !== "negocio" && sec !== "cuenta" && sec !== "seguridad" && sec !== "datos" && sec !== "baja") sec = "cuenta";
     if (trabajador()) sec = "trabajador";   // una cuenta de trabajador solo ve su propia cuenta
     cfg.sec = sec || "cuenta";
     // Seguridad y Horarios usan los mismos formularios que las páginas «Mi cuenta» y «Mi negocio»: no pueden estar las dos a la vez
@@ -19700,7 +19711,10 @@
     cfg.velo.querySelector("#cfg-sec-desc").textContent = s.d;
     var cuerpo = cfg.velo.querySelector("#cfg-cuerpo");
     var arriba = cfg.pintada === s.id ? cuerpo.scrollTop : 0;   // al volver a dibujar la misma sección se conserva la posición
-    cuerpo.innerHTML = s.id === "trabajador" ? cfgTrabajador(trab) : s.id === "cuenta" ? cfgCuenta() : s.id === "seguridad" ? cfgSeguridad() : s.id === "negocios" ? cfgNegocios() : s.id === "horarios" ? cfgHorarios() : s.id === "cuentas" ? cfgCuentas() : cfgSuscripcion();
+    // (01-dic-2026, punto 16) Mi negocio, Horarios y mapa, y Cuentas trabajan sobre UN negocio: arriba de las tres hojas va el
+    // mismo contenedor para elegirlo (si hay más de uno). Todo lo que se haga en esas hojas es para el negocio elegido.
+    var conSelector = (s.id === "negocios" || s.id === "horarios" || s.id === "cuentas") && negociosCfg().length > 1 && !cfg.creandoNeg;
+    cuerpo.innerHTML = (conSelector ? selectorNegocioCfg() : "") + (s.id === "trabajador" ? cfgTrabajador(trab) : s.id === "baja" ? cfgBaja() : s.id === "datos" ? cfgDatos() : s.id === "cuenta" ? cfgCuenta() : s.id === "seguridad" ? cfgSeguridad() : s.id === "negocios" ? cfgNegocios() : s.id === "horarios" ? cfgHorarios() : s.id === "cuentas" ? cfgCuentas() : cfgSuscripcion());
     cuerpo.scrollTop = s.id === "seguridad" || s.id === "horarios" ? arriba : 0; cfg.pintada = s.id;
     if (s.id === "seguridad") iniciarSeguridad();
     if (s.id === "cuenta") mostrarPais();
@@ -19721,7 +19735,7 @@
     var modo = (function () { try { return localStorage.getItem("credi_modo") || a.tema || "claro"; } catch (e) { return "claro"; } })();
     var lado = (function () { try { return localStorage.getItem("credi_menu_lado") || a.menuLado || "izquierda"; } catch (e) { return "izquierda"; } })();
     var bloqueada = c.estado === "desactivada";
-    var h = '<nav class="cfg-sub" aria-label="Partes de Mi cuenta">' + [["cf-perfil", "Perfil"], ["cf-personal", "Personalización"], ["cf-datos", "Cuenta"], ["cf-notif", "Notificaciones"], ["cf-desactivar", "Desactivar cuenta"], ["cf-eliminar", "Eliminar cuenta"]]
+    var h = '<nav class="cfg-sub" aria-label="Partes de Mi cuenta">' + [["cf-perfil", "Perfil"], ["cf-personal", "Personalización"], ["cf-datos", "Cuenta"], ["cf-notif", "Notificaciones"]]
       .map(function (x) { return '<a href="#' + x[0] + '" data-cfg-ir="' + x[0] + '">' + x[1] + '</a>'; }).join("") + '</nav>';
     if (bloqueada) h += '<p class="vt-aviso">Tu cuenta está desactivada: puedes ver tu información, pero para hacer cambios actívala en <b>Desactivar cuenta</b>.</p>';
     // Perfil
@@ -19782,6 +19796,14 @@
         campo("cf-tono-m", "Tono de los mensajes", '<div class="cfg-tono"><select id="cf-tono-m" data-cfg-tono="credi_tono_mensajes">' + opciones(["gota", "vidrio", "caja", "silencio"].map(function (k) { return [k, TONOS_TXT[k]]; }), (function () { try { return localStorage.getItem("credi_tono_mensajes") || nt.mensajes || "gota"; } catch (e) { return "gota"; } })()) + '</select><button type="button" class="rc-sec" data-cfg-probar="cf-tono-m">Probar</button></div>') +
         campo("cf-tono-a", "Tono de las alertas", '<div class="cfg-tono"><select id="cf-tono-a" data-cfg-tono="credi_tono_alertas">' + opciones(["vidrio", "gota", "caja", "silencio"].map(function (k) { return [k, TONOS_TXT[k]]; }), (function () { try { return localStorage.getItem("credi_tono_alertas") || nt.alertas || "vidrio"; } catch (e) { return "vidrio"; } })()) + '</select><button type="button" class="rc-sec" data-cfg-probar="cf-tono-a">Probar</button></div>') +
       '</div></section>';
+    return h;
+  }
+
+  // (01-dic-2026, punto 11) Hoja exclusiva para desactivar o eliminar la cuenta (antes estaba al final de «Mi cuenta»)
+  function cfgBaja() {
+    var c = window.CREDI_DB.miCuenta();
+    if (!c) return '<div class="perfil-vacio">No se pudo cargar tu cuenta.</div>';
+    var bloqueada = c.estado === "desactivada", h = '';
     // Desactivar / eliminar
     h += '<section class="cfg-bloque cfg-peligro" id="cf-desactivar"><h4>' + (bloqueada ? "Activar cuenta" : "Desactivar cuenta") + '</h4><form class="cfg-form" data-cfg-form="' + (bloqueada ? "activar" : "desactivar") + '" novalidate>' +
       '<p class="db-sub">' + (bloqueada ? "Escribe tu clave para activar tu cuenta y volver a hacer cambios." : "Tu cuenta queda bloqueada: no se borra nada, pero no podrás hacer cambios hasta activarla con tu clave.") + '</p>' +
@@ -19791,21 +19813,105 @@
       '<div class="cfg-linea"><input type="password" name="clave" placeholder="Tu clave" aria-label="Tu clave" autocomplete="current-password"><button type="submit" class="mc-rojo">Eliminar cuenta</button></div><p class="mdl-error" role="alert"></p></form></section>';
     return h;
   }
-
+  // (01-dic-2026, punto 11) MIS DATOS PERSONALES. La ley chilena (Ley 19.628 y la Ley 21.719, que la reemplaza) da a cada
+  // persona el derecho a saber qué datos suyos se guardan y a recibirlos en un formato que pueda llevar a otro servicio.
+  function cfgDatos() {
+    var c = window.CREDI_DB.miCuenta();
+    if (!c) return '<div class="perfil-vacio">No se pudo cargar tu cuenta.</div>';
+    return '<section class="cfg-bloque"><h4>Lo que guardamos de ti</h4><ul class="cfg-lista-datos">' +
+      '<li><b>Tu cuenta:</b> nombre, RUT, correo, teléfono, apodo, foto y fecha de creación.</li>' +
+      '<li><b>Tus ajustes:</b> apariencia, notificaciones y datos opcionales (dirección, redes, profesión).</li>' +
+      (c.tipo === "cliente" ? '<li><b>Tu relación con cada negocio:</b> cupo, compras, abonos, cuotas, firmas y avisos.</li>'
+        : '<li><b>Tus negocios:</b> sus datos de registro y contacto (las ventas y clientes del negocio se descargan desde sus informes).</li>') +
+      '<li><b>Tu seguridad:</b> los dispositivos con huella (solo su nombre y fecha; tu huella nunca sale de tu teléfono) y la fecha del último cambio de clave. Tu clave no se guarda: solo una huella cifrada que no se puede revertir.</li></ul>' +
+      '<p class="db-sub">Es tu derecho de acceso y portabilidad (Ley 19.628 y Ley 21.719 de protección de datos personales). Primero los ves y, si quieres, los descargas en un archivo JSON, un formato estándar que puedes abrir o llevar a otro servicio.</p>' +
+      '<div class="cfg-acc"><button type="button" class="rc-btn" data-cfg-misdatos>Ver y descargar mis datos</button></div>' +
+      '<p class="perfil-nota">Para corregir un dato que no puedes cambiar tú (nombre o RUT), escríbele a Soporte. Para borrar tu cuenta y tus datos, usa la hoja «Desactivar o eliminar».</p></section>';
+  }
+  function misDatosPersonales() {
+    var DB = window.CREDI_DB, c = DB.miCuenta() || {}, d = { generado: new Date().toISOString(), aviso: "Datos personales de tu cuenta en CREDIBARRIO (derecho de acceso y portabilidad, Ley 19.628 y Ley 21.719)." };
+    d.cuenta = { tipo: c.tipo, id: c.id, nombre: c.nombre, apellido: c.apellido, rut: c.rut, correo: c.correo, telefono: c.telefono, apodo: c.apodo, creadaEn: c.creadaEn, estado: c.estado, ultimoCambioDeClave: c.claveCambiadaEn || "", tieneFoto: !!c.foto };
+    d.ajustes = c.ajustes || {};
+    try {
+      var hs = huellasDeCuenta(); d.dispositivosConHuella = hs.map(function (x) { return { dispositivo: x.dispositivo, activadaEn: x.creadoEn }; });
+    } catch (e) {}
+    if (rol === "cliente" && CLIENTE) {
+      d.negocios = (CLIENTE.detalleNegocios || []).map(function (n) {
+        return { negocio: n.nombre, id: n.id, cupo: n.monto, deuda: n.deuda, disponible: n.disponible,
+          compras: (n.compras || []).map(function (x) { return { id: x.id, fecha: x.fecha, total: x.total, medio: x.medio, cuotas: x.cuotas || null, productos: (x.items || []).map(function (z) { return z.cantidad + " × " + z.nombre; }) }; }),
+          abonos: (n.pagos || []).map(function (p) { return { id: p.id, fecha: p.fecha, monto: p.monto, medio: p.medio }; }) };
+      });
+      try { d.avisos = DB.avisosDeCliente(CLIENTE.id).map(function (a) { return { fecha: a.fecha, texto: a.texto }; }); } catch (e) {}
+    } else {
+      d.negocios = negociosCfg().map(function (n) { return { id: n.id, nombre: n.nombre, rut: n.rutNegocio || "", giro: n.rubro || "", direccion: n.direccion || "", comuna: n.comuna || "", telefono: n.telefono || "", correo: n.correo || "", creadoEn: n.creadoEn || "" }; });
+    }
+    return d;
+  }
   // ---------- Seguridad (clave y huella) y Horarios y mapa: los mismos bloques de «Mi cuenta» y «Mi negocio» ----------
   function cfgSeguridad() {
     var c = window.CREDI_DB.miCuenta();
     if (!c) return '<div class="perfil-vacio">No se pudo cargar tu cuenta.</div>';
-    return '<div class="cfg-incrustado">' + seguridadHtml(c) + '</div>' +
-      '<section class="cfg-bloque"><h4>Sesión en este equipo</h4><div class="cfg-fila"><div><b>Cerrar sesión</b><small>Si compartes este equipo, cierra la sesión al terminar. Para volver a entrar necesitarás tu clave.</small></div>' +
-      '<button type="button" class="rc-sec" data-cfg-salir>Cerrar sesión</button></div></section>';
+    // (01-dic-2026, punto 14) Ya no está «Cerrar sesión en este dispositivo» (está en el pie del menú de Configuración):
+    // aquí van las sesiones de la cuenta en todos los dispositivos (las 5 más recientes), con la opción de ver todas en una
+    // hoja aparte, descargarlas y cerrar la de otro dispositivo.
+    return '<div class="cfg-incrustado">' + seguridadHtml(c) + '</div>' + sesionesHtml(5);
   }
+  var EST_SES = { abierta: ["Abierta", "aldia"], cerrada: ["Cerrada", "neutro"], "cerrada-remota": ["Cerrada desde otro dispositivo", "vencido"] };
+  function filaSesion(x) {
+    var e = EST_SES[x.estado] || [x.estado, "neutro"];
+    return '<li class="cfg-ses"><div><b>' + esc(x.dispositivo || "Dispositivo") + (x.esta ? ' · este dispositivo' : '') + '</b><small>Inicio ' + fechaCorta(new Date(x.inicio)) + ', ' + horaDe(new Date(x.inicio)) + ' h' +
+      (x.estado === "abierta" ? ' · última actividad ' + fechaCorta(new Date(x.ultimo || x.inicio)) + ', ' + horaDe(new Date(x.ultimo || x.inicio)) + ' h' : x.cerradaEn ? ' · cerrada ' + fechaCorta(new Date(x.cerradaEn)) + ', ' + horaDe(new Date(x.cerradaEn)) + ' h' : '') + '</small></div>' +
+      '<span class="estado-chip ' + e[1] + '">' + esc(e[0]) + '</span>' +
+      (x.estado === "abierta" && !x.esta ? '<button type="button" class="rc-sec" data-ses-cerrar="' + esc(x.id) + '">Cerrar</button>' : '') + '</li>';
+  }
+  function sesionesHtml(max) {
+    var l = window.CREDI_DB.sesionesDeMiCuenta ? window.CREDI_DB.sesionesDeMiCuenta() : [];
+    return '<section class="cfg-bloque" id="cf-sesiones"><h4>Sesiones</h4><p class="db-sub">Dónde está abierta tu cuenta. Si no reconoces un dispositivo, cierra su sesión y cambia tu clave.</p>' +
+      (l.length ? '<ul class="cfg-ses-lista">' + l.slice(0, max).map(filaSesion).join("") + '</ul>' : '<p class="perfil-nota">Aún no hay sesiones registradas: se anotan desde tu próximo ingreso.</p>') +
+      '<div class="cfg-linea">' + (l.length > max ? '<button type="button" class="rc-sec" data-ses-todas>Ver todas (' + l.length + ')</button>' : '') +
+      (l.length ? '<button type="button" class="rc-sec" data-ses-bajar>Descargar el listado</button>' : '') + '</div></section>';
+  }
+  function verTodasLasSesiones() {
+    var l = window.CREDI_DB.sesionesDeMiCuenta();
+    var m = abrirModal('<div class="fl-cab"><div><h2>Todas tus sesiones</h2><p class="mdl-p">' + l.length + (l.length === 1 ? ' sesión' : ' sesiones') + ', de la más reciente a la más antigua.</p></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
+      '<ul class="cfg-ses-lista">' + l.map(filaSesion).join("") + '</ul><div class="mdl-acc"><button type="button" class="rc-sec" data-ses-bajar>Descargar el listado</button></div>', "mdl-sesiones");
+    // Del mismo tamaño que la hoja de Configuración
+    var cfgCaja = cfg.velo && cfg.velo.querySelector(".cfg");
+    if (cfgCaja) { var r = cfgCaja.getBoundingClientRect(); m.el.style.cssText += ";width:" + Math.round(r.width) + "px;max-width:96vw;height:" + Math.round(r.height) + "px;max-height:96dvh;overflow:auto"; }
+    return m;
+  }
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest) return;
+    var c = e.target.closest("[data-ses-cerrar]"), t = e.target.closest("[data-ses-todas]"), b = e.target.closest("[data-ses-bajar]");
+    if (t) { verTodasLasSesiones(); return; }
+    if (b) {
+      var l = window.CREDI_DB.sesionesDeMiCuenta();
+      guardarArchivo("sesiones-credibarrio.csv", csvDe(["Dispositivo", "Inicio", "Última actividad", "Estado", "Cerrada"], l.map(function (x) {
+        return [x.dispositivo + (x.esta ? " (este dispositivo)" : ""), fechaCorta(new Date(x.inicio)) + " " + horaDe(new Date(x.inicio)), x.ultimo ? fechaCorta(new Date(x.ultimo)) + " " + horaDe(new Date(x.ultimo)) : "",
+          (EST_SES[x.estado] || [x.estado])[0], x.cerradaEn ? fechaCorta(new Date(x.cerradaEn)) + " " + horaDe(new Date(x.cerradaEn)) : ""];
+      })), { permitidoCliente: true, titulo: "Listado de sesiones" });
+      return;
+    }
+    if (c) {
+      if (!confirm("¿Cerrar la sesión de ese dispositivo? Tendrá que volver a ingresar con la clave o la huella.")) return;
+      try { window.CREDI_DB.cerrarSesionRemota(c.getAttribute("data-ses-cerrar")); } catch (ex) { alert(ex.message); return; }
+      var abierta = c.closest(".mdl-sesiones"); if (abierta) { var vel = abierta.closest(".mdl-velo"); if (vel) vel.remove(); verTodasLasSesiones(); }
+      if (cfg.velo && !cfg.velo.hidden) pintarConfig();
+    }
+  });
+  // Si cerraron la sesión de este dispositivo desde otro, este sale solo (se revisa cada 30 segundos)
+  setInterval(function () {
+    try {
+      if (!window.CREDI_DB || !window.CREDI_DB.sesionCerradaRemota || !document.body.classList.contains("ver-perfil")) return;
+      if (window.CREDI_DB.sesionCerradaRemota()) { alert("Tu sesión en este dispositivo se cerró desde otro dispositivo. Vuelve a ingresar para continuar."); var sb = document.getElementById("perfil-salir"); if (sb) sb.click(); }
+    } catch (e) {}
+  }, 30000);
   function cfgHorarios() {
     var l = negociosCfg(), n = negocioCfg();
     if (!n) return '<div class="perfil-vacio">Primero registra tu negocio.</div>';
     cfg.negocio = n.id;
     var u = n.ubicacion || {}, dir = [n.direccion, n.comuna].filter(Boolean).join(", "), abierto = abiertoAhora(n.horarios);
-    return (l.length > 1 ? '<div class="campo cfg-neg-sel"><label for="ch-neg">Negocio</label><select id="ch-neg" data-cfg-neg-sel>' + opciones(l.map(function (x) { return [x.id, x.nombre + " · " + x.id]; }), n.id) + '</select></div>' : '') +
+    return '' +
       '<section class="cfg-bloque cfg-incrustado">' + (abierto === null ? '' : '<p class="cfg-abierto"><span class="estado-chip ' + (abierto ? "aldia" : "neutro") + '">' + (abierto ? "Abierto ahora" : "Cerrado ahora") + '</span> según el horario guardado de ' + esc(n.nombre) + '.</p>') + horariosHtml(n) + '</section>' +
       '<section class="cfg-bloque"><h4>Mapa</h4>' + (dir ? '<p class="db-sub">' + esc(dir) + (u.referencia ? ' · ' + esc(u.referencia) : '') + '</p>' +
         '<div class="cfg-mapa" id="cfg-mapa"><div class="cfg-linea"><button type="button" class="rc-sec" data-cfg-mapa="' + esc(dir + ", Chile") + '">Ver el mapa aquí</button><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Abrir en Google Maps</a></div></div>' +
@@ -19815,6 +19921,12 @@
 
   // ---------- Negocios ----------
   function negociosCfg() { try { return window.CREDI_DB.negociosDeSesion(); } catch (e) { return []; } }
+  function selectorNegocioCfg() {
+    var l = negociosCfg(), n = negocioCfg();
+    return '<div class="cfg-bloque cfg-neg-sel cfg-neg-comun"><div class="campo"><label for="cfg-neg-comun">Estás configurando</label><select id="cfg-neg-comun" data-cfg-neg-sel>' +
+      opciones(l.map(function (x) { return [x.id, (x.nombre || "Sin nombre") + " · " + x.id + (x.id === NEGOCIO.id ? " (en uso)" : "")]; }), n ? n.id : "") + '</select></div>' +
+      '<p class="campo-ayuda">Los cambios de esta hoja se guardan solo en este negocio.</p></div>';
+  }
   function negocioCfg() { var l = negociosCfg(); return l.filter(function (n) { return n.id === cfg.negocio; })[0] || l.filter(function (n) { return n.id === NEGOCIO.id; })[0] || l[0] || null; }
   function cfgNegocios() {
     var l = negociosCfg(), n = negocioCfg();
@@ -19893,17 +20005,15 @@
   // ---------- Cuentas de empleados ----------
   // (12-nov-2026) Primero se elige el negocio y después se crean sus cuentas: cada cuenta de trabajador sirve para entrar
   // solo a ese negocio, con su ID de trabajador (TR123456) y su clave, y con los permisos que se le den.
-  function negocioCuentas() { var l = negociosCfg(); if (l.length === 1) cfg.negCuentas = l[0].id; return l.filter(function (n) { return n.id === cfg.negCuentas; })[0] || null; }
+  function negocioCuentas() { return negocioCfg(); }   // (01-dic-2026, punto 16) el mismo negocio elegido arriba
   function cuentasEquipo() { var n = negocioCuentas() || {}; return (n.cuentasEquipo || []).slice(); }
   function cfgCuentas() {
     var negs = negociosCfg(), neg = negocioCuentas();
-    var h = '<section class="cfg-bloque cfg-paso"><h4><span class="cfg-num">1</span>Elige el negocio</h4><p class="db-sub">La cuenta que crees servirá para entrar solo al negocio que elijas aquí.</p><div class="cfg-neg-lista cfg-neg-fila" role="list">' + negs.map(function (x) {
-      return '<button type="button" role="listitem" class="cfg-neg' + (neg && x.id === neg.id ? ' activo' : '') + '" data-cfg-neg-cta="' + esc(x.id) + '" aria-pressed="' + !!(neg && x.id === neg.id) + '">' + avatar(x.foto, x.nombre, "cfg-neg-logo") +
-        '<span><b>' + esc(x.nombre || "Sin nombre") + '</b><small>' + esc(x.id) + ' · ' + (x.cuentasEquipo || []).length + ((x.cuentasEquipo || []).length === 1 ? ' cuenta' : ' cuentas') + '</small></span></button>';
-    }).join("") + '</div></section>';
+    // (01-dic-2026, punto 16) El negocio se elige en el contenedor común de arriba (antes había una lista propia aquí)
+    var h = '';
     if (!neg) return h + '<div class="perfil-vacio">Elige un negocio para ver y crear sus cuentas de trabajadores.</div>';
     var l = cuentasEquipo(), e = cfg.editEmp;
-    h += '<section class="cfg-bloque cfg-paso"><h4><span class="cfg-num">2</span>Cuentas de ' + esc(neg.nombre) + '</h4>' +
+    h += '<section class="cfg-bloque cfg-paso"><h4>Cuentas de ' + esc(neg.nombre) + '</h4>' +
       (cfg.ultimoTrab ? '<p class="vt-msg ok cfg-trab-nuevo">✓ Cuenta lista. Entrégale a <b>' + esc(cfg.ultimoTrab.nombre) + '</b> su ID de trabajador <b class="id-cli">' + esc(cfg.ultimoTrab.id) + '</b> y la clave que escribiste. Entra en «Ingresar» › Negocio, escribiendo ese ID en lugar del ID del negocio.</p>' : '') +
       '<div class="cfg-acc cfg-acc-arriba"><p class="db-sub">' + (l.length ? l.length + (l.length === 1 ? " cuenta creada" : " cuentas creadas") : "Aún no hay cuentas de trabajadores") + '. Cada una entra al perfil de este negocio y solo puede hacer lo que le autorices; el resto lo ve sin poder agregar, modificar ni descargar.</p>' +
       (e ? '' : '<button type="button" class="rc-btn" data-cfg-emp="nuevo">+ Nueva cuenta</button>') + '</div>';
@@ -20045,7 +20155,7 @@
     if (t.closest("[data-cfg-cerrar-ir]")) { cerrarConfig(); return; }
     if (t.closest("[data-cfg-salir]")) { cerrarConfig(); document.getElementById("perfil-salir").click(); return; }
     if ((b = t.closest("[data-cfg-sec]"))) { cfg.sec = b.getAttribute("data-cfg-sec"); cfg.editEmp = null; cfg.negCuentas = null; segClaveAbierta = false; pintarConfig(); return; }
-    if ((b = t.closest("[data-cfg-neg-cta]"))) { cfg.negCuentas = b.getAttribute("data-cfg-neg-cta"); cfg.editEmp = null; pintarConfig(); return; }
+    if ((b = t.closest("[data-cfg-neg-cta]"))) { cfg.negocio = b.getAttribute("data-cfg-neg-cta"); cfg.editEmp = null; pintarConfig(); return; }
     if ((b = t.closest("[data-cfg-mapa]"))) {
       // El mapa se carga solo cuando se pide (usa la dirección del local en Google Maps)
       var caja = cfg.velo.querySelector("#cfg-mapa"), fr = document.createElement("iframe");
@@ -20056,7 +20166,8 @@
     if ((b = t.closest("[data-cfg-usar-neg]"))) { var idN = b.getAttribute("data-cfg-usar-neg"); cerrarConfig(); usarNegocio(idN); return; }
     if ((b = t.closest("[data-cfg-ver-neg]"))) { negocioVisto = b.getAttribute("data-cfg-ver-neg"); panelBajaNeg = true; cfg.velo.hidden = true; document.documentElement.classList.remove("con-config"); return; }
     if ((b = t.closest("[data-cfg-ir]"))) { e.preventDefault(); var dest = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-ir")); if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    if ((b = t.closest("[data-cfg-baja]"))) { cfg.sec = "cuenta"; pintarConfig(); var d2 = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-baja")); if (d2) { d2.scrollIntoView({ block: "start" }); var i2 = d2.querySelector("input"); if (i2) i2.focus({ preventScroll: true }); } return; }
+    if ((b = t.closest("[data-cfg-misdatos]"))) { guardarArchivo("mis-datos-credibarrio-" + ((window.CREDI_DB.miCuenta() || {}).id || "cuenta") + ".json", JSON.stringify(misDatosPersonales(), null, 2), { permitidoCliente: true, titulo: "Mis datos personales" }); return; }
+    if ((b = t.closest("[data-cfg-baja]"))) { cfg.sec = "baja"; pintarConfig(); var d2 = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-baja")); if (d2) { d2.scrollIntoView({ block: "start" }); var i2 = d2.querySelector("input"); if (i2) i2.focus({ preventScroll: true }); } return; }
     if ((b = t.closest("[data-cfg-foto]"))) { b.parentNode.querySelector("[data-cfg-foto-arch]").click(); return; }
     if ((b = t.closest("[data-cfg-foto-quitar]"))) {
       var q = b.getAttribute("data-cfg-foto-quitar");
@@ -20127,7 +20238,7 @@
     }
     if (t.hasAttribute("data-cfg-tono")) { try { localStorage.setItem(t.getAttribute("data-cfg-tono"), t.value); } catch (ex) {} guardarNotif(); if (window.CREDI_SONIDO && window.CREDI_SONIDO.probar) window.CREDI_SONIDO.probar(t.value); cfgAviso("✓ Tono guardado"); return; }
     if (t.hasAttribute("data-cfg-ajuste")) { var o = {}; o[t.getAttribute("data-cfg-ajuste")] = t.value; try { window.CREDI_DB.guardarAjustesCuenta(o); cfgAviso("✓ Guardado"); } catch (ex) { cfgAviso(ex.message, true); } return; }
-    if (t.hasAttribute("data-cfg-neg-sel")) { cfg.negocio = t.value; pintarConfig(); return; }
+    if (t.hasAttribute("data-cfg-neg-sel")) { cfg.negocio = t.value; cfg.editEmp = null; pintarConfig(); return; }
     if (t.id === "cf-pais") { mostrarPais(); return; }
     if (t.id === "cn-moneda") {   // muestra el valor del día de la moneda elegida
       var dia = cfg.velo.querySelector("#cn-moneda-dia"), cod = t.value;

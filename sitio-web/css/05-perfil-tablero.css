@@ -282,6 +282,7 @@
   }
   .perfil.contraido .perfil-rol,
   .perfil.contraido .perfil-nombre { display: none; }
+  /* (01-dic-2026, punto 19) Con el menú contraído, Configuración queda como ícono al final del menú */
   .perfil.contraido #perfil-menu { margin-top: 4px; }
   .perfil.contraido .perfil-lateral #perfil-menu a { justify-content: center; gap: 0; border-left: 0; }
   .perfil.contraido .perfil-lateral #perfil-menu a span { display: none; }
@@ -297,3 +298,9 @@
   .perfil-lateral, .perfil-asa, .perfil .perfil-asa svg { transition: none; }
 }
 
+
+/* (01-dic-2026, punto 19) Configuración va bajo el contenedor del negocio («.perfil-config-btn»); el botón del final del
+   menú solo se usa con el menú contraído (ícono) */
+.perfil:not(.contraido) .perfil-lateral .menu-bloque-config { display: none; }
+.perfil-config-btn .perfil-config-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; }
+.perfil-config-btn .perfil-config-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

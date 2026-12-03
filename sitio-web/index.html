@@ -471,6 +471,12 @@
               <svg class="perfil-nombre-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <div class="perfil-negocios" id="perfil-negocios" role="menu" aria-label="Mis negocios" hidden></div>
+            <!-- (01-dic-2026, punto 19) Configuración va bajo el contenedor del tipo de cuenta y el negocio, con el mismo diseño
+                 que el botón del negocio (antes estaba al final del menú; con el menú contraído sigue allá, como ícono) -->
+            <button type="button" class="perfil-nombre perfil-config-btn" data-config-abrir="cuenta" title="Configuración" style="margin-top:8px">
+              <span class="perfil-config-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
+              <span>Configuración</span>
+            </button>
           </div>
         </div>
         <nav aria-label="Funciones del perfil" id="perfil-menu"></nav>
