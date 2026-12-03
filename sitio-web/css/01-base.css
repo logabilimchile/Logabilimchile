@@ -6,7 +6,7 @@
   --L-borde: #CBE0EA; --L-hint: #7A97A7; --L-acento: #0077A3;
   --D-fondo: #063A52; --D-tinta: #EAF7FC; --D-suave: #A9D3E4; --D-linea: #1E5C78; --D-papel: #0A4763;
   --D-campo: #0D506E; --D-borde: #2A6E8C; --D-hint: #86B9CD; --D-acento: #90E0EF; --D-acento-txt: #023047;
-  --marca: #0064FF; --marca-oscura: #0064FF; --marca-clara: #EEF5FF;
+  --marca: #1866E2; --marca-oscura: #1866E2; --marca-clara: #EEF5FF;
 }
 
 :root[data-credi-color="verde"] {
@@ -260,8 +260,8 @@ h1 {
 /* Logo: la silueta se pinta con el mismo color que el texto,
    por eso en modo noche se comporta (y cambia) igual que antes. */
 .cabecera h1.marca {
-  aspect-ratio: 1001 / 161;
-  height: 1.066em;
+  aspect-ratio: 739 / 180;
+  height: 1.6em;
 
   background-color: var(--tinta);
   -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat;

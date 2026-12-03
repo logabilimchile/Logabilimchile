@@ -12,12 +12,39 @@
   // (01-dic-2026) Color de la interfaz elegido en Personalización (azul, rosado, amarillo, verde o morado)
   try { var ac = localStorage.getItem("credi_acento"); if (/^(rosado|amarillo|verde|morado)$/.test(ac || "")) document.documentElement.setAttribute("data-credi-acento", ac); } catch (e) {}
   try { if (localStorage.getItem("credi_notif_modo") === "basico") document.documentElement.classList.add("notif-basico"); } catch (e) {}
+  // (02-dic-2026, pedido del dueño) Pantalla inicial azul con el logo y «Versión 1.1» (#arranque-marca en index.html,
+  // sección 63 de css/15-renovacion.css). Sale una vez por visita (al abrir la app o el sitio), en todos los modos:
+  //   · teléfono, tablet y app (≤839 px): primero solo el isotipo y después el logo completo, 2 + 2 = 4 segundos;
+  //   · computador (≥840 px): primero el logo y después el logo con «Sistemas Empresariales», 2,5 + 2,5 = 5 segundos.
+  try {
+    if (document.getElementById && !sessionStorage.getItem("credi_presentacion") && !/[?&]sin-presentacion\b/.test(location.search)) {
+      sessionStorage.setItem("credi_presentacion", "1");
+      var raiz = document.documentElement;
+      var movil = !!window.Capacitor || (window.matchMedia && window.matchMedia("(max-width: 839px)").matches);
+      var total = movil ? 4000 : 5000;
+      raiz.setAttribute("data-presentacion", movil ? "movil" : "pc");
+      var tc = document.querySelector('meta[name="theme-color"]'), tcAntes = tc ? tc.getAttribute("content") : "";
+      if (tc) tc.setAttribute("content", "#1866E2");
+      setTimeout(function () {
+        var capa = document.getElementById("arranque-marca");
+        if (capa) capa.classList.add("am-saliendo");
+        setTimeout(function () {
+          raiz.removeAttribute("data-presentacion");
+          // La franja del reloj vuelve al color que tenía (si nadie la cambió mientras tanto)
+          if (tc && tc.getAttribute("content") === "#1866E2" && tcAntes) tc.setAttribute("content", tcAntes);
+          if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
+        }, 380);
+      }, total);
+    }
+  } catch (e) { document.documentElement.removeAttribute("data-presentacion"); }
   // (29-nov-2026) Al refrescar estando en el perfil, la página espera a la nube antes de dibujar el perfil y mientras
   // tanto se veía el inicio. Con la sesión abierta (misma regla de 3 días de js/db.js) se tapa el inicio desde el
   // primer instante; js/navegacion.js quita la marca apenas muestra la vista que corresponde.
   try {
     var s = JSON.parse(localStorage.getItem("credi_sesion_activa") || "null"), h = location.hash;
-    if (s && s.id && Date.now() - (s.ultimo || 0) <= 3 * 86400000 && (h === "" || h === "#" || /^#perfil/.test(h))) {
+    // (02-dic-2026, punto 8) Sin «mantener sesión», la sesión solo sigue si esta pestaña o la app no se han cerrado (js/db.js)
+    var viva = true; try { viva = s && s.mantener === false ? sessionStorage.getItem("credi_sesion_viva") === "1" : true; } catch (e) {}
+    if (s && s.id && viva && Date.now() - (s.ultimo || 0) <= 3 * 86400000 && (h === "" || h === "#" || /^#perfil/.test(h))) {
       document.documentElement.setAttribute("data-arranque", "perfil");
       // (30-nov-2026, auditoría caso 10) Con sesión abierta, el perfil se empieza a descargar desde el primer instante
       var pre = document.createElement("link"); pre.rel = "preload"; pre.as = "script"; pre.href = "js/perfil.js"; document.head.appendChild(pre);

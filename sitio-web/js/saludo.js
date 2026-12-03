@@ -124,6 +124,7 @@ f.addEventListener("submit", function (e) {
     var boton = f.querySelector('button[type="submit"]');
     error.textContent = "";
     boton.disabled = true;
+    if (window.CREDI_DB.ponerMantener) window.CREDI_DB.ponerMantener(!!(f.elements.mantener && f.elements.mantener.checked));
     window.CREDI_DB.iniciarSesion(f.elements.negocio_id.value, f.elements.clave.value)
       .then(function () {
         f.reset();
@@ -139,6 +140,7 @@ f.addEventListener("submit", function (e) {
     var botonC = f.querySelector('button[type="submit"]');
     errorC.textContent = "";
     botonC.disabled = true;
+    if (window.CREDI_DB.ponerMantener) window.CREDI_DB.ponerMantener(!!(f.elements.mantener && f.elements.mantener.checked));
     window.CREDI_DB.iniciarSesionCliente(f.elements.identificador.value, f.elements.clave.value)
       .then(function () {
         f.reset();
@@ -166,6 +168,8 @@ b.addEventListener("click", function () {
   if (!window.CREDI_DB || !window.CREDI_DB.iniciarSesionGoogle) return;
   error.textContent = "";
   b.disabled = true;
+  var fm = document.getElementById("form-" + tipo);
+  if (window.CREDI_DB.ponerMantener) window.CREDI_DB.ponerMantener(!!(fm && fm.elements.mantener && fm.elements.mantener.checked));
   window.CREDI_DB.iniciarSesionGoogle(tipo)
     .then(function () { if (window.CREDI_IR) window.CREDI_IR("perfil-resumen"); })
     .catch(function (err) {
@@ -190,3 +194,143 @@ idNegocio.addEventListener("invalid", function () {
 }
 
 // (auditoría 28-nov-2026) Se quitó el atajo del botón «Ingresar» (#in-ir-ingreso): ese botón ya no existe en la portada.
+// (02-dic-2026, punto 8) Ingreso con huella en la app y «mantener sesión» solo en el sitio web.
+// En la app la sesión queda abierta hasta «Cerrar sesión» y se protege con la huella al volver (más abajo), así que la
+// casilla no se muestra. Si la última cuenta que ingresó en este
+// teléfono tiene la huella activada aquí, junto a «Ingresar» aparece el botón de huella (en la pestaña Negocio o Cliente
+// que corresponda). La huella se comprueba con la llave pública guardada en la cuenta (js/db.js, iniciarSesionHuella).
+(function () {
+  var esApp = !!(window.CrediHuella || window.CrediApp || window.Capacitor);
+  if (esApp) document.querySelectorAll(".mantener-sesion").forEach(function (l) { l.hidden = true; });
+  function pintar() {
+    var h = window.CREDI_DB && window.CREDI_DB.huellaIngreso ? window.CREDI_DB.huellaIngreso() : null;
+    document.querySelectorAll("[data-huella-ingreso]").forEach(function (b) {
+      var si = !!h && b.getAttribute("data-huella-ingreso") === h.tipo;
+      b.hidden = !si;
+      if (si) { b.setAttribute("aria-label", "Ingresar con mi huella (" + h.nombre + ")"); b.title = "Ingresar con mi huella · " + h.nombre; }
+    });
+  }
+  function errorTexto(ex) {
+    var n = ex && ex.name;
+    return n === "NotAllowedError" ? "Se canceló o no se reconoció la huella. Inténtalo de nuevo o ingresa con tu clave."
+      : n === "InvalidStateError" ? "Cambiaron las huellas de este teléfono: ingresa con tu clave y vuelve a activar la huella en Configuración › Seguridad."
+      : (ex && ex.message) || "No se pudo ingresar con la huella. Ingresa con tu clave.";
+  }
+  document.querySelectorAll("[data-huella-ingreso]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var tipo = b.getAttribute("data-huella-ingreso"), error = document.getElementById(tipo + "-error");
+      if (error) error.textContent = "";
+      b.disabled = true;
+      window.CREDI_DB.iniciarSesionHuella()
+        .then(function () { if (window.CREDI_IR) window.CREDI_IR("perfil-resumen"); })
+        .catch(function (ex) { if (error) error.textContent = errorTexto(ex); })
+        .then(function () { b.disabled = false; });
+    });
+  });
+  pintar();
+  // Los datos de la nube llegan después de abrir la página: se vuelve a mirar cuando cambian
+  window.addEventListener("storage", pintar);
+  window.addEventListener("hashchange", function () { setTimeout(pintar, 50); });
+  if (window.CREDI_DB && window.CREDI_DB.listo) window.CREDI_DB.listo.then(pintar);
+
+  // ===================== Al volver a la app con la sesión abierta (03-dic-2026, pedido del dueño) =====================
+  // Como en las apps de los bancos: si no cerró sesión y vuelve a la app (la abre de nuevo, o regresa después de un rato),
+  // una pantalla tapa el perfil y pide la huella. Si en este teléfono aún no la registró, le ofrece registrarla ahí mismo.
+  // Qué pedir lo decide js/db.js (appAlVolver); MainActivity.java avisa cuándo la app pasa a segundo plano y vuelve.
+  var DB = window.CREDI_DB;
+  if (!esApp || !DB || !DB.appAlVolver || !window.CrediHuella) return;
+  var SVG_HUELLA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.7A8.5 8.5 0 0 1 20.4 12M4.2 8.3A8.5 8.5 0 0 0 3.5 12v1.5M6.6 19.3A12 12 0 0 0 8 12a4 4 0 0 1 8 0c0 1.2-.1 2.4-.3 3.5M12 12c0 3.4-.8 6.6-2.3 9.4M15 19.4c-.3 1-.7 1.9-1.1 2.6M19.9 15.5c-.2 1.3-.5 2.6-.9 3.8"/></svg>';
+  var capa = null, modoActual = null;
+  function quitarCapa() {
+    if (!capa) return;
+    capa.remove(); capa = null; modoActual = null;
+    document.documentElement.classList.remove("app-huella-abierta");
+  }
+  // Espera a que termine la pantalla azul de inicio (si la pide encima, el lector de huella la tapa)
+  function trasPresentacion(fn) {
+    var n = 0;
+    (function mirar() { if (document.documentElement.hasAttribute("data-presentacion") && n++ < 30) setTimeout(mirar, 300); else fn(); })();
+  }
+  function salirConClave() {
+    try { DB.cerrarSesion(); DB.cerrarSesionCliente(); } catch (e) {}
+    quitarCapa();
+    pintar();
+    if (window.CREDI_IR) window.CREDI_IR(""); else location.hash = "";
+  }
+  function dibujar(modo) {
+    if (!capa) {
+      capa = document.createElement("div");
+      capa.id = "app-huella";
+      capa.setAttribute("role", "dialog");
+      capa.setAttribute("aria-modal", "true");
+      document.body.appendChild(capa);
+      document.documentElement.classList.add("app-huella-abierta");
+    }
+    if (modoActual === modo) return;
+    modoActual = modo;
+    if (modo === "esperar") { capa.innerHTML = '<div class="ah-caja"><span class="ah-logo" aria-hidden="true"></span></div>'; return; }
+    var h = DB.huellaIngreso ? DB.huellaIngreso() : null;
+    if (modo === "desbloquear") {
+      capa.setAttribute("aria-label", "Ingresa con tu huella");
+      capa.innerHTML = '<div class="ah-caja"><span class="ah-logo" aria-hidden="true"></span>' +
+        '<h2 class="ah-titulo">Ingresa con tu huella</h2>' +
+        (h && h.nombre ? '<p class="ah-cuenta"></p>' : '') +
+        '<button type="button" class="ah-dedo" data-ah="dedo" aria-label="Usar mi huella">' + SVG_HUELLA + '</button>' +
+        '<p class="ah-texto">Toca el ícono y pon tu dedo en el lector del teléfono.</p>' +
+        '<p class="ah-error" role="alert"></p>' +
+        '<button type="button" class="ah-sec" data-ah="clave">Ingresar con mi clave</button></div>';
+      if (h && h.nombre) capa.querySelector(".ah-cuenta").textContent = h.nombre;
+      trasPresentacion(pedirDedo);
+    } else {
+      capa.setAttribute("aria-label", "Registra tu huella");
+      capa.innerHTML = '<div class="ah-caja"><span class="ah-logo" aria-hidden="true"></span>' +
+        '<span class="ah-dedo ah-dedo-quieto" aria-hidden="true">' + SVG_HUELLA + '</span>' +
+        '<h2 class="ah-titulo">Registra tu huella</h2>' +
+        '<p class="ah-texto">Tu sesión sigue abierta en este teléfono. Registra tu huella para protegerla: cada vez que vuelvas a la app ' +
+        'entrarás con tu dedo, y también podrás ingresar con el botón de huella junto a «Ingresar». Tu huella nunca sale del teléfono y tu clave sigue funcionando igual.</p>' +
+        '<p class="ah-error" role="alert"></p>' +
+        '<button type="button" class="ah-btn" data-ah="registrar">Registrar mi huella</button>' +
+        '<button type="button" class="ah-sec" data-ah="ahora-no">Ahora no</button>' +
+        '<button type="button" class="ah-enlace" data-ah="nunca">No volver a preguntar</button></div>';
+    }
+  }
+  function textoError(ex) {
+    var n = ex && ex.name;
+    return n === "NotAllowedError" ? "Se canceló o no se reconoció la huella. Inténtalo de nuevo o ingresa con tu clave."
+      : n === "InvalidStateError" ? "Cambiaron las huellas de este teléfono. Ingresa con tu clave y vuelve a registrar tu huella."
+      : (ex && ex.message) || "No se pudo usar la huella. Ingresa con tu clave.";
+  }
+  var pidiendo = false;
+  function pedirDedo() {
+    if (!capa || modoActual !== "desbloquear" || pidiendo) return;
+    var err = capa.querySelector(".ah-error"), b = capa.querySelector('[data-ah="dedo"]');
+    err.textContent = ""; pidiendo = true; b.disabled = true;
+    DB.desbloquearApp().then(quitarCapa, function (ex) { err.textContent = textoError(ex); })
+      .then(function () { pidiendo = false; if (b) b.disabled = false; });
+  }
+  document.addEventListener("click", function (e) {
+    var a = capa && e.target.closest ? e.target.closest("#app-huella [data-ah]") : null;
+    if (!a) return;
+    var que = a.getAttribute("data-ah"), err = capa.querySelector(".ah-error");
+    if (que === "dedo") pedirDedo();
+    else if (que === "clave") salirConClave();
+    else if (que === "ahora-no") { DB.appVerificada(); quitarCapa(); }
+    else if (que === "nunca") { DB.noUsarHuellaApp(); quitarCapa(); }
+    else if (que === "registrar") {
+      err.textContent = ""; a.disabled = true;
+      DB.activarHuellaApp().then(function () { quitarCapa(); pintar(); }, function (ex) { a.disabled = false; err.textContent = textoError(ex); });
+    }
+  });
+  function revisar() {
+    var m = DB.appAlVolver();
+    if (m) dibujar(m); else if (modoActual === "esperar") quitarCapa();
+    if (m === "esperar") DB.listo.then(revisar);
+  }
+  revisar();
+  // La app pasa a segundo plano y vuelve (MainActivity.java; visibilitychange por si el aviso no llega)
+  function pausa() { DB.appEnPausa(); }
+  function vuelve() { DB.appDeVuelta(); revisar(); }
+  window.addEventListener("credi-app-pausa", pausa);
+  window.addEventListener("credi-app-vuelve", vuelve);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) pausa(); else vuelve(); });
+})();

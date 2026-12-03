@@ -1685,23 +1685,40 @@
   // localStorage["credi_sesion_activa"] = { tipo: "negocio" | "cliente", id, ultimo }
   var CLAVE_SESION_ACTIVA = "credi_sesion_activa";
   var SESION_DIAS = 3;
+  // (02-dic-2026, punto 8) La sesión se cierra al salir del navegador o de la app. Solo en el sitio web se puede marcar
+  // «Mantener la sesión abierta en este dispositivo» al ingresar: entonces sigue la regla de antes (3 días sin entrar).
+  // Sin esa marca, la sesión vive mientras la pestaña o la app sigan abiertas: lo anota sessionStorage, que el navegador
+  // y la app borran al cerrarse. s.mantener: true (marcó la casilla), false (se cierra al salir) o sin dato (sesiones
+  // abiertas antes de este cambio, que siguen como estaban hasta el próximo ingreso).
+  // (03-dic-2026) En la app (APK) la sesión ya NO se cierra al salir: queda abierta hasta «Cerrar sesión» (o 3 días sin
+  // entrar), como en las apps de los bancos. Al volver a la app se pide la huella, o se ofrece registrarla (ver «Al volver
+  // a la app», más abajo, y js/saludo.js). Ahí sessionStorage["credi_sesion_viva"] significa «ya se comprobó en esta visita».
+  var CLAVE_SESION_VIVA = "credi_sesion_viva", CLAVE_MANTENER = "credi_mantener_prox";
+  function esApp() { return !!(window.CrediHuella || window.CrediApp || window.Capacitor); }
+  function ponerMantener(si) { try { if (si && !esApp()) sessionStorage.setItem(CLAVE_MANTENER, "1"); else sessionStorage.removeItem(CLAVE_MANTENER); } catch (e) {} }
+  function leerMantener() { if (esApp()) return true; try { return sessionStorage.getItem(CLAVE_MANTENER) === "1"; } catch (e) { return false; } }
+  function sesionViva() { try { return sessionStorage.getItem(CLAVE_SESION_VIVA) === "1"; } catch (e) { return true; } }
   function leerSesion() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(CLAVE_SESION_ACTIVA) || "null"); } catch (e) {}
     if (!s || !s.id) return null;
-    if (Date.now() - (s.ultimo || 0) > SESION_DIAS * 86400000) {   // 3 días sin entrar: se cierra sola
-      try { localStorage.removeItem(CLAVE_SESION_ACTIVA); } catch (e) {}
+    if (Date.now() - (s.ultimo || 0) > SESION_DIAS * 86400000 || (s.mantener === false && !esApp() && !sesionViva())) {   // 3 días sin entrar, o se salió del navegador sin «mantener sesión»: se cierra sola
+      try { localStorage.removeItem(CLAVE_SESION_ACTIVA); localStorage.removeItem(CLAVE_TRABAJADOR); } catch (e) {}
       return null;
     }
     return s;
   }
   function guardarSesion(tipo, id) {
-    var antes = leerSesion();
+    var antes = leerSesion(), nueva = !!id && (!antes || antes.id !== id || antes.tipo !== tipo);
+    var s = { tipo: tipo, id: id, ultimo: Date.now() };
+    if (nueva) s.mantener = leerMantener(); else if (antes && "mantener" in antes) s.mantener = antes.mantener;
     try {
-      if (id) localStorage.setItem(CLAVE_SESION_ACTIVA, JSON.stringify({ tipo: tipo, id: id, ultimo: Date.now() }));
+      if (id) localStorage.setItem(CLAVE_SESION_ACTIVA, JSON.stringify(s));
       else localStorage.removeItem(CLAVE_SESION_ACTIVA);
+      if (nueva) { sessionStorage.setItem(CLAVE_SESION_VIVA, "1"); sessionStorage.removeItem(CLAVE_MANTENER); }
     } catch (e) {}
     try { anotarSesionEquipo(antes, tipo, id); } catch (e) {}
+    if (nueva) { try { anotarIngreso(tipo, id); } catch (e) {} }
   }
   // ===================== Sesiones por dispositivo (01-dic-2026, punto 14) =====================
   // Cada cuenta guarda sus sesiones: en qué dispositivo, cuándo empezó, la última actividad y su estado. Desde Seguridad se
@@ -5256,6 +5273,176 @@
     if (!x.huellas.length) delete x.huellas;
     guardarBD(bd);
   }
+
+  // ===================== Huella dentro de la app: puente y verificación (02-dic-2026, punto 8) =====================
+  // La app Android (MainActivity.java, window.CrediHuella) pide el dedo y firma con la llave que vive en el teléfono; la
+  // respuesta llega por window.__crediHuella. Vive aquí (no en js/perfil.js) porque también se usa en la portada, antes
+  // de entrar al perfil. js/perfil.js usa estas mismas funciones para firmar compras y confirmar acciones.
+  var pedidosHuella = {};
+  window.__crediHuella = function (pedido, datos, error) {
+    var p = pedidosHuella[pedido]; if (!p) return;
+    delete pedidosHuella[pedido];
+    if (error) { var ex = new Error(""); ex.name = error; p.no(ex); } else p.si(JSON.parse(datos));
+  };
+  function pedirHuellaApp(metodo, args) {
+    return new Promise(function (si, no) {
+      var app = window.CrediHuella;
+      if (!app || typeof app[metodo] !== "function") { var ex = new Error("La huella para ingresar solo funciona en la app instalada."); ex.name = "NotSupportedError"; return no(ex); }
+      var id = "h" + Date.now() + Math.random().toString(36).slice(2, 7);
+      pedidosHuella[id] = { si: si, no: no };
+      try { app[metodo].apply(app, [id].concat(args)); } catch (e) { delete pedidosHuella[id]; no(e); }
+    });
+  }
+  function hB64u(buf) { var s = ""; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function hDesdeB64u(t) { t = String(t || "").replace(/-/g, "+").replace(/_/g, "/"); while (t.length % 4) t += "="; var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+  function hSha256(datos) { return crypto.subtle.digest("SHA-256", typeof datos === "string" ? new TextEncoder().encode(datos) : datos).then(function (b) { return new Uint8Array(b); }); }
+  // Firma ECDSA en formato DER → r||s (lo que espera WebCrypto)
+  function hDerARaw(der) {
+    var i = 2; if (der[1] & 0x80) i += der[1] & 0x7f;
+    function entero() { i++; var l = der[i++], v = der.slice(i, i + l); i += l; while (v.length > 32 && v[0] === 0) v = v.slice(1); var o = new Uint8Array(32); o.set(v, 32 - v.length); return o; }
+    var r = entero(), s = entero(), out = new Uint8Array(64); out.set(r, 0); out.set(s, 32); return out;
+  }
+  // Comprueba con la llave pública guardada que la firma es auténtica, para ese desafío, con la huella verificada (UV)
+  function verificarFirmaHuella(prueba, huellas) {
+    try {
+      var h = (huellas || []).filter(function (x) { return x.id === prueba.credencial; })[0];
+      if (!h) return Promise.resolve(false);
+      var cdBytes = hDesdeB64u(prueba.datosCliente), cd = JSON.parse(new TextDecoder().decode(cdBytes)), ad = hDesdeB64u(prueba.datosAutenticador);
+      if (cd.type !== "webauthn.get" || cd.challenge !== prueba.desafio) return Promise.resolve(false);
+      if (!(ad[32] & 0x01) || !(ad[32] & 0x04)) return Promise.resolve(false);   // presencia y huella verificada
+      return Promise.all([hSha256(h.rpId || location.hostname), hSha256(cdBytes)]).then(function (r) {
+        for (var k = 0; k < 32; k++) if (r[0][k] !== ad[k]) return false;
+        var datos = new Uint8Array(ad.length + 32); datos.set(ad, 0); datos.set(r[1], ad.length);
+        var rsa = Number(h.alg) === -257, firma = hDesdeB64u(prueba.firma);
+        return crypto.subtle.importKey("spki", hDesdeB64u(h.clave), rsa ? { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } : { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
+          .then(function (llave) { return crypto.subtle.verify(rsa ? { name: "RSASSA-PKCS1-v1_5" } : { name: "ECDSA", hash: "SHA-256" }, llave, rsa ? firma : hDerARaw(firma), datos); });
+      }).catch(function () { return false; });
+    } catch (e) { return Promise.resolve(false); }
+  }
+
+  // ===================== Ingreso con huella en la app (02-dic-2026, punto 8) =====================
+  // Este dispositivo recuerda la última cuenta que ingresó:
+  //   localStorage["credi_ultimo_ingreso"] = { tipo: "negocio"|"trabajador"|"cliente", id, negocioId, noHuella }
+  // En la app, si esa cuenta tiene una huella activada EN ESTE dispositivo, junto a «Ingresar» aparece el botón de huella.
+  // (03-dic-2026) Ya no se espera al segundo ingreso: al volver a la app con la sesión abierta se ofrece registrarla
+  // («Al volver a la app», más abajo). noHuella = tocó «No usar huella» y no se le vuelve a ofrecer en este teléfono.
+  var CLAVE_ULTIMO_INGRESO = "credi_ultimo_ingreso";
+  function leerUltimoIngreso() { try { return JSON.parse(localStorage.getItem(CLAVE_ULTIMO_INGRESO) || "null"); } catch (e) { return null; } }
+  function anotarIngreso(tipo, id) {
+    var t = tipo === "negocio" ? leerTrabajador() : null;
+    var k = tipo === "cliente" ? "cliente" : t && t.negocio === id ? "trabajador" : "negocio", cid = k === "trabajador" ? t.id : id;
+    var prev = leerUltimoIngreso(), misma = prev && prev.tipo === k && prev.id === cid;
+    var u = { tipo: k, id: cid, negocioId: tipo === "negocio" ? id : null, noHuella: misma ? !!prev.noHuella : false };
+    try { localStorage.setItem(CLAVE_ULTIMO_INGRESO, JSON.stringify(u)); } catch (e) {}
+  }
+  // Huellas de esa cuenta activadas en este mismo dispositivo (y para este sitio o app)
+  function huellasDelUltimo(u) {
+    if (!u) return [];
+    var hs = [];
+    if (u.tipo === "cliente") hs = huellasDe(u.id);
+    else if (u.tipo === "negocio") hs = huellasDueno(u.negocioId);
+    else { var n = cache.negocios[u.negocioId], x = n && (n.cuentasEquipo || []).filter(function (y) { return y.id === u.id; })[0]; hs = x && Array.isArray(x.huellas) ? copia(x.huellas) : []; }
+    var eq = equipoId();
+    return hs.filter(function (h) { return eq && h.equipo === eq && (!h.rpId || h.rpId === location.hostname); });
+  }
+  // Para la portada: { tipo: "negocio"|"cliente", nombre } si se puede ingresar con huella en este dispositivo, o null
+  function huellaIngreso() {
+    if (!window.CrediHuella || typeof window.CrediHuella.firmar !== "function") return null;
+    var u = leerUltimoIngreso();
+    if (!huellasDelUltimo(u).length) return null;
+    var n = u.negocioId ? cache.negocios[u.negocioId] : null, c = u.tipo === "cliente" ? cache.clientes[u.id] : null;
+    var x = u.tipo === "trabajador" && n ? (n.cuentasEquipo || []).filter(function (y) { return y.id === u.id; })[0] : null;
+    var nombre = c ? [c.nombre, c.apellido].join(" ").trim() : x ? (x.nombre || x.id) + " · " + (n.nombre || n.id) : n ? n.nombre || n.id : u.id;
+    return { tipo: u.tipo === "cliente" ? "cliente" : "negocio", nombre: nombre };
+  }
+  // Pide el dedo y comprueba la firma con la llave pública de la cuenta (para ingresar o para desbloquear la app)
+  function comprobarHuellaIngreso(hs) {
+    if (!hs.length) return Promise.reject(new Error("Este teléfono ya no tiene la huella activada para ingresar. Ingresa con tu clave."));
+    var desafio = hB64u(crypto.getRandomValues(new Uint8Array(32)));
+    return pedirHuellaApp("firmar", [JSON.stringify(hs.map(function (h) { return h.id; })), location.hostname, location.origin, desafio])
+      .then(function (p) { return verificarFirmaHuella(p, hs); })
+      .then(function (ok) { if (!ok) throw new Error("No se pudo comprobar la huella. Inténtalo de nuevo o ingresa con tu clave."); });
+  }
+  function iniciarSesionHuella() {
+    var u = leerUltimoIngreso();
+    return comprobarHuellaIngreso(huellasDelUltimo(u))
+      .then(function () {
+        var bd = leerBD(), MAL = new Error("La cuenta de esta huella ya no está disponible. Ingresa con tu clave.");
+        if (u.tipo === "cliente") {
+          var c = bd.clientes[u.id];
+          if (!c || !c.cuenta) throw MAL;
+          if (c.cuenta.estado === "eliminada") throw errorEliminada(c.cuenta.eliminadaEn);
+          abrirSesionCliente(c.id);
+          return publicoCliente(c);
+        }
+        var n = bd.negocios[u.negocioId];
+        if (!n) throw MAL;
+        if (n.dueno && n.dueno.estado === "eliminada") throw errorEliminada(n.dueno.eliminadaEn);
+        if (n.estado === "eliminado") throw errorEliminada(n.eliminadoEn);
+        if (u.tipo === "trabajador") {
+          var x = (n.cuentasEquipo || []).filter(function (y) { return y.id === u.id; })[0];
+          if (!x) throw MAL;
+          if (x.estado === "suspendida") throw new Error("Tu cuenta de trabajador está suspendida. Habla con el administrador del negocio.");
+          ponerTrabajador(n.id, x.id);
+          guardarSesion("negocio", n.id);
+        } else abrirSesion(n.id);
+        return publico(n);
+      });
+  }
+  // ===================== Al volver a la app con la sesión abierta (03-dic-2026, pedido del dueño) =====================
+  // Como en las apps de los bancos: quien no cerró sesión y vuelve a la app (la abre de nuevo, o regresa después de
+  // APP_MINUTOS_BLOQUEO minutos en segundo plano) debe poner su huella para ver el perfil. Si en este teléfono aún no la
+  // registró, se le ofrece registrarla ahí mismo; desde entonces también puede ingresar con el botón de huella junto a
+  // «Ingresar». La pantalla la dibuja js/saludo.js; MainActivity.java avisa cuándo la app pasa a segundo plano y vuelve.
+  var CLAVE_APP_PAUSA = "credi_app_pausa", APP_MINUTOS_BLOQUEO = 2, baseCargada = false;
+  listo.then(function () { baseCargada = true; });
+  // null (nada que pedir) | "desbloquear" (tiene huella aquí) | "ofrecer" (aún no la registra en este teléfono) |
+  // "esperar" (hay que comprobar, pero los datos de la cuenta aún no llegan: se tapa el perfil mientras tanto)
+  function appAlVolver() {
+    if (!window.CrediHuella || typeof window.CrediHuella.firmar !== "function") return null;
+    var s = leerSesion();
+    if (!s || sesionViva()) return null;
+    if (!baseCargada) return "esperar";
+    var u = leerUltimoIngreso();
+    if (!u || (u.tipo === "cliente") !== (s.tipo === "cliente") || (u.tipo === "cliente" ? u.id : u.negocioId) !== s.id) return null;
+    if (huellasDelUltimo(u).length) return "desbloquear";
+    if (u.noHuella) return null;
+    try { if (window.CrediHuella.disponible && !window.CrediHuella.disponible()) return null; } catch (e) { return null; }
+    return "ofrecer";
+  }
+  function appVerificada() { try { sessionStorage.setItem(CLAVE_SESION_VIVA, "1"); sessionStorage.removeItem(CLAVE_APP_PAUSA); } catch (e) {} }
+  function appEnPausa() { try { if (sesionViva()) sessionStorage.setItem(CLAVE_APP_PAUSA, String(Date.now())); } catch (e) {} }
+  // Al volver del segundo plano: si pasó el rato, la próxima mirada de appAlVolver() vuelve a pedir la huella
+  function appDeVuelta() {
+    try {
+      var t = Number(sessionStorage.getItem(CLAVE_APP_PAUSA) || 0);
+      sessionStorage.removeItem(CLAVE_APP_PAUSA);
+      if (t && Date.now() - t > APP_MINUTOS_BLOQUEO * 60000) sessionStorage.removeItem(CLAVE_SESION_VIVA);
+    } catch (e) {}
+  }
+  function desbloquearApp() {
+    return comprobarHuellaIngreso(huellasDelUltimo(leerUltimoIngreso())).then(function () { appVerificada(); });
+  }
+  // Registra la huella de este teléfono en la cuenta con la sesión abierta (dueño, trabajador o cliente)
+  function activarHuellaApp() {
+    var s = leerSesion();
+    if (!s) return Promise.reject(new Error("Inicia sesión para registrar tu huella."));
+    var x = s.tipo === "negocio" ? trabajadorCrudo(cache) : null, cta = x ? { id: x.id, nombre: x.nombre || x.id } : miCuenta();
+    if (!cta) return Promise.reject(new Error("No se encontró tu cuenta. Ingresa con tu clave."));
+    var nombre = ((cta.nombre || "") + " " + (cta.apellido || "")).trim() || cta.id;
+    return pedirHuellaApp("crear", [nombre]).then(function (h) {
+      var nueva = { id: h.id, clave: h.clave, alg: -7, rpId: location.hostname, dispositivo: (/Android/i.test(navigator.userAgent) ? "Teléfono Android" : "Este teléfono") + " (app)", equipo: equipoId() };
+      try {
+        if (s.tipo === "cliente") registrarHuella(s.id, nueva); else if (x) registrarHuellaTrabajador(nueva); else registrarHuellaDueno(nueva);
+      } catch (ex) { try { window.CrediHuella.quitar(h.id); } catch (e) {} throw ex; }
+      appVerificada();
+    });
+  }
+  function noUsarHuellaApp() {
+    var u = leerUltimoIngreso();
+    if (u) { u.noHuella = true; try { localStorage.setItem(CLAVE_ULTIMO_INGRESO, JSON.stringify(u)); } catch (e) {} }
+    appVerificada();
+  }
   // El negocio invita al cliente a activar la huella (la activación siempre la hace el cliente, en su propio teléfono)
   function pedirHuella(negocioId, clienteId) {
     var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId];
@@ -6120,6 +6307,9 @@
     registrarHuellaDueno: registrarHuellaDueno,
     quitarHuellaDueno: quitarHuellaDueno,
     huellasTrabajador: huellasTrabajador, registrarHuellaTrabajador: registrarHuellaTrabajador, quitarHuellaTrabajador: quitarHuellaTrabajador,
+    pedirHuellaApp: pedirHuellaApp, verificarFirmaHuella: verificarFirmaHuella,
+    huellaIngreso: huellaIngreso, iniciarSesionHuella: iniciarSesionHuella, appAlVolver: appAlVolver, appVerificada: appVerificada, appEnPausa: appEnPausa, appDeVuelta: appDeVuelta, desbloquearApp: desbloquearApp, activarHuellaApp: activarHuellaApp, noUsarHuellaApp: noUsarHuellaApp,
+    ponerMantener: ponerMantener,
     registrarHuella: registrarHuella,
     quitarHuella: quitarHuella,
     pedirHuella: pedirHuella,

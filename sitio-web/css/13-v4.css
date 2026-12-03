@@ -6,7 +6,7 @@
    Se carga al final: solo cambia el aspecto, no el contenido ni las funciones. */
 
 :root {
-  --marca: #0064FF !important; --marca-oscura: #0052D6 !important; --marca-clara: #E8F1FE !important; --marca-rgb: 0, 100, 255;
+  --marca: #1866E2 !important; --marca-oscura: #1456BE !important; --marca-clara: #E8F1FE !important; --marca-rgb: 24, 102, 226;
   --L-tinta: #1F2633 !important; --L-suave: #6E7785 !important; --L-linea: #E3E7EE !important; --L-campo: #F5F7FA !important;
   --fondo: #EEF1F6; --papel: #FFFFFF; --linea: #E3E7EE; --campo-fondo: #FFFFFF; --campo-borde: #DDE2EA;
   --vidrio: rgba(255, 255, 255, .55); --vidrio-borde: rgba(255, 255, 255, .85);
@@ -576,7 +576,7 @@ body > .rc-tour { display: block !important; }
 .vd-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid #EEF1F5; }
 .vd-cab b { display: block; font-size: 1rem; }
 .vd-cab small { color: #6E7785; }
-.vd-marca { flex: none; width: 150px; height: 24px; background: #1F2633; -webkit-mask: var(--logo-marca) center / contain no-repeat; mask: var(--logo-marca) center / contain no-repeat; }
+.vd-marca { flex: none; width: 150px; height: 36px; background: #1F2633; -webkit-mask: var(--logo-marca) center / contain no-repeat; mask: var(--logo-marca) center / contain no-repeat; }
 .vd-eyebrow { margin: 18px 0 4px; font-size: .625rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--marca); }
 .vd-titulo { margin: 0 0 12px !important; font-size: 1.375rem !important; font-weight: 700 !important; }
 .vd-info { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 18px; margin: 0; padding: 8px 14px; border-radius: 12px; background: #F5F7FA; }

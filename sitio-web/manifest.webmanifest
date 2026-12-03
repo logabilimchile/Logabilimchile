@@ -10,8 +10,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0064FF",
-  "theme_color": "#0064FF",
+  "background_color": "#1866E2",
+  "theme_color": "#1866E2",
   "categories": ["business", "finance", "productivity"],
   "icons": [
     { "src": "img/app/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

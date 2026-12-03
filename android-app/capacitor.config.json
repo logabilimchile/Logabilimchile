@@ -13,9 +13,9 @@
       "providers": ["google.com"]
     },
     "SplashScreen": {
-      "launchShowDuration": 1200,
+      "launchShowDuration": 300,
       "launchAutoHide": true,
-      "backgroundColor": "#0064FF",
+      "backgroundColor": "#1866E2",
       "androidScaleType": "CENTER_INSIDE",
       "showSpinner": false
     }

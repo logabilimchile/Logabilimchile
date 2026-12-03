@@ -4013,9 +4013,9 @@
   // Todo mide en % del ancho de la casilla (nada se sale) y los textos se cortan con «…».
   // Colores de los gráficos: los de la marca (azul, tinta y plomos). Rojo y verde solo cuando significan algo
   // (vencido o moroso / al día o recuperado), como en las apps de finanzas.
-  var TB_TONOS = ["#0064FF", "#111D2E", "#7CA1D9", "#8A91A8", "#B7CCEB", "#D3D7E1"];
+  var TB_TONOS = ["#1866E2", "#111D2E", "#7CA1D9", "#8A91A8", "#B7CCEB", "#D3D7E1"];
   // (01-dic-2026) El primer tono de los gráficos es el color de interfaz elegido (azul, rosado, amarillo, verde o morado)
-  function colorMarca() { try { return getComputedStyle(document.documentElement).getPropertyValue("--marca").trim() || "#0064FF"; } catch (e) { return "#0064FF"; } }
+  function colorMarca() { try { return getComputedStyle(document.documentElement).getPropertyValue("--marca").trim() || "#1866E2"; } catch (e) { return "#1866E2"; } }
   Object.defineProperty(TB_TONOS, 0, { get: colorMarca, enumerable: true });
   function tbTono(et, i) {
     var s = String(et || "").toLowerCase();
@@ -4745,7 +4745,7 @@
     function ancho(t, fs) { return String(t == null ? "" : t).length * fs * 0.53; }
     function corta(t, w, fs) { t = String(t == null ? "" : t); var max = Math.max(3, Math.floor(w / (fs * 0.53))); return t.length > max ? t.slice(0, max - 1) + "." : t; }
     // Paleta de la app (29-nov-2026, rediseño): tinta #0E1D33, gris #5B6480, fondo niebla #F4F5F8, gris azulado #EEF2F8,
-    // azul de la marca #0064FF y línea #E6E8EF. Antes: azul petróleo y celeste.
+    // azul de la marca #1866E2 y línea #E6E8EF. Antes: azul petróleo y celeste.
     var TINTA = "0.055 0.063 0.200", SUAVE = "0.357 0.392 0.502", CLARO = "0.957 0.961 0.973", CELESTE = "0.933 0.941 0.973", OSCURO = "0.106 0.110 0.659", LINEA = "0.902 0.910 0.937";
     function texto(x, y, t, fs, negrita, color) { return (color ? color + " rg " : TINTA + " rg ") + "BT /" + (negrita ? "F2" : "F1") + " " + fs + " Tf " + x.toFixed(1) + " " + y.toFixed(1) + " Td (" + txt(t) + ") Tj ET\n"; }
     // Rectángulo con esquinas redondeadas (relleno)
@@ -5017,7 +5017,7 @@
     return excelJs;
   }
   // Gráfico como imagen PNG (para la hoja «Indicadores» del Excel): mismos tipos y colores que en el PDF
-  var ACENTOS_HEX = ["#0064FF", "#7C3AED", "#DB2777", "#0EA5E9", "#14B8A6", "#F59E0B"];
+  var ACENTOS_HEX = ["#1866E2", "#7C3AED", "#DB2777", "#0EA5E9", "#14B8A6", "#F59E0B"];
   function graficoPng(g) {
     var W = 880, H = 420, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
     var x = cv.getContext("2d"), datos = g.datos.slice(0, g.tipo === "barras" ? 8 : 6), p = 32;
@@ -8289,7 +8289,7 @@
   var COLOR_DENOM = {
     10: { a: "#E3A27A", b: "#9A5130" }, 50: { a: "#F2D78A", b: "#A8862C" },
     100: { a: "#F2D78A", b: "#A8862C", c1: "#E9EDF2", c2: "#9AA3AF" }, 500: { a: "#E9EDF2", b: "#8E97A3", c1: "#F2D78A", c2: "#A8862C" },
-    1000: "#3F8F5C", 2000: "#7A4FA3", 5000: "#C2367E", 10000: "#0064FF", 20000: "#E07A2C"
+    1000: "#3F8F5C", 2000: "#7A4FA3", 5000: "#C2367E", 10000: "#1866E2", 20000: "#E07A2C"
   };
   function iconoDenom(v) {
     var c = COLOR_DENOM[v], id = "dn" + v + "-" + (iconoDenom.n = (iconoDenom.n || 0) + 1), txt = v >= 1000 ? String(v).replace(/\B(?=(\d{3})+$)/g, ".") : String(v);
@@ -11346,7 +11346,7 @@
   var DL_CARPETA = '<svg class="dl-carpeta-ico" viewBox="0 0 64 52" aria-hidden="true"><path class="cp-atras" d="M6 11a4 4 0 0 1 4-4h12.3a3 3 0 0 1 2.2 1l3.6 4H54a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/>' +
     '<rect class="cp-hoja" x="12" y="15" width="40" height="18" rx="2.5"/><path class="cp-linea" d="M17 20.5h18M17 24.5h11"/>' +
     '<path class="cp-frente" d="M4 25a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><rect class="cp-marca" x="10" y="40" width="11" height="2.6" rx="1.3"/></svg>';
-  var DL_DEFS = '<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="dl-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CBAFF"/><stop offset="1" stop-color="#0064FF"/></linearGradient></defs></svg>';
+  var DL_DEFS = '<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="dl-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CBAFF"/><stop offset="1" stop-color="#1866E2"/></linearGradient></defs></svg>';
   function fechaDoc(d) { return String(d.fecha || d.subidoEn || ""); }
   function iconoArchivo(d) { var pdf = /pdf/.test(d.mime); return '<span class="dl-tipo ' + (pdf ? 'pdf' : 'img') + '" aria-hidden="true">' + (pdf ? 'PDF' : 'IMG') + '</span>'; }
   // Dos pestañas: archivos del local (los que subes) y documentos emitidos (los que descargas desde CREDIBARRIO)
@@ -11657,7 +11657,7 @@
     '.st-promo{font-weight:900;font-size:1.9em;line-height:1;letter-spacing:.02em}.st-hasta{font-size:.62em;opacity:.75}';
   // Herramientas en dos paneles: a la izquierda la lista, a la derecha la herramienta elegida
   var HERRAMIENTAS = [
-    { id: "calc", t: "Calculadora", d: "Cuentas rápidas, con IVA incluido o neto", i: "calculadora", c: "#0064FF" },
+    { id: "calc", t: "Calculadora", d: "Cuentas rápidas, con IVA incluido o neto", i: "calculadora", c: "#1866E2" },
     { id: "etq", t: "Etiquetas", d: "Código de barra, nombre y precio para pegar", i: "etiqueta", c: "#1F8A4C" },
     { id: "st", t: "Stickers para stands", d: "Precios y ofertas para mostrar en el local", i: "sticker", c: "#D7263D" },
     { id: "margen", t: "Precio y margen", d: "A cuánto vender según tu costo", i: "margen", c: "#7C3AED" },
@@ -11860,10 +11860,82 @@
   // ===================== Horario de atención y ubicación =====================
   var DIAS_LARGOS = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   function horariosBase() { return [1, 2, 3, 4, 5, 6, 7].map(function (d) { return { dia: d, abre: "09:00", cierra: "21:00", cerrado: d === 7 }; }); }
+  // (02-dic-2026, puntos 10 y 17) El local se muestra en un mapa propio (OpenStreetMap: MapLibre + OpenFreeMap, el mismo del
+  // «Mapa» del cliente), con su dirección y la referencia para llegar. Ya no se usa Google Maps. El negocio puede tocar el
+  // mapa (o arrastrar el marcador) para dejar el punto exacto: queda en negocio.ubicacion = { referencia, lat, lng }.
+  // Sin punto guardado, el mapa ubica la dirección (y si no la encuentra, la comuna).
+  // «Cómo llegar» abre las indicaciones de OpenStreetMap hacia ese punto.
   function urlMapa(n, u) {
-    if (u && u.mapa) return u.mapa;
+    if (u && u.lat && u.lng) return "https://www.openstreetmap.org/directions?route=%3B" + Number(u.lat) + "%2C" + Number(u.lng) + "#map=17/" + Number(u.lat) + "/" + Number(u.lng);
     var q = [n.direccion, n.comuna, "Chile"].filter(Boolean).join(", ");
-    return "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+    return "https://www.openstreetmap.org/search?query=" + encodeURIComponent(q);
+  }
+  function mapaLocalHtml(n, u, editable) {
+    u = u || {};
+    var dir = [n.direccion, n.comuna].filter(Boolean).join(", ");
+    if (!dir && !u.lat) return '<p class="db-sub lm-sin">' + (editable ? 'Agrega la dirección del negocio en <b>Mi negocio</b> para ver el mapa.' : 'El negocio aún no registra su dirección.') + '</p>';
+    setTimeout(iniciarMapasLocal, 0);   // el HTML se inserta en este mismo momento; el mapa se arma justo después
+    return '<div class="lm" data-lm-dir="' + esc(dir) + '" data-lm-comuna="' + esc(n.comuna || "") + '" data-lm-nombre="' + esc(n.nombre || "") + '"' +
+      (u.lat && u.lng ? ' data-lm-lat="' + Number(u.lat) + '" data-lm-lng="' + Number(u.lng) + '"' : '') + (editable ? ' data-lm-editar' : '') + '>' +
+      '<div class="lm-lienzo"><p class="lm-estado">Cargando el mapa…</p></div>' +
+      (editable ? '<input type="hidden" id="hz-lat" value="' + (u.lat ? Number(u.lat) : "") + '"><input type="hidden" id="hz-lng" value="' + (u.lng ? Number(u.lng) : "") + '">' +
+        '<p class="campo-ayuda lm-ayuda">' + (u.lat ? 'El marcador está en el punto que guardaste.' : 'El marcador se ubicó por tu dirección.') + ' Si no queda justo en tu local, toca el mapa o arrastra el marcador al lugar exacto y guarda.</p>' : '') +
+      '</div>';
+  }
+  function iniciarMapasLocal() {
+    var cajas = [].slice.call(document.querySelectorAll(".lm:not([data-lm-listo])"));
+    if (!cajas.length) return;
+    cajas.forEach(function (c) { c.setAttribute("data-lm-listo", ""); });
+    cargarMapLibre().then(function (ML) {
+      cajas.forEach(function (caja) {
+        if (!document.body.contains(caja)) return;
+        var lienzo = caja.querySelector(".lm-lienzo"), estado = caja.querySelector(".lm-estado"), editable = caja.hasAttribute("data-lm-editar");
+        var lat = Number(caja.getAttribute("data-lm-lat")), lng = Number(caja.getAttribute("data-lm-lng"));
+        var mapa = new ML.Map({ container: lienzo, style: "https://tiles.openfreemap.org/styles/positron", center: [-70.65, -33.45], zoom: 4,
+          attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false, cooperativeGestures: !editable,
+          locale: { "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "AttributionControl.ToggleAttribution": "Créditos del mapa",
+            "CooperativeGesturesHandler.WindowsHelpText": "Usa Ctrl + rueda del mouse para acercar el mapa", "CooperativeGesturesHandler.MacHelpText": "Usa ⌘ + rueda para acercar el mapa",
+            "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa" } });
+        mapa.touchZoomRotate.disableRotation();
+        mapa.addControl(new ML.NavigationControl({ showCompass: false }), "top-right");
+        mapa.on("style.load", function () {
+          try { mapa.getStyle().layers.forEach(function (y) { if (y.type === "fill" && /water/.test(y.id)) mapa.setPaintProperty(y.id, "fill-color", "#BFE4F1"); if (y.type === "background") mapa.setPaintProperty(y.id, "background-color", "#F4F6FA"); }); } catch (e) {}
+        });
+        mapa.on("load", function () { if (estado) estado.hidden = true; });
+        mapa.on("error", function () { if (!mapa.loaded() && estado) { estado.textContent = "No se pudo cargar el mapa. Revisa tu conexión a internet."; estado.hidden = false; } });
+        var el = document.createElement("div"); el.className = "mp-pin mio"; el.title = caja.getAttribute("data-lm-nombre") || "Tu local"; el.innerHTML = icono("negocio");
+        var marcador = new ML.Marker({ element: el, anchor: "bottom", draggable: editable });
+        function poner(pos, zoom, guardar) {
+          marcador.setLngLat(pos).addTo(mapa);
+          mapa.jumpTo({ center: pos, zoom: zoom });
+          if (guardar) anotar(pos);
+        }
+        function anotar(pos) {
+          var f = caja.closest("form"); if (!f) return;
+          f.querySelector("#hz-lat").value = pos[1].toFixed(6); f.querySelector("#hz-lng").value = pos[0].toFixed(6);
+          var ay = caja.querySelector(".lm-ayuda"); if (ay) ay.textContent = "Punto marcado. Toca «Guardar horario y ubicación» para que tus clientes lo vean así.";
+          var ok = f.querySelector("#hz-ok"); if (ok) ok.hidden = true;
+        }
+        if (editable) {
+          marcador.on("dragend", function () { var p = marcador.getLngLat(); anotar([p.lng, p.lat]); });
+          mapa.on("click", function (e) { marcador.setLngLat(e.lngLat).addTo(mapa); anotar([e.lngLat.lng, e.lngLat.lat]); });
+        }
+        if (lat && lng) { poner([lng, lat], 16); return; }
+        var dir = caja.getAttribute("data-lm-dir"), comuna = caja.getAttribute("data-lm-comuna");
+        geocodificar(dir + ", Chile").then(function (pos) {
+          if (pos) return { pos: pos, zoom: 16 };
+          return comuna ? geocodificar(comuna + ", Chile").then(function (pc) { return pc ? { pos: pc, zoom: 13, aprox: true } : null; }) : null;
+        }).then(function (r) {
+          if (!document.body.contains(caja)) return;
+          if (r) poner(r.pos, r.zoom);
+          var ay = caja.querySelector(".lm-ayuda");
+          if (r && r.aprox) { if (ay) ay.textContent = "No se encontró la calle en el mapa: el marcador quedó en tu comuna. Toca el mapa en el lugar exacto de tu local y guarda."; else marcador.remove(); }
+          if (!r && ay) ay.textContent = "No se encontró tu dirección en el mapa. Toca el mapa en el lugar exacto de tu local y guarda.";
+        });
+      });
+    }).catch(function () {
+      cajas.forEach(function (caja) { var e = caja.querySelector(".lm-estado"); if (e) { e.textContent = "No se pudo cargar el mapa. Revisa tu conexión a internet."; e.hidden = false; } });
+    });
   }
   function abiertoAhora(hs) {
     if (!hs) return null;
@@ -11881,7 +11953,8 @@
           '><span class="hz-pausa"><small>Entretiempo</small><input type="time" data-hz="p-desde" value="' + esc(x.pausa ? x.pausa.desde : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' desde"><span>a</span><input type="time" data-hz="p-hasta" value="' + esc(x.pausa ? x.pausa.hasta : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' hasta"></span></div>';
       }).join("") + '</div><div class="mdl-grid">' +
       '<div class="campo"><label for="hz-ref">Referencia para llegar (opcional)</label><input id="hz-ref" maxlength="150" value="' + esc(u.referencia || "") + '" placeholder="Ej: frente a la plaza, al lado de la farmacia"></div>' +
-      '<div class="campo"><label for="hz-mapa">Enlace de Google Maps (opcional)</label><input id="hz-mapa" type="url" value="' + esc(u.mapa || "") + '" placeholder="https://maps.app.goo.gl/…"><p class="campo-ayuda">Si lo dejas vacío, se usa tu dirección. <a href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Ver en el mapa</a></p></div></div>' +
+      '<div class="campo"><span class="lm-tit">Dirección</span><p class="lm-dir">' + esc([n.direccion, n.comuna].filter(Boolean).join(", ") || "Sin dirección registrada") + '</p><p class="campo-ayuda">Se cambia en los datos de <b>Mi negocio</b>.</p></div></div>' +
+      '<div class="campo lm-campo"><span class="lm-tit">Ubicación en el mapa</span>' + mapaLocalHtml(n, u, true) + '</div>' +
       '<p class="mdl-error" id="hz-error" role="alert"></p><p class="vt-msg ok" id="hz-ok" hidden></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar horario y ubicación</button></div></form>';
   }
   // (12-nov-2026) el mismo formulario se usa en «Mi negocio» y en Configuración › Horarios y mapa
@@ -11901,13 +11974,17 @@
     if (malo) { err.textContent = "El " + DIAS_LARGOS[malo.dia].toLowerCase() + " la hora de cierre debe ser después de la de apertura."; return; }
     var maloP = hs.filter(function (x) { return !x.cerrado && x.pausa && !(x.pausa.desde && x.pausa.hasta && x.abre < x.pausa.desde && x.pausa.desde < x.pausa.hasta && x.pausa.hasta < x.cierra); })[0];
     if (maloP) { err.textContent = "El entretiempo del " + DIAS_LARGOS[maloP.dia].toLowerCase() + " debe tener inicio y fin, y quedar dentro del horario (después de abrir y antes de cerrar)."; return; }
-    var mapa = f.querySelector("#hz-mapa").value.trim();
-    if (mapa && !/^https:\/\//.test(mapa)) { err.textContent = "El enlace del mapa debe empezar con https://"; return; }
+    // (puntos 10 y 17) El punto del mapa: solo números válidos dentro de Chile continental e insular
+    var lat = parseFloat((f.querySelector("#hz-lat") || {}).value), lng = parseFloat((f.querySelector("#hz-lng") || {}).value);
+    var ubic = { referencia: f.querySelector("#hz-ref").value.trim().slice(0, 150) };
+    if (isFinite(lat) && isFinite(lng) && lat > -60 && lat < -15 && lng > -115 && lng < -60) { ubic.lat = +lat.toFixed(6); ubic.lng = +lng.toFixed(6); }
     try {
       window.CREDI_DB.guardarDatoNegocio(id, "horarios", hs);
-      window.CREDI_DB.guardarDatoNegocio(id, "ubicacion", { referencia: f.querySelector("#hz-ref").value.trim().slice(0, 150), mapa: mapa.slice(0, 300) });
+      window.CREDI_DB.guardarDatoNegocio(id, "ubicacion", ubic);
     } catch (ex) { err.textContent = ex.message; return; }
-    if (id === NEGOCIO.id) { NEGOCIO.horarios = hs; }
+    if (id === NEGOCIO.id) { NEGOCIO.horarios = hs; NEGOCIO.ubicacion = ubic; }
+    var enc = document.getElementById("cfg-encuentran"), nG = window.CREDI_DB.listarNegocios().filter(function (x) { return x.id === id; })[0];
+    if (enc && nG) enc.innerHTML = cfgEncuentranHtml(nG, ubic);
     err.textContent = ""; var o = f.querySelector("#hz-ok"); o.textContent = "Horario y ubicación guardados."; o.hidden = false;
   }
   // Llamar o escribir por WhatsApp al negocio
@@ -11944,8 +12021,9 @@
       return '<section class="db-card hz-ficha"><div class="dc-cab"><h2>' + esc(n.nombre) + '</h2>' + (ab == null ? '' : '<span class="estado-chip ' + (ab ? "aldia" : "neutro") + '">' + (ab ? "Abierto ahora" : "Cerrado ahora") + '</span>') + '</div>' +
         '<div class="hz-cols">' +
           '<div class="hz-col"><h3 class="hz-col-t">Dónde está</h3>' +
-            '<p class="db-sub">' + esc([n.direccion, n.comuna].filter(Boolean).join(", ") || "Sin dirección registrada") + (u.referencia ? '<br>' + esc(u.referencia) : "") + '</p>' +
-            '<div class="hz-acc"><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">📍 Cómo llegar</a></div></div>' +
+            '<p class="db-sub">' + esc([n.direccion, n.comuna].filter(Boolean).join(", ") || "Sin dirección registrada") + (u.referencia ? '<br><span class="lm-ref">Referencia: ' + esc(u.referencia) + '</span>' : "") + '</p>' +
+            mapaLocalHtml(n, u, false) +
+            ((n.direccion || u.lat) ? '<div class="hz-acc"><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Cómo llegar</a></div>' : '') + '</div>' +
           '<div class="hz-col"><h3 class="hz-col-t">Contacto y cuenta</h3>' +
             '<p class="db-sub">' + (n.telefono ? 'Tel. ' + esc(n.telefono) + '<br>' : '') + 'ID ' + esc(n.id) +
             (n.monto != null ? '<br>Tu cupo: ' + pesos(n.monto) : '') + '</p>' +
@@ -12012,6 +12090,7 @@
         '<p class="db-sub">' + (esCliB ? 'Autoriza tus compras con fiado con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT.'
           : esTrab ? 'Confirma con la huella de tu teléfono las acciones que te piden tu clave (abrir y cerrar caja, y las demás que permita tu cuenta). Es solo tuya: no es la huella del administrador. La clave sigue funcionando igual.'
           : 'Confirma con la huella de tu teléfono las acciones que piden la clave del administrador: abrir y cerrar caja, modificar el inventario, asignar cupos, ver documentos emitidos y más. La clave sigue funcionando igual.') +
+        (huellaApp() ? ' En la app también te sirve para ingresar sin escribir tu clave (aparece junto a «Ingresar»).' : '') +
         ' Es voluntario y puedes quitarla cuando quieras.</p></div>' +
         '<span class="estado-chip ' + (hs.length ? 'aldia' : 'neutro') + '">' + (hs.length ? 'Activa' : 'No activada') + '</span></div>' +
       (inv.length && !hs.length ? '<p class="hu-inv">📩 ' + esc(inv.join(", ")) + (inv.length === 1 ? ' te invitó' : ' te invitaron') + ' a activarla.</p>' : '') +
@@ -12089,6 +12168,8 @@
       }).catch(function (ex) { b.disabled = false; if (errEl) errEl.textContent = errorHuella(ex); });
     });
   }
+  // (03-dic-2026) El ofrecimiento de registrar la huella para ingresar ya no vive aquí: en la app se ofrece al volver con la
+  // sesión abierta, en la misma pantalla que después pide la huella (js/saludo.js, «Al volver a la app»).
   function comprasPorFirmarCli() { return CLIENTE ? comprasDeCliente(CLIENTE).filter(function (o) { return o.x.firmaPendiente && !o.x.firma; }) : []; }
   // ===================== Autorizaciones: todo lo firmado y lo que falta por firmar (auditoría, puntos 1, 7 y 14) =====================
   // Una sola función arma lo que muestra la sección, el texto de arriba y el contador del menú, para las dos cuentas:
@@ -12226,19 +12307,8 @@
   // (29-nov-2026) Dentro de la APK el WebView no trae WebAuthn: la app instala window.CrediHuella, que usa el lector de
   // huella del teléfono y responde con el mismo formato (android-app/.../MainActivity.java, «Huella dentro de la app»).
   function huellaApp() { return window.CrediHuella && typeof window.CrediHuella.firmar === "function" ? window.CrediHuella : null; }
-  var pedidosApp = {};
-  window.__crediHuella = function (pedido, datos, error) {
-    var p = pedidosApp[pedido]; if (!p) return;
-    delete pedidosApp[pedido];
-    if (error) { var ex = new Error(""); ex.name = error; p.no(ex); } else p.si(JSON.parse(datos));
-  };
-  function pedirApp(metodo, args) {
-    return new Promise(function (si, no) {
-      var id = "h" + Date.now() + Math.random().toString(36).slice(2, 7);
-      pedidosApp[id] = { si: si, no: no };
-      try { huellaApp()[metodo].apply(huellaApp(), [id].concat(args)); } catch (e) { delete pedidosApp[id]; no(e); }
-    });
-  }
+  // (02-dic-2026) El puente con la app y la verificación de la firma viven en js/db.js: también los usa la portada (ingreso con huella)
+  function pedirApp(metodo, args) { return window.CREDI_DB.pedirHuellaApp(metodo, args); }
   // Solo las llaves de este sitio (o de esta app): una huella activada en el navegador no sirve dentro de la app y al revés
   function huellasDeAqui(hs) { return (hs || []).filter(function (h) { return !h.rpId || h.rpId === location.hostname; }); }
   function huellaPosible() { return !!huellaApp() || !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext); }
@@ -12338,29 +12408,8 @@
       return { credencial: b64u(a.rawId), datosAutenticador: b64u(a.response.authenticatorData), datosCliente: b64u(a.response.clientDataJSON), firma: b64u(a.response.signature), desafio: desafio };
     });
   }
-  // Firma ECDSA en formato DER → r||s (lo que espera WebCrypto)
-  function derARaw(der) {
-    var i = 2; if (der[1] & 0x80) i += der[1] & 0x7f;
-    function entero() { i++; var l = der[i++], v = der.slice(i, i + l); i += l; while (v.length > 32 && v[0] === 0) v = v.slice(1); var o = new Uint8Array(32); o.set(v, 32 - v.length); return o; }
-    var r = entero(), s = entero(), out = new Uint8Array(64); out.set(r, 0); out.set(s, 32); return out;
-  }
   // Comprueba con la llave pública guardada que la firma es auténtica, para esa compra, con la huella verificada (UV)
-  function verificarHuella(prueba, huellas) {
-    try {
-      var h = (huellas || []).filter(function (x) { return x.id === prueba.credencial; })[0];
-      if (!h) return Promise.resolve(false);
-      var cdBytes = desdeB64u(prueba.datosCliente), cd = JSON.parse(new TextDecoder().decode(cdBytes)), ad = desdeB64u(prueba.datosAutenticador);
-      if (cd.type !== "webauthn.get" || cd.challenge !== prueba.desafio) return Promise.resolve(false);
-      if (!(ad[32] & 0x01) || !(ad[32] & 0x04)) return Promise.resolve(false);   // presencia y huella verificada
-      return Promise.all([sha256(h.rpId || location.hostname), sha256(cdBytes)]).then(function (r) {
-        for (var k = 0; k < 32; k++) if (r[0][k] !== ad[k]) return false;
-        var datos = new Uint8Array(ad.length + 32); datos.set(ad, 0); datos.set(r[1], ad.length);
-        var rsa = Number(h.alg) === -257, firma = desdeB64u(prueba.firma);
-        return crypto.subtle.importKey("spki", desdeB64u(h.clave), rsa ? { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } : { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"])
-          .then(function (llave) { return crypto.subtle.verify(rsa ? { name: "RSASSA-PKCS1-v1_5" } : { name: "ECDSA", hash: "SHA-256" }, llave, rsa ? firma : derARaw(firma), datos); });
-      }).catch(function () { return false; });
-    } catch (e) { return Promise.resolve(false); }
-  }
+  function verificarHuella(prueba, huellas) { return window.CREDI_DB.verificarFirmaHuella(prueba, huellas); }
   // Base de la compra que se firma (si cambia un producto o un monto, la firma ya no corresponde)
   function baseCompra(c, venta, negId, fecha, texto) {
     return JSON.stringify({ venta: venta.id, cliente: c.id || idCliente(c), negocio: negId, fecha: fecha, total: venta.total, credito: venta.credito, cuotas: venta.cuotas, periodo: venta.periodo,
@@ -16202,7 +16251,7 @@
       function marcar(p, pos) {
         var el = document.createElement("button"); el.type = "button"; el.className = "mp-pin" + (p.mio ? " mio" : ""); el.title = p.nombre; el.setAttribute("aria-label", p.nombre); el.innerHTML = icono("negocio");
         var pop = new ML.Popup({ offset: 30, maxWidth: "260px", className: "mp-pop" }).setHTML('<b>' + esc(p.nombre) + '</b>' + (p.estrellas ? '<span>' + estrellasTxt(p.estrellas) + '</span>' : '') + (p.mio ? '<em>Eres cliente</em>' : '') + '<small>' + esc(p.dir) + '</small>' +
-          '<a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.dir) + '">Cómo llegar</a>');
+          '<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/directions?route=%3B' + pos[1] + '%2C' + pos[0] + '#map=17/' + pos[1] + '/' + pos[0] + '">Cómo llegar</a>');
         new ML.Marker({ element: el, anchor: "bottom" }).setLngLat(pos).setPopup(pop).addTo(mapa);
         limites.extend(pos); n++;
       }
@@ -16250,7 +16299,7 @@
       var dir = [n.direccion, n.comuna].filter(Boolean).join(", "), mapa = n.ubicacion && n.ubicacion.lat ? n.ubicacion.lat + "," + n.ubicacion.lng : dir;
       return '<section class="pts-card rd-tienda" data-rt="' + esc(n.id) + '"><div class="pts-card-cab"><h3>🏪 ' + esc(n.nombre) + '</h3>' + estrellasTxt(n.estrellas) + '</div>' +
         '<p class="rd-dir">' + esc(dir || "Sin dirección") + (n.horario ? ' · ' + esc(n.horario) : '') + (n.soyCliente ? ' · <span class="estado-chip aldia">Eres cliente</span>' : n.cerca ? ' · <span class="estado-chip neutro">Cerca de ti</span>' : '') + '</p>' +
-        '<div class="bf-acc">' + (mapa ? '<a class="rc-sec" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(mapa) + '">📍 Cómo llegar</a>' : '') + (n.telefono ? '<a class="rc-sec" href="tel:' + esc(String(n.telefono).replace(/\s/g, "")) + '">Llamar</a>' : '') +
+        '<div class="bf-acc">' + (mapa ? '<a class="rc-sec" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query=' + encodeURIComponent(mapa) + '">Cómo llegar</a>' : '') + (n.telefono ? '<a class="rc-sec" href="tel:' + esc(String(n.telefono).replace(/\s/g, "")) + '">Llamar</a>' : '') +
           (n.soyCliente ? '<button type="button" class="rc-sec" data-rt-acc="calificar">' + (n.miCalif ? 'Cambiar mi calificación' : '★ Calificar') + '</button>' : '') + '</div>' +
         (n.ofertas.length ? '<div class="rd-sub"><span class="cp-et">⚡ Ofertas de hoy</span><ul class="co-movs">' + n.ofertas.map(function (o) { return '<li><span>' + esc(o.emoji || "⚡") + '</span><span>' + esc(o.nombre) + (o.nota ? ' · ' + esc(o.nota) : '') + (o.puntosExtra ? ' · +' + o.puntosExtra + ' pts' : '') + '</span><b>' + pesos(o.precio) + (o.precio < o.antes ? ' <small><s>' + pesos(o.antes) + '</s></small>' : '') + '</b></li>'; }).join("") + '</ul></div>' : '') +
         (n.catalogo.length ? '<div class="rd-sub"><span class="cp-et">🎁 Canjea tus puntos aquí</span><ul class="fam-pend">' + n.catalogo.map(function (it) { return '<li data-rt-item="' + esc(it.id) + '"><div><b>' + esc(it.nombre) + '</b><small>' + it.valor.toLocaleString("es-CL") + ' puntos</small></div>' + (n.soyCliente ? '<small>Aquí canjeas en su vitrina</small>' : '<button type="button" class="rc-btn" data-rt-acc="canjear">Canjear</button>') + '</li>'; }).join("") + '</ul></div>' : '') +
@@ -16439,7 +16488,7 @@
     // (es una tarjeta de identificación: lo que se usa es el QR, que pasa a ser la pieza principal), letra Inter.
     '.tj{container-type:inline-size;width:85.6mm;aspect-ratio:85.6/54;position:relative;border-radius:3.7% / 5.9%;overflow:hidden;box-sizing:border-box;font-family:"Inter","Segoe UI",Arial,sans-serif;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     '.tj *{box-sizing:border-box}' +
-    '.tj-frente{background:linear-gradient(150deg,#0064FF 0%,#0064FF 45%,#0E1D33 100%)}' +
+    '.tj-frente{background:linear-gradient(150deg,#1866E2 0%,#1866E2 45%,#0E1D33 100%)}' +
     '.tj-frente::before{content:"";position:absolute;width:70cqw;height:70cqw;left:-24cqw;top:-40cqw;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}' +
     '.tj-cab{position:absolute;left:6cqw;right:6cqw;top:5.4cqw;display:flex;align-items:center;justify-content:space-between;z-index:1}' +
     '.tj-logo{height:4.8cqw;width:32cqw;background:#fff;-webkit-mask:var(--tj-logo) left center/contain no-repeat;mask:var(--tj-logo) left center/contain no-repeat}' +
@@ -16462,9 +16511,9 @@
     '.tj-bloq{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(15, 26, 42,.55)}' +
     '.tj-bloq span{transform:rotate(-12deg);border:.6cqw solid #FF6B6B;color:#FF6B6B;background:rgba(255,255,255,.92);font-weight:800;font-size:6cqw;letter-spacing:.12em;padding:1cqw 4cqw;border-radius:1.6cqw}' +
     '.tj-reverso{background:linear-gradient(180deg,#F7F9FC,#EEF2F8);color:#0B1E3A}' +
-    '.tj-banda{position:absolute;left:0;right:0;top:6cqw;height:9cqw;background:linear-gradient(90deg,#0E1D33,#0064FF)}' +
+    '.tj-banda{position:absolute;left:0;right:0;top:6cqw;height:9cqw;background:linear-gradient(90deg,#0E1D33,#1866E2)}' +
     '.tj-rev-cuerpo{position:absolute;left:6cqw;right:6cqw;top:19cqw;bottom:5cqw;display:grid;grid-template-columns:1fr 26cqw;gap:4cqw}' +
-    '.tj-rev-cuerpo h4{margin:0 0 1cqw;font-size:2.9cqw;font-weight:700;color:#0064FF}' +
+    '.tj-rev-cuerpo h4{margin:0 0 1cqw;font-size:2.9cqw;font-weight:700;color:#1866E2}' +
     '.tj-rev-cuerpo p{margin:0 0 1.4cqw;font-size:2.15cqw;line-height:1.35;color:#24324A}' +
     '.tj-firma{align-self:start;border-radius:1.2cqw;background:repeating-linear-gradient(135deg,#fff 0 1cqw,#F1F4F9 1cqw 2cqw);border:.25cqw solid #D5DCE8;height:9cqw;display:flex;align-items:flex-end;padding:1cqw 1.4cqw;font-size:1.8cqw;color:#7A879C}' +
     '.tj-emisor{font-size:2cqw;line-height:1.35;color:#3B4A63}' +
@@ -16759,7 +16808,7 @@
   // el pedido se puede retirar hasta 2 horas después de esa hora; si no, se anula solo (js/db.js).
   // El negocio arma su tienda en «Diseño de la tienda» y «Ofertas y destacados» (tienda.secciones, banners, ofertas, destacados, color).
   var TN_SECCIONES = [["banners", "Banners de portada"], ["servicios", "Servicios para reservar"], ["ofertas", "Ofertas"], ["destacados", "Destacados"], ["masvendidos", "Lo más vendido"], ["catalogo", "Catálogo por categoría"], ["ubicacion", "Dónde retirar y horarios"]];
-  var TN_COLORES = { azul: ["#0064FF", "#0064FF"], verde: ["#16A34A", "#065F46"], rojo: ["#E11D48", "#881337"], naranja: ["#F97316", "#9A3412"], morado: ["#8B5CF6", "#4C1D95"], celeste: ["#0EA5E9", "#075985"] };
+  var TN_COLORES = { azul: ["#1866E2", "#1866E2"], verde: ["#16A34A", "#065F46"], rojo: ["#E11D48", "#881337"], naranja: ["#F97316", "#9A3412"], morado: ["#8B5CF6", "#4C1D95"], celeste: ["#0EA5E9", "#075985"] };
   var tnFiltro = { cat: "", q: "" }, carritoPrev = {}, tnOfertaSku = "";
   function seccionesTienda(t) {
     var l = (Array.isArray(t.secciones) ? t.secciones : []).filter(function (s) { return TN_SECCIONES.some(function (x) { return x[0] === s.id; }); });
@@ -16796,7 +16845,7 @@
     var dir = [tp.direccion, tp.comuna].filter(Boolean).join(", "), filas = "";
     for (var d = 1; d <= 7; d++) { var h = window.CREDI_DB.horarioRetiroDia(tp.id, d); filas += '<li><span>' + DIAS_LARGOS[d] + '</span><b>' + (h ? h.abre + " a " + h.cierra + " h" + (h.pausa ? " (entretiempo " + h.pausa.desde + "–" + h.pausa.hasta + ")" : "") : "Cerrado") + '</b></li>'; }
     return '<section class="tn-sec tn-ubic" id="tn-sec-ubicacion"><div class="tn-sec-cab"><h2>' + tnI("pin") + 'Dónde retirar</h2></div><div class="tn-ubic-grid"><div><p class="tn-dir"><b>' + esc(tp.nombre) + '</b><br>' + esc(dir || "Dirección no informada") + '</p>' +
-      (tp.telefono ? '<p>' + tnI("fono") + esc(tp.telefono) + '</p>' : '') + (dir ? '<a class="rc-sec" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(dir) + '" target="_blank" rel="noopener">Ver en el mapa</a>' : '') +
+      (tp.telefono ? '<p>' + tnI("fono") + esc(tp.telefono) + '</p>' : '') + (dir ? '<a class="rc-sec" href="https://www.openstreetmap.org/search?query=' + encodeURIComponent(dir) + '" target="_blank" rel="noopener">Ver en el mapa</a>' : '') +
       '<p class="tn-plazo-nota">Retiras y pagas en efectivo en el local. Tienes hasta <b>2 horas</b> después de la hora que elijas; si no, el pedido se anula.</p></div>' +
       '<div><p class="tn-hor-t">Horario de retiro</p><ul class="tn-horarios">' + filas + '</ul></div></div></section>';
   }
@@ -19217,7 +19266,7 @@
     return '<article class="rs-card rs-' + r.estado + '"><div class="rs-hora"><b>' + horaCorta(d) + '</b><small>' + horaCorta(f) + '</small></div>' +
       '<div class="rs-cuerpo"><div class="rs-cab"><h3>' + esc(r.servicio) + '</h3><span class="estado-chip ' + RS_CLASE[r.estado] + '">' + RS_NOMBRE[r.estado] + '</span>' + (r.sobrecupo ? '<span class="estado-chip pronto" title="Agendada a propósito sobre la capacidad de la agenda">Sobrecupo</span>' : '') + '</div>' +
       '<p class="db-sub">' + (paraNegocio ? esc(r.cliente) + (r.telefono ? ' · ' + esc(r.telefono) : '') + (r.origen === "cliente" ? ' · reservó desde la tienda' : '') : esc(r.negocio || "") + ' · ' + diaRetiroTxt(d)) + ' · ' + durTxt(r.duracion) + ' · ' + (r.tipoPrecio === "cotizar" && !r.ventaId ? "a cotizar" : (r.tipoPrecio === "desde" && !r.ventaId ? "desde " : "") + pesos(r.precio)) + '</p>' +
-      (r.enDomicilio ? '<p class="rs-nota">🏠 A domicilio: ' + esc(r.direccion) + ' · <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.direccion) + '" target="_blank" rel="noopener">Cómo llegar</a></p>' : '') +
+      (r.enDomicilio ? '<p class="rs-nota">🏠 A domicilio: ' + esc(r.direccion) + ' · <a href="https://www.openstreetmap.org/search?query=' + encodeURIComponent(r.direccion) + '" target="_blank" rel="noopener">Cómo llegar</a></p>' : '') +
       (r.nota ? '<p class="rs-nota">📝 ' + esc(r.nota) + '</p>' : '') + (r.ventaId ? '<p class="db-sub">🧾 Cobrado en la venta ' + esc(r.ventaId) + '</p>' : '') +
       (acc ? '<div class="rs-acc">' + acc + '</div>' : '') + '</div></article>';
   }
@@ -19517,7 +19566,7 @@
     if (meta) meta.setAttribute("content", oscuro ? "#14172B"
       : (window.innerWidth > 839 ? "#EEF1F6"
         : document.body.classList.contains("ver-perfil") ? "#F4F5F8"
-        : /(^| )ver-(pagina|registro)( |$)/.test(document.body.className) ? "#EEF1F6" : "#0064FF"));   // portada: el azul del panel
+        : /(^| )ver-(pagina|registro)( |$)/.test(document.body.className) ? "#EEF1F6" : "#1866E2"));   // portada: el azul del panel
   }
   if (mqOscuro && mqOscuro.addEventListener) mqOscuro.addEventListener("change", function () { aplicarApariencia(); });
   function aplicarNotif() {
@@ -19654,7 +19703,7 @@
   function opciones(l, sel) { return l.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (v === sel ? " selected" : "") + '>' + esc(t) + '</option>'; }).join(""); }
   function campo(id, et, html, cls) { return '<div class="campo' + (cls ? " " + cls : "") + '"><label for="' + id + '">' + et + '</label>' + html + '</div>'; }
   function entrada(id, val, extra) { return '<input id="' + id + '" value="' + esc(val == null ? "" : val) + '"' + (extra || "") + '>'; }
-  var ACENTOS = [["azul", "Azul", "#0064FF"], ["rosado", "Rosado", "#E0307A"], ["amarillo", "Amarillo", "#B97F00"], ["verde", "Verde", "#11935A"], ["morado", "Morado", "#7440E0"]];
+  var ACENTOS = [["azul", "Azul", "#1866E2"], ["rosado", "Rosado", "#E0307A"], ["amarillo", "Amarillo", "#B97F00"], ["verde", "Verde", "#11935A"], ["morado", "Morado", "#7440E0"]];
   function segmentoColores(sel) {
     return '<div class="cfg-seg cfg-colores" role="radiogroup" aria-label="Color de la interfaz" style="flex-wrap:wrap">' + ACENTOS.map(function (o) {
       return '<label><input type="radio" name="cf-acento" value="' + o[0] + '"' + (o[0] === sel ? " checked" : "") + '><span><i aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + o[2] + ';margin-right:6px;vertical-align:-2px"></i>' + o[1] + '</span></label>';
@@ -19950,10 +19999,16 @@
     var u = n.ubicacion || {}, dir = [n.direccion, n.comuna].filter(Boolean).join(", "), abierto = abiertoAhora(n.horarios);
     return '' +
       '<section class="cfg-bloque cfg-incrustado">' + (abierto === null ? '' : '<p class="cfg-abierto"><span class="estado-chip ' + (abierto ? "aldia" : "neutro") + '">' + (abierto ? "Abierto ahora" : "Cerrado ahora") + '</span> según el horario guardado de ' + esc(n.nombre) + '.</p>') + horariosHtml(n) + '</section>' +
-      '<section class="cfg-bloque"><h4>Mapa</h4>' + (dir ? '<p class="db-sub">' + esc(dir) + (u.referencia ? ' · ' + esc(u.referencia) : '') + '</p>' +
-        '<div class="cfg-mapa" id="cfg-mapa"><div class="cfg-linea"><button type="button" class="rc-sec" data-cfg-mapa="' + esc(dir + ", Chile") + '">Ver el mapa aquí</button><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Abrir en Google Maps</a></div></div>' +
-        '<p class="perfil-nota">El mapa usa la dirección del negocio (se cambia en <b>Mi negocio</b>) o el enlace de Google Maps que guardes arriba.</p>'
-        : '<p class="db-sub">Agrega la dirección del negocio en <b>Mi negocio</b> para ver el mapa.</p>') + '</section>';
+      '<section class="cfg-bloque" id="cfg-encuentran">' + cfgEncuentranHtml(n, u) + '</section>';
+  }
+  // (puntos 10 y 17) El mapa va dentro del formulario de arriba (OpenStreetMap); aquí, lo que ve el cliente.
+  // enviarHorario lo vuelve a dibujar al guardar.
+  function cfgEncuentranHtml(n, u) {
+    var dir = [n.direccion, n.comuna].filter(Boolean).join(", ");
+    return '<h4>Así te encuentran tus clientes</h4>' + ((dir || u.lat) ? '<p class="db-sub">' + esc(dir || "Punto marcado en el mapa") + (u.referencia ? '<br>Referencia: ' + esc(u.referencia) : '') + '</p>' +
+      '<div class="cfg-linea"><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Cómo llegar (OpenStreetMap)</a></div>' +
+      '<p class="perfil-nota">Tus clientes ven el mapa, la dirección y la referencia en la ficha de tu negocio. ' + (u.lat ? 'El marcador está en el punto que guardaste.' : 'Mientras no marques el punto, el mapa ubica tu dirección.') + '</p>'
+      : '<p class="db-sub">Agrega la dirección del negocio en <b>Mi negocio</b> para ver el mapa.</p>');
   }
 
   // ---------- Negocios ----------
@@ -20193,13 +20248,6 @@
     if (t.closest("[data-cfg-salir]")) { cerrarConfig(); document.getElementById("perfil-salir").click(); return; }
     if ((b = t.closest("[data-cfg-sec]"))) { cfg.sec = b.getAttribute("data-cfg-sec"); cfg.editEmp = null; cfg.negCuentas = null; segClaveAbierta = false; pintarConfig(); return; }
     if ((b = t.closest("[data-cfg-neg-cta]"))) { cfg.negocio = b.getAttribute("data-cfg-neg-cta"); cfg.editEmp = null; pintarConfig(); return; }
-    if ((b = t.closest("[data-cfg-mapa]"))) {
-      // El mapa se carga solo cuando se pide (usa la dirección del local en Google Maps)
-      var caja = cfg.velo.querySelector("#cfg-mapa"), fr = document.createElement("iframe");
-      fr.title = "Mapa del local"; fr.loading = "lazy"; fr.referrerPolicy = "no-referrer";
-      fr.src = "https://www.google.com/maps?q=" + encodeURIComponent(b.getAttribute("data-cfg-mapa")) + "&output=embed";
-      b.remove(); caja.appendChild(fr); return;
-    }
     if ((b = t.closest("[data-cfg-usar-neg]"))) { var idN = b.getAttribute("data-cfg-usar-neg"); cerrarConfig(); usarNegocio(idN); return; }
     if ((b = t.closest("[data-cfg-ver-neg]"))) { negocioVisto = b.getAttribute("data-cfg-ver-neg"); panelBajaNeg = true; cfg.velo.hidden = true; document.documentElement.classList.remove("con-config"); return; }
     if ((b = t.closest("[data-cfg-ir]"))) { e.preventDefault(); var dest = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-ir")); if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
@@ -21187,7 +21235,7 @@
       if (e.target.closest("#rv-pdf")) {
         var copia = raiz.cloneNode(true); copia.querySelectorAll(".rv-acc, .rv-per, .perfil-nota").forEach(function (x) { x.remove(); });
         imprimirHtml("Informe de ventas · " + NEGOCIO.nombre, '<h1 style="font-size:18px;margin:0 0 4px">' + esc(NEGOCIO.nombre) + ' · Informe de ventas</h1>' + copia.innerHTML,
-          ".perfil-tarjetas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perfil-tarjeta{border:1px solid #ddd;border-radius:8px;padding:8px}.perfil-tarjeta .et{display:block;font-size:10px;color:#555;text-transform:uppercase}.perfil-tarjeta .val{display:block;font-size:18px;font-weight:700}.perfil-tarjeta small{font-size:10px;color:#555}.kpi-barra,.kpi-anillo{display:none}.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.db-card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}.db-card h2{font-size:13px;margin:0 0 6px}.rv-lista{list-style:none;padding:0;margin:0}.rv-lista li{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:4px 0;font-size:11px}.rv-lista span{color:#666;margin-left:6px}.rv-l-barra{display:none}.rv-graf{width:100%;height:160px}.rv-barra{fill:#0064FF}.rv-guia{stroke:#eee}.rv-eje{font-size:8px;fill:#555}");
+          ".perfil-tarjetas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.perfil-tarjeta{border:1px solid #ddd;border-radius:8px;padding:8px}.perfil-tarjeta .et{display:block;font-size:10px;color:#555;text-transform:uppercase}.perfil-tarjeta .val{display:block;font-size:18px;font-weight:700}.perfil-tarjeta small{font-size:10px;color:#555}.kpi-barra,.kpi-anillo{display:none}.rv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.db-card{border:1px solid #ddd;border-radius:8px;padding:10px;margin:8px 0}.db-card h2{font-size:13px;margin:0 0 6px}.rv-lista{list-style:none;padding:0;margin:0}.rv-lista li{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:4px 0;font-size:11px}.rv-lista span{color:#666;margin-left:6px}.rv-l-barra{display:none}.rv-graf{width:100%;height:160px}.rv-barra{fill:#1866E2}.rv-guia{stroke:#eee}.rv-eje{font-size:8px;fill:#555}");
       }
     });
     pintar();

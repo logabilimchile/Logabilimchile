@@ -50,7 +50,7 @@ body > .cabecera, body > .acceso, body > .pie { position: relative; z-index: 1; 
 .pg-res-txt { font-size: .75rem; color: var(--suave); line-height: 1.4; }
 .pg-res-vacio { margin: 8px; font-size: .75rem; color: var(--suave); }
 .pg-header-logo { display: inline-flex; }
-.pg-logo-marca { display: block; height: 22px; aspect-ratio: 1001 / 161; background-color: var(--tinta); -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; }
+.pg-logo-marca { display: block; height: 34px; aspect-ratio: 739 / 180; background-color: var(--tinta); -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; }
 .pg-resaltado { outline: 2px solid var(--tinta); outline-offset: 4px; border-radius: 14px; transition: outline-color 1s; }
 @media (max-width: 760px) {
 

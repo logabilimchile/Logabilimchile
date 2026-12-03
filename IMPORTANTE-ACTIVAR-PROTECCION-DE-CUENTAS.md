@@ -68,6 +68,10 @@ El sitio vuelve a funcionar como en desarrollo de inmediato.
 
 - **Que cada equipo descargue solo sus datos** (caso 3, fase 2): hoy el ingreso por RUT, el registro y la tienda
   pública necesitan la base completa en cada navegador.
+- **Ingreso con huella en la app** (punto 8, 2-dic-2026): hoy comprueba la firma en el teléfono con la llave pública de
+  la cuenta y abre la sesión sin credencial del servidor (igual que el ingreso con clave cuando el servidor no responde).
+  Antes de activar las reglas, `netlify/functions/sesion.js` debe aceptar también una firma de huella (desafío entregado
+  por el servidor) y entregar el token; si no, quien entre con huella no podrá escribir en la nube.
 - **Ordenar el CSS** con `@layer` (caso 15), por pantalla y comprobando con `pruebas/huella-visual.js`.
 - **Decisión de diseño:** en `css/13-v4.css` unas 190 líneas (indicadores sin recorte, tablas que caben) solo se aplican
   en pantallas anchas de menos de 700 px de alto. Aplicarlas siempre cambiaría el aspecto aprobado.

@@ -162,7 +162,7 @@ html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
 .pub-cuerpo > *:nth-child(7) { animation-delay: 1.04s; }
 @keyframes pub-sube { to { opacity: 1; transform: none; } }
 .pub-eti { margin: 0; font-size: .625rem; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: rgba(255, 255, 255, .62); }
-.pub-logo { width: min(66%, 250px); aspect-ratio: 1001 / 161; margin: 14px auto 16px; background: #FFFFFF;
+.pub-logo { width: min(66%, 250px); aspect-ratio: 739 / 180; margin: 14px auto 16px; background: #FFFFFF;
   -webkit-mask: var(--logo-marca) center / contain no-repeat; mask: var(--logo-marca) center / contain no-repeat; }
 .pub-tit { margin: 0; font-size: clamp(1.45rem, 5.4vw, 1.95rem); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; }
 .pub-tit b { background: linear-gradient(92deg, #8CD7FF, #FFFFFF); -webkit-background-clip: text; background-clip: text; color: transparent; }

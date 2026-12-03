@@ -12,7 +12,7 @@
   --sombra-suave: 0 18px 46px -24px rgba(11, 42, 60, 0.35);
   --sombra-chica: 0 8px 22px -14px rgba(11, 42, 60, 0.3);
   --radio: 24px;
-  --marca-rgb: 0, 100, 255;
+  --marca-rgb: 24, 102, 226;
   --linea: #E3EAEE;
   --campo-fondo: #FFFFFF;
   --campo-borde: #DCE6EB;
@@ -70,7 +70,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 
 
 .in-logo { justify-self: start; display: inline-flex; }
-.in-logo-marca { display: block; height: 22px; aspect-ratio: 1001 / 161; background: var(--tinta);
+.in-logo-marca { display: block; height: 34px; aspect-ratio: 739 / 180; background: var(--tinta);
   -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; }
 
 
@@ -259,7 +259,7 @@ body:has(#bd-kpis) h1, body:has(#bd-kpis) h2 { font-family: var(--serif); font-w
   
   .inicio .acceso { min-width: 0; padding: 16px 14px 14px; }
   
-  .in-logo-marca { height: 18px; }
+  .in-logo-marca { height: 28px; }
   .inicio .barra-der a { white-space: nowrap; padding: 7px 12px; font-size: .8125rem; }
   
 }
@@ -414,9 +414,10 @@ em, cite, .in-titulo em { font-style: normal !important; }
 .ia-btn[aria-expanded="true"] { border-color: var(--marca); }
 .ia-logo { position: relative; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tinta); }
 .ia-logo svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-linecap: round; }
-.ia-logo .ia-arco { stroke-width: 3.2; } .ia-logo .ia-anillo { stroke-width: 4.2; }
+/* (02-dic-2026) Isotipo Logabilim en blanco dentro del círculo negro, con la estrella azul de marca (referencia del dueño) */
+.ia-logo .ia-isotipo { position: absolute; inset: 0; background: #FFFFFF; -webkit-mask: var(--logo-cuadrado) center / 100% 100% no-repeat; mask: var(--logo-cuadrado) center / 100% 100% no-repeat; }
 .ia-destello { position: absolute; top: -5px; right: -6px; width: 15px; height: 15px; display: grid; place-items: center; }
-.ia-destello svg { width: 15px; height: 15px; fill: #48CAE4; stroke: none; filter: drop-shadow(0 0 3px #48CAE4) drop-shadow(0 0 6px rgba(0, 150, 199, .9)); animation: iaBrillo 2.4s ease-in-out infinite; }
+.ia-destello svg { width: 15px; height: 15px; fill: var(--marca); stroke: none; filter: drop-shadow(0 0 2px rgba(var(--marca-rgb), .55)); animation: iaBrillo 2.4s ease-in-out infinite; }
 @keyframes iaBrillo { 0%, 100% { transform: scale(.85) rotate(0deg); opacity: .85; } 50% { transform: scale(1.12) rotate(20deg); opacity: 1; } }
 .ia-txt { letter-spacing: .04em; background: linear-gradient(90deg, var(--tinta), var(--marca)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 @media (max-width: 560px) { .ia-txt { display: none; } .ia-btn { padding: 4px; } }

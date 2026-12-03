@@ -88,6 +88,24 @@ public class MainActivity extends BridgeActivity {
     });
   }
 
+  // (03-dic-2026) Avisa al sitio cuando la app pasa a segundo plano y cuando vuelve: si la sesión quedó abierta y pasó un
+  // rato, el sitio pide la huella para volver a ver el perfil (js/saludo.js, «Al volver a la app»).
+  private void avisarSitio(String evento) {
+    try { getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('" + evento + "'))", null); } catch (Exception e) {}
+  }
+
+  @Override
+  public void onPause() {
+    super.onPause();
+    avisarSitio("credi-app-pausa");
+  }
+
+  @Override
+  public void onResume() {
+    super.onResume();
+    avisarSitio("credi-app-vuelve");
+  }
+
   private long ultimoAtras = 0;
 
   private void atras() {

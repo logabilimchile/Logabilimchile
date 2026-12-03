@@ -1,13 +1,13 @@
 /* ===== Registro de usuarios ===== */
 #vista-registro, #vista-perfil { display: none; }
 body.ver-registro > :not(#vista-registro):not(#ia-widget):not(#ajustes-pop):not(#bienvenida):not(#publicidad) { display: none !important; }
-body.ver-perfil > :not(#vista-perfil):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo):not(.flotante):not(.foto-lupa):not(.gs-atras):not(.gs-refrescar) { display: none; }   /* (29-nov-2026) visor de fotos y gestos táctiles: deben verse en la app */
+body.ver-perfil > :not(#vista-perfil):not(#arranque-marca):not(#ia-widget):not(.mdl-velo):not(#ajustes-pop):not(#bienvenida):not(#publicidad):not(#tarjeta-full):not(#soporte-panel):not(.rc-pop):not(.cx-envoltura):not(.sync-aviso):not(.cfg-velo):not(.flotante):not(.foto-lupa):not(.gs-atras):not(.gs-refrescar):not(#app-huella) { display: none; }   /* (29-nov-2026) visor de fotos y gestos táctiles: deben verse en la app */
 body.ver-registro, body.ver-perfil { display: block; gap: 0; padding: 0; }
 /* (29-nov-2026) Refrescar dentro del perfil: mientras llega la nube no se ve el inicio (ver js/tema-inicial.js).
    En vez de una rueda se ve el esqueleto de la app (#arranque-esq en index.html): bloques grises con un brillo que los
    recorre, como en las apps, hasta que js/navegacion.js quita la marca y aparece el perfil de verdad. */
 html[data-arranque="perfil"] body { background: #F4F5F8; }
-html[data-arranque="perfil"] body > * { visibility: hidden !important; }
+html[data-arranque="perfil"] body > :not(#arranque-marca) { visibility: hidden !important; }   /* (02-dic-2026) la pantalla inicial azul sí se ve */
 .esq { display: none; }
 html[data-arranque="perfil"] body > .esq { visibility: visible !important; position: fixed; inset: 0; z-index: 99999; display: flex !important; gap: 0; background: #F4F5F8; overflow: hidden; }
 .esq i { display: block; font-style: normal; }

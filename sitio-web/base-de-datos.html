@@ -45,7 +45,7 @@ h1 span { color: var(--acento); }
 /* Encabezado con el logo del sitio */
 .bd-marca { display: flex; flex-direction: column; gap: 6px; }
 .bd-marca .bd-titulo { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
-.bd-logo { display: block; height: clamp(22px, 3.2vw, 34px); aspect-ratio: 1001 / 161; background-color: var(--tinta); -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; }
+.bd-logo { display: block; height: clamp(34px, 4.8vw, 50px); aspect-ratio: 739 / 180; background-color: var(--tinta); background-image: var(--logo-puntos); background-position: var(--logo-puntos-pos); background-size: var(--logo-puntos-tam); background-repeat: no-repeat; -webkit-mask: var(--logo-marca) center / 100% 100% no-repeat; mask: var(--logo-marca) center / 100% 100% no-repeat; }
 .bd-acciones { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .bd-acciones .tema button, .bq-barra .tema button { padding: 6px 9px; font-size: .72rem; border: 0; }
 .sub { margin: 6px 0 0; font-size: 0.75rem; color: var(--suave); }
@@ -89,7 +89,7 @@ body:has(.bloqueo:not([hidden])) { padding: 0; }
 .bq-marca .saludo { color: rgba(255,255,255,.78); }
 .bq-marca .saludo strong { color: #fff; }
 .bq-marca .saludo.escribiendo::after { background: #fff; }
-.bq-logo { height: clamp(34px, 6vw, 64px); aspect-ratio: 1001 / 161; background-color: #fff; -webkit-mask: var(--logo-marca) left center / 100% 100% no-repeat; mask: var(--logo-marca) left center / 100% 100% no-repeat; }
+.bq-logo { height: clamp(50px, 9vw, 96px); aspect-ratio: 739 / 180; background-color: #fff; background-image: var(--logo-puntos-tinta); background-position: var(--logo-puntos-pos); background-size: var(--logo-puntos-tam); background-repeat: no-repeat; -webkit-mask: var(--logo-marca) left center / 100% 100% no-repeat; mask: var(--logo-marca) left center / 100% 100% no-repeat; }
 .bq-lema { margin: 0; font-size: .8rem; color: rgba(255,255,255,.7); }
 .bloqueo form { justify-self: end; width: min(100%, 400px); display: flex; flex-direction: column; gap: 12px; padding: 28px; color: var(--tinta);
   background: color-mix(in srgb, var(--papel) 88%, transparent); border: 1px solid rgba(255,255,255,.4); border-radius: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35);
@@ -214,11 +214,11 @@ button.primario[hidden], #chat-tomar[hidden] { display: none; }
 :root:not([data-credi-tema="dark"]) {
   --bd-fondo: #EEF1F6; --bd-papel: #FFFFFF; --bd-linea: rgba(30, 48, 74, .08); --bd-tinta: #1E304A; --bd-suave: #6B7593;
   --bd-campo: #F6F8FC; --bd-sombra: 0 1px 2px rgba(30, 48, 74, .04), 0 18px 34px -28px rgba(30, 48, 74, .45);
-  --bd-grad: linear-gradient(135deg, #0064FF 0%, #0096C7 100%);
+  --bd-grad: linear-gradient(135deg, #1866E2 0%, #0096C7 100%);
 }
 :root[data-credi-tema="dark"] {
   --bd-fondo: var(--D-fondo); --bd-papel: var(--D-papel); --bd-linea: var(--D-linea); --bd-tinta: var(--D-tinta); --bd-suave: var(--D-suave);
-  --bd-campo: var(--D-campo); --bd-sombra: 0 18px 34px -28px rgba(0, 0, 0, .8); --bd-grad: linear-gradient(135deg, #0064FF 0%, #0096C7 100%);
+  --bd-campo: var(--D-campo); --bd-sombra: 0 18px 34px -28px rgba(0, 0, 0, .8); --bd-grad: linear-gradient(135deg, #1866E2 0%, #0096C7 100%);
 }
 body { padding: 26px 18px 56px; background: var(--bd-fondo); color: var(--bd-tinta); }
 .bd { max-width: 1320px; }
@@ -237,7 +237,7 @@ body { padding: 26px 18px 56px; background: var(--bd-fondo); color: var(--bd-tin
 .pestanas { gap: 6px; margin-bottom: 18px; }
 .pestanas button { padding: 9px 16px; border-radius: 999px; background: var(--bd-papel); border: 1px solid var(--bd-linea); color: var(--bd-suave); font-weight: 600; box-shadow: none; transition: color .15s, background .15s, transform .15s; }
 .pestanas button:hover { color: var(--bd-tinta); transform: translateY(-1px); }
-.pestanas button[aria-selected="true"] { color: #FFFFFF; background: var(--bd-grad); border-color: transparent; box-shadow: 0 10px 22px -12px rgba(0, 100, 255, .9); }
+.pestanas button[aria-selected="true"] { color: #FFFFFF; background: var(--bd-grad); border-color: transparent; box-shadow: 0 10px 22px -12px rgba(24, 102, 226, .9); }
 .pestanas b { font-weight: 800; }
 /* Tarjetas */
 section { padding: 22px; background: var(--bd-papel); border: 1px solid var(--bd-linea); border-radius: 22px; box-shadow: var(--bd-sombra); }
@@ -246,7 +246,7 @@ section { padding: 22px; background: var(--bd-papel); border: 1px solid var(--bd
 button { padding: 9px 15px; border-radius: 12px; background: var(--bd-papel); border: 1px solid var(--bd-linea); color: var(--bd-tinta); font-weight: 600; transition: border-color .15s, transform .15s, box-shadow .15s; }
 button:hover { border-color: rgba(30, 48, 74, .22); transform: translateY(-1px); }
 button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(var(--marca-rgb, 0 150 199), .35); }
-.primario { padding: 10px 20px; border-radius: 999px; color: #FFFFFF; background: var(--bd-grad); border-color: transparent; font-weight: 700; box-shadow: 0 12px 26px -14px rgba(0, 100, 255, .95); }
+.primario { padding: 10px 20px; border-radius: 999px; color: #FFFFFF; background: var(--bd-grad); border-color: transparent; font-weight: 700; box-shadow: 0 12px 26px -14px rgba(24, 102, 226, .95); }
 .primario:hover { border-color: transparent; }
 .peligro { border-radius: 999px; }
 .barra input, .buscador input, .campo input, .campo select, .chat-form textarea, .chat-form input, .chat-form select, .ia-item textarea, .bloqueo input {
@@ -275,7 +275,7 @@ dialog::backdrop { background: rgba(10, 30, 60, .55); -webkit-backdrop-filter: b
 /* Pantalla de acceso: se conserva el degradado del sitio (css/12-esencia.css) y se pulen la tarjeta y el botón */
 .bloqueo form { border-radius: 26px; border: 1px solid rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .96); box-shadow: 0 40px 80px -30px rgba(10, 34, 70, .55); }
 :root[data-credi-tema="dark"] .bloqueo form { background: color-mix(in srgb, var(--D-papel) 94%, transparent); }
-body .bloqueo button[type="submit"] { padding: 12px 20px; border-radius: 999px; color: #FFFFFF; background: var(--bd-grad); border-color: transparent; font-weight: 700; box-shadow: 0 14px 28px -14px rgba(0, 100, 255, .95); }
+body .bloqueo button[type="submit"] { padding: 12px 20px; border-radius: 999px; color: #FFFFFF; background: var(--bd-grad); border-color: transparent; font-weight: 700; box-shadow: 0 14px 28px -14px rgba(24, 102, 226, .95); }
 .bq-lema { color: rgba(255, 255, 255, .78); }
 /* Sin barras de desplazamiento a la vista, igual que en el sitio */
 html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
