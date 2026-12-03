@@ -1895,6 +1895,8 @@
   }
   contenido.addEventListener("click", function (e) {
     var b = e.target.closest(".foto-btn"), acc = e.target.closest("[data-foto-acc]");
+    // (01-dic-2026, punto 27) La foto personal no se cambia «por cambiarla»: se hace en Configuración › Mi cuenta › Editar perfil
+    if (b && b.getAttribute("data-foto") === "cuenta") { abrirConfig("cuenta"); setTimeout(function () { try { cfgAviso("Toca «Editar perfil» para cambiar tu foto."); } catch (ex) {} }, 120); return; }
     if (b) {
       var menuF = b.parentNode.querySelector(".foto-menu");
       menuF.hidden = !menuF.hidden;
@@ -19746,7 +19748,7 @@
         (c.foto ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="cuenta">Quitar foto</button>' : '<small>JPG o PNG</small>') +
         '<input type="file" accept="image/*" hidden data-cfg-foto-arch="cuenta"></div>' +
       // (28-nov-2026) El perfil se muestra en modo lectura: «Editar perfil» habilita los campos y el botón pasa a «Guardar perfil»;
-      // al guardar (o cancelar) vuelve a «Editar perfil». La foto se cambia en cualquier momento.
+      // al guardar (o cancelar) vuelve a «Editar perfil». (01-dic-2026, punto 27) La foto también se cambia solo en modo «Editar perfil».
       '<fieldset class="mdl-grid cfg-grid cfg-lectura" id="cf-perfil-campos" disabled>' +
         // (01-dic-2026, punto 28) El nombre registrado no se cambia aquí: se pide a Soporte, que sigue su protocolo
         campo("cf-nombre", "Nombre", entrada("cf-nombre", nombre, ' maxlength="80" autocomplete="name" readonly aria-readonly="true" title="Para corregir tu nombre, escríbele a Soporte"') + '<p class="campo-ayuda">Para corregir tu nombre, escríbele a Soporte.</p>') +
@@ -20168,8 +20170,15 @@
     if ((b = t.closest("[data-cfg-ir]"))) { e.preventDefault(); var dest = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-ir")); if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if ((b = t.closest("[data-cfg-misdatos]"))) { guardarArchivo("mis-datos-credibarrio-" + ((window.CREDI_DB.miCuenta() || {}).id || "cuenta") + ".json", JSON.stringify(misDatosPersonales(), null, 2), { permitidoCliente: true, titulo: "Mis datos personales" }); return; }
     if ((b = t.closest("[data-cfg-baja]"))) { cfg.sec = "baja"; pintarConfig(); var d2 = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-baja")); if (d2) { d2.scrollIntoView({ block: "start" }); var i2 = d2.querySelector("input"); if (i2) i2.focus({ preventScroll: true }); } return; }
-    if ((b = t.closest("[data-cfg-foto]"))) { b.parentNode.querySelector("[data-cfg-foto-arch]").click(); return; }
+    if ((b = t.closest("[data-cfg-foto]"))) {
+      // (01-dic-2026, punto 27) Foto personal: solo con «Editar perfil» activo (el logo se cambia en la hoja del negocio)
+      var camposF = cfg.velo.querySelector("#cf-perfil-campos");
+      if (b.getAttribute("data-cfg-foto") === "cuenta" && camposF && camposF.disabled) { cfgAviso("Toca «Editar perfil» para cambiar tu foto.", true); return; }
+      b.parentNode.querySelector("[data-cfg-foto-arch]").click(); return;
+    }
     if ((b = t.closest("[data-cfg-foto-quitar]"))) {
+      var camposQ = cfg.velo.querySelector("#cf-perfil-campos");
+      if (b.getAttribute("data-cfg-foto-quitar") === "cuenta" && camposQ && camposQ.disabled) { cfgAviso("Toca «Editar perfil» para quitar tu foto.", true); return; }   // (punto 27)
       var q = b.getAttribute("data-cfg-foto-quitar");
       if (!confirm(q === "negocio" ? "¿Quitar el logo del negocio?" : "¿Quitar tu foto de perfil?")) return;
       try { window.CREDI_DB.cambiarFoto(q, "", cfg.negocio || NEGOCIO.id); cfgAviso("✓ Listo"); pintarConfig(); pintarAvatar(); } catch (ex) { cfgAviso(ex.message, true); }
