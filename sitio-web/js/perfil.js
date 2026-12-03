@@ -11155,11 +11155,12 @@
         mB.el.querySelector("#cx-ticket").addEventListener("click", function () { imprimirComprobante(venta, c || CLIENTE_MOSTRADOR); });
         // Enter cierra igual (foco en «Nueva venta»), pero la ventana queda arriba para que se lea el agradecimiento
         var nbB = mB.el.querySelector("[data-cerrar]"); if (nbB) setTimeout(function () { nbB.focus({ preventScroll: true }); mB.el.scrollTop = 0; }, 50);
-        if (window.CREDI_SONIDO && window.CREDI_SONIDO.caja) { try { window.CREDI_SONIDO.caja(); } catch (e) {} }
+        if (window.CREDI_SONIDO) { try { (window.CREDI_SONIDO.venta || window.CREDI_SONIDO.caja)(); } catch (e) {} }   // (punto 6) tono de venta
         cx = { items: [], cupon: null, cli: -1, visor: "", modo: "cant", paga: 0 }; try { liberarPuesto(); } catch (ePv) {}
         dibujar("caja");
         return;
       }
+      if (window.CREDI_SONIDO && window.CREDI_SONIDO.venta) { try { window.CREDI_SONIDO.venta(); } catch (eSv) {} }   // (01-dic-2026, punto 6) «Generar venta»
       var mOk = abrirModal('<div class="cx-listo"><div class="rc-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></div><h2>Venta ' + esc(venta.id) + ' cobrada</h2>' +
         '<p class="mdl-p">Total ' + pesos(t) + (venta.descuento ? " (cupón −" + pesos(venta.descuento.monto) + ")" : "") + ' · ' + (venta.pagos ? venta.pagos.map(function (x) { return x.medio + " " + pesos(x.monto); }).join(" + ") : venta.medio) + '</p>' + txtPedido +
         (venta.efectivo ? '<p class="cx-vuelto-grande">Vuelto: <b>' + pesos(vuelto) + '</b></p>' : '') +
@@ -17045,6 +17046,8 @@
     return { e: p.estado, i: p.items.map(function (z) { return z.sku + ":" + z.cantidad + ":" + (z.recogido ? 1 : 0); }).join("|"), c: (p.chat || []).length };
   }
   function avisoPedido(txt, ico) {
+    // (01-dic-2026, punto 6) Las compras con retiro tienen su propio tono (Configuración › Notificaciones)
+    if (rol === "negocio" && window.CREDI_SONIDO && window.CREDI_SONIDO.pedido) { try { window.CREDI_SONIDO.pedido(); } catch (eSp) {} }
     if (!pkAviso) { pkAviso = document.createElement("div"); pkAviso.className = "pk-toast"; pkAviso.setAttribute("role", "status"); }
     capaSobreTodo().appendChild(pkAviso);   // en pantalla completa el aviso va dentro de lo que se está mostrando
     pkAviso.innerHTML = '<span aria-hidden="true">' + (ico || "🛍") + '</span><div>' + txt + '</div><button type="button" aria-label="Ver pedidos">Ver</button>';
@@ -19618,7 +19621,12 @@
   var MONEDAS = [["CLP", "Peso chileno (CLP $)"], ["USD", "Dólar estadounidense (USD US$)"], ["EUR", "Euro (EUR €)"], ["ARS", "Peso argentino (ARS $)"], ["PEN", "Sol peruano (PEN S/)"], ["COP", "Peso colombiano (COP $)"], ["MXN", "Peso mexicano (MXN $)"], ["UF", "Unidad de fomento (UF)"]];
   var IDIOMAS = [["es-CL", "Español (Chile)"], ["es", "Español (Latinoamérica)"], ["en", "English (próximamente)"], ["pt", "Português (próximamente)"]];
   var PROFESIONES = ["Almacenero/a", "Comerciante", "Administrador/a", "Cajero/a", "Contador/a", "Emprendedor/a", "Vendedor/a", "Estudiante", "Dueño/a de casa", "Otro"];
-  var TONOS_TXT = { vidrio: "Vidrio (predeterminado de alertas)", gota: "Gota (predeterminado de mensajes)", caja: "Caja registradora", silencio: "Silencio" };
+  var TONOS_TXT = { vidrio: "Vidrio (predeterminado de alertas)", gota: "Gota (predeterminado de mensajes)", caja: "Caja registradora", emergencia: "Urgente (predeterminado de Soporte)", silencio: "Silencio" };
+  // (01-dic-2026, punto 6) Selector de tono con su botón «Probar»
+  function selectorTono(id, et, clave, lista, base) {
+    var v = (function () { try { return localStorage.getItem(clave) || base; } catch (e) { return base; } })();
+    return campo(id, et, '<div class="cfg-tono"><select id="' + id + '" data-cfg-tono="' + clave + '">' + opciones(lista.map(function (k) { return [k, TONOS_TXT[k]]; }), v) + '</select><button type="button" class="rc-sec" data-cfg-probar="' + id + '">Probar</button></div>');
+  }
   var DEPARTAMENTOS = ["Caja y ventas", "Bodega e inventario", "Cobranza", "Atención al cliente", "Reparto y pedidos", "Administración", "Contabilidad", "Otro"];
   var PERMISOS = [
     ["Ventas", [["ventas.registrar", "Registrar ventas"], ["ventas.modificar", "Modificar ventas"], ["ventas.anular", "Anular ventas y devoluciones"], ["libro.editar", "Editar el Libro diario (asientos manuales y correcciones)"], ["caja.abrir", "Abrir y cerrar caja (solo Encargado de ventas)"], ["cupones.aplicar", "Aplicar cupones y descuentos"]]],
@@ -19812,9 +19820,18 @@
     h += '<section class="cfg-bloque" id="cf-notif"><h4>Notificaciones</h4>' +
       '<div class="cfg-fila"><div><b>Detalle de las notificaciones</b><small>Básico: solo el título. Completo: el título con todo el detalle.</small></div>' +
         segmentado("cf-nmodo", [["basico", "Básico"], ["completo", "Completo"]], (function () { try { return localStorage.getItem("credi_notif_modo") || nt.modo || "completo"; } catch (e) { return "completo"; } })()) + '</div>' +
+      // (01-dic-2026, punto 6) Sonidos: activar o desactivar y volumen, aquí mismo
+      '<div class="cfg-fila"><div><b>Sonidos</b><small>Activa o desactiva todos los sonidos de CREDIBARRIO en este equipo.</small></div>' +
+        segmentado("cf-sonido", [["on", "Activados"], ["off", "Desactivados"]], window.CREDI_SONIDO && !window.CREDI_SONIDO.activo() ? "off" : "on") + '</div>' +
+      '<div class="cfg-fila"><div><b>Volumen</b><small>De 0 a 100. Se aplica a todos los tonos.</small></div><div class="cfg-volumen" style="display:flex;align-items:center;gap:10px;min-width:220px">' +
+        '<input type="range" id="cf-volumen" min="0" max="100" step="5" value="' + (window.CREDI_SONIDO && window.CREDI_SONIDO.volumen ? window.CREDI_SONIDO.volumen() : 80) + '" aria-label="Volumen de los sonidos" style="flex:1">' +
+        '<b id="cf-volumen-v">' + (window.CREDI_SONIDO && window.CREDI_SONIDO.volumen ? window.CREDI_SONIDO.volumen() : 80) + '</b></div></div>' +
       '<div class="mdl-grid cfg-grid">' +
         campo("cf-tono-m", "Tono de los mensajes", '<div class="cfg-tono"><select id="cf-tono-m" data-cfg-tono="credi_tono_mensajes">' + opciones(["gota", "vidrio", "caja", "silencio"].map(function (k) { return [k, TONOS_TXT[k]]; }), (function () { try { return localStorage.getItem("credi_tono_mensajes") || nt.mensajes || "gota"; } catch (e) { return "gota"; } })()) + '</select><button type="button" class="rc-sec" data-cfg-probar="cf-tono-m">Probar</button></div>') +
         campo("cf-tono-a", "Tono de las alertas", '<div class="cfg-tono"><select id="cf-tono-a" data-cfg-tono="credi_tono_alertas">' + opciones(["vidrio", "gota", "caja", "silencio"].map(function (k) { return [k, TONOS_TXT[k]]; }), (function () { try { return localStorage.getItem("credi_tono_alertas") || nt.alertas || "vidrio"; } catch (e) { return "vidrio"; } })()) + '</select><button type="button" class="rc-sec" data-cfg-probar="cf-tono-a">Probar</button></div>') +
+        selectorTono("cf-tono-s", "Tono de las alertas de Soporte", "credi_tono_soporte", ["emergencia", "vidrio", "gota", "caja", "silencio"], "emergencia") +
+        (rol === "negocio" ? selectorTono("cf-tono-p", "Tono de las compras con retiro", "credi_tono_pedidos", ["vidrio", "gota", "caja", "emergencia", "silencio"], "vidrio") +
+          selectorTono("cf-tono-v", "Tono al generar una venta", "credi_tono_venta", ["caja", "vidrio", "gota", "silencio"], "caja") : '') +
       '</div></section>';
     return h;
   }
@@ -20255,6 +20272,8 @@
       if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ tema: tema, menuLado: lado }); } catch (ex) {}
       cfgAviso("✓ Apariencia guardada"); return;
     }
+    if (t.name === "cf-sonido") { if (window.CREDI_SONIDO) window.CREDI_SONIDO.activar(t.value === "on"); cfgAviso(t.value === "on" ? "✓ Sonidos activados" : "Sonidos desactivados"); return; }
+    if (t.id === "cf-volumen") { try { localStorage.setItem("credi_volumen", t.value); } catch (ex) {} var vv = cfg.velo.querySelector("#cf-volumen-v"); if (vv) vv.textContent = t.value; if (window.CREDI_SONIDO) window.CREDI_SONIDO.probar("vidrio"); cfgAviso("✓ Volumen " + t.value); return; }
     if (t.name === "cf-acento") {
       aplicarAcento(t.value);
       if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ acento: t.value }); } catch (ex) {}

@@ -12,6 +12,15 @@
   function activo() { try { return localStorage.getItem(CLAVE) !== "off"; } catch (e) { return true; } }
   function activar(si) { try { localStorage.setItem(CLAVE, si ? "on" : "off"); } catch (e) {} }
 
+  // (01-dic-2026, punto 6) VOLUMEN GENERAL (Configuración › Notificaciones): todos los sonidos salen por un mismo control
+  // de volumen, de 0 a 100 (credi_volumen). Con 0 o con el sonido desactivado no suena nada.
+  var maestroNodo = null;
+  function volumen() { var v = 80; try { var g = localStorage.getItem("credi_volumen"); if (g !== null && g !== "") v = Number(g); } catch (e) {} return Math.max(0, Math.min(100, isNaN(v) ? 80 : v)); }
+  function maestro(c) {
+    if (!maestroNodo || maestroNodo.context !== c) { maestroNodo = c.createGain(); maestroNodo.connect(c.destination); }
+    maestroNodo.gain.value = volumen() / 80;   // 80 = el volumen de siempre
+    return maestroNodo;
+  }
   function contexto() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
@@ -49,7 +58,7 @@
     var t = c.currentTime + 0.02, sal = c.createGain(), eco = c.createDelay(), ecoVol = c.createGain();
     sal.gain.value = 0.55;
     eco.delayTime.value = 0.11; ecoVol.gain.value = 0.22;   // eco breve que da "espacio"
-    sal.connect(c.destination); sal.connect(eco); eco.connect(ecoVol); ecoVol.connect(c.destination);
+    sal.connect(maestro(c)); sal.connect(eco); eco.connect(ecoVol); ecoVol.connect(maestro(c));
     gota(c, sal, t, 784, 0.22, 0.32);          // sol
     gota(c, sal, t + 0.09, 1175, 0.26, 0.30);  // re (quinta arriba)
     // destello: nota aguda con trémolo rápido
@@ -80,7 +89,7 @@
       env.gain.setValueAtTime(0.0001, ini);
       env.gain.exponentialRampToValueAtTime(g[3], ini + 0.012);
       env.gain.exponentialRampToValueAtTime(0.0001, ini + 0.16);
-      o.connect(env); env.connect(c.destination);
+      o.connect(env); env.connect(maestro(c));
       o.start(ini); o.stop(ini + 0.18);
     });
   }
@@ -97,7 +106,7 @@
     env.gain.exponentialRampToValueAtTime(0.16, t + 0.05);
     env.gain.setValueAtTime(0.16, fin - 0.12);
     env.gain.exponentialRampToValueAtTime(0.0001, fin);
-    filtro.connect(env); env.connect(c.destination);
+    filtro.connect(env); env.connect(maestro(c));
     // Dos osciladores levemente desafinados: sirena "ancha"
     [0, 7].forEach(function (desaf) {
       var o = c.createOscillator();
@@ -116,7 +125,7 @@
     bv.gain.setValueAtTime(0.0001, fin);
     bv.gain.exponentialRampToValueAtTime(0.07, fin + 0.01);
     bv.gain.exponentialRampToValueAtTime(0.0001, fin + 0.16);
-    b.connect(bv); bv.connect(c.destination); b.start(fin); b.stop(fin + 0.18);
+    b.connect(bv); bv.connect(maestro(c)); b.start(fin); b.stop(fin + 0.18);
   }
 
   // Icono de altavoz: normal si el sonido está activado, tachado si está silenciado
@@ -134,7 +143,7 @@
     if (!c || c.state !== "running") return;
     ultimo.caja = Date.now();
     var t = c.currentTime + 0.02, salida = c.createGain();
-    salida.gain.value = 0.55; salida.connect(c.destination);
+    salida.gain.value = 0.55; salida.connect(maestro(c));
     // 1) Golpe corto del cajón (ruido filtrado)
     var largo = Math.floor(c.sampleRate * 0.09), buf = c.createBuffer(1, largo, c.sampleRate), d = buf.getChannelData(0);
     for (var i = 0; i < largo; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / largo, 3);
@@ -158,12 +167,17 @@
   }
   // Tonos elegidos en Configuración › Mi cuenta › Notificaciones (guardados en este navegador):
   // «credi_tono_alertas» para los avisos y «credi_tono_mensajes» para el chat. Valores: vidrio, gota, caja, silencio.
-  var TONOS = { vidrio: aviso, gota: gota_, caja: caja, silencio: function () {} };
+  var TONOS = { vidrio: aviso, gota: gota_, caja: caja, emergencia: emergencia, silencio: function () {} };
   function tonoDe(clave, base) { var v = ""; try { v = localStorage.getItem(clave) || ""; } catch (e) {} return TONOS[v] || base; }
   function avisoElegido() { return tonoDe("credi_tono_alertas", aviso)(); }
   function mensajeElegido() { return tonoDe("credi_tono_mensajes", gota_)(); }
+  // (01-dic-2026, punto 6) Un tono para cada tipo: alertas de Soporte, compras con retiro y venta generada
+  function soporteElegido() { return tonoDe("credi_tono_soporte", emergencia)(); }
+  function pedidoElegido() { return tonoDe("credi_tono_pedidos", aviso)(); }
+  function ventaElegida() { return tonoDe("credi_tono_venta", caja)(); }
   // Probar un tono desde la configuración (suena aunque se haya tocado otro hace poco)
   function probar(nombre) { ultimo = { aviso: 0, gota: 0, emergencia: 0, caja: 0 }; (TONOS[nombre] || aviso)(); }
   window.CREDI_SONIDO = { aviso: avisoElegido, gota: mensajeElegido, emergencia: emergencia, caja: caja, activo: activo, activar: activar, icono: icono,
-    probar: probar, TONOS: ["vidrio", "gota", "caja", "silencio"] };
+    soporte: soporteElegido, pedido: pedidoElegido, venta: ventaElegida, volumen: volumen,
+    probar: probar, TONOS: ["vidrio", "gota", "caja", "emergencia", "silencio"] };
 })();

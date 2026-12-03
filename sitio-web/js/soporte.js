@@ -88,7 +88,7 @@
     var llegan = cuentaOida === c.id ? avisos.filter(function (a) { return clavesAntes.indexOf(a.clave) < 0; }) : [];
     if (llegan.length && window.CREDI_SONIDO) {
       // Sirena solo cuando un ejecutivo toma la emergencia; los mensajes de la conversación suenan como un chat normal
-      if (llegan.some(function (a) { return a.convTipo === "emergencia" && a.tipo === "tomado"; })) window.CREDI_SONIDO.emergencia(); else window.CREDI_SONIDO.gota();
+      if (llegan.some(function (a) { return a.convTipo === "emergencia" && a.tipo === "tomado"; })) (window.CREDI_SONIDO.soporte || window.CREDI_SONIDO.emergencia)(); else window.CREDI_SONIDO.gota();
     }
     cuentaOida = c.id; clavesAntes = claves;
     var bn = $("soporte-n"); bn.hidden = !n; bn.textContent = n > 9 ? "9+" : String(n);
@@ -289,7 +289,7 @@
       var c = cuenta(), motivo = m.getAttribute("data-motivo");
       if (!confirm("¿Abrir una emergencia por «" + motivo + "»? El equipo recibirá una alerta inmediata.")) return;
       abrir("chat", DB.abrirConversacion({ cuenta: c.id, tipo: "emergencia", de: "usuario", autor: c.titulo || c.nombre, motivo: motivo }));
-      if (window.CREDI_SONIDO) window.CREDI_SONIDO.emergencia();
+      if (window.CREDI_SONIDO) (window.CREDI_SONIDO.soporte || window.CREDI_SONIDO.emergencia)();
     }
   });
 
