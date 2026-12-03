@@ -1,5 +1,5 @@
 /* ===== Pantalla de inicio: azul a pantalla completa con el logo =====
-   (12-nov-2026) Reemplaza a la bienvenida animada de 5 s. Mismo azul (#0064FF) y mismo logo que la pantalla que
+   (12-nov-2026) Reemplaza a la bienvenida animada de 5 s. Mismo azul (var(--marca)) y mismo logo que la pantalla que
    muestra el teléfono al abrir la app instalada (manifest.webmanifest › background_color), para que se vean como una
    sola. El azul cubre toda la pantalla, incluidas las zonas de la muesca y la barra inferior. */
 .bienvenida {
@@ -19,7 +19,7 @@ html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
    Línea de tiempo (7 s): 0–1,5 s vórtice de luz y partículas que colapsan · 1,4 s destello · 1,3–2,3 s el logo aparece
    desenfocado y se enfoca · 1,9–2,7 s el ojo despierta (se abre a medias, duda, termina de abrir) y la pupila se contrae
    con la luz · 3,4 s y 4 s mira con dos saltos cortos · 5 s parpadeo natural (cierra rápido, abre más lento) · luego calma. */
-.bienvenida { --bv-dura: 7s; cursor: pointer; background: radial-gradient(120% 90% at 50% 42%, #0064FF 0%, #0064FF 50%, #071E40 100%); }
+.bienvenida { --bv-dura: 7s; cursor: pointer; background: radial-gradient(120% 90% at 50% 42%, var(--marca) 0%, var(--marca) 50%, #071E40 100%); }
 /* Viñeta y grano de película */
 .bienvenida::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(75% 65% at 50% 45%, transparent 55%, rgba(0, 8, 20, .55) 100%); }
 .bienvenida::after { content: ""; position: absolute; inset: -40px; pointer-events: none; z-index: 2; opacity: .07;
@@ -28,7 +28,7 @@ html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
 @keyframes bv-grano { 0% { transform: translate(0, 0); } 25% { transform: translate(-12px, 8px); } 50% { transform: translate(10px, -6px); } 75% { transform: translate(-6px, -12px); } 100% { transform: translate(0, 0); } }
 .bv-fondo-anim { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .bv-fondo-anim i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; filter: blur(60px); opacity: .3; animation: bv-flota 10s ease-in-out infinite alternate; will-change: transform; }
-.bv-fondo-anim i:nth-child(1) { left: -20vmax; top: -25vmax; background: #0064FF; }
+.bv-fondo-anim i:nth-child(1) { left: -20vmax; top: -25vmax; background: var(--marca); }
 .bv-fondo-anim i:nth-child(2) { right: -25vmax; bottom: -30vmax; background: #5B21B6; animation-delay: -3s; }
 .bv-fondo-anim i:nth-child(3) { left: 30%; top: 60%; width: 30vmax; height: 30vmax; background: #0EA5E9; opacity: .16; animation-delay: -6s; }
 @keyframes bv-flota { to { transform: translate(6vmax, 4vmax) scale(1.08); } }
@@ -126,7 +126,7 @@ html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
 .pub.pub-entra { opacity: 1; }
 .pub.pub-sale { opacity: 0; }
 .pub-caja { position: relative; width: min(94vw, 540px); max-height: 92vh; overflow: hidden auto; border-radius: 26px;
-  background: linear-gradient(158deg, #0A1C38 0%, #0064FF 46%, #0A316B 100%);
+  background: linear-gradient(158deg, #0A1C38 0%, var(--marca) 46%, #0A316B 100%);
   box-shadow: 0 42px 90px -30px rgba(4, 20, 44, .95), inset 0 0 0 1px rgba(255, 255, 255, .09);
   transform: translateY(20px) scale(.96); opacity: 0;
   transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .45s ease; }
@@ -171,7 +171,7 @@ html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
 .pub-chips li { padding: 6px 12px; border-radius: 999px; font-size: .75rem; font-weight: 600; color: #DCEAFF;
   background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
 .pub-acc { display: grid; justify-items: center; gap: 10px; }
-.pub-btn { min-height: 48px; padding: 0 30px; border: 0; border-radius: 999px; background: #FFFFFF; color: #0064FF;
+.pub-btn { min-height: 48px; padding: 0 30px; border: 0; border-radius: 999px; background: #FFFFFF; color: var(--marca);
   font: inherit; font-size: .9375rem; font-weight: 800; cursor: pointer; box-shadow: 0 16px 34px -16px rgba(0, 0, 0, .95); transition: transform .15s, box-shadow .15s; }
 .pub-btn:hover { transform: translateY(-2px); box-shadow: 0 22px 40px -16px rgba(0, 0, 0, .95); }
 .pub-no { padding: 4px 8px; border: 0; background: transparent; color: rgba(255, 255, 255, .66); font: inherit; font-size: .8125rem; cursor: pointer; text-decoration: underline; }

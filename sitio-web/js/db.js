@@ -1238,7 +1238,7 @@
   // país/región/comuna, apariencia (tema y lado del menú), idioma, zona horaria, moneda y notificaciones.
   // No son datos de acceso: no usan la regla de 7 días. Se guardan en «dueno.ajustes» (todos sus negocios) o «cliente.ajustes».
   var AJUSTES_CUENTA = ["nacimiento", "profesion", "direccion", "redes", "genero", "pais", "region", "comuna", "tema", "menuLado",
-    "idioma", "zona", "moneda", "notif", "modoUso"];
+    "idioma", "zona", "moneda", "notif", "modoUso", "acento"];
   function guardarAjustesCuenta(cambios) {
     var s = leerSesion();
     if (!s) throw new Error("Inicia sesión para guardar tus ajustes.");

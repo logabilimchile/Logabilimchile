@@ -4014,6 +4014,9 @@
   // Colores de los gráficos: los de la marca (azul, tinta y plomos). Rojo y verde solo cuando significan algo
   // (vencido o moroso / al día o recuperado), como en las apps de finanzas.
   var TB_TONOS = ["#0064FF", "#111D2E", "#7CA1D9", "#8A91A8", "#B7CCEB", "#D3D7E1"];
+  // (01-dic-2026) El primer tono de los gráficos es el color de interfaz elegido (azul, rosado, amarillo, verde o morado)
+  function colorMarca() { try { return getComputedStyle(document.documentElement).getPropertyValue("--marca").trim() || "#0064FF"; } catch (e) { return "#0064FF"; } }
+  Object.defineProperty(TB_TONOS, 0, { get: colorMarca, enumerable: true });
   function tbTono(et, i) {
     var s = String(et || "").toLowerCase();
     if (/moros/.test(s)) return "#8E2A25";   // moroso: rojo más oscuro que vencido, para distinguirlos
@@ -4061,7 +4064,7 @@
     var top = serie.filter(function (x) { return x.val > 0; }).sort(function (a, b) { return b.val - a.val; }).slice(0, 3);
     var tope = top[0].val || 1;
     return '<span class="mini mini-rank" role="img" aria-label="Los primeros del ranking">' + top.map(function (x, i) {
-      return '<span class="mini-fila" style="color:' + ["#0064FF", "#7CA1D9", "#A9AFC2"][i] + '"><span class="mini-et"><span>' + esc(x.et) + '</span><b>' + esc(x.txt) + '</b></span>' +
+      return '<span class="mini-fila" style="color:' + [colorMarca(), "#7CA1D9", "#A9AFC2"][i] + '"><span class="mini-et"><span>' + esc(x.et) + '</span><b>' + esc(x.txt) + '</b></span>' +
         '<span class="mini-pista"><i style="width:' + Math.max(4, Math.round(x.val / tope * 100)) + '%"></i></span></span>';
     }).join("") + '</span>';
   }
@@ -19550,6 +19553,7 @@
     try {
       if (a.tema && !localStorage.getItem("credi_modo")) localStorage.setItem("credi_modo", a.tema);
       if (a.menuLado && !localStorage.getItem("credi_menu_lado")) localStorage.setItem("credi_menu_lado", a.menuLado);
+      if (a.acento && !localStorage.getItem("credi_acento")) aplicarAcento(a.acento);   // (01-dic-2026) color de la interfaz de la cuenta
       if (a.notif) {
         if (a.notif.modo && !localStorage.getItem("credi_notif_modo")) localStorage.setItem("credi_notif_modo", a.notif.modo);
         if (a.notif.alertas && !localStorage.getItem("credi_tono_alertas")) localStorage.setItem("credi_tono_alertas", a.notif.alertas);
@@ -19642,6 +19646,17 @@
   function opciones(l, sel) { return l.map(function (o) { var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (v === sel ? " selected" : "") + '>' + esc(t) + '</option>'; }).join(""); }
   function campo(id, et, html, cls) { return '<div class="campo' + (cls ? " " + cls : "") + '"><label for="' + id + '">' + et + '</label>' + html + '</div>'; }
   function entrada(id, val, extra) { return '<input id="' + id + '" value="' + esc(val == null ? "" : val) + '"' + (extra || "") + '>'; }
+  var ACENTOS = [["azul", "Azul", "#0064FF"], ["rosado", "Rosado", "#E0307A"], ["amarillo", "Amarillo", "#B97F00"], ["verde", "Verde", "#11935A"], ["morado", "Morado", "#7440E0"]];
+  function segmentoColores(sel) {
+    return '<div class="cfg-seg cfg-colores" role="radiogroup" aria-label="Color de la interfaz" style="flex-wrap:wrap">' + ACENTOS.map(function (o) {
+      return '<label><input type="radio" name="cf-acento" value="' + o[0] + '"' + (o[0] === sel ? " checked" : "") + '><span><i aria-hidden="true" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + o[2] + ';margin-right:6px;vertical-align:-2px"></i>' + o[1] + '</span></label>';
+    }).join("") + '</div>';
+  }
+  function aplicarAcento(ac) {
+    ac = /^(rosado|amarillo|verde|morado)$/.test(ac || "") ? ac : "azul";
+    try { localStorage.setItem("credi_acento", ac); } catch (e) {}
+    if (ac === "azul") document.documentElement.removeAttribute("data-credi-acento"); else document.documentElement.setAttribute("data-credi-acento", ac);
+  }
   function segmentado(nombre, l, sel) {
     return '<div class="cfg-seg" role="radiogroup">' + l.map(function (o) { return '<label><input type="radio" name="' + nombre + '" value="' + o[0] + '"' + (o[0] === sel ? " checked" : "") + '><span>' + (o[2] ? icono(o[2]) : '') + o[1] + '</span></label>'; }).join("") + '</div>';
   }
@@ -19765,6 +19780,9 @@
     h += '<section class="cfg-bloque" id="cf-personal"><h4>Personalización</h4>' +
       '<div class="cfg-fila"><div><b>Apariencia</b><small>Claro, oscuro o según el equipo (automático).</small></div>' + segmentado("cf-tema", [["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "auto"]], modo) + '</div>' +
       '<div class="cfg-fila"><div><b>Ubicación del menú</b><small>A la izquierda (predeterminado) o a la derecha.</small></div>' + segmentado("cf-lado", [["izquierda", "Izquierda", "ladoIzq"], ["derecha", "Derecha", "ladoDer"]], lado) + '</div>' +
+      // (01-dic-2026, pedido del dueño y punto 4) Color de la interfaz: lo que es azul pasa al color elegido
+      '<div class="cfg-fila"><div><b>Color de la interfaz</b><small>El color de los botones, los íconos y lo destacado. Se guarda en tu cuenta.</small></div>' +
+        segmentoColores((function () { try { return localStorage.getItem("credi_acento") || a.acento || "azul"; } catch (e) { return "azul"; } })()) + '</div>' +
       (rol === "negocio" ? '<div class="cfg-fila"><div><b>Modo de uso</b><small>Básico: el menú muestra solo lo del día a día (caja, pedidos, productos, clientes y fiado). No se pierde nada: lo demás se abre desde el buscador o con «Ver todas las secciones».</small></div>' +
         segmentado("cf-uso", [["basico", "Básico"], ["completo", "Completo"]], modoBasico() ? "basico" : "completo") + '</div>' : '') +
       '<div class="mdl-grid cfg-grid">' +
@@ -20236,6 +20254,14 @@
       // (con cuenta de trabajador queda solo en este equipo: los ajustes de la cuenta son del administrador)
       if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ tema: tema, menuLado: lado }); } catch (ex) {}
       cfgAviso("✓ Apariencia guardada"); return;
+    }
+    if (t.name === "cf-acento") {
+      aplicarAcento(t.value);
+      if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ acento: t.value }); } catch (ex) {}
+      // Los íconos y gráficos ya dibujados toman el color al volver a cargar: se recarga dejando Configuración abierta aquí
+      try { sessionStorage.setItem("credi_refresco", JSON.stringify({ h: location.hash.replace(/^#/, ""), t: Date.now(), cfg: "cuenta" })); } catch (ex) {}
+      setTimeout(function () { location.reload(); }, 150);
+      return;
     }
     if (t.name === "cf-uso") {
       cambiarModoUso(t.value);

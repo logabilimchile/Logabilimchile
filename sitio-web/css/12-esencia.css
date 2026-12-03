@@ -461,7 +461,7 @@ em, cite, .in-titulo em { font-style: normal !important; }
 /* ===================== Pedidos para retiro (pickup) ===================== */
 .pk-kpis .pk-kpi .val { font-size: 1.5rem; }
 /* (28-nov-2026) Estado del pedido con borde fino completo, sin franja lateral */
-.pk-k-solicitado { border-color: rgba(244, 162, 97, .65) !important; } .pk-k-preparacion { border-color: rgba(0, 100, 255, .35) !important; }
+.pk-k-solicitado { border-color: rgba(244, 162, 97, .65) !important; } .pk-k-preparacion { border-color: rgba(var(--marca-rgb), .35) !important; }
 .pk-k-listo { border-color: rgba(31, 138, 76, .55) !important; } .pk-k-retirado { border-color: rgba(11, 42, 60, .25) !important; }
 .pk-tabs { margin: 14px 0 10px; }
 .pk-lista { display: grid; gap: 14px; margin-bottom: 14px; }

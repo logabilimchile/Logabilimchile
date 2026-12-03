@@ -583,12 +583,15 @@
 // a recalcular los estilos de toda la página: cambiar de sección tardaba 8–10 s y en el teléfono parecía congelado.
 // Un ícono ya teñido que solo se mueve de lugar no se vuelve a procesar.
 (function () {
-  var AZUL = [0, 100, 255], TINTA = [17, 19, 46], CORTE = 0.7, BANDAS = 8, NS = "http://www.w3.org/2000/svg";
+  // (01-dic-2026) El final del trazo toma el color de interfaz elegido (--marca-rgb), no siempre el azul
+  function leerAzul() { try { var v = getComputedStyle(document.documentElement).getPropertyValue("--marca-rgb").match(/\d+/g); return v && v.length >= 3 ? [+v[0], +v[1], +v[2]] : [0, 100, 255]; } catch (e) { return [0, 100, 255]; } }
+  var AZUL = null, TINTA = [17, 19, 46], CORTE = 0.7, BANDAS = 8, NS = "http://www.w3.org/2000/svg";
   var FORMAS = "path,circle,rect,line,polyline,polygon,ellipse";
   var mezclaCSS = window.CSS && CSS.supports && CSS.supports("color", "color-mix(in srgb, red 50%, blue)");
   function rgb(s) { var m = String(s).match(/[\d.]+/g); return m && m.length >= 3 ? [+m[0], +m[1], +m[2]] : null; }
   function tono(tinta, t, usarActual) {
-    if (usarActual && mezclaCSS) return "color-mix(in srgb, #0064FF " + Math.round(t * 100) + "%, currentColor)";
+    if (usarActual && mezclaCSS) return "color-mix(in srgb, var(--marca, #0064FF) " + Math.round(t * 100) + "%, currentColor)";
+    if (!AZUL) AZUL = leerAzul();   // se lee al primer uso, con el CSS ya cargado
     return "rgb(" + tinta.map(function (v, i) { return Math.round(v + (AZUL[i] - v) * t); }).join(",") + ")";
   }
   function originales(svg) {

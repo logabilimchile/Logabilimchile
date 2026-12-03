@@ -9,6 +9,8 @@
   var oscuro = modo === "oscuro" || (modo === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.setAttribute("data-credi-modo", oscuro ? "oscuro" : "claro");
   document.documentElement.setAttribute("data-menu-lado", lado === "derecha" ? "derecha" : "izquierda");
+  // (01-dic-2026) Color de la interfaz elegido en Personalización (azul, rosado, amarillo, verde o morado)
+  try { var ac = localStorage.getItem("credi_acento"); if (/^(rosado|amarillo|verde|morado)$/.test(ac || "")) document.documentElement.setAttribute("data-credi-acento", ac); } catch (e) {}
   try { if (localStorage.getItem("credi_notif_modo") === "basico") document.documentElement.classList.add("notif-basico"); } catch (e) {}
   // (29-nov-2026) Al refrescar estando en el perfil, la página espera a la nube antes de dibujar el perfil y mientras
   // tanto se veía el inicio. Con la sesión abierta (misma regla de 3 días de js/db.js) se tapa el inicio desde el
