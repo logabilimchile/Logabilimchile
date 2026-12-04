@@ -1,4 +1,4 @@
-// ===== Sonidos propios de CREDIBARRIO =====
+// ===== Sonidos propios de Logabilim =====
 // Se generan en el momento con Web Audio (no hay archivos de audio):
 //  · aviso()      → firma sonora de las notificaciones: dos gotas de "vidrio" que suben y un destello final.
 //  · gota()       → mensajes del chat normal de soporte: dos gotas cortas (tipo mensajería).

@@ -1,4 +1,4 @@
-/* ===================== Esencia CREDIBARRIO ===================== *
+/* ===================== Esencia Logabilim ===================== *
    Aspecto claro y sereno: fondo blanco cálido con un cielo suave celeste-lila-durazno, tarjetas de vidrio
    con bordes muy redondeados, botones tipo píldora, una sola tipografía: Montserrat (la misma familia de letra del logo)
    y el color de marca #0096C7. Se aplica al inicio, las páginas, el registro, el perfil y la base de datos. */
@@ -30,7 +30,7 @@ button[type="submit"], .rc-btn, .reg-primario {
   transition: background .15s ease, transform .15s ease;
 }
 button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: var(--marca-oscura) !important; filter: none; }
-.rc-sec, .reg-secundario { border-radius: 999px !important; background: #fff !important; border: 1px solid var(--campo-borde) !important; color: var(--tinta) !important; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.rc-sec, .reg-secundario { border-radius: var(--ds-radio-control, 10px) !important; background: #fff !important; border: 1px solid var(--campo-borde) !important; color: var(--tinta) !important; text-transform: none; letter-spacing: 0; font-weight: 500; }
 .rc-sec:hover, .reg-secundario:hover { border-color: var(--marca) !important; color: var(--marca-oscura) !important; }
 
 .db-card, .pg-card, .perfil-tarjeta, .mdl, .reg-eleccion, .cuenta-lista, .pf-resultados, .soporte-menu, .rc-pop {
@@ -76,7 +76,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 
 
 .inicio .barra-der { justify-self: end; display: flex; align-items: center; gap: 8px; margin: 0; }
-.in-ingresar { padding: 8px 16px; font-size: .875rem; font-weight: 600; color: var(--tinta); text-decoration: none; border-radius: 999px; background: #fff; border: 1px solid rgba(11, 42, 60, .1); box-shadow: var(--sombra-chica); }
+.in-ingresar { padding: 8px 16px; font-size: .875rem; font-weight: 600; color: var(--tinta); text-decoration: none; border-radius: var(--ds-radio-control, 10px); background: #fff; border: 1px solid rgba(11, 42, 60, .1); box-shadow: var(--sombra-chica); }
 .in-ingresar:hover { border-color: var(--marca); color: var(--marca-oscura); }
 
 
@@ -133,8 +133,8 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
 .inicio .acceso { width: 100% !important; margin: 0 !important; padding: 20px 20px 16px; border-radius: 28px; background: rgba(255, 255, 255, .78);
   border: 1px solid var(--vidrio-borde); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 30px 70px -34px rgba(11, 42, 60, .45); }
 .inicio .acceso h2 { font-family: var(--serif); font-weight: 700; font-size: 1.75rem; text-transform: none; letter-spacing: 0; }
-.inicio .selector { padding: 4px; border-radius: 999px !important; background: #EEF3F5 !important; border: 0 !important; }
-.inicio .selector label { border-bottom: 0 !important; margin: 0; border-radius: 999px !important; font-size: .75rem; text-transform: none; letter-spacing: 0; }
+.inicio .selector { padding: 4px; border-radius: 12px !important; background: #EEF3F5 !important; border: 0 !important; }
+.inicio .selector label { border-bottom: 0 !important; margin: 0; border-radius: 8px !important; font-size: .75rem; text-transform: none; letter-spacing: 0; }
 .inicio #rol-negocio:checked ~ .selector label[for="rol-negocio"], .inicio #rol-cliente:checked ~ .selector label[for="rol-cliente"] { background: #fff; color: var(--tinta); box-shadow: var(--sombra-chica); }
 .inicio .acceso .campo-ayuda { font-size: .6875rem; }
 
@@ -182,7 +182,7 @@ button[type="submit"]:hover, .rc-btn:hover, .reg-primario:hover { background: va
   background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
   border-left: 1px solid rgba(11, 42, 60, .06);
 }
-.reg-boton { border-radius: 999px !important; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.reg-boton { border-radius: var(--ds-radio-control, 10px) !important; text-transform: none; letter-spacing: 0; font-weight: 600; }
 .reg-boton[aria-pressed="true"] { background: var(--marca) !important; }
 .registro-cuerpo:not(.eligio) .registro-titulo { font-size: clamp(2.2rem, 4.6vw, 3.6rem) !important; line-height: 1; }
 .reg-estas { font-size: clamp(1.8rem, 3vw, 2.6rem) !important; line-height: 1.05; }
@@ -406,7 +406,7 @@ em, cite, .in-titulo em { font-style: normal !important; }
 .cx-envoltura.completa .cx-teclado { flex: 1 1 auto !important; min-height: 0; grid-auto-rows: minmax(30px, 1fr) !important; }
 .cx-teclado button { font-size: clamp(1.05rem, 2.4vh, 1.45rem) !important; }
 
-/* ===================== Asistente IA: botón con el símbolo de CREDIBARRIO (la «O» entre paréntesis) y destello azul ===================== */
+/* ===================== Asistente IA: botón con el símbolo de Logabilim (la «O» entre paréntesis) y destello azul ===================== */
 .ia-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px; border-radius: 999px; border: 1px solid rgba(0, 150, 199, .25);
   background: linear-gradient(135deg, #fff, #E3F5FB); color: var(--tinta); font: inherit; font-size: .8125rem; font-weight: 700; cursor: pointer; flex-shrink: 0;
   box-shadow: 0 6px 18px -10px rgba(0, 150, 199, .7); transition: transform .15s ease, box-shadow .15s ease; }

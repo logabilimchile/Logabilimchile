@@ -256,7 +256,8 @@
    recorta todo el logo y estas capas pintan solo el recuadro de cada punto (posiciones medidas sobre la máscara);
    se usan con background-image + --logo-puntos-pos/--logo-puntos-tam para no tocar el color de fondo de cada regla.
    --logo-puntos: azul de marca #1866E2, fijo aunque cambie el color de la interfaz (logo oscuro sobre blanco) · --logo-puntos-tinta: casi negro (logo blanco sobre azul) */
-:root { --logo-puntos: linear-gradient(#1866E2, #1866E2), linear-gradient(#1866E2, #1866E2); --logo-puntos-tinta: linear-gradient(#0B0B0B, #0B0B0B), linear-gradient(#0B0B0B, #0B0B0B); --logo-puntos-pos: 76.73% 20.58%, 85.14% 20.58%; --logo-puntos-tam: 3% 10.4%; }
+/* (03-dic-2026, pedido del dueño) El logo es de UN solo color: los puntos de las «i» ya no van aparte (azul o negro); quedan del mismo color que el resto del logo. Las variables se dejan en «none» para no tocar cada regla que las usa. */
+:root { --logo-puntos: none; --logo-puntos-tinta: none; --logo-puntos-pos: 76.73% 20.58%, 85.14% 20.58%; --logo-puntos-tam: 3% 10.4%; }
 .perfil-cuenta .perfil-logo-marca {
   aspect-ratio: 739 / 180;
   height: 40px;
@@ -457,7 +458,7 @@ button.perfil-nombre.con-selector .perfil-nombre-flecha { display: block; }
 .perfil-negocios button:hover, .perfil-negocios a:hover { filter: none; background: var(--campo-fondo); }
 .perfil-negocios button[aria-current="true"] { background: var(--campo-fondo); font-weight: 800; }
 .perfil-negocios small { display: block; font-size: .625rem; color: var(--suave); font-weight: 400; }
-.perfil-negocios a { justify-content: center; font-size: .75rem; color: var(--suave); border-top: 1px solid var(--linea); border-radius: 0 0 8px 8px; }
+.perfil-negocios a, .perfil-negocios .perfil-negocios-admin { justify-content: center; font-size: .75rem; color: var(--suave); border-top: 1px solid var(--linea); border-radius: 0 0 8px 8px; }
 
 /* ===== Avatares, Mi cuenta y Mi negocio ===== */
 .avatar { display: inline-grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; object-fit: cover;

@@ -53,7 +53,7 @@
   panel.hidden = true;
   panel.setAttribute("aria-label", "Chat de soporte");
   panel.innerHTML =
-    '<header class="sp-cab"><div><b id="sp-titulo">Soporte CREDIBARRIO</b><small id="sp-sub"></small></div>' +
+    '<header class="sp-cab"><div><b id="sp-titulo">Soporte Logabilim</b><small id="sp-sub"></small></div>' +
     '<div class="sp-cab-acc"><button type="button" class="sp-terminar" id="sp-volver" hidden>← Chats</button>' +
     '<button type="button" class="sp-terminar" id="sp-terminar" hidden>Terminar chat</button>' +
     '<button type="button" class="sp-cerrar" id="sp-cerrar" aria-label="Cerrar">✕</button></div></header>' +
@@ -173,7 +173,7 @@
     // Vista de chat
     var meta = conv ? misConvs().filter(function (x) { return x.id === conv; })[0] : null;
     var tipo = meta ? meta.tipo : "normal", activa = !!meta && meta.estado === "activa";
-    encabezado(tipo === "emergencia" ? "EMERGENCIA" : "Soporte CREDIBARRIO", estadoConexion(meta), tipo === "emergencia");
+    encabezado(tipo === "emergencia" ? "EMERGENCIA" : "Soporte Logabilim", estadoConexion(meta), tipo === "emergencia");
     $("sp-alerta").hidden = !(tipo === "emergencia" && activa);
     $("sp-alerta").innerHTML = (meta && meta.motivo ? '<b>' + esc(meta.motivo) + '</b> · ' : 'EMERGENCIA · ') + 'el equipo de soporte fue alertado y te responderá con prioridad. Si es urgente, llama al <b>' + TELEFONO + '</b>.';
     $("sp-terminar").hidden = !activa;

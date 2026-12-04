@@ -24,7 +24,10 @@ import androidx.annotation.NonNull;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -57,6 +60,10 @@ import java.security.spec.ECGenParameterSpec;
  *  - Botón o gesto «atrás» del teléfono: primero se le pregunta al sitio (window.CREDI_ATRAS), que cierra la
  *    ventana o el menú abierto, o vuelve a la pantalla anterior. Solo cuando ya no hay adónde volver pide
  *    tocar atrás otra vez para salir (antes sacaba de la app al primer toque).
+ *  - (04-dic-2026) window.CrediApp.bajoBarras(arriba, abajo): la página se dibuja también detrás de la franja del reloj
+ *    y/o de la barra de gestos (la pantalla inicial azul y el cielo estrellado del registro), en vez de un color parejo.
+ *    La ventana va siempre de borde a borde y aquí se le dan al WebView los márgenes de las barras que no lleva debajo
+ *    (y el del teclado cuando está abierto). La altura de las barras le llega a la página en --app-arriba y --app-abajo.
  *  - window.CrediHuella: la huella dentro de la app. El WebView no trae el lector de huella para páginas (la API
  *    WebAuthn del navegador), así que aquí se usa el lector del teléfono (BiometricPrompt) con una llave guardada en el
  *    almacén seguro de Android que solo firma después de poner el dedo. La respuesta tiene el mismo formato que la del
@@ -82,6 +89,7 @@ public class MainActivity extends BridgeActivity {
     } catch (Exception e) {
       // Sin este puente la huella no se ofrece dentro de la app (la clave sigue funcionando)
     }
+    prepararBordeABorde();
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override
       public void handleOnBackPressed() { atras(); }
@@ -104,6 +112,51 @@ public class MainActivity extends BridgeActivity {
   public void onResume() {
     super.onResume();
     avisarSitio("credi-app-vuelve");
+  }
+
+  // ---- Página detrás de las barras del teléfono (04-dic-2026) ----
+  // Al abrir la app se ve la pantalla inicial azul, que va de borde a borde: por eso empieza en true.
+  private boolean bajoArriba = true, bajoAbajo = true;
+  private WindowInsetsCompat ultimosInsets;
+
+  private void prepararBordeABorde() {
+    try {
+      WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+      getWindow().setStatusBarColor(Color.TRANSPARENT);
+      getWindow().setNavigationBarColor(Color.TRANSPARENT);
+      if (Build.VERSION.SDK_INT >= 29) { getWindow().setStatusBarContrastEnforced(false); getWindow().setNavigationBarContrastEnforced(false); }
+      aplicarColores(colorArriba, colorAbajo);
+      final WebView w = getBridge().getWebView();
+      ViewCompat.setOnApplyWindowInsetsListener(w, (v, insets) -> {
+        ultimosInsets = insets;
+        ajustarMargenes();
+        return WindowInsetsCompat.CONSUMED;
+      });
+      ViewCompat.requestApplyInsets(w);
+    } catch (Exception e) {
+      // Si algo falla, la ventana queda como antes (las barras con su color)
+      try { WindowCompat.setDecorFitsSystemWindows(getWindow(), true); } catch (Exception ignorada) {}
+    }
+  }
+
+  /** Márgenes del WebView: el de cada barra que la página no lleva debajo; con el teclado abierto, abajo el del teclado. */
+  private void ajustarMargenes() {
+    if (ultimosInsets == null) return;
+    WebView w;
+    try { w = getBridge().getWebView(); } catch (Exception e) { return; }
+    Insets barras = ultimosInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+    int teclado = ultimosInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+    int arriba = bajoArriba ? 0 : barras.top;
+    int abajo = teclado > 0 ? teclado : (bajoAbajo ? 0 : barras.bottom);
+    android.view.ViewGroup.MarginLayoutParams mlp = (android.view.ViewGroup.MarginLayoutParams) w.getLayoutParams();
+    if (mlp.topMargin != arriba || mlp.bottomMargin != abajo || mlp.leftMargin != barras.left || mlp.rightMargin != barras.right) {
+      mlp.topMargin = arriba; mlp.bottomMargin = abajo; mlp.leftMargin = barras.left; mlp.rightMargin = barras.right;
+      w.setLayoutParams(mlp);
+    }
+    float d = getResources().getDisplayMetrics().density;
+    int cssArriba = bajoArriba ? Math.round(barras.top / d) : 0;
+    int cssAbajo = bajoAbajo && teclado == 0 ? Math.round(barras.bottom / d) : 0;
+    w.evaluateJavascript("(function(s){s.setProperty('--app-arriba','" + cssArriba + "px');s.setProperty('--app-abajo','" + cssAbajo + "px');})(document.documentElement.style)", null);
   }
 
   private long ultimoAtras = 0;
@@ -205,7 +258,7 @@ public class MainActivity extends BridgeActivity {
         g.initialize(b.build());
         final PublicKey pub = g.generateKeyPair().getPublic();
         byte[] prueba = new byte[32]; new SecureRandom().nextBytes(prueba);
-        pedirDedo("Activar la huella", nombre == null || nombre.isEmpty() ? "CREDIBARRIO" : nombre, alias, prueba, new Firmado() {
+        pedirDedo("Activar la huella", nombre == null || nombre.isEmpty() ? "Logabilim" : nombre, alias, prueba, new Firmado() {
           public void listo(byte[] firma, String error) {
             if (error != null) { borrar(alias); responderHuella(pedido, null, error); return; }
             try {
@@ -248,7 +301,7 @@ public class MainActivity extends BridgeActivity {
         ByteArrayOutputStream firmar = new ByteArrayOutputStream();
         firmar.write(datosAut); firmar.write(hashCli);
         final String cred = credId;
-        pedirDedo("Confirmar con tu huella", "CREDIBARRIO", alias, firmar.toByteArray(), new Firmado() {
+        pedirDedo("Confirmar con tu huella", "Logabilim", alias, firmar.toByteArray(), new Firmado() {
           public void listo(byte[] firma, String error) {
             if (error != null) { responderHuella(pedido, null, error); return; }
             try {
@@ -279,6 +332,18 @@ public class MainActivity extends BridgeActivity {
   }
 
   public class PuenteApp {
+    /** (04-dic-2026) Si la página se dibuja detrás de la franja del reloj (arriba) y de la barra de gestos (abajo). */
+    @JavascriptInterface
+    public void bajoBarras(final boolean arriba, final boolean abajo) {
+      runOnUiThread(new Runnable() {
+        public void run() {
+          if (bajoArriba == arriba && bajoAbajo == abajo) return;
+          bajoArriba = arriba; bajoAbajo = abajo;
+          ajustarMargenes();
+        }
+      });
+    }
+
     /** Color de la franja de arriba (#RRGGBB) y si sus iconos van oscuros (fondo claro). */
     @JavascriptInterface
     public void barra(final String color, final boolean clara) {
@@ -286,7 +351,6 @@ public class MainActivity extends BridgeActivity {
         public void run() {
           try {
             int c = Color.parseColor(color);
-            getWindow().setStatusBarColor(c);
             // (29-nov-2026) En Android 15+ la franja puede quedar transparente y mostrar lo que hay detrás (antes el
             // fondo azul de la ventana): se pinta también el fondo de la ventana con el mismo color.
             getWindow().getDecorView().setBackgroundColor(c);
@@ -338,9 +402,8 @@ public class MainActivity extends BridgeActivity {
   };
 
   private void aplicarColores(int a, int b) {
+    // (04-dic-2026) Las barras van transparentes: su color es el fondo de la ventana (o la página, si va debajo)
     colorArriba = a; colorAbajo = b;
-    getWindow().setStatusBarColor(a);
-    getWindow().setNavigationBarColor(b);
     android.view.View d = getWindow().getDecorView();
     if (d.getBackground() != fondoBarras) d.setBackground(fondoBarras); else fondoBarras.invalidateSelf();
   }
@@ -378,7 +441,7 @@ public class MainActivity extends BridgeActivity {
     public String guardar(String nombre, String base64, String mime) {
       try {
         final byte[] datos = Base64.decode(base64, Base64.DEFAULT);
-        final String limpio = (nombre == null || nombre.trim().isEmpty() ? "credibarrio" : nombre.trim())
+        final String limpio = (nombre == null || nombre.trim().isEmpty() ? "logabilim" : nombre.trim())
           .replaceAll("[\\\\/:*?\"<>|]", "-");
         final String tipo = (mime == null || mime.isEmpty() ? "application/octet-stream" : mime);
         String donde;
@@ -430,7 +493,7 @@ public class MainActivity extends BridgeActivity {
             w.setWebViewClient(new WebViewClient() {
               @Override
               public void onPageFinished(WebView vista, String url) {
-                String nombre = (titulo == null || titulo.trim().isEmpty() ? "CREDIBARRIO" : titulo.trim());
+                String nombre = (titulo == null || titulo.trim().isEmpty() ? "Logabilim" : titulo.trim());
                 PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
                 if (pm == null) return;
                 PrintDocumentAdapter ad = vista.createPrintDocumentAdapter(nombre);

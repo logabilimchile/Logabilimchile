@@ -983,7 +983,7 @@ body > .cabecera .saludo { text-align: center; }
 .barra-link { padding: 8px 12px; font-size: .875rem; font-weight: 500; color: var(--tinta); text-decoration: none; border-radius: 999px; transition: background .15s ease, color .15s ease; }
 .barra-link:hover { background: var(--campo-fondo); color: var(--marca-oscura, #0077A3); }
 .barra-link:focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
-.barra-inicio .registrar { padding: 8px 18px; font-weight: 600; color: #fff !important; background: var(--marca); border: 0; border-radius: 999px; }
+.barra-inicio .registrar { padding: 8px 18px; font-weight: 600; color: #fff !important; background: var(--marca); border: 0; border-radius: var(--ds-radio-control, 10px); }
 .barra-inicio .registrar:hover { background: var(--marca-oscura, #0077A3); color: #fff; }
 /* Inter: números alineados en tablas y montos */
 .rc-tabla, .num, .db-monto, .perfil-tarjeta .val { font-variant-numeric: tabular-nums; }

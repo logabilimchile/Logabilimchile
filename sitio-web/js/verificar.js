@@ -71,7 +71,7 @@
     return h + '</div>';
   }
   // (19-nov-2026) Formato enfocado por tipo de documento: el encabezado y el pie son siempre iguales
-  // (logo y datos del negocio, marca CREDIBARRIO, folio, área, responsable y fecha) y lo demás cambia.
+  // (logo y datos del negocio, marca Logabilim, folio, área, responsable y fecha) y lo demás cambia.
   var FORMATOS = {
     ventas:      { rotulo: "Informe de ventas", color: "#0E9F6E", cierre: "Informe de ventas emitido por el negocio. Los montos incluyen IVA salvo que la columna diga lo contrario." },
     libro:       { rotulo: "Libro diario · registro contable", color: "#1866E2", cierre: "Registro llevado en orden cronológico, día por día, mediante asientos de partida doble, conforme a los artículos 25 a 28 del Código de Comercio." },
@@ -93,7 +93,7 @@
     var fd = formatoDe(d.tipo);
     var esNum = (d.columnas || []).map(function (c, k) { return filas.length && filas.every(function (f) { return esOculto(f[k]) || typeof f[k] === "number" || /^\$?-?[\d.]+$/.test(String(f[k]).trim()); }); });
     return '<article class="vd-doc vd-tipo-' + esc(d.tipo || "otro") + '"' + (fd.color ? ' style="--vd-acento:' + esc(fd.color) + '"' : '') + '>' +
-      '<header class="vd-cab"><div><b>' + esc(n.nombre || "") + '</b><small>' + esc([n.direccion, n.comuna].filter(Boolean).join(", ")) + '</small></div><span class="vd-marca" aria-label="CREDIBARRIO"></span></header>' +
+      '<header class="vd-cab"><div><b>' + esc(n.nombre || "") + '</b><small>' + esc([n.direccion, n.comuna].filter(Boolean).join(", ")) + '</small></div><span class="vd-marca" aria-label="Logabilim"></span></header>' +
       '<p class="vd-eyebrow">' + esc(fd.rotulo) + '</p><h2 class="vd-titulo">' + esc(d.titulo) + '</h2>' +
       ((d.info || []).length ? '<dl class="vd-info">' + d.info.map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + val(x[1]) + '</dd></div>'; }).join("") + '</dl>' : '') +
       ((d.kpis || []).length ? '<p class="vd-eyebrow">Indicadores</p><div class="vd-kpis">' + d.kpis.map(function (k, i) { return '<div class="vd-kpi" style="--k:' + ACENTOS[i % 6] + '"><span>' + esc(k[0]) + '</span><b>' + esc(k[1]) + '</b>' + (k[2] ? '<small>' + esc(k[2]) + '</small>' : '') + '</div>'; }).join("") + '</div>' : '') +
@@ -111,7 +111,7 @@
   function sello(x) {
     var f = new Date(x.emitidoEn);
     return '<div class="vd-sello"><span class="vd-sello-ico" aria-hidden="true">✓</span><div><b>Documento auténtico</b>' +
-      '<p>Emitido por <strong>' + esc(x.negocio || (x.datos && x.datos.negocio && x.datos.negocio.nombre) || "") + '</strong> con CREDIBARRIO el ' +
+      '<p>Emitido por <strong>' + esc(x.negocio || (x.datos && x.datos.negocio && x.datos.negocio.nombre) || "") + '</strong> con Logabilim el ' +
       esc(f.toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" }) + " a las " + f.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hour12: false })) + ' h · ' + esc(x.formato || "") + '</p>' +
       '<small>N.º <b>' + esc(x.folio) + '</b> · Huella SHA-256: <code title="' + esc(x.huella) + '">' + esc(String(x.huella || "").slice(0, 16)) + '…</code></small></div></div>';
   }

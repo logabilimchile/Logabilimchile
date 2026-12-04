@@ -1,4 +1,4 @@
-// ===== Base de datos de CREDIBARRIO =====
+// ===== Base de datos de Logabilim =====
 // Los datos viven en la nube (Firebase Firestore, colecciones "negocios" y "clientes"), compartidos
 // por todos los que abren el sitio. En la página se trabaja con una copia en memoria que se mantiene
 // al día en tiempo real; cada cambio se sube a la nube. Si Firebase no carga (sin internet), el sitio
@@ -415,13 +415,13 @@
           // Las reglas pueden no permitir las partes de los negocios: se guarda dentro del documento, como antes
           if (e && e.code === "permission-denied" && c.col === "negocios" && partesModo !== false) { partesModo = false; return plano(); }
           if (e && (e.code === "permission-denied" || e.code === "not-found" || e.code === "invalid-argument")) throw e;
-          console.warn("CREDIBARRIO: guardado con fusión no disponible (" + ((e && e.code) || e) + "); se guarda directo.");
+          console.warn("Logabilim: guardado con fusión no disponible (" + ((e && e.code) || e) + "); se guarda directo.");
           return plano();
         });
         else op = plano();
       }
       catch (e) {
-        console.error("CREDIBARRIO: no se pudo preparar el guardado de " + c.col + "/" + c.id, e);
+        console.error("Logabilim: no se pudo preparar el guardado de " + c.col + "/" + c.id, e);
         // (20-nov-2026) Antes este error quedaba escondido y el cambio no llegaba a nadie: ahora se avisa en pantalla
         sync.error = { codigo: "preparar", fecha: Date.now(), dato: c.col + (c.borrar ? " (borrar)" : "") }; avisarSync(); return;
       }
@@ -431,7 +431,7 @@
         sync.pendientes = Math.max(0, sync.pendientes - 1); avisarSync();
         if (enPartes && e && e.code === "permission-denied") {
           // Las reglas de Firebase no dejan usar «negocios_partes»: no se perdió nada (el lote es atómico) y se guarda como antes
-          console.warn("CREDIBARRIO: la nube no permite guardar en partes; se guarda dentro del documento del negocio.");
+          console.warn("Logabilim: la nube no permite guardar en partes; se guarda dentro del documento del negocio.");
           partesModo = false;
           return c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo));
         }
@@ -441,7 +441,7 @@
         // (28-nov-2026) Un corte pasajero (red, servidor ocupado, tiempo agotado) se reintenta solo, hasta 3 veces, con la
         // versión más reciente del documento. Solo si sigue fallando se avisa en pantalla (con el código, para soporte).
         if (reintentarNube(c, e)) return;
-        console.error("CREDIBARRIO: no se pudo guardar en la nube (" + c.col + "/" + c.id + ")", e);
+        console.error("Logabilim: no se pudo guardar en la nube (" + c.col + "/" + c.id + ")", e);
         fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
         sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: c.col + (c.borrar ? " (borrar)" : "") }; avisarSync();
       });
@@ -470,7 +470,7 @@
       }, function (e2) {
         sync.pendientes = Math.max(0, sync.pendientes - 1); avisarSync();
         if (reintentarNube(c, e2)) return;
-        console.error("CREDIBARRIO: no se pudo guardar en la nube (" + c.col + "/" + c.id + ") tras reintentar", e2);
+        console.error("Logabilim: no se pudo guardar en la nube (" + c.col + "/" + c.id + ") tras reintentar", e2);
         fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
         sync.error = { codigo: (e2 && e2.code) || "desconocido", fecha: Date.now(), dato: c.col }; avisarSync();
       });
@@ -483,7 +483,7 @@
     if (!l.length) return Promise.resolve(true);
     sync.pendientes += l.length; avisarSync();
     return Promise.all(l.map(function (f) {
-      return reenviar(f.col, f.id).then(function () { delete fallidos[f.col + "/" + f.id]; return true; }, function (e) { console.error("CREDIBARRIO: reintento sin éxito", f, e); sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: f.col }; return false; });
+      return reenviar(f.col, f.id).then(function () { delete fallidos[f.col + "/" + f.id]; return true; }, function (e) { console.error("Logabilim: reintento sin éxito", f, e); sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: f.col }; return false; });
     })).then(function (r) { sync.pendientes = Math.max(0, sync.pendientes - l.length); if (r.every(Boolean)) { sync.error = null; sync.ultimo = Date.now(); } avisarSync(); return r.every(Boolean); });
   }
 
@@ -546,7 +546,7 @@
   var listo = limpiezaUnica().then(function () { return new Promise(function (resolver) {
     var local = leerLocal();
     if (!window.firebase || !firebase.firestore) {
-      console.warn("CREDIBARRIO: Firebase no cargó; se usa la copia de este navegador.");
+      console.warn("Logabilim: Firebase no cargó; se usa la copia de este navegador.");
       cache = local;
       return resolver();
     }
@@ -554,7 +554,7 @@
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       nube = firebase.firestore();
     } catch (e) {
-      console.error("CREDIBARRIO: no se pudo iniciar Firebase", e);
+      console.error("Logabilim: no se pudo iniciar Firebase", e);
       cache = local;
       return resolver();
     }
@@ -563,7 +563,7 @@
     // Copia de la base en este equipo (debe activarse antes de leer): permite trabajar sin internet y no perder
     // los cambios hechos sin señal aunque se recargue la página. Con varias pestañas abiertas, se comparten.
     var persistir = nube.enablePersistence ? nube.enablePersistence({ synchronizeTabs: true }).then(function () { sync.persistente = true; })
-      .catch(function (e) { console.warn("CREDIBARRIO: no se pudo activar el modo sin internet (" + ((e && e.code) || e) + ")."); }) : Promise.resolve();
+      .catch(function (e) { console.warn("Logabilim: no se pudo activar el modo sin internet (" + ((e && e.code) || e) + ")."); }) : Promise.resolve();
     function terminar() {
       if (resuelto) return;
       resuelto = true;
@@ -616,7 +616,7 @@
         }
         else if (hubo) { guardarLocal(); avisarCambios(); }
       }, function (e) {
-        console.error("CREDIBARRIO: error leyendo " + col + " desde la nube", e);
+        console.error("Logabilim: error leyendo " + col + " desde la nube", e);
         // (28-nov-2026) Si la nube rechaza la lectura (reglas de Firestore vencidas o cerradas) nada funciona en vivo:
         // cada equipo queda solo con su copia. Antes pasaba en silencio; ahora se avisa en pantalla con su código.
         if (e && e.code === "permission-denied") { sync.error = { codigo: "nube-cerrada", fecha: Date.now(), dato: col }; avisarSync(); }
@@ -639,18 +639,18 @@
       } else if (hubo) { guardarLocal(); avisarCambios(); }
     }, function (e) {
       // Sin permiso para leer las partes: se sigue guardando todo dentro del documento del negocio, como antes
-      console.warn("CREDIBARRIO: no se pudieron leer las partes de los negocios (" + ((e && e.code) || e) + ").");
+      console.warn("Logabilim: no se pudieron leer las partes de los negocios (" + ((e && e.code) || e) + ").");
       partesModo = false;
       if (primeraP) { primeraP = false; if (--pendientes === 0) terminar(); }
     });
     });
     // Si la nube tarda demasiado, se sigue con la copia local
     setTimeout(function () {
-      if (!resuelto) { console.warn("CREDIBARRIO: la nube no respondió a tiempo; se usa la copia local."); cache = local; resuelto = true; resolver(); }
+      if (!resuelto) { console.warn("Logabilim: la nube no respondió a tiempo; se usa la copia local."); cache = local; resuelto = true; resolver(); }
     }, 10000);
   }); });
   // Al abrir cualquier página se borra para siempre lo eliminado hace más de 15 días
-  listo.then(function () { try { purgarEliminados(); } catch (e) { console.error("CREDIBARRIO: no se pudo limpiar", e); } });
+  listo.then(function () { try { purgarEliminados(); } catch (e) { console.error("Logabilim: no se pudo limpiar", e); } });
 
   // Las operaciones que se hacen desde formularios esperan a que la base esté cargada
   function trasCargar(fn) {
@@ -1295,7 +1295,10 @@
     ["telefono", "foto"].forEach(function (k) { if (cambios[k] != null) c[k] = String(cambios[k]).trim(); });
     if (cambios.apodo != null) {
       var ap = String(cambios.apodo).trim().replace(/^@+/, "").replace(/\s+/g, "");
-      if (ap && !/^[A-Za-z0-9._ñÑ]{2,24}$/.test(ap)) return Promise.reject(new Error("El apodo puede tener de 2 a 24 letras, números, punto o guion bajo."));
+      // (03-dic-2026, pedido del dueño) De 4 a 12 caracteres, solo letras minúsculas y números, y empieza con letra
+      // (así no puede ser solo números ni empezar con número). Lo que llegue en mayúsculas se rechaza.
+      if (ap && /[A-ZÑ]/.test(ap)) return Promise.reject(new Error("El apodo va solo en minúsculas."));
+      if (ap && !/^[a-zñ][a-zñ0-9]{3,11}$/.test(ap)) return Promise.reject(new Error("El apodo debe tener de 4 a 12 letras minúsculas o números, y empezar con una letra."));
       c.apodo = ap ? "@" + ap : "";
       // (01-dic-2026, punto 32) Ningún usuario repite apodo (clientes, administradores ni el @ de un negocio)
       if (c.apodo && apodoOcupado(bd, c.apodo, cta)) return Promise.reject(new Error("El apodo " + c.apodo + " ya lo usa otra cuenta. Elige otro."));
@@ -1387,7 +1390,7 @@
       if (accion === "eliminar") c.cuenta.eliminadaEn = ahora; else delete c.cuenta.eliminadaEn;
       if (accion !== "eliminar") { guardarBD(bd); return miCuenta(); }
       // (28-nov-2026) Una cuenta eliminada no deja nada vivo: sus reservas vigentes se cancelan (cada negocio recibe el aviso)
-      // y su tarjeta CREDIBARRIO queda bloqueada. Sus compras y pagos siguen en el historial de cada negocio.
+      // y su tarjeta Logabilim queda bloqueada. Sus compras y pagos siguen en el historial de cada negocio.
       Object.keys(c.fichas || {}).forEach(function (nid) {
         var nx = bd.negocios[nid], k = 0;
         ((nx && nx.reservas) || []).forEach(function (r) { if (r.clienteId === c.id && reservaActiva(r)) { r.estado = "cancelada"; r.cambiadoEn = ahora; r.motivo = "El cliente eliminó su cuenta"; k++; } });
@@ -1496,6 +1499,18 @@
     n.configurado = true; n.configuradoEn = new Date().toISOString();
     guardarBD(bd);
     return publico(n);
+  }
+  // (03-dic-2026) La dirección del local también se cambia en Configuración › Horarios y mapa (se escribe o se completa
+  // sola al poner el marcador en el mapa)
+  function guardarDireccionNegocio(id, direccion) {
+    var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
+    if (!s || !n || !rutIgual(n.dueno.rut, s.dueno.rut)) throw new Error("Este negocio no es tuyo.");
+    if (n.estado === "desactivado") throw new Error("Este negocio está desactivado. Actívalo para hacer cambios.");
+    var d = String(direccion || "").replace(/s+/g, " ").trim().slice(0, 160);
+    if (d.length < 4) throw new Error("Escribe la dirección del local (calle y número).");
+    n.direccion = d;
+    guardarBD(bd);
+    return d;
   }
   function estadoNegocio(id, accion, clave) {
     var s = sesionActual();
@@ -1684,7 +1699,7 @@
   // ---------- Sesión: queda abierta en este navegador hasta "Cerrar sesión" o 3 días sin entrar ----------
   // localStorage["credi_sesion_activa"] = { tipo: "negocio" | "cliente", id, ultimo }
   var CLAVE_SESION_ACTIVA = "credi_sesion_activa";
-  var SESION_DIAS = 3;
+  var SESION_DIAS = 3, SESION_DIAS_MANTENER = 30;
   // (02-dic-2026, punto 8) La sesión se cierra al salir del navegador o de la app. Solo en el sitio web se puede marcar
   // «Mantener la sesión abierta en este dispositivo» al ingresar: entonces sigue la regla de antes (3 días sin entrar).
   // Sin esa marca, la sesión vive mientras la pestaña o la app sigan abiertas: lo anota sessionStorage, que el navegador
@@ -1695,14 +1710,25 @@
   // a la app», más abajo, y js/saludo.js). Ahí sessionStorage["credi_sesion_viva"] significa «ya se comprobó en esta visita».
   var CLAVE_SESION_VIVA = "credi_sesion_viva", CLAVE_MANTENER = "credi_mantener_prox";
   function esApp() { return !!(window.CrediHuella || window.CrediApp || window.Capacitor); }
-  function ponerMantener(si) { try { if (si && !esApp()) sessionStorage.setItem(CLAVE_MANTENER, "1"); else sessionStorage.removeItem(CLAVE_MANTENER); } catch (e) {} }
+  // (03-dic-2026, pedido del dueño) La casilla está siempre en la portada, ANTES de ingresar, y este navegador recuerda lo
+  // último que se eligió (credi_mantener_pref): marcada, la próxima visita entra directo al perfil; sin marcar, pide la clave.
+  var CLAVE_MANTENER_PREF = "credi_mantener_pref";
+  function ponerMantener(si) {
+    try {
+      if (si && !esApp()) sessionStorage.setItem(CLAVE_MANTENER, "1"); else sessionStorage.removeItem(CLAVE_MANTENER);
+      if (!esApp()) localStorage.setItem(CLAVE_MANTENER_PREF, si ? "1" : "0");
+    } catch (e) {}
+  }
+  function preferenciaMantener() { if (esApp()) return false; try { return localStorage.getItem(CLAVE_MANTENER_PREF) === "1"; } catch (e) { return false; } }
   function leerMantener() { if (esApp()) return true; try { return sessionStorage.getItem(CLAVE_MANTENER) === "1"; } catch (e) { return false; } }
   function sesionViva() { try { return sessionStorage.getItem(CLAVE_SESION_VIVA) === "1"; } catch (e) { return true; } }
   function leerSesion() {
     var s = null;
     try { s = JSON.parse(localStorage.getItem(CLAVE_SESION_ACTIVA) || "null"); } catch (e) {}
     if (!s || !s.id) return null;
-    if (Date.now() - (s.ultimo || 0) > SESION_DIAS * 86400000 || (s.mantener === false && !esApp() && !sesionViva())) {   // 3 días sin entrar, o se salió del navegador sin «mantener sesión»: se cierra sola
+    // (03-dic-2026) Con «mantener sesión» marcada en el sitio web, la sesión dura 30 días sin entrar (no 3)
+    var dias = s.mantener === true && !esApp() ? SESION_DIAS_MANTENER : SESION_DIAS;
+    if (Date.now() - (s.ultimo || 0) > dias * 86400000 || (s.mantener === false && !esApp() && !sesionViva())) {   // 3 días sin entrar, o se salió del navegador sin «mantener sesión»: se cierra sola
       try { localStorage.removeItem(CLAVE_SESION_ACTIVA); localStorage.removeItem(CLAVE_TRABAJADOR); } catch (e) {}
       return null;
     }
@@ -1732,7 +1758,7 @@
   function nombreEquipo() {
     var u = navigator.userAgent || "", so = /Android/i.test(u) ? "Android" : /iPhone|iPad|iPod/i.test(u) ? "iPhone o iPad" : /Windows/i.test(u) ? "Windows" : /Mac OS/i.test(u) ? "Mac" : /Linux/i.test(u) ? "Linux" : "Equipo";
     var nav = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Chrome\//.test(u) ? "Chrome" : /Firefox\//.test(u) ? "Firefox" : /Safari\//.test(u) ? "Safari" : "navegador";
-    var app = window.CrediApp || window.CREDI_APP || /wv\)/.test(u) ? "app CREDIBARRIO" : nav;
+    var app = window.CrediApp || window.CREDI_APP || /wv\)/.test(u) ? "app Logabilim" : nav;
     return so + " · " + app;
   }
   function docsDeSesion(bd, tipo, id) {
@@ -1895,7 +1921,7 @@
           return Array.isArray(x) ? { titulo: s(x[0], 120), texto: s(x[1], 2000) } : { titulo: s(x && x.titulo, 120), texto: s(x && x.texto, 2000) };
         }) };
     }
-    // Vecino que lo recomendó (Puntos CrediBarrio): debe ser cliente del mismo negocio
+    // Vecino que lo recomendó (Puntos Logabilim): debe ser cliente del mismo negocio
     if (d.referidoPor) { var rf = String(d.referidoPor).trim().toUpperCase(); if (bd.clientes[rf] && bd.clientes[rf].fichas && bd.clientes[rf].fichas[negocioId] && rf !== c.id) c.fichas[negocioId].referidoPor = rf; }
     // Cuándo recibe su plata (opcional): sus compras fiadas vencerán ese día
     if (d.diaPago && TIPOS_PAGO[d.diaPago.tipo]) {
@@ -1916,7 +1942,7 @@
       tipo: "cliente-agregado", clienteId: c.id,
       texto: "Registraste a " + c.nombre + " " + c.apellido + " (" + c.id + ") como cliente" +
         (c.fichas[negocioId].monto ? ", con un cupo de " + cupo : ", sin cupo inicial") +
-        (c.cuenta ? ". Ya tiene cuenta en CREDIBARRIO y verá tu negocio en su perfil." : ". Para crear su cuenta debe usar el ID de tu negocio " + negocioId + ".")
+        (c.cuenta ? ". Ya tiene cuenta en Logabilim y verá tu negocio en su perfil." : ". Para crear su cuenta debe usar el ID de tu negocio " + negocioId + ".")
     });
     guardarBD(bd);
     return publicoCliente(c);
@@ -2159,7 +2185,7 @@
         tipo: "cliente-registrado", clienteId: c.id,
         texto: autoRegistro
           ? c.nombre + " " + c.apellido + " (" + c.id + ") se registró como cliente de tu negocio con tu ID. Ya aparece en Clientes, sin cupo: asígnale uno si quieres venderle con pago diferido."
-          : c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en CREDIBARRIO con el ID de tu negocio."
+          : c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en Logabilim con el ID de tu negocio."
       });
       guardarBD(bd);
       pedirCredencial({ tipo: "cliente", id: c.id, clave: d.clave }, 3);
@@ -2189,7 +2215,7 @@
 
   // ===================== Ingreso con Google (14-nov-2026) =====================
   // Google confirma quién es la persona (Firebase Authentication). Su identificador de Google (uid) queda vinculado a la
-  // cuenta de CREDIBARRIO: negocio.dueno.google (en todos los negocios del dueño) o cliente.cuenta.google = { uid, correo, vinculadoEn }.
+  // cuenta de Logabilim: negocio.dueno.google (en todos los negocios del dueño) o cliente.cuenta.google = { uid, correo, vinculadoEn }.
   // Para vincular hay que haber entrado antes con la clave (Configuración › Seguridad) o venir de registrarse con Google.
   // En el sitio se usa la ventana de Google; dentro de la app Android, la pieza nativa (@capacitor-firebase/authentication),
   // porque Google no permite su ventana dentro de una app.
@@ -2250,7 +2276,7 @@
         if (c) return pedirCredencial({ tipo: "google", rol: "cliente", idToken: g.idToken }).then(function () { abrirSesionCliente(c.id); return publicoCliente(c); });
       }
       try { sessionStorage.setItem(CLAVE_GOOGLE_PEND, JSON.stringify({ tipo: tipo, uid: g.uid, correo: g.correo, nombre: g.nombre, en: Date.now() })); } catch (e) {}
-      var err = new Error("Tu cuenta de Google (" + g.correo + ") aún no está vinculada a una cuenta de " + (tipo === "negocio" ? "negocio" : "cliente") + " de CREDIBARRIO.");
+      var err = new Error("Tu cuenta de Google (" + g.correo + ") aún no está vinculada a una cuenta de " + (tipo === "negocio" ? "negocio" : "cliente") + " de Logabilim.");
       err.codigo = "sin-vinculo"; err.google = g;
       throw err;
     });
@@ -2873,7 +2899,7 @@
   // Próxima cuota sin pagar (puede estar atrasada) entre todas las ventas con pago diferido
   function proximaCuota(compras, pagos, acuerdo) { return resumenCuotas(compras, pagos, acuerdo).proxima; }
 
-  // ===================== Puntos CrediBarrio (dentro de cada almacén) =====================
+  // ===================== Puntos Logabilim (dentro de cada almacén) =====================
   // Se ganan por ser buen pagador, no por comprar más. El negocio activa el programa (negocio.puntos) y el cliente se
   // une aceptando el reglamento (ficha.puntos.aceptadoEn). Los puntos se calculan con sus pagos reales:
   //   · cuota pagada a tiempo: 1 punto por cada $100 · pagada al menos 1 día antes del vencimiento: el doble
@@ -3028,7 +3054,7 @@
     if (!f || !n) throw new Error("No se encontró tu ficha en ese negocio.");
     if (!n.puntos || !n.puntos.activo) throw new Error("Este negocio aún no tiene el programa de puntos.");
     f.puntos = Object.assign({ canjes: [] }, f.puntos || {}, { aceptadoEn: new Date().toISOString() });
-    agregarAviso(n, { tipo: "puntos", clienteId: c.id, texto: [c.nombre, c.apellido].join(" ").trim() + " (" + c.id + ") se unió a Puntos CrediBarrio aceptando el reglamento." });
+    agregarAviso(n, { tipo: "puntos", clienteId: c.id, texto: [c.nombre, c.apellido].join(" ").trim() + " (" + c.id + ") se unió a Puntos Logabilim aceptando el reglamento." });
     guardarBD(bd);
   }
   function codigoCanje(bd) {
@@ -3575,7 +3601,7 @@
   // Los almacenes que se adhieren (negocio.red.adherido) forman una red: canje de puntos en cualquier almacén con cámara
   // de compensación mensual, reputación positiva del cliente (con su permiso), garantía para clientes nuevos, pulso de
   // precios y predicción de demanda, préstamo de stock, compras en conjunto, ofertas relámpago, campañas, puntos
-  // solidarios y estrellas. CREDIBARRIO no guarda dinero: la compensación solo cruza cuentas entre almacenes.
+  // solidarios y estrellas. Logabilim no guarda dinero: la compensación solo cruza cuentas entre almacenes.
   // negocio.red = { adherido, desde, aceptoEn, catalogo: [{ id, tipo: "producto"|"descuento", nombre, sku, valor, cupoSemana, activo }] }
   // negocio.redPrestamos = [{ id, a, producto, cantidad, nota, estado, creadoEn, respuesta, respondidoEn }]  (pedidos que hizo este negocio)
   // negocio.redConjuntas = [{ id, producto, unidad, precioObjetivo, proveedor, cierre, estado, creadoEn, participantes: [{ negocioId, nombre, cantidad }] }]
@@ -3648,7 +3674,7 @@
     if (!nO || !nC || !nO.red || !nO.red.adherido || !nC.red || !nC.red.adherido) throw new Error("Los dos almacenes deben ser parte de la red.");
     if (origenId === canjeId) throw new Error("En tu propio almacén canjea en su vitrina (tus puntos valen más ahí).");
     var r = puntosDe(origenId, clienteId);
-    if (!r || !r.aceptado) throw new Error("Primero únete a Puntos CrediBarrio en tu almacén.");
+    if (!r || !r.aceptado) throw new Error("Primero únete a Puntos Logabilim en tu almacén.");
     var it = (nC.red.catalogo || []).filter(function (x) { return x.id === itemId && x.activo !== false; })[0];
     if (!it) throw new Error("Ese premio ya no está disponible en la red.");
     if (r.saldo < it.valor) throw new Error("Te faltan " + (it.valor - r.saldo) + " puntos para este canje.");
@@ -3772,7 +3798,7 @@
       var clave = normProd(p.nombre), barra = String(p.barra || "").trim();
       function precios(lista) { var v = []; lista.forEach(function (o) { var q = (o.inventario || []).filter(function (x) { return !x.inactivo && Number(x.valor) > 0 && ((barra && x.barra === barra) || normProd(x.nombre) === clave); })[0]; if (q) v.push(Number(q.valor)); }); return v; }
       var comuna = precios(otros.filter(function (o) { return normProd(o.comuna) === normProd(n.comuna); })), zona = "tu comuna", v = comuna;
-      if (comuna.length < 2) { v = precios(otros); zona = "CREDIBARRIO"; }
+      if (comuna.length < 2) { v = precios(otros); zona = "Logabilim"; }
       if (v.length < 2) return { sku: p.sku, nombre: p.nombre, precio: Number(p.valor), muestras: v.length };
       var prom = Math.round(v.reduce(function (s, x) { return s + x; }, 0) / v.length);
       return { sku: p.sku, nombre: p.nombre, precio: Number(p.valor), promedio: prom, diferencia: Number(p.valor) - prom, muestras: v.length, zona: zona };
@@ -3956,7 +3982,7 @@
   // ----- Puntos solidarios y fondo solidario de cada almacén
   function donarPuntos(negocioId, clienteId, puntos, destino) {
     var r = puntosDe(negocioId, clienteId), pts = Math.round(Number(puntos) || 0);
-    if (!r || !r.aceptado) throw new Error("Primero únete a Puntos CrediBarrio en ese almacén.");
+    if (!r || !r.aceptado) throw new Error("Primero únete a Puntos Logabilim en ese almacén.");
     if (!(pts >= 100)) throw new Error("Dona al menos 100 puntos.");
     if (pts > r.saldo) throw new Error("Tienes " + r.saldo + " puntos disponibles.");
     var bd = leerBD(), c = bd.clientes[clienteId], f = c.fichas[negocioId], n = bd.negocios[negocioId], ahora = new Date().toISOString();
@@ -5136,7 +5162,7 @@
   // clientes/{id}.tarjeta = { numero: "TK12345678", estado: "activa"|"bloqueada", emitidaEn, emitidaPor, bloqueadaEn, motivo,
   //   anteriores: [{ numero, emitidaEn, bloqueadaEn, motivo, por }], solicitudes: [{ id, negocioId, negocioNombre, fecha, nota, estado, atendidaEn, por }] }
   // La tarjeta solo IDENTIFICA al cliente en la caja (reemplaza escribir el RUT); las compras fiadas se siguen firmando.
-  // Sirve en todos los negocios CREDIBARRIO donde el cliente está registrado. No lleva el RUT.
+  // Sirve en todos los negocios Logabilim donde el cliente está registrado. No lleva el RUT.
   function nombreCli(c) { return [c.nombre, c.apellido].join(" ").trim(); }
   function numeroTarjetaNuevo(bd) {
     var usados = {};
@@ -5162,7 +5188,7 @@
     t.numero = numeroTarjetaNuevo(bd); t.estado = "activa"; t.emitidaEn = ahora; t.emitidaPor = por.nombre || "";
     delete t.bloqueadaEn; delete t.motivo; delete t.bloqueadaPor;
     c.tarjeta = t;
-    avisosTarjeta(bd, c, (por.tipo === "cliente" ? nombreCli(c) + " (" + c.id + ") emitió" : (por.nombre || "Tu negocio") + " emitió") + " una tarjeta CREDIBARRIO nueva" + (por.tipo === "cliente" ? "" : " para ti") + " (N.º " + t.numero + ")." + (t.anteriores.length ? " La tarjeta anterior quedó bloqueada." : ""), por);
+    avisosTarjeta(bd, c, (por.tipo === "cliente" ? nombreCli(c) + " (" + c.id + ") emitió" : (por.nombre || "Tu negocio") + " emitió") + " una tarjeta Logabilim nueva" + (por.tipo === "cliente" ? "" : " para ti") + " (N.º " + t.numero + ")." + (t.anteriores.length ? " La tarjeta anterior quedó bloqueada." : ""), por);
     guardarBD(bd);
     return copia(t);
   }
@@ -5193,7 +5219,7 @@
     if ((t.solicitudes || []).some(function (s) { return s.negocioId === negocioId && s.estado === "pendiente"; })) throw new Error("Ya tienes una solicitud pendiente en " + (n.nombre || negocioId) + ".");
     var s = { id: "TS" + Date.now().toString(36).toUpperCase(), negocioId: negocioId, negocioNombre: n.nombre || negocioId, fecha: new Date().toISOString(), nota: String(nota || "").trim().slice(0, 200), estado: "pendiente", numero: t.numero };
     t.solicitudes = (t.solicitudes || []).concat([s]).slice(-30);
-    agregarAviso(n, { tipo: "tarjeta", clienteId: c.id, texto: nombreCli(c) + " (" + c.id + ") te pide imprimir su tarjeta CREDIBARRIO N.º " + t.numero + (s.nota ? ": «" + s.nota + "»" : ".") + " Está en su ficha, en «Tarjeta del cliente»." });
+    agregarAviso(n, { tipo: "tarjeta", clienteId: c.id, texto: nombreCli(c) + " (" + c.id + ") te pide imprimir su tarjeta Logabilim N.º " + t.numero + (s.nota ? ": «" + s.nota + "»" : ".") + " Está en su ficha, en «Tarjeta del cliente»." });
     guardarBD(bd);
     return copia(s);
   }
@@ -5204,7 +5230,7 @@
     if (!s) throw new Error("No se encontró la solicitud.");
     if (["lista", "entregada", "rechazada", "cancelada"].indexOf(estado) < 0) throw new Error("Estado no válido.");
     s.estado = estado; s.atendidaEn = new Date().toISOString();
-    var txt = { lista: "Tu tarjeta CREDIBARRIO está impresa y lista para retirar en " + s.negocioNombre + ".", entregada: s.negocioNombre + " marcó tu tarjeta como entregada.",
+    var txt = { lista: "Tu tarjeta Logabilim está impresa y lista para retirar en " + s.negocioNombre + ".", entregada: s.negocioNombre + " marcó tu tarjeta como entregada.",
       rechazada: s.negocioNombre + " no pudo imprimir tu tarjeta por ahora.", cancelada: "" }[estado];
     if (estado === "cancelada") { if (n) agregarAviso(n, { tipo: "tarjeta", clienteId: c.id, texto: nombreCli(c) + " (" + c.id + ") canceló su solicitud de impresión de tarjeta." }); }
     else agregarAviso(c, { tipo: "tarjeta", texto: txt });
@@ -5349,7 +5375,7 @@
   function huellaIngreso() {
     if (!window.CrediHuella || typeof window.CrediHuella.firmar !== "function") return null;
     var u = leerUltimoIngreso();
-    if (!huellasDelUltimo(u).length) return null;
+    if (!u || u.cerro || !huellasDelUltimo(u).length) return null;
     var n = u.negocioId ? cache.negocios[u.negocioId] : null, c = u.tipo === "cliente" ? cache.clientes[u.id] : null;
     var x = u.tipo === "trabajador" && n ? (n.cuentasEquipo || []).filter(function (y) { return y.id === u.id; })[0] : null;
     var nombre = c ? [c.nombre, c.apellido].join(" ").trim() : x ? (x.nombre || x.id) + " · " + (n.nombre || n.id) : n ? n.nombre || n.id : u.id;
@@ -5365,6 +5391,7 @@
   }
   function iniciarSesionHuella() {
     var u = leerUltimoIngreso();
+    if (u && u.cerro) return Promise.reject(new Error("Cerraste tu sesión: ingresa con tu clave."));
     return comprobarHuellaIngreso(huellasDelUltimo(u))
       .then(function () {
         var bd = leerBD(), MAL = new Error("La cuenta de esta huella ya no está disponible. Ingresa con tu clave.");
@@ -5438,6 +5465,15 @@
       appVerificada();
     });
   }
+  // (03-dic-2026, pedido del dueño) «Cerrar sesión» desde el perfil: la huella deja de servir para ingresar hasta el próximo
+  // ingreso con clave (anotarIngreso crea el registro de nuevo, sin la marca). Salir de la app sin cerrar sesión no la quita;
+  // desinstalar la app borra todo lo guardado en el teléfono, así que tampoco queda. Las huellas registradas en la cuenta no
+  // se borran: al volver a ingresar con la clave, la app vuelve a pedirla al volver.
+  function salirDelPerfil() {
+    var u = leerUltimoIngreso();
+    if (u) { u.cerro = true; try { localStorage.setItem(CLAVE_ULTIMO_INGRESO, JSON.stringify(u)); } catch (e) {} }
+    cerrarSesion(); cerrarSesionCliente();
+  }
   function noUsarHuellaApp() {
     var u = leerUltimoIngreso();
     if (u) { u.noHuella = true; try { localStorage.setItem(CLAVE_ULTIMO_INGRESO, JSON.stringify(u)); } catch (e) {} }
@@ -5447,7 +5483,7 @@
   function pedirHuella(negocioId, clienteId) {
     var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId];
     if (!c || !n || !c.fichas || !c.fichas[negocioId]) throw new Error("No se encontró el cliente.");
-    if (!c.cuenta) throw new Error("Este cliente aún no crea su cuenta en CREDIBARRIO: la huella se activa desde su cuenta, en su teléfono.");
+    if (!c.cuenta) throw new Error("Este cliente aún no crea su cuenta en Logabilim: la huella se activa desde su cuenta, en su teléfono.");
     c.fichas[negocioId].solicitudHuella = { fecha: new Date().toISOString() };
     agregarAviso(c, { tipo: "huella", texto: (n.nombre || negocioId) + " te invita a activar la firma con huella: así autorizas tus compras fiadas con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT. Es voluntario: actívala en Configuración › Seguridad." });
     guardarBD(bd);
@@ -5699,7 +5735,7 @@
     if (!String(p.cuerpo || "").trim()) throw new Error("Escribe el contenido del artículo.");
     var bd = leerBD(), id = p.id || nuevaId("B"), ahora = new Date().toISOString(), antes = bd.blog[id] || {};
     bd.blog[id] = { titulo: String(p.titulo).trim().slice(0, 140), resumen: String(p.resumen || "").trim().slice(0, 300), cuerpo: String(p.cuerpo).trim().slice(0, 20000),
-      categoria: String(p.categoria || "Novedades").slice(0, 40), autor: String(p.autor || "Equipo CREDIBARRIO").slice(0, 60), imagen: String(p.imagen || "📰").slice(0, 8),
+      categoria: String(p.categoria || "Novedades").slice(0, 40), autor: String(p.autor || "Equipo Logabilim").slice(0, 60), imagen: String(p.imagen || "📰").slice(0, 8),
       destacado: !!p.destacado, publicadoEn: antes.publicadoEn || ahora, actualizadoEn: ahora };
     guardarBD(bd);
     return id;
@@ -6155,7 +6191,7 @@
         var f = c.fichas[nid];
         if (f.firmaContrato || f.sinContrato) return;   // los clientes sin contrato no tienen firma que registrar
         f.firmaContrato = { modo: "anterior", rut: c.rut || "", imagen: null, fecha: f.creadoEn || c.creadoEn || ahora, fechaTexto: f.fecha || "", registradoEn: ahora,
-          nota: "Contrato firmado antes de que CREDIBARRIO guardara las firmas (en ese momento se firmaba con el RUT o en pantalla). Se registra la fecha y el RUT del cliente; la imagen no se guardó." };
+          nota: "Contrato firmado antes de que Logabilim guardara las firmas (en ese momento se firmaba con el RUT o en pantalla). Se registra la fecha y el RUT del cliente; la imagen no se guardó." };
         n++;
       });
     });
@@ -6309,7 +6345,7 @@
     huellasTrabajador: huellasTrabajador, registrarHuellaTrabajador: registrarHuellaTrabajador, quitarHuellaTrabajador: quitarHuellaTrabajador,
     pedirHuellaApp: pedirHuellaApp, verificarFirmaHuella: verificarFirmaHuella,
     huellaIngreso: huellaIngreso, iniciarSesionHuella: iniciarSesionHuella, appAlVolver: appAlVolver, appVerificada: appVerificada, appEnPausa: appEnPausa, appDeVuelta: appDeVuelta, desbloquearApp: desbloquearApp, activarHuellaApp: activarHuellaApp, noUsarHuellaApp: noUsarHuellaApp,
-    ponerMantener: ponerMantener,
+    guardarDireccionNegocio: guardarDireccionNegocio, ponerMantener: ponerMantener, preferenciaMantener: preferenciaMantener, salirDelPerfil: salirDelPerfil,
     registrarHuella: registrarHuella,
     quitarHuella: quitarHuella,
     pedirHuella: pedirHuella,

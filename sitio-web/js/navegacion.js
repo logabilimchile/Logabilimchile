@@ -1,5 +1,5 @@
 (function () {
-  var P = {"registrar": "Registrar", "olvido-clave": "¿Olvidaste tu clave?", "terminos": "Términos y condiciones", "ayuda": "Centro de ayuda", "instructivo": "Cómo funciona", "privacidad": "Política de privacidad", "cursos": "Cursos y financiamiento estatal", "nosotros": "Sobre CREDIBARRIO", "blog": "Blog y novedades", "verificar": "Verificación de documentos", "libreta": "Libreta familiar", "precios": "Planes y precios", "instagram": "Instagram", "facebook": "Facebook", "x": "X (Twitter)", "youtube": "YouTube", "ingreso-negocio": "Ingresar como negocio", "ingreso-cliente": "Ingresar como cliente"};
+  var P = {"registrar": "Registrar", "olvido-clave": "¿Olvidaste tu clave?", "terminos": "Términos y condiciones", "ayuda": "Centro de ayuda", "instructivo": "Cómo funciona", "privacidad": "Política de privacidad", "cursos": "Cursos y financiamiento estatal", "nosotros": "Sobre Logabilim", "blog": "Blog y novedades", "verificar": "Verificación de documentos", "libreta": "Libreta familiar", "precios": "Planes y precios", "instagram": "Instagram", "facebook": "Facebook", "x": "X (Twitter)", "youtube": "YouTube", "ingreso-negocio": "Ingresar como negocio", "ingreso-cliente": "Ingresar como cliente"};
   var titulo = document.getElementById("vista-titulo");
 
   // (30-nov-2026, auditoría caso 10) El perfil (js/perfil.js, 2 MB) se descarga solo cuando se entra a él. En la portada
@@ -60,22 +60,22 @@
     var falta = (n === "perfil" || n.indexOf("perfil-") === 0) ? rolSinSesion() : null;
     if (falta) { pedirAcceso(falta); return; }
     document.body.classList.remove("ver-pagina", "ver-registro", "ver-perfil");
-    document.title = "CREDIBARRIO";
+    document.title = "Logabilim";
     if (n === "registrar" || n === "registrar-negocio" || n === "registrar-cliente" || n === "registrar-negocio-datos" || n === "registrar-cliente-datos") {
       document.body.classList.add("ver-registro");
       if (window.CREDI_REGISTRO_INICIAR) window.CREDI_REGISTRO_INICIAR(n.slice(10));
-      document.title = "Registrar · CREDIBARRIO";
+      document.title = "Registrar · Logabilim";
       document.body.scrollTop = 0;
       window.scrollTo(0, 0);
     } else if (n === "perfil" || n.indexOf("perfil-") === 0) {
       document.body.classList.add("ver-perfil");
-      document.title = "Perfil · CREDIBARRIO";
+      document.title = "Perfil · Logabilim";
       document.body.scrollTop = 0;
       window.scrollTo(0, 0);
       cargarPerfil().then(function () { if (window.CREDI_PERFIL_IR) window.CREDI_PERFIL_IR(n.slice(7)); });
     } else if (P[n]) {
       titulo.textContent = P[n];
-      document.title = P[n] + " · CREDIBARRIO";
+      document.title = P[n] + " · Logabilim";
       document.body.classList.add("ver-pagina");
       if (window.CREDI_PAGINA) window.CREDI_PAGINA(n);
       window.scrollTo(0, 0);

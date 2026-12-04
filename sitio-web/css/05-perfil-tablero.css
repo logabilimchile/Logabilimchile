@@ -292,6 +292,8 @@
   /* El vidrio de la sección actual es el mismo del menú desplegado (04-perfil.css) */
   .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { border-color: color-mix(in srgb, var(--tinta) 16%, transparent); }
   .perfil.contraido .perfil-lateral #perfil-menu a:hover { color: var(--tinta); background: color-mix(in srgb, var(--tinta) 5%, transparent); }
+  /* (03-dic-2026) Con el menú contraído, Configuración solo va al final del menú (ícono): se quita la de bajo el negocio */
+  .perfil.contraido .perfil-lateral .perfil-config-btn { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -16,7 +16,7 @@
   // aparecen las letras de la marca y el lema, y abajo una barra muestra cuánto falta. Tocar en cualquier parte entra
   // de inmediato. Con «reducir movimiento» activado en el teléfono, se ve quieto.
   var sub = b.getAttribute("data-sub") || "";
-  var letras = "CREDIBARRIO".split("").map(function (l, i) { return '<span style="--i:' + i + '">' + l + '</span>'; }).join("");
+  var letras = "Logabilim".split("").map(function (l, i) { return '<span style="--i:' + i + '">' + l + '</span>'; }).join("");
   // (14-nov-2026, 3.ª versión, «de cine») Un vórtice de luz con partículas gira y colapsa en un destello; del destello
   // nace el logo, que es un ojo real: el anillo blanco es el blanco del ojo y en su centro hay un iris con fibras,
   // anillo oscuro en el borde, pupila con borde suave y reflejos de luz. Los paréntesis son los párpados: se deslizan
@@ -79,7 +79,7 @@
   b.addEventListener("click", function () { clearTimeout(reloj); DURA = 0; cerrar(); });
 })();
 
-// ===== Publicidad del propio CREDIBARRIO (14-nov-2026) =====
+// ===== Publicidad del propio Logabilim (14-nov-2026) =====
 // Un aviso con aire de tráiler de cine: aparece una sola vez por visita, en la portada si no has iniciado sesión y
 // dentro del perfil si ya la iniciaste. Se quita con la ✕ de arriba, con «Ahora no», con Escape o tocando el fondo.
 (function () {
@@ -108,14 +108,14 @@
     var dentro = enPerfil();
     var p = document.createElement("div");
     p.className = "pub"; p.id = "publicidad";
-    p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "CREDIBARRIO");
+    p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Logabilim");
     p.innerHTML =
       '<div class="pub-caja">' +
         '<div class="pub-cine" aria-hidden="true"><span class="pub-orbe o1"></span><span class="pub-orbe o2"></span><span class="pub-haz"></span><span class="pub-grano"></span></div>' +
         '<button type="button" class="pub-x" aria-label="Quitar la publicidad" title="Quitar la publicidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '<div class="pub-cuerpo">' +
           '<p class="pub-eti">Hecho en Chile, para el barrio</p>' +
-          '<div class="pub-logo" role="img" aria-label="CREDIBARRIO"></div>' +
+          '<div class="pub-logo" role="img" aria-label="Logabilim"></div>' +
           '<h2 class="pub-tit">Tu negocio, <b>ordenado</b>.</h2>' +
           '<p class="pub-sub">Caja, fiado con firma, inventario, clientes y tienda online en un solo lugar. Claro, simple y pensado para el almacén de la esquina.</p>' +
           '<ul class="pub-chips"><li>Caja y cierres</li><li>Fiado con firma</li><li>Inventario</li><li>Tienda online</li><li>Puntos del barrio</li></ul>' +

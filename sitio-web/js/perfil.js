@@ -43,9 +43,9 @@
       { id: "clientes", t: "Clientes", i: "clientes", d: "Registra y consulta a los clientes de tu negocio, con su nivel de deuda y su cupo de compra.",
         vacio: "Aún no hay clientes registrados. Aquí aparecerá la lista de los clientes que registres." },
       { id: "ranking", t: "Ranking de clientes", i: "ranking", padre: "clientes", d: "Tus mejores clientes, del número 1 hacia abajo, según cuántas compras hacen o cuánto compran." },
-      { id: "puntos", t: "Puntos CrediBarrio", i: "puntos", d: "Tu programa de puntos para buenos pagadores: el nivel de vecino de cada cliente, los puntos vigentes, los cupones por usar y el reglamento publicado." },
+      { id: "puntos", t: "Puntos Logabilim", i: "puntos", d: "Tu programa de puntos para buenos pagadores: el nivel de vecino de cada cliente, los puntos vigentes, los cupones por usar y el reglamento publicado." },
       { id: "vitrina", t: "Vitrina de canjes", i: "vitrina", padre: "puntos", d: "Publica los productos y descuentos que tus clientes pueden canjear con sus puntos." },
-      { id: "tarjetas", t: "Tarjetas de clientes", i: "tarjeta", d: "Las tarjetas CREDIBARRIO de tus clientes (QR y código de barra): emítelas, imprímelas, bloquéalas o reemplázalas, y atiende las solicitudes de impresión. Se escanean en la caja y la venta queda a su nombre." },
+      { id: "tarjetas", t: "Tarjetas de clientes", i: "tarjeta", d: "Las tarjetas Logabilim de tus clientes (QR y código de barra): emítelas, imprímelas, bloquéalas o reemplázalas, y atiende las solicitudes de impresión. Se escanean en la caja y la venta queda a su nombre." },
       { id: "nuevo-cliente", t: "Registrar cliente", i: "agregar", d: "Completa los datos del cliente. Al terminar, revisarás el contrato y lo firmarás para finalizar el registro." },
       { id: "caja", t: "Caja", i: "caja", d: "Vende rápido: escanea o digita el producto, ajusta la cantidad con el teclado, aplica un cupón, elige el medio de pago y calcula el vuelto." },
       { id: "cierres", t: "Arqueo de caja", i: "reportes", padre: "caja", d: "Historial de cuadraturas de caja: lo vendido por medio de pago, el efectivo esperado, lo contado y si sobró o faltó. Descárgalo como informe en PDF o Excel." },
@@ -75,7 +75,7 @@
         vacio: "Los reportes se generarán a partir de tus ventas y pagos registrados." },
       { id: "documentos-local", t: "Documentos", i: "carpeta", d: "Guarda las facturas de tus proveedores, notas de crédito, boletas y cuentas de luz, agua, gas o arriendo del local, ordenadas por tipo." },
       { id: "herramientas", t: "Herramientas", i: "herramientas", d: "Calculadora, etiquetas con código de barra, stickers para los stands, precio y margen, arqueo de caja y precio por cantidad." },
-      { id: "negocio", t: "Mi negocio", i: "negocio", d: "Los datos de tu negocio: nombre, RUT, rubro, dirección y el ID CREDIBARRIO que usan tus clientes para vincularse.",
+      { id: "negocio", t: "Mi negocio", i: "negocio", d: "Los datos de tu negocio: nombre, RUT, rubro, dirección y el ID Logabilim que usan tus clientes para vincularse.",
         vacio: "Aquí podrás ver y editar la información de tu negocio." },
       { id: "cuenta", t: "Mi cuenta", i: "cuenta", d: "Tus datos personales y los ajustes de seguridad: clave de acceso y huella.",
         vacio: "Aquí podrás actualizar tus datos y cambiar tu clave." }
@@ -83,9 +83,9 @@
     cliente: [
       { id: "resumen", t: "Resumen", i: "resumen", d: "Tu situación de un vistazo: cuánto debes, en qué negocios y cuándo vence lo próximo.",
         tarjetas: [["Deuda total", "$0"], ["Negocios vinculados", "0"], ["Próximo vencimiento", "—"], ["Cupo disponible", "$0"]] },
-      { id: "puntos-cli", t: "Puntos CrediBarrio", i: "puntos", d: "Tus puntos por pagar bien, tu nivel de vecino, tus cupones y tu estado de cuenta. Se canjean en la vitrina de tu almacén." },
+      { id: "puntos-cli", t: "Puntos Logabilim", i: "puntos", d: "Tus puntos por pagar bien, tu nivel de vecino, tus cupones y tu estado de cuenta. Se canjean en la vitrina de tu almacén." },
       { id: "vitrina-cli", t: "Vitrina de canjes", i: "vitrina", padre: "puntos-cli", d: "Los productos y descuentos que puedes canjear con tus puntos en tu almacén." },
-      { id: "tarjeta-cli", t: "Mi tarjeta", i: "tarjeta", d: "Tu tarjeta CREDIBARRIO con QR y código de barra: muéstrala en la caja y tu compra queda a tu nombre sin dictar el RUT. Imprímela, bloquéala si la pierdes, emite una nueva o pide que te la impriman." },
+      { id: "tarjeta-cli", t: "Mi tarjeta", i: "tarjeta", d: "Tu tarjeta Logabilim con QR y código de barra: muéstrala en la caja y tu compra queda a tu nombre sin dictar el RUT. Imprímela, bloquéala si la pierdes, emite una nueva o pide que te la impriman." },
       { id: "compras-cli", t: "Compras", i: "qr", d: "Escanea el código QR de la caja para ver en vivo lo que estás comprando y autorizarla con fiado, o compra en autoservicio escaneando tú los productos. La venta siempre se paga en la caja." },
       // (30-nov-2026) La tienda tiene su propia sección; «Mis pedidos» muestra solo los pedidos en curso y los anteriores
       { id: "tienda-cli", t: "Tienda", i: "tienda", d: "La tienda de tu negocio: mira sus productos y ofertas y arma tu pedido para retirar en el local. Pagas en el negocio al retirar." },
@@ -594,7 +594,7 @@
                 '<label class="rc-opcion"><input type="radio" name="rc-credito" value="no"><span><b>No otorgar cupo por ahora</b><small>El cliente se registra con saldo inicial de $0. Podrás asignarle un cupo más adelante.</small></span></label>' +
               '</div>' +
               // Cuándo recibe su plata: sus compras fiadas vencen ese día y ese día recibe un recordatorio
-              '<div class="rc-dp"><div class="campo"><label for="rc-ref">¿Quién lo recomendó? <small>(opcional)</small></label><input id="rc-ref" placeholder="ID del cliente que lo trajo, ej: C123456" autocomplete="off" maxlength="10" style="text-transform:uppercase"><p class="campo-ayuda">Puntos CrediBarrio: si paga bien, ambos ganan puntos.</p></div></div>' +
+              '<div class="rc-dp"><div class="campo"><label for="rc-ref">¿Quién lo recomendó? <small>(opcional)</small></label><input id="rc-ref" placeholder="ID del cliente que lo trajo, ej: C123456" autocomplete="off" maxlength="10" style="text-transform:uppercase"><p class="campo-ayuda">Puntos Logabilim: si paga bien, ambos ganan puntos.</p></div></div>' +
               '<div class="rc-dp"><p class="rc-pregunta">Día de pago <small>(opcional)</small></p><p class="campo-ayuda">Pregúntale cuándo recibe su plata (sueldo, quincena o pensión): sus cuotas vencerán ese día y se le recordará justo entonces.</p>' + selectorDiaPago("rc-dp", null) + '</div>' +
             '</div></section>' +
             '<section class="sii-sec"><h2><span>4</span>Contrato</h2><div class="sii-cuerpo">' +
@@ -700,7 +700,7 @@
       else if (d.length === 11 && d.slice(0, 2) === "56") tel.value = "+56 " + d.charAt(2) + " " + d.slice(3, 7) + " " + d.slice(7);
     });
     form.addEventListener("input", function (e) { if (e.target.setCustomValidity) e.target.setCustomValidity(""); });
-    // (auditoría, punto 42) Si el RUT ya existe en CREDIBARRIO, el formulario muestra sus datos sin poder editarlos: cada
+    // (auditoría, punto 42) Si el RUT ya existe en Logabilim, el formulario muestra sus datos sin poder editarlos: cada
     // persona es dueña de sus datos y solo ella los cambia desde su cuenta. El negocio solo completa su ficha.
     function datosExistente() {
       var ex = rutValido(rut.value) && window.CREDI_DB ? window.CREDI_DB.clientePorRut(rut.value) : null, campos = ["rc-nombre", "rc-apellido", "rc-correo", "rc-telefono", "rc-nacimiento"];
@@ -711,7 +711,7 @@
       if (!ex || ex.fichas[NEGOCIO.id]) return;
       var v = { "rc-nombre": ex.nombre, "rc-apellido": ex.apellido, "rc-correo": ex.correo, "rc-telefono": ex.telefono, "rc-nacimiento": ex.nacimiento || "" };
       campos.forEach(function (id) { var el = document.getElementById(id); if (!el) return; el.value = v[id] || ""; el.setAttribute("data-bloq", "1"); if (id === "rc-nacimiento" && !v[id]) el.disabled = true; else el.readOnly = true; });
-      nota.textContent = "Este cliente ya existe en CREDIBARRIO (" + ex.id + "). Sus datos personales son los mismos en todos sus negocios y solo él puede cambiarlos. Tú completas su ficha: cupo, contrato y día de pago.";
+      nota.textContent = "Este cliente ya existe en Logabilim (" + ex.id + "). Sus datos personales son los mismos en todos sus negocios y solo él puede cambiarlos. Tú completas su ficha: cupo, contrato y día de pago.";
       nota.hidden = false;
     }
     rut.addEventListener("change", datosExistente);
@@ -899,7 +899,7 @@
         '<h1>Cliente registrado' + (firma ? '' : ' sin contrato') + '</h1>' +
         '<p class="perfil-desc">' + esc(datos.nombre + " " + datos.apellido) + (firma ? ' quedó registrado y firmó el contrato el ' : ' quedó registrado sin contrato el ') + esc(fecha) + '. ' +
         (datos.credito === "si" ? 'Cupo inicial de compras: ' + pesos(datos.monto) + '.' : 'Se registró sin cupo inicial.') + '</p>' +
-        '<p class="perfil-desc">Para crear su cuenta en CREDIBARRIO, el cliente debe registrarse con los mismos datos que ingresaste y el ID de tu negocio <b>' +
+        '<p class="perfil-desc">Para crear su cuenta en Logabilim, el cliente debe registrarse con los mismos datos que ingresaste y el ID de tu negocio <b>' +
         esc(NEGOCIO.id) + '</b>. Al terminar recibirá su ID de cliente <b>' + esc(datos.id) + '</b>.</p>' +
         '<div class="rc-acciones"><a class="rc-btn" href="#perfil-nuevo-cliente" data-perfil="nuevo-cliente">Registrar otro cliente</a>' +
         '<a class="rc-sec" href="#perfil-clientes" data-perfil="clientes">Ver clientes</a></div></div>';
@@ -1389,7 +1389,7 @@
     document.getElementById("perfil-mas").classList.toggle("con-avisos", n > 0);
     avisoN.setAttribute("aria-label", n + (n === 1 ? " notificación sin leer" : " notificaciones sin leer"));
   }
-  // Suena la firma de CREDIBARRIO cuando llega un aviso sin leer que no estaba antes (no al entrar a la cuenta)
+  // Suena la firma de Logabilim cuando llega un aviso sin leer que no estaba antes (no al entrar a la cuenta)
   var avisosOidos = {}, cuentaOida = null;
   function sonarAvisosNuevos(lista) {
     var cuentaAhora = rol + (rol === "negocio" ? NEGOCIO.id : (CLIENTE ? CLIENTE.id : ""));
@@ -1431,13 +1431,13 @@
     };
   })();
   var TITULO_AVISO = {
-    pedido: "Pedido para retiro", reserva: "Reserva", canasta: "Canasta fija", tarjeta: "Tarjeta CREDIBARRIO", compra: "Compra", venta: "Venta", libro: "Libro diario",
+    pedido: "Pedido para retiro", reserva: "Reserva", canasta: "Canasta fija", tarjeta: "Tarjeta Logabilim", compra: "Compra", venta: "Venta", libro: "Libro diario",
     pago: "Abono", cobro: "Cobranza", promesa: "Promesa de pago", deuda: "Deuda", "pago-familiar": "Pago familiar", "saldo-favor": "Saldo a favor", "dia-pago": "Día de pago",
     fiado: "Fiado", firma: "Firma", "firma-compra": "Firma de fiado", "firma-pendiente": "Firma pendiente", autorizacion: "Autorización", cupo: "Cupo de compra", aumento: "Aumento de cupo",
     acuerdo: "Acuerdo de pago", contrato: "Contrato", huella: "Huella digital", garantia: "Garantía",
     cliente: "Cliente", "cliente-agregado": "Cliente agregado", "cliente-registrado": "Cliente con cuenta nueva", referido: "Referido", colectiva: "Cuenta colectiva", cumple: "Cumpleaños",
     producto: "Producto", inventario: "Inventario", stock: "Stock bajo", vencimiento: "Producto por vencer",
-    puntos: "Puntos CREDIBARRIO", canje: "Canje de puntos", cupon: "Cupón", donacion: "Donación", racha: "Racha",
+    puntos: "Puntos Logabilim", canje: "Canje de puntos", cupon: "Cupón", donacion: "Donación", racha: "Racha",
     negocio: "Tu negocio", seguridad: "Seguridad", estado: "Estado de la cuenta", suscripcion: "Suscripción", red: "Red de negocios", informe: "Informe"
   };
   function tituloAviso(a, cat) { return TITULO_AVISO[String(a.tipo || "").toLowerCase()] || cat.t; }
@@ -1507,7 +1507,7 @@
   // (auditoría, punto 13) Cada aviso guarda el tipo y el folio de lo que anuncia («ref») y lleva directo a ese registro
   var DESTINO_REF = {
     negocio: { venta: ["historial-neg", "Ver la venta", '[data-hv-id="{id}"]'], "compra-fiada": ["autorizaciones", "Ver la compra firmada", '[data-au-compra="{id}"]'],
-      abono: ["pagos", "Ver el abono", ""], aumento: ["autorizaciones", "Ver la autorización", ""], acuerdo: ["deudas", "Ver el acuerdo", ""], canje: ["puntos", "Ver Puntos CrediBarrio", ""],
+      abono: ["pagos", "Ver el abono", ""], aumento: ["autorizaciones", "Ver la autorización", ""], acuerdo: ["deudas", "Ver el acuerdo", ""], canje: ["puntos", "Ver Puntos Logabilim", ""],
       prestamo: ["red", "Ver el préstamo", ""], conjunta: ["red", "Ver la compra en conjunto", ""], cierre: ["cierres", "Ver el cierre", ""], producto: ["inventario", "Ver el producto", ""],
       reserva: ["agenda", "Ver en la agenda", ""], colectiva: ["colectivas", "Ver la cuenta colectiva", ""], correccion: ["clientes", "Ver clientes", ""] },
     cliente: { "compra-va": ["autorizaciones", "Revisar y firmar el fiado", '[data-au-va="{id}"]'], venta: ["historial", "Ver la compra", '[data-hc-id="{id}"]'], "compra-fiada": ["autorizaciones", "Ver en Autorizaciones", '[data-au-compra="{id}"]'],
@@ -1533,7 +1533,7 @@
     } else {
       var abierto = a.pedidoId && (window.CREDI_DB.pedidosDeNegocio(NEGOCIO.id) || []).some(function (p) { return p.id === a.pedidoId && p.estado !== "retirado" && p.estado !== "cancelado"; });
       d = { pedido: [abierto ? "pendientes" : "pedidos", "Ver el pedido"], reserva: ["agenda", "Ver en la agenda"], canasta: ["canastas", "Ver canastas fijas"],
-        tarjeta: ["tarjetas", "Ver tarjetas"], puntos: ["puntos", "Ver Puntos CrediBarrio"], canje: ["puntos", "Ver Puntos CrediBarrio"], autorizacion: ["autorizaciones", "Ver autorizaciones"],
+        tarjeta: ["tarjetas", "Ver tarjetas"], puntos: ["puntos", "Ver Puntos Logabilim"], canje: ["puntos", "Ver Puntos Logabilim"], autorizacion: ["autorizaciones", "Ver autorizaciones"],
         huella: ["autorizaciones", "Ver autorizaciones"], colectiva: ["colectivas", "Ver cuentas colectivas"], "pago-familiar": ["familia", "Ver la libreta familiar"],
         pago: ["pagos", "Ver abonos"], producto: ["inventario", "Ver inventario"], aumento: ["cupos", "Ver cupos de compra"], cupo: ["cupos", "Ver cupos de compra"],
         acuerdo: ["deudas", "Ver deudas y cobros"], promesa: ["deudas", "Ver deudas y cobros"], cobro: ["deudas", "Ver deudas y cobros"] }[t];
@@ -1896,7 +1896,8 @@
   contenido.addEventListener("click", function (e) {
     var b = e.target.closest(".foto-btn"), acc = e.target.closest("[data-foto-acc]");
     // (01-dic-2026, punto 27) La foto personal no se cambia «por cambiarla»: se hace en Configuración › Mi cuenta › Editar perfil
-    if (b && b.getAttribute("data-foto") === "cuenta") { abrirConfig("cuenta"); setTimeout(function () { try { cfgAviso("Toca «Editar perfil» para cambiar tu foto."); } catch (ex) {} }, 120); return; }
+    // (03-dic-2026) Tocarla solo la amplía (si no hay foto, abre Configuración › Mi cuenta, donde «Editar perfil» permite agregarla)
+    if (b && b.getAttribute("data-foto") === "cuenta") { var imF = b.querySelector("img"); if (imF) ampliarFoto(imF.getAttribute("src"), "Tu foto de perfil"); else abrirConfig("cuenta"); return; }
     if (b) {
       var menuF = b.parentNode.querySelector(".foto-menu");
       menuF.hidden = !menuF.hidden;
@@ -1959,7 +1960,7 @@
     if (!window.CREDI_DB) return "";
     var cta = window.CREDI_DB.miCuenta();
     if (cta && cta.estado === "desactivada") return "Tu cuenta está desactivada: solo puedes ver la información. Para volver a usarla, actívala en Mi cuenta.";
-    if (rol === "negocio" && NEGOCIO.estado === "desactivado") return "Este negocio está desactivado: solo puedes ver su información. Actívalo en Mi negocio.";
+    if (rol === "negocio" && NEGOCIO.estado === "desactivado") return "Este negocio está desactivado: solo puedes ver su información. Actívalo en Configuración › Desactivar o eliminar.";
     return "";
   }
   contenido.addEventListener("submit", function (e) {
@@ -2143,111 +2144,24 @@
     });
   }
 
-  // ---------- Mi negocio: los negocios del dueño ----------
-  var negocioVisto = null, editandoNegocio = false, panelBajaNeg = false;
+  // ---------- Mi negocio ----------
+  // (03-dic-2026, pedido del dueño) Ya no hay página «Mi negocio» en el perfil: todo lo del negocio está en Configuración
+  // (Mi negocio, Horarios y mapa, y Desactivar o eliminar). Los enlaces viejos a #perfil-negocio abren Configuración › Mi negocio.
+  var negocioVisto = null;
   var RUBROS = ["Almacén o minimarket", "Verdulería o frutería", "Carnicería o pescadería", "Panadería o pastelería", "Ferretería", "Farmacia o perfumería", "Librería o papelería", "Otro"];
-  function vistaMiNegocio(sec) {
-    var lista = window.CREDI_DB.negociosDeSesion();
-    if (!negocioVisto || !lista.some(function (n) { return n.id === negocioVisto; })) negocioVisto = NEGOCIO.id;
-    var n = lista.filter(function (x) { return x.id === negocioVisto; })[0];
-    var h = cabSec({ t: "Mi negocio", i: "negocio", d: "Tus negocios registrados. Cada uno tiene sus propios clientes, productos y ventas. Toca uno para ver y modificar sus datos." });
-    h += '<div class="mn-lista">' + lista.map(function (x) {
-      var nc = window.CREDI_DB.clientesDeNegocioCuenta(x.id);
-      return '<button type="button" class="mn-item' + (x.id === negocioVisto ? " sel" : "") + '" data-ver-neg="' + esc(x.id) + '">' + avatar(x.foto, x.nombre, "cuadrado") +
-        '<span><b>' + esc(x.nombre) + '</b><small>' + esc(x.id) + ' · ' + nc + (nc === 1 ? " cliente" : " clientes") +
-        (x.id === NEGOCIO.id ? " · en uso" : "") + (x.estado === "desactivado" ? " · desactivado" : "") + '</small></span></button>';
-    }).join("") + '</div>';
-    // (28-nov-2026) Aquí solo se ven los negocios registrados: los negocios nuevos se crean en Configuración › Negocios
-    if (!n) return h;
-    var prox = window.CREDI_DB.edicionNegocio ? window.CREDI_DB.edicionNegocio(n).proxima : null;   // (01-dic-2026, punto 18) hasta 3 cambios al mes
-    h += '<section class="db-card mc"><div class="mc-cab">' + fotoEditable("negocio", n.id, n.foto, n.nombre, "grande cuadrado") + '<div><h2>' + esc(n.nombre) + '</h2>' +
-      '<p class="db-sub">ID <b class="id-cli">' + esc(n.id) + '</b> · RUT ' + esc(n.rutNegocio) + ' (el ID y el RUT no se pueden cambiar)</p>' +
-      (n.estado === "desactivado" ? '<span class="estado-chip vencido">Negocio desactivado</span>' : '<span class="estado-chip aldia">Negocio activo</span>') +
-      (n.id !== NEGOCIO.id ? ' <button type="button" class="rc-sec permitir" data-usar-neg="' + esc(n.id) + '">Usar este negocio</button>' : '') + '</div></div>';
-    h += '<table class="db-ficha-tabla mc-tabla"><tbody>' +
-      '<tr class="fila-bloqueada" title="Estos datos no se pueden modificar"><th scope="row">Nombre 🔒</th><td>' + esc(n.nombre) + '</td><th scope="row">RUT del negocio 🔒</th><td>' + esc(n.rutNegocio) + '</td></tr>' +
-      '<tr class="fila-bloqueada" title="Este dato no se puede modificar"><th scope="row">ID del negocio 🔒</th><td colspan="3">' + esc(n.id) + '</td></tr>' +
-      // (01-dic-2026, punto 17) Sin «Horario» en la presentación: el horario de atención va abajo, en su propio bloque
-      '<tr><th scope="row">Rubro / giro</th><td colspan="3">' + dato(n.rubro) + '</td></tr>' +
-      '<tr><th scope="row">Dirección</th><td>' + dato(n.direccion) + '</td><th scope="row">Comuna</th><td>' + dato(n.comuna) + '</td></tr>' +
-      '<tr><th scope="row">Teléfono</th><td>' + dato(n.telefono) + '</td><th scope="row">Correo</th><td>' + dato(n.correo) + '</td></tr>' +
-      '<tr><th scope="row">Registrado</th><td colspan="3">' + (n.creadoEn ? fechaLarga(new Date(n.creadoEn)) : "—") + '</td></tr></tbody></table>';
-    if (n.estado !== "desactivado") h += horariosHtml(n);
-    if (n.estado === "desactivado") {
-      h += '<form class="mdl-form permitir" id="mn-activar" novalidate><h3>Activar negocio</h3><div class="campo"><label>Tu clave</label><input type="password" name="clave" autocomplete="current-password"></div>' +
-        '<p class="mdl-error" role="alert"></p><div class="mdl-acc"><button type="submit" class="rc-btn">Activar negocio</button></div></form>';
-      return h + '</section>';
-    }
-    if (prox) h += '<p class="vt-aviso">Este negocio tuvo cambios hace poco. Podrás volver a modificarlo el <b>' + fechaLarga(prox) + '</b>.</p>';
-    if (!editandoNegocio) {
-      h += '<div class="mc-acc"><button type="button" class="rc-btn" id="mn-editar"' + (prox ? " disabled" : "") + '>Modificar datos del negocio</button></div>';
-    } else {
-      h += '<form class="mdl-form" id="mn-form" novalidate><h3>Modificar datos del negocio</h3><p class="db-sub">Hasta 3 veces al mes' + (window.CREDI_DB.edicionNegocio ? ' (quedan ' + window.CREDI_DB.edicionNegocio(n).restantes + ')' : '') + '. El ID, el RUT y el nombre del negocio no se pueden cambiar (el nombre y los datos legales los corrige Soporte).</p><div class="mdl-grid">' +
-        bloqueado("ID del negocio", n.id) + bloqueado("RUT del negocio", n.rutNegocio) + bloqueado("Nombre del negocio", n.nombre) +
-        '<div class="campo"><label>Rubro / giro</label><select name="rubro">' + RUBROS.map(function (r) { return '<option' + (r === n.rubro ? " selected" : "") + '>' + r + '</option>'; }).join("") + '</select></div>' +
-
-        '<div class="campo"><label>Dirección</label><input name="direccion" value="' + esc(n.direccion || "") + '"></div>' +
-        '<div class="campo"><label>Comuna</label><input name="comuna" value="' + esc(n.comuna || "") + '"></div>' +
-        '<div class="campo"><label>Teléfono</label><input name="telefono" value="' + esc(n.telefono || "") + '"></div>' +
-        '<div class="campo"><label>Correo</label><input name="correo" type="email" value="' + esc(n.correo || "") + '"></div>' +
-        '</div><p class="mdl-error" id="mn-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" id="mn-cancelar">Cancelar</button><button type="submit" class="rc-btn">Guardar cambios</button></div></form>';
-    }
-    var nc2 = window.CREDI_DB.clientesDeNegocioCuenta(n.id);
-    h += '<div class="mc-baja"><button type="button" class="mc-rojo permitir" id="mn-baja-btn">Desactivar o eliminar negocio</button>';
-    if (panelBajaNeg) {
-      h += '<div class="mc-baja-panel permitir">' + (nc2 ? '<p class="vt-aviso">Este negocio tiene ' + nc2 + (nc2 === 1 ? " cliente registrado" : " clientes registrados") + ': para desactivarlo o eliminarlo primero debes eliminar a sus clientes.</p>' : '') +
-        '<form class="mdl-form permitir" data-baja-neg="desactivar" novalidate><h3>Desactivar negocio</h3><p class="db-sub">Queda bloqueado (solo lectura) hasta que lo actives con tu clave. No se borra nada.</p>' +
-        '<div class="campo"><label>Tu clave</label><input type="password" name="clave"></div><p class="mdl-error" role="alert"></p><div class="mdl-acc"><button type="submit" class="mc-rojo">Desactivar negocio</button></div></form>' +
-        '<form class="mdl-form permitir" data-baja-neg="eliminar" novalidate><h3>Eliminar negocio</h3><p class="db-sub">Deja de estar disponible de inmediato y a los 15 días se borra para siempre con todos sus datos.</p>' +
-        '<div class="campo"><label>Tu clave</label><input type="password" name="clave"></div><p class="mdl-error" role="alert"></p><div class="mdl-acc"><button type="submit" class="mc-rojo">Eliminar negocio</button></div></form></div>';
-    }
-    return h + '</div></section>';
-  }
   function usarNegocio(id) {
     if (!window.CREDI_DB.cambiarNegocio(id)) return;
     clientesDe = null; negocioVisto = id;
     window.CREDI_IR("perfil-resumen");
   }
-  function iniciarMiNegocio() {
-    var $n = function (id) { return document.getElementById(id); };
-    contenido.querySelectorAll("[data-ver-neg]").forEach(function (b) {
-      b.addEventListener("click", function () { negocioVisto = b.getAttribute("data-ver-neg"); editandoNegocio = false; panelBajaNeg = false; dibujar("negocio"); });
-    });
-    contenido.querySelectorAll("[data-usar-neg]").forEach(function (b) { b.addEventListener("click", function () { usarNegocio(b.getAttribute("data-usar-neg")); }); });
-    if ($n("mn-editar")) $n("mn-editar").addEventListener("click", function () { editandoNegocio = true; dibujar("negocio"); });
-    if ($n("mn-cancelar")) $n("mn-cancelar").addEventListener("click", function () { editandoNegocio = false; dibujar("negocio"); });
-    if ($n("mn-form")) $n("mn-form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var f = this, v = {};
-      Array.prototype.forEach.call(f.elements, function (x) { if (x.name) v[x.name] = x.value; });
-      fotoAJpeg($n("mn-foto") && $n("mn-foto").files[0]).then(function (foto) {
-        if (foto) v.foto = foto;
-        return window.CREDI_DB.actualizarNegocio(negocioVisto, v);
-      }).then(function () { editandoNegocio = false; window.CREDI_PERFIL_IR("negocio"); })
-        .catch(function (x) { $n("mn-error").textContent = x.message; });
-    });
-    if ($n("mn-baja-btn")) $n("mn-baja-btn").addEventListener("click", function () { panelBajaNeg = !panelBajaNeg; dibujar("negocio"); });
-    var activar = $n("mn-activar");
-    if (activar) activar.addEventListener("submit", function (e) {
-      e.preventDefault();
-      window.CREDI_DB.estadoNegocio(negocioVisto, "activar", activar.elements.clave.value).then(function () { window.CREDI_PERFIL_IR("negocio"); })
-        .catch(function (x) { activar.querySelector(".mdl-error").textContent = x.message; });
-    });
-    contenido.querySelectorAll("[data-baja-neg]").forEach(function (f) {
-      f.addEventListener("submit", function (e) {
-        e.preventDefault();
-        var accion = f.getAttribute("data-baja-neg");
-        if (accion === "eliminar" && !confirm("¿Seguro que quieres eliminar este negocio? A los 15 días se borra para siempre.")) return;
-        window.CREDI_DB.estadoNegocio(negocioVisto, accion, f.elements.clave.value).then(function (r) {
-          panelBajaNeg = false; clientesDe = null;
-          if (accion === "eliminar") {
-            negocioVisto = null;
-            if (r && r.siguiente) window.CREDI_IR("perfil-negocio"); else { alert("El negocio fue eliminado."); window.CREDI_IR(""); }
-          } else window.CREDI_PERFIL_IR("negocio");
-        }).catch(function (x) { f.querySelector(".mdl-error").textContent = x.message; });
-      });
-    });
-  }
+  // Cualquier botón o enlace con data-abrir-cfg="hoja" abre esa hoja de Configuración
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-abrir-cfg]");
+    if (!b) return;
+    e.preventDefault();
+    var sel = document.getElementById("perfil-negocios"); if (sel) sel.hidden = true;
+    abrirConfig(b.getAttribute("data-abrir-cfg"));
+  });
 
   // ---------- Selector de negocio (en el nombre del menú lateral) ----------
   var selectorNeg = document.getElementById("perfil-negocios");
@@ -2265,7 +2179,7 @@
     selectorNeg.innerHTML = lista.map(function (n) {
       return '<button type="button" role="menuitem" data-cambiar-neg="' + esc(n.id) + '"' + (n.id === NEGOCIO.id ? ' aria-current="true"' : "") + '>' +
         avatar(n.foto, n.nombre, "chico cuadrado") + '<span><b>' + esc(n.nombre) + '</b><small>' + esc(n.id) + (n.estado === "desactivado" ? " · desactivado" : "") + '</small></span></button>';
-    }).join("") + '<a href="#perfil-negocio" data-perfil="negocio" role="menuitem">Administrar mis negocios</a>';
+    }).join("") + '<button type="button" class="perfil-negocios-admin" data-abrir-cfg="negocios" role="menuitem">Administrar mis negocios</button>';   // (03-dic-2026) a Configuración › Mi negocio
   }
   document.getElementById("perfil-nombre-btn").addEventListener("click", function (e) {
     if (rol !== "negocio") return;
@@ -2644,8 +2558,8 @@
       '<tr><th scope="row">Teléfono</th><td>' + (c.telefono ? esc(c.telefono) : "—") + '</td><th scope="row">Correo</th><td>' + (c.correo ? esc(c.correo) : "—") + '</td></tr>' +
       '<tr><th scope="row">Registrado</th><td colspan="3">' + esc(c.fecha || (c.creadoEn ? fechaHora(c.creadoEn) : "—")) + '</td></tr>' +
       '<tr><th scope="row">Actividad</th><td colspan="3">' + chipActividad(c) + '</td></tr>' +
-      // Nivel de vecino y puntos (Puntos CrediBarrio)
-      (function () { var rp = puntosCliNeg(c); return rp && rp.activo ? '<tr><th scope="row">Nivel de vecino</th><td colspan="3">' + chipNivel(rp) + (rp.aceptado ? ' <span class="db-sub">' + fmtPts(rp.saldo) + ' puntos · racha de ' + rp.racha + (rp.racha === 1 ? ' cuota' : ' cuotas') + ' al día' + (rp.siguiente ? ' · ' + rp.siguiente.progreso + '% hacia ' + esc(rp.siguiente.nombre) : '') + '</span>' : ' <span class="db-sub">Aún no se une a Puntos CrediBarrio</span>') + '</td></tr>' : ''; })() +
+      // Nivel de vecino y puntos (Puntos Logabilim)
+      (function () { var rp = puntosCliNeg(c); return rp && rp.activo ? '<tr><th scope="row">Nivel de vecino</th><td colspan="3">' + chipNivel(rp) + (rp.aceptado ? ' <span class="db-sub">' + fmtPts(rp.saldo) + ' puntos · racha de ' + rp.racha + (rp.racha === 1 ? ' cuota' : ' cuotas') + ' al día' + (rp.siguiente ? ' · ' + rp.siguiente.progreso + '% hacia ' + esc(rp.siguiente.nombre) : '') + '</span>' : ' <span class="db-sub">Aún no se une a Puntos Logabilim</span>') + '</td></tr>' : ''; })() +
       '</tbody></table></div></section>';
     // (14-nov-2026) Confianza para fiar y promesas de pago
     try { h += confianzaHtml(c); } catch (e) {}
@@ -4485,7 +4399,7 @@
   function descargarCSV(nombre, columnas, filas) { guardarArchivo(nombre, csvDe(columnas, filas)); }
 
   // ===================== Documentos de descarga con formato tipo factura =====================
-  // Arriba a la izquierda el logo del local (la foto de Mi negocio) y a la derecha el logo de CREDIBARRIO.
+  // Arriba a la izquierda el logo del local (la foto de Mi negocio) y a la derecha el logo de Logabilim.
   // Debajo, un recuadro con los datos del documento (negocio, cajero, fechas, periodo, filtros) y luego
   // la tabla con todas las celdas en cuadros, como una planilla, con el total al final.
   // Formatos: PDF (hecho a mano, sin librerías) y Excel .xlsx real (ExcelJS, se carga solo al descargar).
@@ -4692,7 +4606,7 @@
   // =====================================================================================================
   // (19-nov-2026) Formato enfocado por tipo de documento.
   // El encabezado y el pie son siempre los mismos (logo del negocio, su nombre y dirección, el logo de
-  // CREDIBARRIO, el folio, el área, el responsable y la fecha): eso le da imagen a todos los documentos.
+  // Logabilim, el folio, el área, el responsable y la fecha): eso le da imagen a todos los documentos.
   // Lo que cambia es el resto: el rótulo, el color de acento, la orientación de la hoja, si lleva
   // indicadores y gráficos, qué dice el bloque de cierre y cómo se llaman los totales.
   // =====================================================================================================
@@ -4872,12 +4786,12 @@
     }
     var streams = paginas.map(function (bloque, idx) {
       var c = "", y = H - M;
-      // Logos: local a la izquierda, CREDIBARRIO a la derecha
+      // Logos: local a la izquierda, Logabilim a la derecha
       if (logos.local) c += "q 54 0 0 54 " + M + " " + (y - 54) + " cm /Im1 Do Q\n";
       if (logos.marca) c += "q 150 0 0 " + (150 * 161 / 1001).toFixed(2) + " " + (W - M - 150) + " " + (y - 34) + " cm /Im2 Do Q\n";
       c += texto(M + 64, y - 22, NEGOCIO.nombre, 13, true);
       c += texto(M + 64, y - 37, (NEGOCIO.direccion || "") + (NEGOCIO.comuna ? ", " + NEGOCIO.comuna : ""), 7.5, false, SUAVE);
-      c += texto(W - M - 150, y - 48, "Documento generado con CREDIBARRIO", 6.5, false, SUAVE);
+      c += texto(W - M - 150, y - 48, "Documento generado con Logabilim", 6.5, false, SUAVE);
       y -= 74;
       // Título: rótulo pequeño en celeste, título grande en tinta y una barra corta de acento (sin franja de color)
       c += texto(M, y - 6, fd.rotulo + (idx ? "  ·  CONTINUACIÓN" : ""), 6.8, true, rgb);
@@ -4966,7 +4880,7 @@
         c += TINTA + " rg\n" + cb.barras.map(function (b) { return (xb + b[0] * mod).toFixed(2) + " " + (yp - 31) + " " + (b[1] * mod).toFixed(2) + " 24 re f"; }).join("\n") + "\n";
         c += texto(xb + anchoBarras / 2 - ancho(o.pie.folio, 6.5) / 2, yp - 40, o.pie.folio, 6.5, false, SUAVE);
       }
-      c += texto(M, M - 14, "CREDIBARRIO · " + NEGOCIO.nombre + " · " + fechaLarga(new Date()) + (o.pie ? " · Verifica este documento con su N.º en " + location.host + "/#verificar" : ""), 6.5, false, SUAVE);
+      c += texto(M, M - 14, "Logabilim · " + NEGOCIO.nombre + " · " + fechaLarga(new Date()) + (o.pie ? " · Verifica este documento con su N.º en " + location.host + "/#verificar" : ""), 6.5, false, SUAVE);
       c += texto(W - M - 60, M - 14, "Página " + (idx + 1) + " de " + paginas.length, 6.5, false, SUAVE);
       return c;
     });
@@ -5083,7 +4997,7 @@
     });
   }
   function excelDocumento(o, logos, X) {
-    var wb = new X.Workbook(); wb.creator = "CREDIBARRIO"; wb.created = new Date();
+    var wb = new X.Workbook(); wb.creator = "Logabilim"; wb.created = new Date();
     var ws = wb.addWorksheet((o.titulo || "Datos").slice(0, 28), { views: [{ showGridLines: false }], pageSetup: { orientation: o.columnas.length > 6 ? "landscape" : "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
     var nCol = Math.max(o.columnas.length, 4), color = "FF" + hexRgb(logos.color).map(function (x) { return ("0" + x.toString(16)).slice(-2); }).join("").toUpperCase();
     var borde = { style: "thin", color: { argb: "FFE3EAEE" } }, bordes = { bottom: borde }, CELESTE = "FFE3F5FB", CLARO = "FFF1F8FB", OSCURO = "FF0077A3", TINTA = "FF0B2A3C", SUAVE = "FF4C6878";
@@ -5156,7 +5070,7 @@
       var tf = ws.getCell(fila + 2, Math.max(nCol - 1, 1)); tf.value = o.pie.folio; tf.font = { size: 7, color: { argb: "FF333B4D" } };
       fila += 2;
     }
-    ws.getCell(fila + 2, 1).value = "Documento generado con CREDIBARRIO · " + fechaLarga(new Date());
+    ws.getCell(fila + 2, 1).value = "Documento generado con Logabilim · " + fechaLarga(new Date());
     ws.getCell(fila + 2, 1).font = { size: 8, color: { argb: "FF7A8496" } };
     try { hojaIndicadores(wb, o); } catch (e) { console.warn("Hoja de indicadores:", e); }
     return wb.xlsx.writeBuffer().then(function (buf) { return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }); });
@@ -5346,12 +5260,12 @@
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
       '<rect width="' + W + '" height="' + H + '" fill="' + fondo + '"/>' +
-      // Logo del local arriba a la izquierda y el de CREDIBARRIO arriba a la derecha
+      // Logo del local arriba a la izquierda y el de Logabilim arriba a la derecha
       (logos.local ? '<image x="' + M + '" y="24" width="64" height="64" href="data:image/jpeg;base64,' + logos.local.base64 + '"/>' : '') +
       (logos.marca ? '<image x="' + (W - M - 190) + '" y="36" width="190" height="' + Math.round(190 * 161 / 1001) + '" href="data:image/jpeg;base64,' + logos.marca.base64 + '"/>' : '') +
       '<text x="' + (M + 80) + '" y="52" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="' + tinta + '">' + t(m.t) + '</text>' +
       '<text x="' + (M + 80) + '" y="80" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="' + suave + '">' + t(dat.valor + (dat.sub ? " · " + dat.sub : "")) + '</text>' +
-      '<text x="' + M + '" y="124" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="' + suave + '">' + t("CREDIBARRIO · " + NEGOCIO.nombre + " · " + fechaLarga(new Date())) + '</text>' +
+      '<text x="' + M + '" y="124" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="' + suave + '">' + t("Logabilim · " + NEGOCIO.nombre + " · " + fechaLarga(new Date())) + '</text>' +
       '<g font-family="Helvetica, Arial, sans-serif">' + cuerpo + '</g>' + piePng() + '</svg>';
     // Pie sin cuadros: línea, datos del documento y código de barras del folio
     function piePng() {
@@ -5418,7 +5332,7 @@
       tabla +
       '<div class="fl-acc">' + menuDescarga("fl-dl", ["csv", "pdf", "png"]) + '<span class="vt-msg" id="fl-msg"></span></div>',
       "mdl-ancha mdl-vidrio");
-    var base = "credibarrio-" + id;
+    var base = "logabilim-" + id;
     var msg = m2.el.querySelector("#fl-msg");
     // Descargar ▾ → CSV o PDF con filtro de texto (cliente, producto…); PNG descarga la imagen del gráfico
     function fmtFila(f) { return f.map(function (v, i) { return typeof v === "number" && i ? (/%|Ventas|Compras|Pagos|Unidades|Días|Vencimientos/.test(dat.columnas[i]) ? v : pesos(v)) : v; }); }
@@ -5626,15 +5540,15 @@
     var hs = NEGOCIO.horarios, diaHoy = new Date().getDay() || 7, hoyH = hs ? hs.filter(function (x) { return x.dia === diaHoy; })[0] : null, ab = abiertoAhora(hs);
     var horarioHoy = hoyH ? (hoyH.cerrado ? "Hoy cerrado" : "Hoy " + hoyH.abre + " a " + hoyH.cierra + " h") : (NEGOCIO.horario || "Horario sin definir");
     var ficha = '<details class="neg-ficha"' + (abierta ? " open" : "") + '><summary class="neg-resumen">' +
-        // (30-nov-2026, beta auditoría 55) Sin logo propio: las iniciales del negocio en vez del logo de CREDIBARRIO
+        // (30-nov-2026, beta auditoría 55) Sin logo propio: las iniciales del negocio en vez del logo de Logabilim
         (NEGOCIO.foto ? '<div class="neg-logo" role="img" aria-label="Logo del negocio" style="background-image:url(' + esc(NEGOCIO.foto) + ')"></div>'
           : '<div class="neg-logo neg-logo-ini" role="img" aria-label="Logo del negocio">' + esc(iniciales(NEGOCIO.nombre)) + '</div>') +
         '<div class="neg-res-txt"><b>' + esc(NEGOCIO.nombre) + '</b><span>RUT ' + dato(NEGOCIO.rut) + ' · ID ' + dato(NEGOCIO.id) + '</span></div>' +
         '<div class="neg-res-hora">' + (ab == null ? '' : '<span class="estado-chip ' + (ab ? "aldia" : "neutro") + '">' + (ab ? "Abierto ahora" : "Cerrado ahora") + '</span>') + '<small>' + esc(horarioHoy) + '</small></div>' +
         '<span class="neg-res-btn" aria-hidden="true"><span class="ver-mas">Ver datos</span><span class="ver-menos">Ocultar</span>' + icono("chevron") + '</span></summary>' +
       '<div class="neg-cab neg-mas">' +
-        '<div class="neg-etiquetas"><span class="neg-tag">' + dato(NEGOCIO.rubro) + '</span><span class="neg-tag">En CREDIBARRIO desde ' + dato(NEGOCIO.desde) + '</span>' +
-          '<a class="neg-tag" href="#perfil-negocio" data-perfil="negocio">Editar en Mi negocio →</a></div>' +
+        '<div class="neg-etiquetas"><span class="neg-tag">' + dato(NEGOCIO.rubro) + '</span><span class="neg-tag">En Logabilim desde ' + dato(NEGOCIO.desde) + '</span>' +
+          '<a class="neg-tag" href="#" data-abrir-cfg="negocios">Editar en Configuración › Mi negocio →</a></div>' +
         // (28-nov-2026) Datos en tres columnas: contacto, ubicación y, en la última, el horario de atención día por día
         '<div class="neg-cols">' +
           '<dl class="neg-col"><dt>Administrador</dt><dd>' + dato(NEGOCIO.admin) + '</dd><dt>Teléfono</dt><dd>' + dato(NEGOCIO.telefono) + '</dd><dt>Correo</dt><dd>' + dato(NEGOCIO.correo) + '</dd></dl>' +
@@ -6192,7 +6106,7 @@
         input.value = cod;
         input.dispatchEvent(new Event("input", { bubbles: true }));
         input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-      }, tarjeta ? { titulo: "Escanear la tarjeta del cliente", texto: "Apunta la cámara al código QR o al código de barra de la tarjeta CREDIBARRIO del cliente.", ayuda: "Con un lector tipo pistola, basta con escanear la tarjeta con el cursor en el campo del cliente." } : null);
+      }, tarjeta ? { titulo: "Escanear la tarjeta del cliente", texto: "Apunta la cámara al código QR o al código de barra de la tarjeta Logabilim del cliente.", ayuda: "Con un lector tipo pistola, basta con escanear la tarjeta con el cursor en el campo del cliente." } : null);
     });
   }
   // Miniatura del producto: su foto si tiene, o su ícono
@@ -7734,7 +7648,7 @@
       });
     }
     $("cd-restaurar").addEventListener("click", function () {
-      if (confirm("¿Volver a las condiciones iniciales de CREDIBARRIO?")) guardar(JSON.parse(JSON.stringify(COND_BASE))).catch(function (x) { $("cd-error").textContent = x.message; });
+      if (confirm("¿Volver a las condiciones iniciales de Logabilim?")) guardar(JSON.parse(JSON.stringify(COND_BASE))).catch(function (x) { $("cd-error").textContent = x.message; });
     });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
@@ -8793,7 +8707,7 @@
     var a = e.target.closest("a[download]");
     if (!a || !a.getAttribute("href")) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    var nombre = a.getAttribute("download") || "credibarrio";
+    var nombre = a.getAttribute("download") || "logabilim";
     fetch(a.href).then(function (r) { return r.blob(); })
       .then(function (b) { return guardarEnElTelefono(nombre, b); })
       .catch(function (ex) { alert("No se pudo guardar el archivo: " + ((ex && ex.message) || ex)); });
@@ -9188,7 +9102,7 @@
   function enviarCuponModal(id, listo) {
     var cu = NEGOCIO.cupones.filter(function (x) { return x.id === id; })[0]; if (!cu) return;
     var activos = clientes.filter(function (c) { return !c.eliminadoEn; }), cumple = activos.filter(cumpleEsteMes);
-    var m = abrirModal('<h2>Enviar cupón ' + esc(cu.codigo) + '</h2><p class="mdl-p">' + textoDescuento(cu) + '. Les llega como aviso en su cuenta de CREDIBARRIO.</p><div class="vt-tipo-cli">' +
+    var m = abrirModal('<h2>Enviar cupón ' + esc(cu.codigo) + '</h2><p class="mdl-p">' + textoDescuento(cu) + '. Les llega como aviso en su cuenta de Logabilim.</p><div class="vt-tipo-cli">' +
       '<label class="rc-opcion"><input type="radio" name="cu-env" value="todos" checked><span><b>Todos mis clientes</b><small>' + activos.length + ' clientes</small></span></label>' +
       '<label class="rc-opcion"><input type="radio" name="cu-env" value="cumple"><span><b>De cumpleaños este mes</b><small>' + cumple.length + ' clientes</small></span></label>' +
       (cu.clientes && cu.clientes.length ? '<label class="rc-opcion"><input type="radio" name="cu-env" value="elegidos"><span><b>Los clientes elegidos del cupón</b><small>' + cu.clientes.length + ' clientes</small></span></label>' : '') +
@@ -9243,7 +9157,7 @@
   function verQRCaja() {
     var v = cx.va ? window.CREDI_DB.ventaActiva(cx.va) : null;
     if (!v) return;
-    var m = abrirModal('<h2>QR de la venta ' + esc(v.numero) + '</h2><p class="mdl-p">El cliente abre CREDIBARRIO › <b>Compras</b> › <b>Escanear QR de la caja</b> y apunta a este código. Su nombre se completa solo en la caja y ve en su teléfono, en vivo, lo que se va registrando. Desde ahí puede autorizar el pago con fiado.</p>' +
+    var m = abrirModal('<h2>QR de la venta ' + esc(v.numero) + '</h2><p class="mdl-p">El cliente abre Logabilim › <b>Compras</b> › <b>Escanear QR de la caja</b> y apunta a este código. Su nombre se completa solo en la caja y ve en su teléfono, en vivo, lo que se va registrando. Desde ahí puede autorizar el pago con fiado.</p>' +
       '<div class="va-qr-grande" id="va-qr-g"></div><p class="va-qr-num">' + esc(v.numero) + '</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Listo</button></div>', "mdl-chica");
     cargarQR().then(function (ok) { var b = m.el.querySelector("#va-qr-g"); if (ok && b) new window.QRCode(b, { text: textoQRVenta(v), width: 240, height: 240, correctLevel: window.QRCode.CorrectLevel.M }); });
   }
@@ -9730,7 +9644,7 @@
         fila("<b>Total después de devoluciones</b>", "<b>" + pesos(v.total - v.devoluciones.reduce(function (s, dv) { return s + (Number(dv.monto) || 0); }, 0)) + "</b>") + '</table>' : '') +
       (v.firma ? '<p class="tk-nota">' + (v.firma.modo === "huella" ? 'Compra con pago diferido autorizada con la huella del cliente<br>' : 'Compra con pago diferido firmada por el cliente<br>RUT ' + esc(v.firma.rut || "") + ' · ') + fechaCorta(new Date(v.firma.fecha)) + ', ' + horaDe(new Date(v.firma.fecha)) + ' h<br>Resumen ' + esc(String(v.firma.huella || "").slice(0, 16)) + '…</p>' : '') +
       '<div class="tk-l"></div><div class="tk-c tk-b">' + svgBarras(v.id, 220, 36) + '<br>' + esc(v.id) + '</div>' +
-      '<p class="tk-c tk-gracias">¡Gracias por su compra!</p><p class="tk-c tk-p">Comprobante interno emitido con CREDIBARRIO. No reemplaza la boleta o factura electrónica del SII.</p>';
+      '<p class="tk-c tk-gracias">¡Gracias por su compra!</p><p class="tk-c tk-p">Comprobante interno emitido con Logabilim. No reemplaza la boleta o factura electrónica del SII.</p>';
   }
   // La boleta que imprime el negocio en la caja va directo a la impresora (no es una descarga); el cliente solo la ve
   function imprimirComprobante(v, c) { (rol === "negocio" ? imprimirHtmlDirecto : imprimirHtml)("Comprobante " + v.id, comprobanteHtml(v, c), CSS_TICKET); }
@@ -9863,7 +9777,7 @@
         Object.keys(d.medios).map(function (k) { return '<tr><td>' + esc(NOMBRE_MEDIO[k] || k) + '</td><td class="r">' + pesos(d.medios[k]) + '</td></tr>'; }).join("") +
         '<tr class="tk-t"><td>TOTAL VENTAS</td><td class="r">' + pesos(d.total) + '</td></tr></table>' + (r && r.nota ? '<div class="tk-l"></div><p>Comentario: ' + esc(r.nota) + '</p>' : '') +
         '<div class="tk-l"></div>' + firmaTk("Firma cajero", r && r.firmas && r.firmas.cajero, nomC) + firmaTk("Firma " + (r && r.firmas && r.firmas.responsable ? r.firmas.responsable.cargo.toLowerCase() : "administrador"), r && r.firmas && r.firmas.responsable, r && r.firmas && r.firmas.responsable ? r.firmas.responsable.nombre : "") +
-        '<p class="tk-p tk-c">Emitido con CREDIBARRIO</p>', CSS_TICKET);
+        '<p class="tk-p tk-c">Emitido con Logabilim</p>', CSS_TICKET);
     }
     // Firma en el comprobante: la imagen firmada (con nombre y hora) o la línea para firmar a mano
     function firmaTk(t, f, nombre) {
@@ -10601,7 +10515,7 @@
     }
     function subtotal() { return totalItems(cx.items); }
     function descuento() { if (!cx.cupon) return 0; var v = validarCupon(cx.cupon, cx.items, cx.cli); return v.ok ? v.monto : 0; }
-    // Cupones de canje de Puntos CrediBarrio: los de descuento restan del total (los de producto entran a $0)
+    // Cupones de canje de Puntos Logabilim: los de descuento restan del total (los de producto entran a $0)
     function descCanje() { return (cx.canjes || []).reduce(function (s, x) { return s + (x.tipo === "descuento" ? x.monto : 0); }, 0); }
     function total() { return Math.max(0, subtotal() - descuento() - descCanje()); }
     // Venta activa de esta caja (su QR): se crea al empezar cada venta y se mantiene al día para el cliente
@@ -10769,7 +10683,7 @@
       if (!pr) { $("cx-busca").className = "vt-busca mal"; $("cx-busca").textContent = "No encontramos ese código en el inventario."; return; }
       this.value = ""; agregar(pr);
     });
-    // Cupón de canje de Puntos CrediBarrio (CJ-XXXXXX): producto a $0 o descuento; la venta queda a nombre del cliente
+    // Cupón de canje de Puntos Logabilim (CJ-XXXXXX): producto a $0 o descuento; la venta queda a nombre del cliente
     function canjeEnCaja(cod) {
       var c0 = String(cod || "").trim().toUpperCase();
       if (!/^CJ-[A-Z0-9]{6}$/.test(c0)) return false;
@@ -11349,7 +11263,7 @@
   var DL_DEFS = '<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><linearGradient id="dl-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8CBAFF"/><stop offset="1" stop-color="#1866E2"/></linearGradient></defs></svg>';
   function fechaDoc(d) { return String(d.fecha || d.subidoEn || ""); }
   function iconoArchivo(d) { var pdf = /pdf/.test(d.mime); return '<span class="dl-tipo ' + (pdf ? 'pdf' : 'img') + '" aria-hidden="true">' + (pdf ? 'PDF' : 'IMG') + '</span>'; }
-  // Dos pestañas: archivos del local (los que subes) y documentos emitidos (los que descargas desde CREDIBARRIO)
+  // Dos pestañas: archivos del local (los que subes) y documentos emitidos (los que descargas desde Logabilim)
   var docTab = "archivos", emFiltro = "", emBusca = "";
   function emitidosAbiertos() { try { return Date.now() - Number(sessionStorage.getItem("credi_emitidos_" + NEGOCIO.id) || 0) < 15 * 60000; } catch (e) { return false; } }
   function tabsDocs() {
@@ -11873,13 +11787,14 @@
   function mapaLocalHtml(n, u, editable) {
     u = u || {};
     var dir = [n.direccion, n.comuna].filter(Boolean).join(", ");
-    if (!dir && !u.lat) return '<p class="db-sub lm-sin">' + (editable ? 'Agrega la dirección del negocio en <b>Mi negocio</b> para ver el mapa.' : 'El negocio aún no registra su dirección.') + '</p>';
+    // (03-dic-2026) Para editar, el mapa sale siempre (aunque aún no haya dirección): poner el marcador la completa
+    if (!dir && !u.lat && !editable) return '<p class="db-sub lm-sin">El negocio aún no registra su dirección.</p>';
     setTimeout(iniciarMapasLocal, 0);   // el HTML se inserta en este mismo momento; el mapa se arma justo después
     return '<div class="lm" data-lm-dir="' + esc(dir) + '" data-lm-comuna="' + esc(n.comuna || "") + '" data-lm-nombre="' + esc(n.nombre || "") + '"' +
       (u.lat && u.lng ? ' data-lm-lat="' + Number(u.lat) + '" data-lm-lng="' + Number(u.lng) + '"' : '') + (editable ? ' data-lm-editar' : '') + '>' +
       '<div class="lm-lienzo"><p class="lm-estado">Cargando el mapa…</p></div>' +
       (editable ? '<input type="hidden" id="hz-lat" value="' + (u.lat ? Number(u.lat) : "") + '"><input type="hidden" id="hz-lng" value="' + (u.lng ? Number(u.lng) : "") + '">' +
-        '<p class="campo-ayuda lm-ayuda">' + (u.lat ? 'El marcador está en el punto que guardaste.' : 'El marcador se ubicó por tu dirección.') + ' Si no queda justo en tu local, toca el mapa o arrastra el marcador al lugar exacto y guarda.</p>' : '') +
+        '<p class="campo-ayuda lm-ayuda">' + (u.lat ? 'El marcador está en el punto que guardaste.' : dir ? 'El marcador se ubicó por tu dirección.' : 'Toca el mapa en el lugar de tu local.') + ' Si no queda justo en tu local, toca el mapa o arrastra el marcador al lugar exacto y guarda.</p>' : '') +
       '</div>';
   }
   function iniciarMapasLocal() {
@@ -11910,18 +11825,33 @@
           mapa.jumpTo({ center: pos, zoom: zoom });
           if (guardar) anotar(pos);
         }
-        function anotar(pos) {
+        // desdeDireccion: el punto vino de la dirección escrita (no se vuelve a escribir la dirección)
+        function anotar(pos, desdeDireccion) {
           var f = caja.closest("form"); if (!f) return;
           f.querySelector("#hz-lat").value = pos[1].toFixed(6); f.querySelector("#hz-lng").value = pos[0].toFixed(6);
           var ay = caja.querySelector(".lm-ayuda"); if (ay) ay.textContent = "Punto marcado. Toca «Guardar horario y ubicación» para que tus clientes lo vean así.";
           var ok = f.querySelector("#hz-ok"); if (ok) ok.hidden = true;
+          // (03-dic-2026, pedido del dueño) Al poner el marcador, la casilla «Dirección» se completa sola con la calle y el número
+          var di = f.querySelector("#hz-dir"), ayD = f.querySelector("#hz-dir-ayuda");
+          if (!di || desdeDireccion) return;
+          var marca = pos.join(","); di.setAttribute("data-buscando", marca);
+          if (ayD) ayD.textContent = "Buscando la dirección del punto marcado…";
+          direccionDePunto(pos[1], pos[0]).then(function (r) {
+            if (di.getAttribute("data-buscando") !== marca) return;
+            di.removeAttribute("data-buscando");
+            if (!r) { if (ayD) ayD.textContent = "No se encontró una calle en ese punto: escribe la dirección."; return; }
+            di.value = r.dir; di.setAttribute("data-del-mapa", "");
+            if (ayD) ayD.textContent = (r.conNumero ? "Dirección del punto marcado." : "Agrega el número de tu local a la calle.") + (r.comuna ? " Zona: " + r.comuna + "." : "") + " Puedes corregirla si hace falta.";
+          });
         }
+        caja._ponerPunto = function (pos, zoom) { marcador.setLngLat(pos).addTo(mapa); mapa.jumpTo({ center: pos, zoom: zoom || 17 }); anotar(pos, true); };
         if (editable) {
           marcador.on("dragend", function () { var p = marcador.getLngLat(); anotar([p.lng, p.lat]); });
           mapa.on("click", function (e) { marcador.setLngLat(e.lngLat).addTo(mapa); anotar([e.lngLat.lng, e.lngLat.lat]); });
         }
         if (lat && lng) { poner([lng, lat], 16); return; }
         var dir = caja.getAttribute("data-lm-dir"), comuna = caja.getAttribute("data-lm-comuna");
+        if (!dir) { if (comuna) geocodificar(comuna + ", Chile").then(function (pc) { if (pc && document.body.contains(caja)) mapa.jumpTo({ center: pc, zoom: 13 }); }); return; }
         geocodificar(dir + ", Chile").then(function (pos) {
           if (pos) return { pos: pos, zoom: 16 };
           return comuna ? geocodificar(comuna + ", Chile").then(function (pc) { return pc ? { pos: pc, zoom: 13, aprox: true } : null; }) : null;
@@ -11943,19 +11873,68 @@
     var x = hs.filter(function (z) { return z.dia === dia; })[0];
     return !!x && !x.cerrado && hm >= x.abre && hm < x.cierra && !(x.pausa && hm >= x.pausa.desde && hm < x.pausa.hasta);   // (punto 17) entretiempo
   }
+  // (03-dic-2026, pedido del dueño) El entretiempo solo aparece si el negocio lo agrega («+ Entretiempo»), y va en una línea
+  // corta bajo las horas de ese día. La ubicación va primero: la dirección (se escribe, o se completa sola al poner el
+  // marcador en el mapa), luego la referencia y abajo el mapa.
+  function filaPausa(x) {
+    return '<span class="hz-pausa"><small>Entretiempo</small><input type="time" data-hz="p-desde" value="' + esc(x.pausa ? x.pausa.desde : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' desde"><span>a</span>' +
+      '<input type="time" data-hz="p-hasta" value="' + esc(x.pausa ? x.pausa.hasta : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' hasta"><button type="button" class="hz-pausa-quitar" data-hz-pausa-quitar aria-label="Quitar el entretiempo del ' + DIAS_LARGOS[x.dia] + '" title="Quitar el entretiempo">×</button></span>';
+  }
   function horariosHtml(n) {
     var hs = n.horarios || (n.id === NEGOCIO.id ? NEGOCIO.horarios : null) || horariosBase(), u = n.ubicacion || (n.id === NEGOCIO.id ? NEGOCIO.ubicacion : null) || {};
     return '<form class="mdl-form hz" id="hz-form" data-neg="' + esc(n.id) + '" novalidate><h3>Horario de atención y ubicación</h3><p class="db-sub">Tus clientes lo ven en «Mis negocios», con un enlace para llegar al local.</p>' +
       '<div class="hz-dias">' + hs.map(function (x) {
-        return '<div class="hz-dia" data-dia="' + x.dia + '"><b>' + DIAS_LARGOS[x.dia] + '</b><label class="cd-chk"><input type="checkbox" data-hz="abierto"' + (x.cerrado ? "" : " checked") + '> Abierto</label>' +
-          '<input type="time" data-hz="abre" value="' + esc(x.abre) + '" aria-label="Abre el ' + DIAS_LARGOS[x.dia] + '"><span>a</span><input type="time" data-hz="cierra" value="' + esc(x.cierra) + '" aria-label="Cierra el ' + DIAS_LARGOS[x.dia] + '"' +
+        var conPausa = !!(x.pausa && (x.pausa.desde || x.pausa.hasta));
+        return '<div class="hz-dia' + (conPausa ? ' con-pausa' : '') + '" data-dia="' + x.dia + '"><b>' + DIAS_LARGOS[x.dia] + '</b><label class="cd-chk"><input type="checkbox" data-hz="abierto"' + (x.cerrado ? "" : " checked") + '> Abierto</label>' +
+          '<input type="time" data-hz="abre" value="' + esc(x.abre) + '" aria-label="Abre el ' + DIAS_LARGOS[x.dia] + '"><span>a</span><input type="time" data-hz="cierra" value="' + esc(x.cierra) + '" aria-label="Cierra el ' + DIAS_LARGOS[x.dia] + '">' +
           // (01-dic-2026, punto 17) Entretiempo opcional: para los negocios que no atienden en un rato del día
-          '><span class="hz-pausa"><small>Entretiempo</small><input type="time" data-hz="p-desde" value="' + esc(x.pausa ? x.pausa.desde : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' desde"><span>a</span><input type="time" data-hz="p-hasta" value="' + esc(x.pausa ? x.pausa.hasta : "") + '" aria-label="Entretiempo del ' + DIAS_LARGOS[x.dia] + ' hasta"></span></div>';
-      }).join("") + '</div><div class="mdl-grid">' +
-      '<div class="campo"><label for="hz-ref">Referencia para llegar (opcional)</label><input id="hz-ref" maxlength="150" value="' + esc(u.referencia || "") + '" placeholder="Ej: frente a la plaza, al lado de la farmacia"></div>' +
-      '<div class="campo"><span class="lm-tit">Dirección</span><p class="lm-dir">' + esc([n.direccion, n.comuna].filter(Boolean).join(", ") || "Sin dirección registrada") + '</p><p class="campo-ayuda">Se cambia en los datos de <b>Mi negocio</b>.</p></div></div>' +
-      '<div class="campo lm-campo"><span class="lm-tit">Ubicación en el mapa</span>' + mapaLocalHtml(n, u, true) + '</div>' +
+          '<button type="button" class="hz-pausa-agregar" data-hz-pausa-agregar' + (conPausa ? ' hidden' : '') + '>+ Entretiempo</button>' + (conPausa ? filaPausa(x) : '') + '</div>';
+      }).join("") + '</div>' +
+      '<h4 class="hz-sub">Ubicación del local</h4><div class="mdl-grid hz-ubic">' +
+      '<div class="campo cfg-ancho"><label for="hz-dir">Dirección</label><input id="hz-dir" maxlength="160" autocomplete="street-address" value="' + esc(n.direccion || "") + '" placeholder="Calle y número" data-comuna="' + esc(n.comuna || "") + '">' +
+        '<p class="campo-ayuda" id="hz-dir-ayuda">Escríbela, o pon el marcador en el mapa y se completa sola.' + (n.comuna ? ' Comuna: ' + esc(n.comuna) + '.' : '') + '</p></div>' +
+      '<div class="campo cfg-ancho"><label for="hz-ref">Referencia para llegar (opcional)</label><input id="hz-ref" maxlength="150" value="' + esc(u.referencia || "") + '" placeholder="Ej: frente a la plaza, al lado de la farmacia"></div></div>' +
+      '<div class="campo lm-campo"><span class="lm-tit">Mapa</span>' + mapaLocalHtml(n, u, true) + '</div>' +
       '<p class="mdl-error" id="hz-error" role="alert"></p><p class="vt-msg ok" id="hz-ok" hidden></p><div class="mdl-acc"><button type="submit" class="rc-btn">Guardar horario y ubicación</button></div></form>';
+  }
+  // «+ Entretiempo» y su ×: agregan o quitan la línea del entretiempo de ese día
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-hz-pausa-agregar], [data-hz-pausa-quitar]") : null;
+    if (!t || !t.closest("#hz-form")) return;
+    var fila = t.closest(".hz-dia"), dia = +fila.getAttribute("data-dia");
+    if (t.hasAttribute("data-hz-pausa-agregar")) {
+      t.hidden = true; fila.classList.add("con-pausa");
+      fila.insertAdjacentHTML("beforeend", filaPausa({ dia: dia, pausa: null }));
+      var p = fila.querySelector('[data-hz="p-desde"]'); if (p) p.focus();
+    } else {
+      var pz = fila.querySelector(".hz-pausa"); if (pz) pz.remove();
+      fila.classList.remove("con-pausa"); var ag = fila.querySelector("[data-hz-pausa-agregar]"); if (ag) { ag.hidden = false; ag.focus(); }
+    }
+  });
+  // La dirección escrita mueve el marcador del mapa (se busca al dejar de escribir)
+  var hzDirReloj = null;
+  document.addEventListener("input", function (e) {
+    if (!e.target || e.target.id !== "hz-dir") return;
+    var inp = e.target; inp.removeAttribute("data-del-mapa");
+    clearTimeout(hzDirReloj);
+    hzDirReloj = setTimeout(function () {
+      var v = inp.value.trim(), caja = inp.closest("form") && inp.closest("form").querySelector(".lm");
+      if (v.length < 4 || !caja || !caja._ponerPunto) return;
+      var com = inp.getAttribute("data-comuna");
+      geocodificar(v + (com ? ", " + com : "") + ", Chile").then(function (pos) {
+        if (pos && inp.value.trim() === v) caja._ponerPunto(pos, 17);
+        var ay = document.getElementById("hz-dir-ayuda");
+        if (ay && !pos) ay.textContent = "No se encontró esa dirección en el mapa: revisa la calle y el número, o pon el marcador en tu local.";
+      });
+    }, 900);
+  });
+  // Dirección de un punto del mapa (OpenStreetMap): «Calle 123» y la comuna o ciudad
+  function direccionDePunto(lat, lng) {
+    return fetch("https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&addressdetails=1&accept-language=es&lat=" + lat + "&lon=" + lng)
+      .then(function (r) { return r.json(); }).then(function (j) {
+        var a = (j && j.address) || {}, calle = a.road || a.pedestrian || a.footway || a.residential || a.path || "";
+        return calle ? { dir: (calle + (a.house_number ? " " + a.house_number : "")).trim(), conNumero: !!a.house_number, comuna: a.city || a.town || a.village || a.suburb || a.municipality || "" } : null;
+      }).catch(function () { return null; });
   }
   // (12-nov-2026) el mismo formulario se usa en «Mi negocio» y en Configuración › Horarios y mapa
   contenido.addEventListener("submit", enviarHorario);
@@ -11978,11 +11957,15 @@
     var lat = parseFloat((f.querySelector("#hz-lat") || {}).value), lng = parseFloat((f.querySelector("#hz-lng") || {}).value);
     var ubic = { referencia: f.querySelector("#hz-ref").value.trim().slice(0, 150) };
     if (isFinite(lat) && isFinite(lng) && lat > -60 && lat < -15 && lng > -115 && lng < -60) { ubic.lat = +lat.toFixed(6); ubic.lng = +lng.toFixed(6); }
+    var dirInp = f.querySelector("#hz-dir"), nAntes = window.CREDI_DB.listarNegocios().filter(function (x) { return x.id === id; })[0] || {};
+    var dirNueva = dirInp ? dirInp.value.trim() : "";
+    if (dirInp && dirNueva !== (nAntes.direccion || "") && dirNueva.length < 4) { err.textContent = "Escribe la dirección del local (calle y número) o pon el marcador en el mapa."; dirInp.focus(); return; }
     try {
       window.CREDI_DB.guardarDatoNegocio(id, "horarios", hs);
       window.CREDI_DB.guardarDatoNegocio(id, "ubicacion", ubic);
+      if (dirInp && dirNueva !== (nAntes.direccion || "")) window.CREDI_DB.guardarDireccionNegocio(id, dirNueva);
     } catch (ex) { err.textContent = ex.message; return; }
-    if (id === NEGOCIO.id) { NEGOCIO.horarios = hs; NEGOCIO.ubicacion = ubic; }
+    if (id === NEGOCIO.id) { NEGOCIO.horarios = hs; NEGOCIO.ubicacion = ubic; if (dirInp) NEGOCIO.direccion = dirNueva; }
     var enc = document.getElementById("cfg-encuentran"), nG = window.CREDI_DB.listarNegocios().filter(function (x) { return x.id === id; })[0];
     if (enc && nG) enc.innerHTML = cfgEncuentranHtml(nG, ubic);
     err.textContent = ""; var o = f.querySelector("#hz-ok"); o.textContent = "Horario y ubicación guardados."; o.hidden = false;
@@ -12097,15 +12080,15 @@
       (hs.length ? '<ul class="hu-lista">' + hs.map(function (x) {
         return '<li><span class="hu-disp"><b>📱 ' + esc(x.dispositivo || "Teléfono") + '</b><small>Activada el ' + fechaHora(new Date(x.creadoEn)) + '</small></span><button type="button" class="rc-sec" data-hu-quitar="' + esc(x.id) + '">Quitar</button></li>';
       }).join("") + '</ul>' : '') +
-      '<details class="hu-info"><summary>¿Cómo funciona y qué se guarda?</summary><p>Tu huella <b>nunca sale de tu teléfono</b> ni se guarda en CREDIBARRIO. Tu teléfono la compara con la que tiene registrada y, si coincide, firma con una llave segura que vive dentro del teléfono (el estándar de las llaves de acceso). ' +
+      '<details class="hu-info"><summary>¿Cómo funciona y qué se guarda?</summary><p>Tu huella <b>nunca sale de tu teléfono</b> ni se guarda en Logabilim. Tu teléfono la compara con la que tiene registrada y, si coincide, firma con una llave segura que vive dentro del teléfono (el estándar de las llaves de acceso). ' +
         'En tu cuenta' + (esCliB ? ' y en la de tus negocios' : '') + ' queda solo la <b>llave pública</b>: con ella se comprueba que fuiste tú, pero nadie puede firmar con ella.</p>' +
         (esCliB ? '<p>Cuando el negocio registre una compra con fiado, te llega la solicitud a tu teléfono y la autorizas con tu huella. También puedes usarla al autorizar una compra desde «Compras».</p>'
           : '<p>Funciona en el teléfono o tablet donde la actives, en el sitio o en la app instalada (cada uno se activa por separado): donde se pida ' + (esTrab ? 'tu clave' : 'la clave del administrador') + ' aparecerá «👆 Usar mi huella».</p>') + '</details>' +
       // (01-dic-2026, punto 9) Si este dispositivo ya está registrado, no se ofrece agregarlo otra vez
-      (huellaPosible() && equipoRegistrado(hs) ? '<p class="perfil-nota">Este dispositivo ya tiene la huella registrada. Puedes agregarla en otro dispositivo distinto abriendo CREDIBARRIO allí.</p>' :
+      (huellaPosible() && equipoRegistrado(hs) ? '<p class="perfil-nota">Este dispositivo ya tiene la huella registrada. Puedes agregarla en otro dispositivo distinto abriendo Logabilim allí.</p>' :
        huellaPosible() ? '<label class="terminos hu-acepto"><input type="checkbox" id="hu-acepto"><span>Acepto, de forma voluntaria, usar la huella de este teléfono ' + (esCliB ? 'para autorizar mis compras con pago diferido.' : esTrab ? 'para confirmar las acciones de mi cuenta de trabajador.' : 'para confirmar las acciones del administrador del negocio.') + '</span></label>' +
           '<p class="mdl-error" id="hu-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-btn" id="hu-activar">👆 ' + (hs.length ? 'Agregar este teléfono' : 'Activar con mi huella') + '</button></div>'
-        : '<p class="perfil-nota">Para activarla, abre CREDIBARRIO en tu teléfono con lector de huella (la app instalada o el sitio publicado).</p>') + '</div>';
+        : '<p class="perfil-nota">Para activarla, abre Logabilim en tu teléfono con lector de huella (la app instalada o el sitio publicado).</p>') + '</div>';
   }
   document.addEventListener("click", function (e) {
     if (!e.target.closest) return;
@@ -12298,7 +12281,7 @@
   function pesosTxt(n) { return pesos(n); }
 
   // ===================== Firma con huella (WebAuthn: el lector de huella del teléfono) =====================
-  // La huella nunca sale del teléfono ni se guarda en CREDIBARRIO. El teléfono la compara con la suya y, si coincide,
+  // La huella nunca sale del teléfono ni se guarda en Logabilim. El teléfono la compara con la suya y, si coincide,
   // firma la compra con una llave privada que vive dentro del teléfono. En la base de datos queda solo la llave pública,
   // con la que se comprueba que esa firma la hizo ese teléfono, con la huella de su dueño, y para esa compra exacta.
   function b64u(buf) { var s = ""; new Uint8Array(buf).forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
@@ -12347,7 +12330,7 @@
   function claveDesdeAtestacion(att) {
     var obj = cborLeer(new Uint8Array(att), 0)[0], ad = obj.authData, largo = (ad[53] << 8) | ad[54];
     var cose = cborLeer(ad, 55 + largo)[0];
-    if (cose[3] !== -7 || !cose[-2] || !cose[-3]) throw new Error("Este teléfono usa un tipo de llave que CREDIBARRIO aún no admite.");
+    if (cose[3] !== -7 || !cose[-2] || !cose[-3]) throw new Error("Este teléfono usa un tipo de llave que Logabilim aún no admite.");
     var pre = [0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04];
     var spki = new Uint8Array(pre.length + 64); spki.set(pre, 0); spki.set(cose[-2], pre.length); spki.set(cose[-3], pre.length + 32);
     return spki.buffer;
@@ -12356,7 +12339,7 @@
   // (12-nov-2026) Corrige «An unknown error occurred while talking to the credential manager (NotReadableError)» en Android.
   // Antes se pedía una llave «preferentemente sincronizable» (residentKey: "preferred"): Chrome intentaba guardarla en el
   // Gestor de contraseñas de Google y fallaba si el teléfono no lo tenía listo (sin cuenta de Google, sin sincronización o
-  // con los Servicios de Google Play desactualizados). CREDIBARRIO no necesita esa llave en la nube: siempre firma indicando
+  // con los Servicios de Google Play desactualizados). Logabilim no necesita esa llave en la nube: siempre firma indicando
   // la llave por su ID. Ahora se pide una llave que vive solo en el teléfono (residentKey: "discouraged"), que no depende de
   // ese gestor. Si aun así el teléfono responde con ese error, se reintenta una vez de la forma anterior.
   // (01-dic-2026, punto 9) Identificador propio de este navegador o app (no es un dato personal): sirve para no registrar
@@ -12380,7 +12363,7 @@
     function pedir(residente, excluir) {
       return navigator.credentials.create({ publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)),
-        rp: { name: "CREDIBARRIO", id: location.hostname },
+        rp: { name: "Logabilim", id: location.hostname },
         user: { id: new TextEncoder().encode(c.id), name: c.id, displayName: (c.nombre + " " + (c.apellido || "")).trim() || c.id },
         pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: residente, requireResidentKey: false },
@@ -12539,11 +12522,11 @@
         cuotas: venta.cuotas, periodo: venta.periodo || PERIODO_BASE, texto: texto, negocioNombre: negNom };
       var cambios = { solicitudHuella: s }; if (propio) { cambios.items = s.items; cambios.total = venta.total; }
       DBF.actualizarVentaActiva(vaId, cambios);
-      try { DBF.avisarCliente(cidF, negNom + " te pide autorizar con tu huella la compra " + venta.id + " por " + pesos(venta.credito) + ". Abre CREDIBARRIO en tu teléfono para autorizarla.", "huella"); } catch (e) {}
+      try { DBF.avisarCliente(cidF, negNom + " te pide autorizar con tu huella la compra " + venta.id + " por " + pesos(venta.credito) + ". Abre Logabilim en tu teléfono para autorizarla.", "huella"); } catch (e) {}
       solicitud = { vaId: vaId, propio: propio, desafio: desafio, base: base, fecha: fecha };
       boton.disabled = true;
       var esp = q("#ff-espera"); esp.hidden = false;
-      esp.innerHTML = '<span class="ff-esp-dot" aria-hidden="true"></span><div><b>Esperando la huella de ' + esc(c.nombre) + '…</b><small>Debe abrir CREDIBARRIO en su teléfono: le aparece la compra para autorizarla con su huella.</small></div><button type="button" class="rc-sec" id="ff-hu-cancelar">Cancelar</button>';
+      esp.innerHTML = '<span class="ff-esp-dot" aria-hidden="true"></span><div><b>Esperando la huella de ' + esc(c.nombre) + '…</b><small>Debe abrir Logabilim en su teléfono: le aparece la compra para autorizarla con su huella.</small></div><button type="button" class="rc-sec" id="ff-hu-cancelar">Cancelar</button>';
       esp.querySelector("#ff-hu-cancelar").addEventListener("click", function () { cancelarSolicitud(); esp.hidden = true; boton.disabled = false; });
     }
     var oyenteHuella = function () {
@@ -12867,7 +12850,7 @@
       ["Pedidos para retiro (pickup)", "Pedidos recibidos, preparados, entregados y cancelados, con lo cobrado.", "pedidos", "Ventas › Pedidos pickup"],
       ["Canastas fijas", "Qué canasta tiene cada cliente, su horario de retiro y sus entregas.", "canastas", "Ventas › Canastas fijas"],
       ["Cupones y promociones", "Cupones creados, usados y el descuento que costaron.", "cupones", "Ventas › Cupones y promociones"],
-      ["Puntos y canjes", "Puntos entregados, canjeados y el nivel de cada cliente.", "puntos", "Puntos › Puntos CrediBarrio"],
+      ["Puntos y canjes", "Puntos entregados, canjeados y el nivel de cada cliente.", "puntos", "Puntos › Puntos Logabilim"],
       ["Tienda online", "Visitas, pedidos y productos destacados de tu tienda.", "tienda", "Tienda online"]
     ]]
   ];
@@ -13768,6 +13751,8 @@
     if (a) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   function dibujar(id) {
+    // (03-dic-2026) La página «Mi negocio» ya no existe: se abre Configuración › Mi negocio sobre el Resumen
+    if (rol === "negocio" && id === "negocio") { id = "resumen"; if (/^#perfil-/.test(location.hash)) history.replaceState(null, "", "#perfil-resumen"); setTimeout(function () { abrirConfig("negocios"); }, 0); }
     if (id && enDesarrollo(id)) { id = "resumen"; if (/^#perfil-/.test(location.hash)) history.replaceState(null, "", "#perfil-resumen"); }
     // (14-nov-2026) Si la persona intentó entrar o registrarse con Google hace poco, su cuenta de Google se vincula ahora
     try {
@@ -13930,9 +13915,6 @@
     } else if (sec.id === "cuenta" && window.CREDI_DB && window.CREDI_DB.miCuenta()) {
       contenido.innerHTML = vistaMiCuenta(sec);
       iniciarMiCuenta();
-    } else if (rol === "negocio" && sec.id === "negocio" && NEGOCIO.id) {
-      contenido.innerHTML = vistaMiNegocio(sec);
-      iniciarMiNegocio();
     } else if (rol === "negocio" && sec.id === "puntos") {
       contenido.innerHTML = vistaPuntosNeg(sec);
     } else if (rol === "negocio" && sec.id === "vitrina") {
@@ -14004,7 +13986,7 @@
     if (sec.id !== "notificaciones") avisosNuevos = {};
     pintarContadorAvisos();
     scroll.scrollTop = 0;
-    document.title = (detalleIdx >= 0 ? clientes[detalleIdx].nombre + " " + clientes[detalleIdx].apellido : sec.t) + " · Perfil · CREDIBARRIO";
+    document.title = (detalleIdx >= 0 ? clientes[detalleIdx].nombre + " " + clientes[detalleIdx].apellido : sec.t) + " · Perfil · Logabilim";
   }
 
   // Secciones del perfil para el buscador global del sitio
@@ -14075,7 +14057,7 @@
       var txt = " " + normB(e.t + " " + e.d).replace(/[^a-z0-9ñ]+/g, " ");
       return palabras.every(function (w) { return txt.indexOf(" " + w) >= 0; });
     }).slice(0, 5).forEach(function (e, k) {
-      add({ grupo: "Ayuda y páginas", ico: "documento", t: e.t, sub: e.d.slice(0, 140), ruta: "CREDIBARRIO › " + e.tipo, ir: function () { window.CREDI_BUSCAR_IR(e.ir); } }, 1, (5 - k) * 0.1);
+      add({ grupo: "Ayuda y páginas", ico: "documento", t: e.t, sub: e.d.slice(0, 140), ruta: "Logabilim › " + e.tipo, ir: function () { window.CREDI_BUSCAR_IR(e.ir); } }, 1, (5 - k) * 0.1);
     });
     var orden = ["Acciones", "Secciones", "Clientes", "Productos", "Cajeros", "Proveedores", "Herramientas", "Ayuda y páginas"];
     l.sort(function (a, b) { return b.pts - a.pts; });
@@ -14209,7 +14191,7 @@
       };
       rec.onend = function () {
         escuchando = false; pfVoz.classList.remove("escuchando"); pfVoz.setAttribute("aria-label", "Buscar por voz");
-        setTimeout(function () { pfEntrada.placeholder = "Buscar en CREDIBARRIO: secciones, clientes, productos…"; }, 2500);
+        setTimeout(function () { pfEntrada.placeholder = "Buscar en Logabilim: secciones, clientes, productos…"; }, 2500);
         if (pfEntrada.value.trim()) pfAPaleta();
       };
       try { rec.start(); } catch (e) {}
@@ -14546,7 +14528,7 @@
       m.cerrar(); repintarTarjeta(id); pkMsg("Se avisó al cliente: " + z.nombre + " no está disponible.");
     });
   });
-  // Vecino de oro (Puntos CrediBarrio): prioridad en los pedidos para retirar
+  // Vecino de oro (Puntos Logabilim): prioridad en los pedidos para retirar
   function esOro(clienteId) { var r = window.CREDI_DB && window.CREDI_DB.puntosDe && NEGOCIO.id ? window.CREDI_DB.puntosDe(NEGOCIO.id, clienteId) : null; return r && r.activo && r.aceptado && r.nivel === "oro" ? 1 : 0; }
   var pkPendFiltro = "todos", pkColaAbierto = null;
   contenido.addEventListener("click", function (e) {
@@ -14749,7 +14731,7 @@
       '<div class="mdl-acc"><button type="button" class="rc-sec" id="cc-anular">Anular compra</button></div>';
     else if (v.estado === "caja") h += '<p class="cc-nota">El cajero está registrando tu compra: aquí ves cada producto apenas lo agrega.</p>';
     else if (v.estado === "cerrada" && v.boleta && v.boleta.venta) {
-      // Boleta generada por CREDIBARRIO, en pantalla, con el agradecimiento
+      // Boleta generada por Logabilim, en pantalla, con el agradecimiento
       var bv = Object.assign({}, v.boleta.venta, { fecha: new Date(v.boleta.venta.fecha) });
       return '<div class="cc-gracias"><div class="rc-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></div><h3>¡Gracias por su compra!</h3>' +
         '<p>Tu compra ' + esc(v.numero) + ' quedó pagada (venta <b>' + esc(v.ventaId || bv.id) + '</b>). Esta es tu boleta.</p></div>' +
@@ -14862,7 +14844,7 @@
         err.textContent = "";
         escanearCodigo(function (cod) {
           var mt = /^CREDIBARRIO:VA:(.+)$/.exec(String(cod).trim());
-          if (!mt) { err.textContent = "Ese código no es el QR de una caja CREDIBARRIO. Busca el QR que aparece en la pantalla de la caja, junto al cliente."; return; }
+          if (!mt) { err.textContent = "Ese código no es el QR de una caja Logabilim. Busca el QR que aparece en la pantalla de la caja, junto al cliente."; return; }
           try { var v = DB.vincularVentaActiva(mt[1], CLIENTE.id); } catch (ex) { err.textContent = ex.message; return; }
           ccVer = v.id; dibujar("compras-cli");
         }, { titulo: "Escanear QR de la caja", texto: "Apunta la cámara al código QR que muestra la pantalla de la caja.", ayuda: "La compra queda a tu nombre y la ves en vivo en tu teléfono.", qr: true });
@@ -14928,7 +14910,7 @@
     if (window.CREDI_DB.estable(comprasAbiertasCli()) !== ccFirmaLista) dibujar("compras-cli");
   });
 
-  // ===================== Puntos CrediBarrio: cliente (estado de cuenta tipo banca + vitrina) y negocio =====================
+  // ===================== Puntos Logabilim: cliente (estado de cuenta tipo banca + vitrina) y negocio =====================
   var NIVEL_INFO = {
     vecino: { nombre: "Vecino", ico: "🏠", cls: "nv-vecino" },
     confianza: { nombre: "Vecino de confianza", ico: "🤝", cls: "nv-confianza" },
@@ -14937,7 +14919,7 @@
   function fmtPts(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function chipNivel(r, chico) {
     if (!r || !r.activo) return "";
-    if (!r.aceptado) return '<span class="nv-chip nv-no' + (chico ? ' chico' : '') + '" title="Aún no se une a Puntos CrediBarrio">⭐ Sin inscribir</span>';
+    if (!r.aceptado) return '<span class="nv-chip nv-no' + (chico ? ' chico' : '') + '" title="Aún no se une a Puntos Logabilim">⭐ Sin inscribir</span>';
     var i = NIVEL_INFO[r.nivel];
     return '<span class="nv-chip ' + i.cls + (chico ? ' chico' : '') + '" title="' + esc(i.nombre) + ' · ' + fmtPts(r.saldo) + ' puntos">' + i.ico + ' ' + esc(chico ? { vecino: "Vecino", confianza: "Confianza", oro: "Oro" }[r.nivel] : i.nombre) + '</span>';
   }
@@ -14945,15 +14927,15 @@
   // Reglamento publicado del programa (lo acepta el cliente para unirse)
   function reglamentoPuntosHtml(neg) {
     var R = window.CREDI_DB.PUNTOS_REGLA;
-    return '<div class="pts-regl"><h3>Reglamento de Puntos CrediBarrio · ' + esc(neg) + '</h3><ol>' +
-      '<li><b>Qué es.</b> Un programa de beneficios de ' + esc(neg) + ' para premiar a sus clientes buenos pagadores. Es gratuito y voluntario. CREDIBARRIO solo es la herramienta que lleva la cuenta: <b>no es un banco ni una entidad financiera</b>.</li>' +
+    return '<div class="pts-regl"><h3>Reglamento de Puntos Logabilim · ' + esc(neg) + '</h3><ol>' +
+      '<li><b>Qué es.</b> Un programa de beneficios de ' + esc(neg) + ' para premiar a sus clientes buenos pagadores. Es gratuito y voluntario. Logabilim solo es la herramienta que lleva la cuenta: <b>no es un banco ni una entidad financiera</b>.</li>' +
       '<li><b>Cómo se ganan.</b> Por pagar bien, no por comprar más: cada cuota de una compra con pago diferido pagada a tiempo da 1 punto por cada $' + R.porCada + '; si se paga al menos un día antes del vencimiento, el doble. Cada ' + R.rachaCada + ' cuotas seguidas al día suman un bono de ' + fmtPts(R.rachaBono) + ' puntos. En tu cumpleaños recibes ' + fmtPts(R.cumple) + ' puntos de regalo. Si recomiendas a un vecino y paga bien (2 cuotas a tiempo), ambos reciben ' + fmtPts(R.referido) + ' puntos.</li>' +
       '<li><b>Niveles.</b> Vecino (el inicio); Vecino de confianza (1.000 puntos ganados y 4 cuotas al día): el almacén puede darte más cupo y más días para pagar; Vecino de oro (5.000 puntos ganados y 12 cuotas al día): puntos dobles, prioridad en los pedidos para retirar y el cupo más alto. Un atraso baja el nivel mientras dure.</li>' +
       '<li><b>Canje.</b> Los puntos se canjean solo en la vitrina de ' + esc(neg) + ', por los productos o descuentos que el almacén publique, sujetos a stock. Cada canje entrega un cupón con código, válido por ' + R.diasCupon + ' días, que se muestra en la caja. Un cupón vencido o cancelado devuelve sus puntos.</li>' +
       '<li><b>Los puntos no son dinero.</b> No se pueden cambiar por dinero, transferir, vender ni usar para pagar deudas o cuotas, y no aparecen en boletas. Son personales e intransferibles.</li>' +
       '<li><b>Cambios y término.</b> El almacén puede cambiar la vitrina o terminar el programa avisando con anticipación; los cupones ya emitidos se respetan hasta su vencimiento. Tus datos se usan solo para llevar tus puntos (Ley N° 19.628).</li></ol></div>';
   }
-  // ----- Cliente: Puntos CrediBarrio -----
+  // ----- Cliente: Puntos Logabilim -----
   var ptsNeg = null, ptsVitFiltro = "";
   function negsPuntosCli() { return (CLIENTE && CLIENTE.detalleNegocios) || []; }
   function negPuntosCli() {
@@ -14978,14 +14960,14 @@
     var DB = window.CREDI_DB, n = negPuntosCli(), h = cabSec(sec) + selectorNegPuntos();
     if (!n) return h + '<div class="perfil-vacio">Aún no tienes negocios vinculados.</div>';
     var r = DB.puntosDe(n.id, CLIENTE.id);
-    if (!r || !r.activo) return h + '<section class="pts-hero apagado"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos CrediBarrio</span><span>' + esc(n.nombre) + '</span></div>' +
-      '<p class="pts-hero-msg">' + esc(n.nombre) + ' aún no se une a Puntos CrediBarrio. Cuando lo active, aquí verás tus puntos por pagar bien.</p></section>';
-    if (!r.aceptado) return h + '<section class="pts-hero"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos CrediBarrio</span><span>' + esc(n.nombre) + '</span></div>' +
+    if (!r || !r.activo) return h + '<section class="pts-hero apagado"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos Logabilim</span><span>' + esc(n.nombre) + '</span></div>' +
+      '<p class="pts-hero-msg">' + esc(n.nombre) + ' aún no se une a Puntos Logabilim. Cuando lo active, aquí verás tus puntos por pagar bien.</p></section>';
+    if (!r.aceptado) return h + '<section class="pts-hero"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos Logabilim</span><span>' + esc(n.nombre) + '</span></div>' +
       '<p class="pts-hero-et">Gana puntos por pagar bien</p><p class="pts-hero-big">Únete gratis</p><p class="pts-hero-msg">Cada cuota pagada a tiempo suma puntos que canjeas por productos y descuentos en ' + esc(n.nombre) + '.</p></section>' +
-      '<section class="pts-card">' + reglamentoPuntosHtml(n.nombre) + '<label class="terminos"><input type="checkbox" id="pts-acepto"><span>Leí y acepto el reglamento de Puntos CrediBarrio de ' + esc(n.nombre) + '.</span></label>' +
+      '<section class="pts-card">' + reglamentoPuntosHtml(n.nombre) + '<label class="terminos"><input type="checkbox" id="pts-acepto"><span>Leí y acepto el reglamento de Puntos Logabilim de ' + esc(n.nombre) + '.</span></label>' +
       '<p class="mdl-error" id="pts-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-btn" data-pts="unirme">⭐ Unirme al programa</button></div></section>';
     var ni = NIVEL_INFO[r.nivel], sig = r.siguiente;
-    h += '<section class="pts-hero ' + ni.cls + '"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos CrediBarrio</span><span>' + esc(n.nombre) + '</span></div>' +
+    h += '<section class="pts-hero ' + ni.cls + '"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos Logabilim</span><span>' + esc(n.nombre) + '</span></div>' +
       '<p class="pts-hero-et">Saldo disponible</p><p class="pts-hero-big">' + fmtPts(r.saldo) + ' <small>pts</small></p>' +
       '<div class="pts-hero-pie"><span class="pts-nivel">' + ni.ico + ' ' + esc(ni.nombre) + '</span><span class="pts-hero-num">' + esc(CLIENTE.id) + '</span></div>' +
       '<div class="pts-brillo" aria-hidden="true"></div></section>';
@@ -15019,7 +15001,7 @@
           '<div><b>' + esc(m.texto) + '</b><small>' + fechaCorta(new Date(m.fecha)) + '</small></div><span class="pts-mov-n ' + (m.puntos < 0 ? 'menos' : 'mas') + '">' + (m.puntos > 0 ? '+' : '−') + fmtPts(Math.abs(m.puntos)) + '<small>saldo ' + fmtPts(m.saldo) + '</small></span></li>';
       }).join("") + '</ul>' : '<div class="perfil-vacio">Aún no tienes movimientos. Paga tu próxima cuota a tiempo y verás tus primeros puntos aquí.</div>') + '</section>';
     h += '<details class="pts-card pts-regl-d"><summary>📜 Reglamento del programa</summary>' + reglamentoPuntosHtml(n.nombre) + '<p class="db-sub">Aceptado el ' + fechaHora(new Date(r.aceptadoEn)) + '.</p></details>';
-    h += '<p class="pts-legal">CREDIBARRIO no es un banco ni una entidad financiera. Los puntos son un beneficio de ' + esc(n.nombre) + ': no son dinero, no se pueden cambiar por dinero ni usar para pagar deudas.</p>';
+    h += '<p class="pts-legal">Logabilim no es un banco ni una entidad financiera. Los puntos son un beneficio de ' + esc(n.nombre) + ': no son dinero, no se pueden cambiar por dinero ni usar para pagar deudas.</p>';
     return h;
   }
   // Vitrina de canjes (tipo app de beneficios)
@@ -15034,7 +15016,7 @@
       return true;
     }).sort(function (a, b) { return a.puntos - b.puntos; });
     h += '<div class="vit-cab"><div><span class="db-sub">Tu saldo en ' + esc(n.nombre) + '</span><b class="vit-saldo">⭐ ' + fmtPts(r.saldo) + ' pts</b></div>' + chipNivel(r) + '</div>';
-    if (!r.aceptado) h += '<p class="vt-aviso">Para canjear, primero únete al programa en <a href="#perfil-puntos-cli" data-perfil="puntos-cli">Puntos CrediBarrio</a>.</p>';
+    if (!r.aceptado) h += '<p class="vt-aviso">Para canjear, primero únete al programa en <a href="#perfil-puntos-cli" data-perfil="puntos-cli">Puntos Logabilim</a>.</p>';
     h += '<div class="vt-chips vit-filtros">' + [["", "Todo"], ["producto", "Productos"], ["descuento", "Descuentos"], ["alcanza", "Me alcanza"]].map(function (f) {
       return '<button type="button" data-vit-f="' + f[0] + '" aria-pressed="' + (ptsVitFiltro === f[0]) + '">' + f[1] + '</button>'; }).join("") + '</div>';
     h += items.length ? '<div class="vit-grid">' + items.map(function (x) {
@@ -15082,7 +15064,7 @@
       if (acc === "cancelar") { if (!confirm("¿Cancelar el cupón? Tus puntos vuelven a tu saldo.")) return; DB.cancelarCanje(n.id, CLIENTE.id, t.getAttribute("data-cj")); redibujarActual(); return; }
     } catch (ex) { alert(ex.message); }
   });
-  // ----- Negocio: Puntos CrediBarrio (programa, niveles de cada cliente y cupones) -----
+  // ----- Negocio: Puntos Logabilim (programa, niveles de cada cliente y cupones) -----
   var ptsNivFiltro = "";
   function datosPuntosNeg() {
     return clientes.filter(function (c) { return !c.eliminadoEn; }).map(function (c, i) { return { c: c, i: clientes.indexOf(c), r: puntosCliNeg(c) }; });
@@ -15092,7 +15074,7 @@
     var activo = !!(prog && prog.activo), l = datosPuntosNeg(), h = cabSec(sec);
     var ins = l.filter(function (x) { return x.r && x.r.aceptado; }), cnt = { vecino: 0, confianza: 0, oro: 0 }, saldo = 0, pend = [];
     ins.forEach(function (x) { cnt[x.r.nivel]++; saldo += x.r.saldo; x.r.canjes.forEach(function (cj) { if (cj.estado === "pendiente" && new Date(cj.venceEn) > new Date()) pend.push({ c: x.c, cj: cj }); }); });
-    h += '<section class="pts-hero neg' + (activo ? '' : ' apagado') + '"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos CrediBarrio</span><span>' + esc(NEGOCIO.nombre) + '</span></div>' +
+    h += '<section class="pts-hero neg' + (activo ? '' : ' apagado') + '"><div class="pts-hero-top"><span class="pts-marca">⭐ Puntos Logabilim</span><span>' + esc(NEGOCIO.nombre) + '</span></div>' +
       '<p class="pts-hero-et">' + (activo ? 'Puntos vigentes de tus clientes' : 'Programa de beneficios para buenos pagadores') + '</p>' +
       '<p class="pts-hero-big">' + (activo ? fmtPts(saldo) + ' <small>pts</small>' : 'Desactivado') + '</p>' +
       '<div class="pts-hero-pie"><span class="pts-nivel">' + (activo ? ins.length + (ins.length === 1 ? ' cliente inscrito' : ' clientes inscritos') : 'Premia a quien paga bien, no a quien compra más') + '</span>' +
@@ -15116,14 +15098,14 @@
           (r.aceptado ? fmtPts(r.saldo) + ' pts · racha ' + r.racha + ' · ' + r.alDia + ' cuotas a tiempo' : 'Aún no se une al programa') + '</small></div>' + chipNivel(r) + '</a></li>';
       }).join("") + '</ul>' : '<div class="perfil-vacio">Ningún cliente en este filtro.</div>') + '</section>';
     h += '<details class="pts-card pts-regl-d" id="ptsn-reg"><summary>📜 Reglamento publicado</summary>' + reglamentoPuntosHtml(NEGOCIO.nombre) + '</details>';
-    return h + '<p class="pts-legal">CREDIBARRIO no es un banco ni una entidad financiera: los puntos son un beneficio de tu almacén y no son dinero.</p>';
+    return h + '<p class="pts-legal">Logabilim no es un banco ni una entidad financiera: los puntos son un beneficio de tu almacén y no son dinero.</p>';
   }
   // ----- Negocio: editor de la vitrina de canjes -----
   var vitEdit = null;
   function catalogoNeg() { var n = window.CREDI_DB.sesionActual(); return (n && n.puntos && n.puntos.catalogo) ? n.puntos.catalogo : []; }
   function vistaVitrinaNeg(sec) {
     var n = window.CREDI_DB.sesionActual(), activo = !!(n && n.puntos && n.puntos.activo), cat = catalogoNeg(), h = cabSec(sec);
-    if (!activo) h += '<p class="vt-aviso">El programa está desactivado: actívalo en <a href="#perfil-puntos" data-perfil="puntos">Puntos CrediBarrio</a> para que tus clientes vean la vitrina.</p>';
+    if (!activo) h += '<p class="vt-aviso">El programa está desactivado: actívalo en <a href="#perfil-puntos" data-perfil="puntos">Puntos Logabilim</a> para que tus clientes vean la vitrina.</p>';
     h += '<section class="pts-card"><div class="pts-card-cab"><h3>➕ Publicar un premio</h3></div><form class="mdl-form vit-form" id="vit-form" novalidate><div class="mdl-grid">' +
       '<div class="campo"><label for="vit-tipo">Tipo</label><select id="vit-tipo"><option value="producto">Producto del inventario</option><option value="descuento">Descuento en la compra</option></select></div>' +
       '<div class="campo" id="vit-prod-c"><label for="vit-prod">Producto</label><select id="vit-prod">' + INVENTARIO.filter(function (p) { return !p.inactivo; }).map(function (p) { return '<option value="' + esc(p.sku) + '">' + esc((p.emoji || "📦") + " " + p.nombre) + ' · ' + pesos(p.valor) + '</option>'; }).join("") + '</select></div>' +
@@ -15204,7 +15186,7 @@
   ICONOS.subir = '<path d="M4 20h16"/><path d="M12 16V4M7 9l5-5 5 5"/>';
   ICONOS.fidelizacion = '<path d="M3 20h18"/><path d="M6 16v-5M11 16V7M16 16v-3"/><path d="M5 8l5-4 4 3 5-4"/>';
   function menuDespues(r, tras, item) { var l = MENU[r], i = l.map(function (x) { return x.id; }).indexOf(tras); l.splice(i < 0 ? l.length : i + 1, 0, item); }
-  menuDespues("negocio", "vitrina", { id: "fidelizacion", t: "Panel de fidelización", i: "fidelizacion", padre: "puntos", d: "Lo que te cuestan los premios y lo que te devuelven: cuánto pagaron a tiempo tus clientes y cómo bajó tu morosidad desde que tienes Puntos CrediBarrio." });
+  menuDespues("negocio", "vitrina", { id: "fidelizacion", t: "Panel de fidelización", i: "fidelizacion", padre: "puntos", d: "Lo que te cuestan los premios y lo que te devuelven: cuánto pagaron a tiempo tus clientes y cómo bajó tu morosidad desde que tienes Puntos Logabilim." });
   menuDespues("negocio", "tarjetas", { id: "colectivas", t: "Cuentas colectivas", i: "colectiva", d: "Cuentas para un club deportivo, una olla común o una junta de vecinos: varios integrantes compran y varios pagan, con un solo cupo y todo a la vista." });
   menuDespues("negocio", "pedidos", { id: "canastas", t: "Canastas fijas", i: "canasta", d: "La canasta programada de cada cliente (pan, leche…): se anota sola como fiado los días elegidos y se paga junta en su día de pago. Aquí ves las de hoy para prepararlas y entregarlas." });
   menuDespues("negocio", "cupos", { id: "cupo-ganado", t: "Cupo que se gana", i: "subir", padre: "cupos", d: "El cupo sube solo cuando el cliente paga al día (por ejemplo, +$5.000 cada 3 pagos a tiempo) y se congela si se atrasa. Tú pones la regla y el tope." });
@@ -15652,7 +15634,7 @@
       '<li>La canasta queda <b>pausada</b> y se avisa al cliente para que diga si la conserva, la modifica o la elimina.</li>' +
       '<li>Se paga en el negocio al retirarla, y ahí se termina de generar la venta.</li>' +
       '</ul><p class="campo-ayuda">Presenta estas bases a tus clientes: así los dos saben a qué atenerse y nadie pierde la venta.</p></section>';
-    h += '<section class="db-card"><h2>Canastas de hoy · ' + DIAS_CORTOS[ds] + ' ' + fechaCorta(new Date()) + '</h2><p class="perfil-nota">Se anotan solas como fiado al abrir CREDIBARRIO el día que corresponde (con el precio del día). Prepáralas y márcalas al entregarlas.</p>' +
+    h += '<section class="db-card"><h2>Canastas de hoy · ' + DIAS_CORTOS[ds] + ' ' + fechaCorta(new Date()) + '</h2><p class="perfil-nota">Se anotan solas como fiado al abrir Logabilim el día que corresponde (con el precio del día). Prepáralas y márcalas al entregarlas.</p>' +
       (deHoy.length ? '<ul class="fam-pend">' + deHoy.map(function (x) {
         var e = x.e;
         return '<li data-cn-cli="' + esc(idCliente(x.c)) + '"><div><b>' + esc(x.c.nombre + " " + x.c.apellido) + '</b>' + (e.ventaId ? '<small>' + esc(e.ventaId) + ' · ' + pesos(e.total) + ' · ' + x.c.canasta.items.map(function (it) { return esc(String(it.cantidad).replace(".", ",") + " " + it.nombre); }).join(", ") + '</small>' : '<small class="bf-alerta">' + esc(e.nota || "No se anotó") + '</small>') + '</div>' +
@@ -15788,7 +15770,7 @@
     var retorno = m.canjeValor > 0 ? Math.round(m.aTiempo / m.canjeValor) : 0;
     var h = '<section class="fz-hero"><span class="fz-eti">Este mes · ' + esc(MESES_CORTOS[new Date().getMonth()]) + ' ' + new Date().getFullYear() + '</span><p class="fz-frase">' + frase + '</p>' +
       (retorno ? '<p class="fz-ret">Por cada $1 en premios, tus clientes te pagaron a tiempo <b>' + pesos(retorno) + '</b>.</p>' : '') +
-      (!pts || !pts.activo ? '<p class="fz-ret">Aún no tienes Puntos CrediBarrio activo: <a href="#perfil-puntos" data-perfil="puntos">actívalo</a> y aquí verás cuánto te devuelve.</p>' : '') + '</section>';
+      (!pts || !pts.activo ? '<p class="fz-ret">Aún no tienes Puntos Logabilim activo: <a href="#perfil-puntos" data-perfil="puntos">actívalo</a> y aquí verás cuánto te devuelve.</p>' : '') + '</section>';
     h += '<div class="perfil-tarjetas fz-kpis">' + [["Premios canjeados", pesos(m.canjeValor), m.canjes + (m.canjes === 1 ? ' cupón · ' : ' cupones · ') + m.canjePuntos.toLocaleString("es-CL") + ' pts'],
       ["Pagado a tiempo", pesos(m.aTiempo), "cuotas pagadas hasta su vencimiento"], ["Morosidad del mes", fmtPct(m.morosidad), "de lo que vencía, lo no pagado a tiempo"],
       [r.antes != null ? "Antes del programa" : "Mes pasado", fmtPct(base), r.antes != null ? "3 meses antes de activar Puntos" : "morosidad"]].map(function (t) {
@@ -15861,7 +15843,7 @@
   }
   function vistaColectivasCli() {
     var l = window.CREDI_DB.colectivasDeCliente(CLIENTE.id), TIP = window.CREDI_DB.TIPOS_COLECTIVA;
-    if (!l.length) return '<div class="perfil-vacio">No eres parte de ninguna cuenta colectiva. Si tu club, olla común o junta de vecinos compra fiado en un almacén con CREDIBARRIO, pídele al almacén que te sume.</div>';
+    if (!l.length) return '<div class="perfil-vacio">No eres parte de ninguna cuenta colectiva. Si tu club, olla común o junta de vecinos compra fiado en un almacén con Logabilim, pídele al almacén que te sume.</div>';
     return l.map(function (o) {
       var yo = o.miembros.filter(function (m) { return m.clienteId === CLIENTE.id; })[0], pm = o.porMiembro[CLIENTE.id] || { compro: 0, pago: 0 };
       var movs = o.compras.map(function (x) { return { t: "compra", x: x }; }).concat(o.pagos.map(function (x) { return { t: "pago", x: x }; })).sort(function (a, b) { return String(b.x.fecha).localeCompare(String(a.x.fecha)); });
@@ -15907,7 +15889,7 @@
   ICONOS.mapa = '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>';
   ICONOS.escudo = '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>';
   ICONOS.balanzaRed = '<path d="M12 4v16M5 20h14M4 8h16"/><path d="M4 8l-2.5 5a2.5 2.5 0 0 0 5 0zM20 8l-2.5 5a2.5 2.5 0 0 0 5 0z"/>';
-  [["red", "Red de barrio", "red", "Tu almacén en la red de CREDIBARRIO: adhesión, canjes que ofreces a clientes de otros almacenes, campañas del barrio y lo que opinan tus clientes."],
+  [["red", "Red de barrio", "red", "Tu almacén en la red de Logabilim: adhesión, canjes que ofreces a clientes de otros almacenes, campañas del barrio y lo que opinan tus clientes."],
    ["red-compensacion", "Compensación", "balanzaRed", "La cámara de compensación del mes: cuánto te deben y cuánto debes por canjes de puntos en la red y garantías. Solo se cruzan cuentas: nadie transfiere dinero."],
    ["red-precios", "Pulso de precios", "margen", "Tus precios comparados con el promedio anónimo de tu comuna (o de la red): pon precios con información, no a ciegas."],
    ["red-demanda", "Predicción de demanda", "reportes", "Qué y cuánto comprar para los próximos 7 días según tus ventas, el fin de mes, la quincena y las fechas del año, más lo que está subiendo en la red."],
@@ -15937,13 +15919,13 @@
   function reglamentoRedHtml() {
     return '<ul class="rd-reglas"><li><b>Canje en toda la red:</b> tus clientes canjean sus puntos en cualquier almacén adherido y los de otros almacenes pueden canjear en el tuyo. 1 punto = $1.</li>' +
       '<li><b>Tú eliges qué entregas:</b> armas tu catálogo de canje de red con un cupo por semana. Lo entregado se registra como venta normal, con tu margen.</li>' +
-      '<li><b>Cámara de compensación mensual:</b> la red cruza las cuentas entre almacenes. Solo se paga la diferencia, descontándola de la próxima compra en conjunto. CREDIBARRIO no recibe ni guarda dinero.</li>' +
+      '<li><b>Cámara de compensación mensual:</b> la red cruza las cuentas entre almacenes. Solo se paga la diferencia, descontándola de la próxima compra en conjunto. Logabilim no recibe ni guarda dinero.</li>' +
       '<li><b>Reputación solo positiva y con permiso:</b> nunca listas de morosos (Ley 19.628 y Ley 21.719).</li>' +
       '<li><b>Datos anónimos:</b> el pulso de precios y las tendencias no muestran a ningún almacén en particular.</li>' +
       '<li><b>Garantía de la red:</b> si un cliente «Vecino de oro» con garantía no paga (más de ' + window.CREDI_DB.RED_GARANTIA.diasAtraso + ' días), el fondo común (todos los almacenes en partes iguales) cubre hasta el ' + Math.round(window.CREDI_DB.RED_GARANTIA.porcentaje * 100) + ' % de su primer cupo, con un máximo de ' + pesos(window.CREDI_DB.RED_GARANTIA.maximo) + '.</li></ul>';
   }
   function puertaRed() {
-    return '<section class="db-card rd-unir"><h2>🤝 Únete a la red de barrio</h2><p class="perfil-nota">Lo que ningún almacén logra solo: la red junta a los almacenes de CREDIBARRIO para premiar en conjunto al que paga bien, comprar más barato y no perder ventas. Al unirte aceptas el contrato de adhesión:</p>' +
+    return '<section class="db-card rd-unir"><h2>🤝 Únete a la red de barrio</h2><p class="perfil-nota">Lo que ningún almacén logra solo: la red junta a los almacenes de Logabilim para premiar en conjunto al que paga bien, comprar más barato y no perder ventas. Al unirte aceptas el contrato de adhesión:</p>' +
       reglamentoRedHtml() + '<div class="bf-acc"><button type="button" class="rc-btn" data-red="unir">Unirme a la red</button></div><p class="mdl-error" data-red-err role="alert"></p></section>';
   }
   function conPuerta(fn) { return function (sec) { return redAdherido() ? fn(sec) : puertaRed(); }; }
@@ -15996,7 +15978,7 @@
     var mes = redMes || meses[0].k, r = DB.compensacionRed(NEGOCIO.id, mes);
     var h = '<div class="pg-tabs" role="tablist">' + meses.map(function (m) { return '<button type="button" role="tab" aria-selected="' + (m.k === mes) + '" data-rdmes="' + m.k + '">' + m.t + '</button>'; }).join("") + '</div>';
     h += '<section class="fz-hero"><span class="fz-eti">Saldo de ' + esc(meses.filter(function (m) { return m.k === mes; })[0].t) + '</span><p class="fz-frase">' + (r.saldo === 0 ? 'Este mes estás a mano con la red.' : r.saldo > 0 ? 'La red te debe <b>' + pesos(r.saldo) + '</b>.' : 'Le debes a la red <b>' + pesos(-r.saldo) + '</b>.') + '</p>' +
-      '<p class="fz-ret">Solo se paga la diferencia: se descuenta de la próxima compra en conjunto. CREDIBARRIO no mueve dinero.</p></section>';
+      '<p class="fz-ret">Solo se paga la diferencia: se descuenta de la próxima compra en conjunto. Logabilim no mueve dinero.</p></section>';
     h += '<section class="db-card"><h2>Con cada almacén</h2>' + (r.lineas.length ? '<ul class="fam-pend">' + r.lineas.map(function (l) { return '<li><div><b>' + esc(l.nombre) + '</b><small>' + (l.neto > 0 ? 'Te debe' : 'Le debes') + '</small></div><b class="' + (l.neto > 0 ? 'rd-pos' : 'rd-neg') + '">' + (l.neto > 0 ? '+' : '−') + pesos(Math.abs(l.neto)) + '</b></li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">Sin movimientos con otros almacenes en este mes.</div>') + '</section>';
     h += '<section class="db-card"><h2>Movimientos</h2>' + (r.movimientos.length ? '<ul class="co-movs">' + r.movimientos.map(function (m) { return '<li class="' + (m.signo > 0 ? 'pago' : 'compra') + '"><span>' + fechaCorta(new Date(m.fecha)) + '</span><span>' + (m.tipo === "garantia" ? '🛡 ' : '⭐ ') + esc(m.texto) + ' · ' + esc(m.otro || "") + '</span><b>' + (m.signo > 0 ? '+' : '−') + pesos(m.monto) + '</b></li>'; }).join("") + '</ul>' : '<div class="perfil-vacio">Sin movimientos.</div>') + '</section>';
     return h;
@@ -16013,7 +15995,7 @@
       con.sort(function (a, b) { return Math.abs(b.diferencia) - Math.abs(a.diferencia); }).map(function (x) {
         var cls = x.diferencia > x.promedio * 0.03 ? 'vencido' : x.diferencia < -x.promedio * 0.03 ? 'aldia' : 'neutro';
         var txt = cls === 'neutro' ? 'En el promedio' : (x.diferencia > 0 ? pesos(x.diferencia) + ' sobre' : pesos(-x.diferencia) + ' bajo');
-        return '<tr><td>' + esc(x.nombre) + '</td><td class="num">' + pesos(x.precio) + '</td><td class="num">' + pesos(x.promedio) + '</td><td><span class="estado-chip ' + cls + '">' + txt + '</span></td><td>' + x.muestras + ' almacenes ' + (x.zona === "CREDIBARRIO" ? "de CREDIBARRIO" : "de tu comuna") + '</td></tr>';
+        return '<tr><td>' + esc(x.nombre) + '</td><td class="num">' + pesos(x.precio) + '</td><td class="num">' + pesos(x.promedio) + '</td><td><span class="estado-chip ' + cls + '">' + txt + '</span></td><td>' + x.muestras + ' almacenes ' + (x.zona === "Logabilim" ? "de Logabilim" : "de tu comuna") + '</td></tr>';
       }).join("") + '</tbody></table></div>' : '<div class="perfil-vacio">Sin comparaciones todavía.</div>') +
       (sin.length ? '<p class="perfil-nota">Sin datos suficientes para comparar: ' + sin.slice(0, 12).map(function (x) { return esc(x.nombre); }).join(", ") + (sin.length > 12 ? '…' : '') + '.</p>' : '') + '</section>';
     return h;
@@ -16051,7 +16033,7 @@
       var b = e.target.closest("[data-rd-pedir]");
       if (b) {
         var x = DB.buscarStockRed(NEGOCIO.id, stockBusca)[+b.getAttribute("data-rd-pedir")]; if (!x) return;
-        var m = abrirModal('<h2>Pedir a ' + esc(x.negocio) + '</h2><p class="mdl-p">' + esc(x.producto) + ' · ' + esc(x.hay) + '. Se coordinan el retiro y el pago por teléfono: CREDIBARRIO no cobra ni cobra comisión.</p><div class="mdl-grid"><label>Cantidad<input id="rp-c" type="number" min="1" value="1"></label><label class="mdl-ancho">Mensaje<input id="rp-n" maxlength="160" placeholder="Ej.: paso a buscarlo en 15 minutos"></label></div><p class="mdl-error" id="rp-e" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="rp-ok">Enviar pedido</button></div>');
+        var m = abrirModal('<h2>Pedir a ' + esc(x.negocio) + '</h2><p class="mdl-p">' + esc(x.producto) + ' · ' + esc(x.hay) + '. Se coordinan el retiro y el pago por teléfono: Logabilim no cobra ni cobra comisión.</p><div class="mdl-grid"><label>Cantidad<input id="rp-c" type="number" min="1" value="1"></label><label class="mdl-ancho">Mensaje<input id="rp-n" maxlength="160" placeholder="Ej.: paso a buscarlo en 15 minutos"></label></div><p class="mdl-error" id="rp-e" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="rp-ok">Enviar pedido</button></div>');
         m.el.querySelector("#rp-ok").addEventListener("click", function () { try { DB.pedirPrestamo(NEGOCIO.id, x.negocioId, { sku: x.sku, producto: x.producto, cantidad: m.el.querySelector("#rp-c").value, nota: m.el.querySelector("#rp-n").value }); m.cerrar(); refrescarNegocio(null); } catch (ex) { m.el.querySelector("#rp-e").textContent = ex.message; } });
         return;
       }
@@ -16119,7 +16101,7 @@
     var NIV = { oro: "🥇 Vecino de oro", confianza: "🤝 Vecino de confianza", vecino: "🏠 Vecino" };
     var h = '<section class="db-card"><h2>🔎 Consultar a un cliente nuevo</h2><p class="perfil-nota">Solo ves lo positivo y solo si el cliente decidió compartirlo. Nunca se muestran deudas ni atrasos.</p><form id="rd-rep" class="rd-busca"><input name="q" value="' + esc(repConsulta) + '" placeholder="RUT o ID de cliente" aria-label="RUT o ID de cliente"><button type="submit" class="rc-btn">Consultar</button></form>';
     if (r) {
-      if (!r.encontrado) h += '<div class="perfil-vacio">No hay ningún cliente de CREDIBARRIO con ese RUT o ID.</div>';
+      if (!r.encontrado) h += '<div class="perfil-vacio">No hay ningún cliente de Logabilim con ese RUT o ID.</div>';
       else if (!r.compartida) h += '<div class="perfil-vacio">' + esc(r.nombre) + ' no comparte su reputación. Puede activarlo desde su cuenta, en «Mi reputación».</div>';
       else if (!r.mostrable) h += '<div class="perfil-vacio">Todavía no hay historial positivo suficiente para mostrar de ' + esc(r.nombre) + '.</div>';
       else {
@@ -16330,10 +16312,10 @@
       }
       var itemId = b.closest("[data-rt-item]").getAttribute("data-rt-item"), it = n.catalogo.filter(function (x) { return x.id === itemId; })[0];
       var origenes = CLIENTE.detalleNegocios.map(function (x) { return { n: x, p: DB.puntosDe(x.id, CLIENTE.id) }; }).filter(function (x) { return x.p && x.p.aceptado && DB.redDe(x.n.id).adherido && x.n.id !== nid; });
-      if (!origenes.length) { sec.querySelector("[data-rt-err]").textContent = "Necesitas puntos en un almacén de la red (únete a Puntos CrediBarrio en tu almacén)."; return; }
+      if (!origenes.length) { sec.querySelector("[data-rt-err]").textContent = "Necesitas puntos en un almacén de la red (únete a Puntos Logabilim en tu almacén)."; return; }
       var m2 = abrirModal('<h2>Canjear ' + esc(it.nombre) + '</h2><p class="mdl-p">En ' + esc(n.nombre) + ' · ' + it.valor.toLocaleString("es-CL") + ' puntos. Te queda un cupón para mostrar en su caja (vale 15 días).</p><label class="mdl-p rd-campo">Usar los puntos de<select id="rx-o">' + origenes.map(function (x) { return '<option value="' + esc(x.n.id) + '">' + esc(x.n.nombre) + ' · ' + x.p.saldo.toLocaleString("es-CL") + ' puntos</option>'; }).join("") + '</select></label><p class="mdl-error" id="rx-e" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="rx-ok">Canjear</button></div>');
       m2.el.querySelector("#rx-ok").addEventListener("click", function () {
-        try { var cj = DB.canjearEnRed(m2.el.querySelector("#rx-o").value, CLIENTE.id, nid, itemId); m2.cerrar(); cargarSesion(); redibujarActual(); abrirModal('<h2>🎉 ¡Listo!</h2><p class="mdl-p">Tu cupón para ' + esc(n.nombre) + ':</p><p class="rd-cupon">' + esc(cj.codigo) + '</p><p class="mdl-p">Muéstralo en su caja antes del ' + fechaCorta(new Date(cj.venceEn)) + '. También queda en «Puntos CrediBarrio › Cupones».</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>'); }
+        try { var cj = DB.canjearEnRed(m2.el.querySelector("#rx-o").value, CLIENTE.id, nid, itemId); m2.cerrar(); cargarSesion(); redibujarActual(); abrirModal('<h2>🎉 ¡Listo!</h2><p class="mdl-p">Tu cupón para ' + esc(n.nombre) + ':</p><p class="rd-cupon">' + esc(cj.codigo) + '</p><p class="mdl-p">Muéstralo en su caja antes del ' + fechaCorta(new Date(cj.venceEn)) + '. También queda en «Puntos Logabilim › Cupones».</p><div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>'); }
         catch (ex) { m2.el.querySelector("#rx-e").textContent = ex.message; }
       });
     });
@@ -16342,7 +16324,7 @@
     var DB = window.CREDI_DB, l = CLIENTE.detalleNegocios.map(function (n) { return { n: n, p: DB.puntosDe(n.id, CLIENTE.id) }; }).filter(function (x) { return x.p && x.p.aceptado; });
     var navidad = DB.campanasRed().filter(function (c) { return c.id === "navidad" && c.activa; }).length;
     var h = '<p class="perfil-nota">Tus puntos pueden ayudar a otros: se suman al fondo solidario de tu almacén, que los entrega en productos a quien lo necesite.' + (navidad ? ' <b>Campaña de Navidad: tus puntos donados valen el doble.</b>' : '') + '</p>';
-    if (!l.length) return h + '<div class="perfil-vacio">Necesitas puntos en un almacén: únete a Puntos CrediBarrio desde «Puntos CrediBarrio».</div>';
+    if (!l.length) return h + '<div class="perfil-vacio">Necesitas puntos en un almacén: únete a Puntos Logabilim desde «Puntos Logabilim».</div>';
     return h + l.map(function (x) {
       var ollas = DB.colectivasDe ? DB.colectivasDe(x.n.id).filter(function (o) { return o.tipo === "olla" && !o.cerrada; }) : [];
       return '<section class="pts-card" data-sd="' + esc(x.n.id) + '"><div class="pts-card-cab"><h3>💛 ' + esc(x.n.nombre) + '</h3><span class="estado-chip neutro">' + x.p.saldo.toLocaleString("es-CL") + ' puntos</span></div>' +
@@ -16392,10 +16374,10 @@
   }
   function scoreClausula(s) {
     if (!s.valido) return "Sin historial suficiente: tu score aparece cuando tengas al menos " + SCORE_MIN_CUOTAS + " cuotas vencidas en la red (llevas " + s.pagadas + "). Así nadie ve un número inventado." +
-      " Lo calcula CREDIBARRIO con tus pagos registrados por tus negocios; no es un informe comercial ni se envía a terceros.";
+      " Lo calcula Logabilim con tus pagos registrados por tus negocios; no es un informe comercial ni se envía a terceros.";
     return "Score válido: llevas " + s.pagadas + " cuotas vencidas en la red. " +
       (s.valido ? "Llevas " + s.pagadas + " cuotas pagadas, por lo que tu score es válido." : "Llevas " + s.pagadas + (s.pagadas === 1 ? " cuota pagada" : " cuotas pagadas") + ": mientras tanto es referencial y sirve para que veas cómo vas.") +
-      " Lo calcula CREDIBARRIO con tus pagos registrados por tus negocios; no es un informe comercial ni se envía a terceros.";
+      " Lo calcula Logabilim con tus pagos registrados por tus negocios; no es un informe comercial ni se envía a terceros.";
   }
   // El mismo informe para imprimir y para descargar (una imagen SVG que no depende de los estilos de la página)
   function scoreInforme(s) {
@@ -16411,12 +16393,12 @@
     var pal = scoreClausula(s).split(" "), lineas = [""]; pal.forEach(function (w) { if ((lineas[lineas.length - 1] + " " + w).length > 92) lineas.push(w); else lineas[lineas.length - 1] = (lineas[lineas.length - 1] + " " + w).trim(); });
     var yc = y + 76, alto = yc + lineas.length * 16 + 54;
     return { ancho: 640, alto: alto, svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 ' + alto + '" width="640" height="' + alto + '"><rect width="640" height="' + alto + '" fill="#FFFFFF"/><rect width="640" height="92" fill="#0096C7"/>' +
-      '<text x="50" y="44" ' + F + ' font-size="24" font-weight="800" fill="#FFFFFF">CREDIBARRIO</text><text x="50" y="68" ' + F + ' font-size="13" font-weight="600" fill="#FFFFFF" opacity=".9">Score personal de reputación</text>' +
+      '<text x="50" y="44" ' + F + ' font-size="24" font-weight="800" fill="#FFFFFF">Logabilim</text><text x="50" y="68" ' + F + ' font-size="13" font-weight="600" fill="#FFFFFF" opacity=".9">Score personal de reputación</text>' +
       '<text x="590" y="44" text-anchor="end" ' + F + ' font-size="12" fill="#FFFFFF">' + x(fechaLarga(new Date())) + '</text><text x="590" y="64" text-anchor="end" ' + F + ' font-size="12" font-weight="700" fill="#FFFFFF">' + (s.valido ? "Score válido" : "Sin historial suficiente") + '</text>' +
       '<text x="50" y="128" ' + F + ' font-size="18" font-weight="700" fill="#1E304A">' + x([CLIENTE.nombre, CLIENTE.apellido].filter(Boolean).join(" ")) + '</text><text x="50" y="148" ' + F + ' font-size="12" fill="#6B7593">ID ' + x(CLIENTE.id) + ' · ' + s.r.negocios + (s.r.negocios === 1 ? ' negocio vinculado' : ' negocios vinculados') + '</text>' +
       '<g transform="translate(160 160) scale(1.230)">' + scoreMedidor(s).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") + '</g>' + filas + leyenda +
       lineas.map(function (l, k) { return '<text x="50" y="' + (yc + k * 16) + '" ' + F + ' font-size="10.500" fill="#4A5573">' + x(l) + '</text>'; }).join("") +
-      '<text x="50" y="' + (alto - 20) + '" ' + F + ' font-size="10" fill="#8A93AD">Emitido el ' + x(fechaHora(new Date())) + ' · CREDIBARRIO</text></svg>' };
+      '<text x="50" y="' + (alto - 20) + '" ' + F + ' font-size="10" fill="#8A93AD">Emitido el ' + x(fechaHora(new Date())) + ' · Logabilim</text></svg>' };
   }
   function scoreHtml() {
     var s = scoreCliente(), DET = CLIENTE.detalleNegocios || [];
@@ -16463,10 +16445,10 @@
   function iniciarReputacionCli() {
     porId("rp-sw").addEventListener("change", function () { window.CREDI_DB.compartirReputacion(CLIENTE.id, this.checked); cargarSesion(); redibujarActual(); });
     // Score: imprimir (o «Guardar como PDF» desde la ventana de impresión) y descargar como imagen
-    porId("sc-imprimir").addEventListener("click", function () { imprimirHtml("Score personal · CREDIBARRIO", scoreInforme(scoreCliente()).svg, "@page{size:A4;margin:14mm}body{margin:0;display:flex;justify-content:center}svg{width:100%;max-width:170mm;height:auto}", { permitidoCliente: true }); });
+    porId("sc-imprimir").addEventListener("click", function () { imprimirHtml("Score personal · Logabilim", scoreInforme(scoreCliente()).svg, "@page{size:A4;margin:14mm}body{margin:0;display:flex;justify-content:center}svg{width:100%;max-width:170mm;height:auto}", { permitidoCliente: true }); });
     porId("sc-descargar").addEventListener("click", function () {
       var b = this; b.disabled = true;
-      svgAPng(scoreInforme(scoreCliente())).then(function (png) { guardarArchivo("score-credibarrio-" + CLIENTE.id + ".png", png, { permitidoCliente: true, titulo: "Score de mi reputación" }); }).catch(function (ex) { alert(ex.message); }).then(function () { b.disabled = false; });
+      svgAPng(scoreInforme(scoreCliente())).then(function (png) { guardarArchivo("score-logabilim-" + CLIENTE.id + ".png", png, { permitidoCliente: true, titulo: "Score de mi reputación" }); }).catch(function (ex) { alert(ex.message); }).then(function () { b.disabled = false; });
     });
   }
 
@@ -16522,7 +16504,7 @@
   // datos = { nombre, id, numero, estado, emisor, emisorTel, qr (data URL) }
   function tarjetaFrenteHtml(d) {
     var logo = varCss("--logo-marca");
-    return '<div class="tj tj-frente" style="' + (logo ? '--tj-logo:' + esc(logo) : '') + '"><div class="tj-cab">' + (logo ? '<span class="tj-logo" aria-label="CREDIBARRIO"></span>' : '<span class="tj-logo-txt">CREDIBARRIO</span>') + '<span class="tj-tipo">Tarjeta cliente</span></div>' +
+    return '<div class="tj tj-frente" style="' + (logo ? '--tj-logo:' + esc(logo) : '') + '"><div class="tj-cab">' + (logo ? '<span class="tj-logo" aria-label="Logabilim"></span>' : '<span class="tj-logo-txt">Logabilim</span>') + '<span class="tj-tipo">Tarjeta cliente</span></div>' +
       '<div class="tj-titular"><div class="tj-et">Titular</div><div class="tj-nombre" style="font-size:' + Math.max(2.5, Math.min(4.6, 44 / (0.62 * Math.max(1, String(d.nombre).length)))).toFixed(2) + 'cqw">' + esc(d.nombre) + '</div><div class="tj-id">ID ' + esc(d.id) + '</div></div>' +
       '<div class="tj-uso"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg><span>Escanea el código en la caja</span></div>' +
       '<div class="tj-qr">' + (d.qr ? '<img src="' + d.qr + '" alt="Código QR de la tarjeta">' : '') + '</div>' +
@@ -16533,8 +16515,8 @@
     return '<div class="tj tj-reverso"><div class="tj-banda"></div><div class="tj-rev-cuerpo"><div>' +
       '<h4>Muéstrela en la caja</h4><p>Se escanea y su compra queda a su nombre al instante, sin dictar el RUT.</p>' +
       '<p>Solo identifica al titular: las compras con pago diferido se firman en pantalla o con huella.</p>' +
-      '<p><b>¿La perdió?</b> Bloquéela en CREDIBARRIO › Mi tarjeta o avise a su negocio.</p></div>' +
-      '<div><div class="tj-firma">Firma del titular</div><div class="tj-emisor" style="margin-top:2.4cqw">' + (d.emisor ? 'Emitida por<br><b>' + esc(d.emisor) + '</b>' + (d.emisorTel ? '<br>' + esc(d.emisorTel) : '') : 'Válida en tus negocios<br><b>CREDIBARRIO</b>') + '</div></div></div>' +
+      '<p><b>¿La perdió?</b> Bloquéela en Logabilim › Mi tarjeta o avise a su negocio.</p></div>' +
+      '<div><div class="tj-firma">Firma del titular</div><div class="tj-emisor" style="margin-top:2.4cqw">' + (d.emisor ? 'Emitida por<br><b>' + esc(d.emisor) + '</b>' + (d.emisorTel ? '<br>' + esc(d.emisorTel) : '') : 'Válida en tus negocios<br><b>Logabilim</b>') + '</div></div></div>' +
       '<div class="tj-rev-pie"><span>Personal e intransferible</span><span>credibarriochile.netlify.app</span></div></div>';
   }
   function datosTarjeta(clienteId, emisor) {
@@ -16550,21 +16532,21 @@
       '.hoja{display:flex;flex-direction:column;align-items:center;gap:7mm}.hoja h1{font-size:13pt;margin:0}.hoja>p{font-size:9pt;color:#4B5B73;margin:0;text-align:center;max-width:150mm;line-height:1.45}' +
       '.par{display:flex;border:.3mm dashed #9AA8BE;padding:3mm;border-radius:4mm;position:relative}.par .tj{border-radius:3.2mm}.pliegue{width:0;border-left:.3mm dashed #9AA8BE;margin:0 3mm}' +
       '.tijera{position:absolute;top:-4.2mm;left:4mm;font-size:9pt;background:#fff;padding:0 1.5mm;color:#6B7890}.lado{font-size:7.5pt;color:#6B7890;text-align:center;margin-top:1.5mm}';
-    var html = '<div class="hoja"><h1>Tarjeta CREDIBARRIO de ' + esc(d.nombre) + '</h1>' +
+    var html = '<div class="hoja"><h1>Tarjeta Logabilim de ' + esc(d.nombre) + '</h1>' +
       '<p>Imprime al <b>100 % (tamaño real)</b>, sin «ajustar a la página». Recorta por la línea punteada exterior, dobla por la línea del centro y plastifícala o guárdala en una funda de credencial.</p>' +
       '<div class="par"><span class="tijera">✂ recortar</span><div>' + tarjetaFrenteHtml(d) + '<div class="lado">Frente</div></div><div class="pliegue"></div><div>' + tarjetaReversoHtml(d) + '<div class="lado">Reverso</div></div></div>' +
-      '<p>Tarjeta N.º ' + esc(d.numero) + ' · ID ' + esc(d.id) + '. Si se pierde, bloquéala en CREDIBARRIO: la tarjeta deja de funcionar y puedes emitir otra.</p></div>';
+      '<p>Tarjeta N.º ' + esc(d.numero) + ' · ID ' + esc(d.id) + '. Si se pierde, bloquéala en Logabilim: la tarjeta deja de funcionar y puedes emitir otra.</p></div>';
     imprimirHtml("Tarjeta " + d.numero, html, css);
   }
   // Panel de la tarjeta: el mismo para la ficha del cliente (negocio) y para «Mi tarjeta» (cliente)
   var tjVerReverso = {};
   function tarjetaPanelHtml(clienteId) {
     var DB = window.CREDI_DB, t = DB.tarjetaDe(clienteId), esCli = rol === "cliente";
-    var h = '<section class="db-card tjp" data-tj-cli="' + esc(clienteId) + '" aria-label="Tarjeta del cliente"><div class="tjp-cab"><div><h2>🪪 ' + (esCli ? 'Mi tarjeta CREDIBARRIO' : 'Tarjeta del cliente') + '</h2>' +
+    var h = '<section class="db-card tjp" data-tj-cli="' + esc(clienteId) + '" aria-label="Tarjeta del cliente"><div class="tjp-cab"><div><h2>🪪 ' + (esCli ? 'Mi tarjeta Logabilim' : 'Tarjeta del cliente') + '</h2>' +
       '<p class="db-sub">' + (esCli ? 'Muéstrala en la caja de tus negocios: se escanea y la compra queda a tu nombre, sin dictar tu RUT.' : 'Se escanea en la caja (pistola o cámara) y la venta queda a su nombre al instante. Ideal para quien no usa smartphone.') + '</p></div>' +
       (t ? '<span class="estado-chip ' + (t.estado === "activa" ? 'aldia' : 'vencido') + '">' + (t.estado === "activa" ? 'Activa' : 'Bloqueada') + '</span>' : '<span class="estado-chip neutro">Sin tarjeta</span>') + '</div>' +
       '<p class="vt-msg ok" data-tj-ok role="status" hidden></p><p class="mdl-error" data-tj-err role="alert"></p>';
-    if (!t) return h + '<div class="tjp-vacia"><div class="tjp-fantasma" aria-hidden="true"><span>CREDIBARRIO</span><i></i></div><div><p>' + (esCli ? 'Aún no tienes tarjeta. Emítela ahora: podrás imprimirla en tu casa o pedirle a tu negocio que te la imprima.' : 'Este cliente aún no tiene tarjeta. Emítela e imprímela para entregársela.') + '</p>' +
+    if (!t) return h + '<div class="tjp-vacia"><div class="tjp-fantasma" aria-hidden="true"><span>Logabilim</span><i></i></div><div><p>' + (esCli ? 'Aún no tienes tarjeta. Emítela ahora: podrás imprimirla en tu casa o pedirle a tu negocio que te la imprima.' : 'Este cliente aún no tiene tarjeta. Emítela e imprímela para entregársela.') + '</p>' +
       '<div class="mdl-acc"><button type="button" class="rc-btn" data-tj="emitir">🪪 Emitir tarjeta</button></div></div></div></section>';
     var rev = !!tjVerReverso[clienteId];
     h += '<div class="tjp-cuerpo"><div class="tjp-vista"><div class="tjp-escena' + (rev ? ' girada' : '') + '"><div class="tjp-cara tjp-f" data-tj-frente></div><div class="tjp-cara tjp-r" data-tj-reverso></div></div>' +
@@ -16674,7 +16656,7 @@
   function avisoTarjetaInvalida(txt) {
     var r = window.CREDI_DB && window.CREDI_DB.clientePorTarjeta ? window.CREDI_DB.clientePorTarjeta(txt) : null;
     if (!/^(CREDIBARRIO:TK:)?TK\d{8}$/i.test(String(txt || "").trim())) return "";
-    if (!r) return "Esa tarjeta no existe en CREDIBARRIO.";
+    if (!r) return "Esa tarjeta no existe en Logabilim.";
     if (r.estado === "bloqueada") return "⚠ Tarjeta bloqueada: pide otra identificación al cliente (ID o RUT).";
     if (r.estado === "reemplazada") return "⚠ Esa tarjeta fue reemplazada por una nueva: ya no sirve.";
     return "La tarjeta es de un cliente que no está registrado en este negocio.";
@@ -16776,7 +16758,7 @@
         '<div class="ff-fiado"><span>Quedas debiendo (pago diferido)</span><b>' + pesos(s.credito) + '</b></div>' +
         '<div><span>Cuotas</span><b>' + s.cuotas + ' × ' + pesos(Math.round(s.credito / (s.cuotas || 1))) + ' · ' + esc(String(s.periodo || PERIODO_BASE).toLowerCase()) + '</b></div></div>' +
       '<p class="ff-texto">' + esc(s.texto || "") + '</p>' +
-      (puede ? '' : '<p class="mdl-error">Este teléfono no tiene tu huella activada en CREDIBARRIO. Ábrelo en el teléfono donde la activaste, o pide firmar en la pantalla del negocio.</p>') +
+      (puede ? '' : '<p class="mdl-error">Este teléfono no tiene tu huella activada en Logabilim. Ábrelo en el teléfono donde la activaste, o pide firmar en la pantalla del negocio.</p>') +
       '<p class="mdl-error" id="hs-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" id="hs-no">Rechazar</button>' +
       '<button type="button" class="rc-btn" id="hs-si"' + (puede ? '' : ' disabled') + '><span aria-hidden="true">👆</span> Autorizar con mi huella</button></div></div>', "mdl-chica mdl-huella-sol");
     huActual = { id: v.id, desafio: s.desafio, m: m };
@@ -17169,7 +17151,7 @@
   var pkAhora = null;
   window.addEventListener("storage", function () { clearTimeout(pkAhora); pkAhora = setTimeout(function () { try { revisarPedidos(); } catch (e) {} }, 120); });
 
-  // ===================== Asistente IA de CREDIBARRIO =====================
+  // ===================== Asistente IA de Logabilim =====================
   // No usa servicios externos: en cada pregunta vuelve a «leer» el sitio (secciones del perfil, herramientas, ayuda,
   // instructivo, términos, privacidad, cursos, nosotros y el blog, incluidas las publicaciones nuevas) y los datos de la
   // cuenta (ventas, clientes, deudas, inventario, caja). Así aprende solo cada vez que el sitio cambia o se agrega contenido.
@@ -17294,7 +17276,7 @@
   function iaResponder(q) {
     var n = iaNorm(q);
     if (/^(hola|buenas|buenos dias|buenas tardes|buenas noches|hey|ola)\b/.test(n) && n.split(" ").length <= 3)
-      return { txt: "¡Hola" + (NEGOCIO.admin ? ", " + esc(String(NEGOCIO.admin).split(" ")[0]) : "") + "! Soy Alicy, la asistente de CREDIBARRIO. Conozco todo el sitio y los datos de tu cuenta. Pregúntame por tus ventas, quién te debe, el stock o cómo usar cualquier sección." };
+      return { txt: "¡Hola" + (NEGOCIO.admin ? ", " + esc(String(NEGOCIO.admin).split(" ")[0]) : "") + "! Soy Alicy, la asistente de Logabilim. Conozco todo el sitio y los datos de tu cuenta. Pregúntame por tus ventas, quién te debe, el stock o cómo usar cualquier sección." };
     if (/^(gracias|muchas gracias|ok|listo|perfecto|genial)\b/.test(n)) return { txt: "¡De nada! Si necesitas algo más, aquí estoy. 😊" };
     return iaDatos(q) || iaConocimiento(q) ||
       { txt: "No encontré eso en el sitio todavía. Prueba con otras palabras (por ejemplo: «¿cuánto vendí hoy?», «¿quién me debe?», «¿cómo cambio mi clave?») o escríbele al equipo de Soporte.",
@@ -17326,7 +17308,7 @@
     else if (!si && iaHoja) iaHoja();
     iaPanel.hidden = !si; iaBtn.setAttribute("aria-expanded", String(si));
     if (si) {
-      if (!iaMsj.children.length) { iaPintarMensaje("bot", "¡Hola! Soy <b>Alicy</b>, la asistente de CREDIBARRIO. Aprendo leyendo todo el contenido del sitio y los datos de tu cuenta, así que siempre estoy al día. ¿En qué te ayudo?"); }
+      if (!iaMsj.children.length) { iaPintarMensaje("bot", "¡Hola! Soy <b>Alicy</b>, la asistente de Logabilim. Aprendo leyendo todo el contenido del sitio y los datos de tu cuenta, así que siempre estoy al día. ¿En qué te ayudo?"); }
       iaSugerencias();
       setTimeout(function () { document.getElementById("ia-entrada").focus(); }, 60);
     }
@@ -17607,7 +17589,7 @@
       ["deudas", "Deudas y cobros", "Quién te debe, cuánto y desde cuándo, con avisos de atraso para cobrar a tiempo."],
       ["pagos", "Abonos y pagos", "Registra los abonos de tus clientes y descuenta su deuda."],
       ["cupos", "Cupos de compra", "El monto máximo que cada cliente puede llevar con pago diferido."],
-      ["puntos", "Puntos CrediBarrio", "Pronto podrás premiar a tus buenos pagadores con niveles de vecino, puntos y una vitrina de canjes."],
+      ["puntos", "Puntos Logabilim", "Pronto podrás premiar a tus buenos pagadores con niveles de vecino, puntos y una vitrina de canjes."],
       ["red", "Red de barrio", "Pronto tu almacén podrá unirse a la red: precios del barrio, préstamos entre vecinos, compras en conjunto y ofertas relámpago."],
       ["#ia-btn", "Alicy, tu asistente", "Pregúntale lo que necesites del sitio o de tus datos: cuánto vendiste, quién te debe, cómo hacer algo…"]
     ],
@@ -17625,7 +17607,7 @@
       ["negocios", "Mis negocios", "Los negocios donde eres cliente, con su dirección y horario."],
       ["autorizaciones", "Autorizaciones", TEXTO_COMPARTIDO.autorizaciones],
       ["documentos", "Documentos", "Todo lo que firmaste, ordenado en carpetas y para descargar en PDF."],
-      ["puntos-cli", "Puntos CrediBarrio", "Pronto ganarás puntos por pagar bien y podrás canjearlos en la vitrina de tu almacén."],
+      ["puntos-cli", "Puntos Logabilim", "Pronto ganarás puntos por pagar bien y podrás canjearlos en la vitrina de tu almacén."],
       ["mapa-cli", "Red de barrio", "Pronto verás los almacenes de la red, sus ofertas y dónde canjear tus puntos."],
       ["#ia-btn", "Alicy, tu asistente", "Pregúntale lo que necesites: cuánto debes, cómo pagar, cómo pedir…"]
     ]
@@ -17730,7 +17712,7 @@
     try { b = JSON.parse(sessionStorage.getItem("credi_bienvenida_cuenta") || "null"); sessionStorage.removeItem("credi_bienvenida_cuenta"); } catch (e) {}
     if (!b || !b.id) { if (alCerrar) alCerrar(); return; }
     var m = abrirModal('<div class="bv-cuenta"><span class="bv-ico" aria-hidden="true">🎉</span>' +
-      '<h2>¡Bienvenido a CREDIBARRIO' + (b.nombre ? ', ' + esc(String(b.nombre).split(" ")[0]) : '') + '!</h2>' +
+      '<h2>¡Bienvenido a Logabilim' + (b.nombre ? ', ' + esc(String(b.nombre).split(" ")[0]) : '') + '!</h2>' +
       '<p class="mdl-p">Tu cuenta de ' + (b.tipo === "negocio" ? "negocio" : "cliente") + ' quedó creada y ya iniciaste sesión.</p>' +
       '<p class="bv-etq">Tu ID de acceso</p><div class="recup-cod bv-id">' + esc(b.id) + '</div>' +
       '<p class="bv-nota">Este es tu ID de acceso: cada vez que ingreses al sitio necesitarás este ID (o tu RUT) más tu clave de acceso. Anótalo en un lugar seguro.</p>' +
@@ -17804,7 +17786,8 @@
     abrirMenu(true);          // en pantallas angostas se abre el menú para ver el cambio de estado
     ponerEstado(false);
     setTimeout(function () {
-      if (window.CREDI_DB) { window.CREDI_DB.cerrarSesion(); window.CREDI_DB.cerrarSesionCliente(); }
+      // (03-dic-2026) Cerrar sesión desde el perfil también apaga el ingreso con huella hasta volver a entrar con la clave
+      if (window.CREDI_DB) { if (window.CREDI_DB.salirDelPerfil) window.CREDI_DB.salirDelPerfil(); else { window.CREDI_DB.cerrarSesion(); window.CREDI_DB.cerrarSesionCliente(); } }
       cargarSesion();
       abrirMenu(false);
       cerrando = false;
@@ -18898,7 +18881,7 @@
           '<p class="tn-estado"><span class="estado-chip ' + (est.abierta ? "aldia" : "neutro") + '">' + (est.abierta ? "Abierta ahora" : "Cerrada ahora") + '</span> ' + esc(est.texto) + '</p></div>' +
         // Horario propio de los pedidos con retiro (distinto del horario de atención presencial)
         '<div class="campo cfg-ancho"><span class="tn-et">Horario de pedidos con retiro</span>' +
-          '<p class="campo-ayuda">Es distinto del horario de atención del local. ' + (ht.fuente === "tienda" ? 'Tu tienda usa este horario propio.' : 'Por ahora usa el horario del local' + (ht.fuente === "local" ? ' (<a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a>)' : '') + ': cámbialo aquí si quieres que sea otro.') +
+          '<p class="campo-ayuda">Es distinto del horario de atención del local. ' + (ht.fuente === "tienda" ? 'Tu tienda usa este horario propio.' : 'Por ahora usa el horario del local' + (ht.fuente === "local" ? ' (<a href="#" data-abrir-cfg="horarios">Configuración › Horarios y mapa</a>)' : '') + ': cámbialo aquí si quieres que sea otro.') +
           ' En modo automático, la tienda recibe pedidos solo en estas horas; en cualquier modo, los clientes eligen la hora de retiro dentro de ellas.</p>' +
           '<div class="hz-dias" id="tn-hz">' + diasT.map(function (x) {
             return '<div class="hz-dia" data-dia="' + x.dia + '"><b>' + DIAS_LARGOS[x.dia] + '</b><label class="cd-chk"><input type="checkbox" data-hz="abierto"' + (x.cerrado ? "" : " checked") + '> Recibe</label>' +
@@ -19022,7 +19005,7 @@
     return '<section class="tnc">' +
       '<div class="tnc-top"><div class="tnc-estado ' + (est.abierta ? "on" : "off") + '"><i aria-hidden="true"></i><div><b>Tu tienda está ' + (est.abierta ? "abierta" : "cerrada") + '</b>' +
         '<small>' + esc(est.texto || (est.abierta ? "Tus clientes pueden pedir y retirar en el local." : "Tus clientes no pueden hacer pedidos por ahora.")) + '</small></div></div>' +
-        '<p class="tnc-llegan">Tus clientes la encuentran en su cuenta CREDIBARRIO, en <b>Pedir</b>. Se paga al retirar.</p></div>' +
+        '<p class="tnc-llegan">Tus clientes la encuentran en su cuenta Logabilim, en <b>Pedir</b>. Se paga al retirar.</p></div>' +
       '<div class="tnc-datos">' +
         dato("pendientes", "Pedidos por preparar", String(porPreparar), hoy + (hoy === 1 ? " pedido hoy" : " pedidos hoy")) +
         dato("informes-ventas", "Ventas en línea del mes", pesos(online), nOnline + (nOnline === 1 ? " venta retirada" : " ventas retiradas")) +
@@ -19207,7 +19190,7 @@
         '<div class="campo"><label for="ag-cap">Trabajos que puedes atender a la vez</label><input id="ag-cap" type="number" min="1" max="20" value="' + (Number(ag.capacidad) || 1) + '"><p class="campo-ayuda">Si tienes 2 técnicos, 2 cuadrillas o 2 sillas, pon 2: se pueden agendar dos trabajos a la misma hora.</p></div>' +
         '<div class="campo"><label for="ag-ant">Anticipación mínima para reservar</label><select id="ag-ant">' + [[0, "Sin mínimo"], [30, "30 minutos"], [60, "1 hora"], [120, "2 horas"], [240, "4 horas"], [1440, "1 día"]].map(function (o) { return '<option value="' + o[0] + '"' + ((ag.anticipacion != null ? Number(ag.anticipacion) : 60) === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select></div>' +
         '<div class="campo"><label for="ag-int">Las horas se ofrecen cada</label><select id="ag-int">' + [15, 30, 60].map(function (m) { return '<option value="' + m + '"' + ((Number(ag.intervalo) || 30) === m ? " selected" : "") + '>' + m + ' minutos</option>'; }).join("") + '</select></div></div>' +
-        '<p class="campo-ayuda">La agenda usa los horarios de atención de <a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a> (o el horario de retiro de la tienda, si no los definiste).</p>' +
+        '<p class="campo-ayuda">La agenda usa los horarios de atención de <a href="#" data-abrir-cfg="horarios">Configuración › Horarios y mapa</a> (o el horario de retiro de la tienda, si no los definiste).</p>' +
         '<div class="mdl-acc"><button type="submit" class="rc-btn">Guardar</button></div></form></section>';
   }
   function iniciarServicios() {
@@ -19434,7 +19417,7 @@
       : !s.suficiente ? '<p class="db-sub">Sin historial suficiente en la red todavía (le faltan ' + s.faltan + (s.faltan === 1 ? ' cuota' : ' cuotas') + ').</p>'
       : '<p class="cf-red-num"><b style="color:' + s.tramo[3] + '">' + s.total + '</b><small>/ 1.000</small> <span class="estado-chip" style="border-color:' + s.tramo[3] + ';color:' + s.tramo[3] + '">' + s.tramo[2] + '</span></p>' +
         '<p class="db-sub">En ' + s.negocios + (s.negocios === 1 ? ' negocio' : ' negocios') + ' de la red. Solo el número y su tramo: el detalle es privado del cliente.</p>';
-    return '<div class="cf-red"><h3 class="cj-sub">Score en la red CREDIBARRIO</h3>' + cuerpo + '</div>';
+    return '<div class="cf-red"><h3 class="cj-sub">Score en la red Logabilim</h3>' + cuerpo + '</div>';
   }
   function confianzaHtml(c) {
     var k = confianzaCliente(c), pr = k.promesas.slice(0, 4);
@@ -19654,7 +19637,9 @@
   // Izquierda: el título y el menú (Mi cuenta, Negocios, Cuentas, Suscripción). Derecha: la sección elegida.
   // =====================================================================================================
   var CFG_SECCIONES = [
-    { id: "cuenta", t: "Mi cuenta", i: "cuenta", d: "Tu perfil, la apariencia del sitio, tus datos de contacto, las notificaciones y la baja de tu cuenta." },
+    { id: "cuenta", t: "Mi cuenta", i: "cuenta", d: "Tu perfil y tus datos personales y de contacto, en un solo lugar. Se editan juntos con «Editar perfil»." },
+    // (03-dic-2026, pedido del dueño) Apariencia y notificaciones en su propia hoja
+    { id: "personalizacion", t: "Personalización", i: "pincel", d: "La apariencia del sitio, el color, el idioma, la zona horaria, las notificaciones y los sonidos." },
     // (12-nov-2026) lo que antes estaba en «Mi cuenta» y «Mi negocio» del menú lateral
     { id: "seguridad", t: "Seguridad", i: "candado", d: "Ajustes de seguridad: cambia tu clave de acceso y activa o quita la huella de este teléfono." },
     { id: "negocios", t: "Mi negocio", i: "negocio", d: "Tus negocios y todos sus datos: legales, de contacto, redes sociales, moneda y unidades.", soloNegocio: true },
@@ -19662,14 +19647,15 @@
     { id: "cuentas", t: "Cuentas", i: "turno", d: "Cuentas para tus empleados de cualquier área, con los permisos de lo que pueden ver, registrar y modificar.", soloNegocio: true },
     { id: "suscripcion", t: "Suscripción", i: "tarjeta", d: "Tu plan actual, el cambio de plan, el historial de facturación y los medios de pago.", soloNegocio: true },
     // (01-dic-2026, punto 11) Hojas propias: tus datos personales (para verlos y descargarlos) y la baja de la cuenta
-    { id: "datos", t: "Mis datos personales", i: "firma", d: "Ve y descarga todos los datos que CREDIBARRIO guarda de tu cuenta: es tu derecho de acceso y portabilidad." },
-    { id: "baja", t: "Desactivar o eliminar", i: "borrar", d: "Desactiva tu cuenta por un tiempo o elimínala. Solo desde esta hoja." }
+    { id: "datos", t: "Mis datos personales", i: "firma", d: "Ve y descarga todos los datos que Logabilim guarda de tu cuenta: es tu derecho de acceso y portabilidad." },
+    { id: "baja", t: "Desactivar o eliminar", i: "borrar", d: "Desactiva o elimina tu cuenta o uno de tus negocios. Solo desde esta hoja." }
   ];
   var PAISES = ["Chile", "Argentina", "Bolivia", "Brasil", "Colombia", "Ecuador", "España", "Estados Unidos", "México", "Paraguay", "Perú", "Uruguay", "Venezuela", "Otro"];
   var ZONAS = [["America/Santiago", "Chile continental (Santiago)"], ["America/Punta_Arenas", "Magallanes (Punta Arenas)"], ["Pacific/Easter", "Isla de Pascua"], ["America/Argentina/Buenos_Aires", "Argentina (Buenos Aires)"], ["America/Lima", "Perú (Lima)"], ["America/Bogota", "Colombia (Bogotá)"], ["America/Mexico_City", "México (Ciudad de México)"], ["Europe/Madrid", "España (Madrid)"], ["UTC", "Tiempo universal (UTC)"]];
   var MONEDAS = [["CLP", "Peso chileno (CLP $)"], ["USD", "Dólar estadounidense (USD US$)"], ["EUR", "Euro (EUR €)"], ["ARS", "Peso argentino (ARS $)"], ["PEN", "Sol peruano (PEN S/)"], ["COP", "Peso colombiano (COP $)"], ["MXN", "Peso mexicano (MXN $)"], ["UF", "Unidad de fomento (UF)"]];
   var IDIOMAS = [["es-CL", "Español (Chile)"], ["es", "Español (Latinoamérica)"], ["en", "English (próximamente)"], ["pt", "Português (próximamente)"]];
-  var PROFESIONES = ["Almacenero/a", "Comerciante", "Administrador/a", "Cajero/a", "Contador/a", "Emprendedor/a", "Vendedor/a", "Estudiante", "Dueño/a de casa", "Otro"];
+  // (03-dic-2026, pedido del dueño) Las opciones de «Rol o profesión»
+  var PROFESIONES = ["Ingeniero/a", "Técnico/a", "Estudiante", "Emprendedor/a", "Empresario/a", "Otro"];
   var TONOS_TXT = { vidrio: "Vidrio (predeterminado de alertas)", gota: "Gota (predeterminado de mensajes)", caja: "Caja registradora", emergencia: "Urgente (predeterminado de Soporte)", silencio: "Silencio" };
   // (01-dic-2026, punto 6) Selector de tono con su botón «Probar»
   function selectorTono(id, et, clave, lista, base) {
@@ -19729,10 +19715,12 @@
   ICONOS.ladoDer = '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M15 4v16"/>';
   ICONOS.cerrarX = '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>';
   ICONOS.candado = '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>';
+  ICONOS.pincel = '<path d="M14.5 4.5l5 5L10 19l-5.5 1 1-5.5z"/><path d="M12.5 6.5l5 5"/>';
   ICONOS.camara = '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>';
 
   function abrirConfig(sec) {
-    if (rol !== "negocio" && sec !== "cuenta" && sec !== "seguridad" && sec !== "datos" && sec !== "baja") sec = "cuenta";
+    if (rol !== "negocio" && sec !== "cuenta" && sec !== "personalizacion" && sec !== "seguridad" && sec !== "datos" && sec !== "baja") sec = "cuenta";
+    salirDeEdicionCfg();
     if (trabajador()) sec = "trabajador";   // una cuenta de trabajador solo ve su propia cuenta
     cfg.sec = sec || "cuenta";
     // Seguridad y Horarios usan los mismos formularios que las páginas «Mi cuenta» y «Mi negocio»: no pueden estar las dos a la vez
@@ -19751,10 +19739,8 @@
       cfg.velo.addEventListener("change", cambioConfig);
       cfg.velo.addEventListener("submit", enviarConfig);
       cfg.velo.addEventListener("input", function (e) {
-        if (e.target.id === "cf-nombre" || e.target.id === "cf-apodo") { var c = window.CREDI_DB.miCuenta(), q = cfg.velo.querySelector("#cf-clave-perfil");
-          if (q) q.hidden = document.getElementById("cf-nombre").value.trim() === c.nombre && document.getElementById("cf-apodo").value.trim().replace(/^@+/, "") === String(c.apodo || "").replace(/^@+/, ""); }
-        if (e.target.id === "cf-correo" || e.target.id === "cf-tel") { var c2 = window.CREDI_DB.miCuenta(), q2 = cfg.velo.querySelector("#cf-clave-contacto");
-          if (q2) q2.hidden = document.getElementById("cf-correo").value.trim().toLowerCase() === c2.correo && document.getElementById("cf-tel").value.trim() === c2.telefono; }
+        // (03-dic-2026) El apodo va siempre en minúsculas y sin espacios: se corrige mientras se escribe
+        if (e.target.id === "cf-apodo") { var v = e.target.value, l = v.toLowerCase().replace(/\s+/g, "").replace(/^@+/, ""); if (l !== v) { var p = e.target.selectionStart; e.target.value = l; try { e.target.setSelectionRange(p, p); } catch (ex) {} } }
       });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape" && cfg.velo && !cfg.velo.hidden && !document.querySelector(".mdl-velo")) { e.stopPropagation(); cerrarConfig(); } }, true);
     }
@@ -19766,13 +19752,15 @@
   }
   function cerrarConfig() {
     if (!cfg.velo) return;
-    cfg.velo.hidden = true; cfg.editEmp = null;
+    cfg.velo.hidden = true; cfg.editEmp = null; salirDeEdicionCfg();
     document.documentElement.classList.remove("con-config");
     pintarAvatar();
     if (cfg.previo && cfg.previo.focus) try { cfg.previo.focus({ preventScroll: true }); } catch (e) {}
     // Lo que cambió en la configuración (nombre del negocio, logo, ajustes) se refleja en el perfil
     try { clientesDe = null; cargarSesion(); if (secActual) dibujar(secActual); } catch (e) {}
   }
+  // (03-dic-2026) Al cambiar de hoja o cerrar la ventana se descarta lo que se estaba editando (sin guardar)
+  function salirDeEdicionCfg() { cfg.editPerfil = false; cfg.fotoPend = undefined; cfg.editNeg = false; cfg.logoPend = undefined; }
   window.CREDI_CONFIG_ABRIR = abrirConfig;
   window.CREDI_CONFIG_SEC = function () { return cfg.velo && !cfg.velo.hidden ? cfg.sec || "cuenta" : ""; };   // (01-dic-2026, punto 20)
   function pintarConfig() {
@@ -19788,7 +19776,7 @@
     // (01-dic-2026, punto 16) Mi negocio, Horarios y mapa, y Cuentas trabajan sobre UN negocio: arriba de las tres hojas va el
     // mismo contenedor para elegirlo (si hay más de uno). Todo lo que se haga en esas hojas es para el negocio elegido.
     var conSelector = (s.id === "negocios" || s.id === "horarios" || s.id === "cuentas") && negociosCfg().length > 1 && !cfg.creandoNeg;
-    cuerpo.innerHTML = (conSelector ? selectorNegocioCfg() : "") + (s.id === "trabajador" ? cfgTrabajador(trab) : s.id === "baja" ? cfgBaja() : s.id === "datos" ? cfgDatos() : s.id === "cuenta" ? cfgCuenta() : s.id === "seguridad" ? cfgSeguridad() : s.id === "negocios" ? cfgNegocios() : s.id === "horarios" ? cfgHorarios() : s.id === "cuentas" ? cfgCuentas() : cfgSuscripcion());
+    cuerpo.innerHTML = (conSelector ? selectorNegocioCfg() : "") + (s.id === "trabajador" ? cfgTrabajador(trab) : s.id === "baja" ? cfgBaja() : s.id === "datos" ? cfgDatos() : s.id === "cuenta" ? cfgCuenta() : s.id === "personalizacion" ? cfgPersonalizacion() : s.id === "seguridad" ? cfgSeguridad() : s.id === "negocios" ? cfgNegocios() : s.id === "horarios" ? cfgHorarios() : s.id === "cuentas" ? cfgCuentas() : cfgSuscripcion());
     cuerpo.scrollTop = s.id === "seguridad" || s.id === "horarios" ? arriba : 0; cfg.pintada = s.id;
     if (s.id === "seguridad") iniciarSeguridad();
     if (s.id === "cuenta") mostrarPais();
@@ -19802,39 +19790,86 @@
   }
 
   // ---------- Mi cuenta ----------
+  // (03-dic-2026, pedido del dueño) «Perfil» y «Cuenta» (correo, teléfono, dirección…) son UNA sola sección de datos
+  // personales. Se ve en modo lectura; «Editar perfil» habilita TODO junto (también la foto). Al terminar se escribe la
+  // clave y «Guardar cambios» guarda todo de una vez: nada se guarda antes (la foto elegida queda en espera, cfg.fotoPend).
+  // Tocar la foto fuera de la edición solo la amplía. La apariencia y las notificaciones pasaron a la hoja «Personalización».
+  // Reglas: fecha de nacimiento entre 18 y 120 años atrás; apodo de 4 a 12 letras minúsculas o números, que empieza con letra.
+  var REGLA_APODO = /^[a-zñ][a-zñ0-9]{3,11}$/, EDAD_MIN = 18, EDAD_MAX = 120;
+  function fechaISO(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function limitesNacimiento() {
+    var h = new Date(), max = new Date(h.getFullYear() - EDAD_MIN, h.getMonth(), h.getDate()), min = new Date(h.getFullYear() - EDAD_MAX, h.getMonth(), h.getDate());
+    return { min: fechaISO(min), max: fechaISO(max) };
+  }
+  function problemaNacimiento(v) {
+    if (!v) return "";
+    var l = limitesNacimiento();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(v + "T12:00:00").getTime())) return "La fecha de nacimiento no es válida.";
+    if (v > l.max) return "Debes tener al menos " + EDAD_MIN + " años: revisa tu fecha de nacimiento.";
+    if (v < l.min) return "La fecha de nacimiento no puede ser de hace más de " + EDAD_MAX + " años.";
+    return "";
+  }
+  function problemaApodo(v) {
+    if (!v) return "";
+    if (/[A-ZÑ]/.test(v)) return "El apodo va solo en minúsculas.";
+    if (/^\d+$/.test(v)) return "El apodo no puede ser solo números.";
+    if (/^\d/.test(v)) return "El apodo no puede empezar con un número.";
+    if (v.length < 4 || v.length > 12) return "El apodo debe tener de 4 a 12 caracteres.";
+    if (!REGLA_APODO.test(v)) return "El apodo solo puede tener letras y números (sin espacios ni símbolos).";
+    return "";
+  }
   function cfgCuenta() {
     var c = window.CREDI_DB.miCuenta();
     if (!c) return '<div class="perfil-vacio">No se pudo cargar tu cuenta.</div>';
-    var a = c.ajustes || {}, nombre = [c.nombre, c.apellido].join(" ").trim(), redes = a.redes || {}, nt = a.notif || {};
+    var a = c.ajustes || {}, nombre = [c.nombre, c.apellido].join(" ").trim(), redes = a.redes || {};
+    var bloqueada = c.estado === "desactivada", ed = !!cfg.editPerfil && !bloqueada, lim = limitesNacimiento();
+    var foto = cfg.fotoPend !== undefined ? cfg.fotoPend : c.foto;
+    var prof = a.profesion || "", profs = PROFESIONES.slice();
+    if (prof && profs.indexOf(prof) < 0) profs.push(prof);   // un rol anterior a la lista nueva se sigue viendo hasta que lo cambie
+    var redesTxt = [["facebook", "Facebook", "facebook.com/tu.pagina"], ["instagram", "Instagram", "@tuusuario"], ["x", "X (Twitter)", "@tuusuario"]];
+    var h = '';
+    if (bloqueada) h += '<p class="vt-aviso">Tu cuenta está desactivada: puedes ver tu información, pero para hacer cambios actívala en <b>Desactivar o eliminar</b>.</p>';
+    h += '<section class="cfg-bloque" id="cf-perfil"><h4>Perfil y datos personales</h4><form class="cfg-form" data-cfg-form="perfil" novalidate><div class="cfg-perfil">' +
+      '<div class="cfg-foto"><button type="button" class="cfg-foto-btn" data-cfg-foto="cuenta"' + (ed ? ' title="Cambiar la foto" aria-label="Cambiar la foto de perfil"' : ' title="Ver la foto" aria-label="Ver tu foto en grande"') + '>' +
+        (foto ? '<img src="' + esc(foto) + '" alt="">' : '<span class="cfg-foto-ini">' + esc(iniciales(nombre)) + '</span>') +
+        (ed ? '<span class="cfg-foto-capa" aria-hidden="true">' + icono("camara") + '<b>Cambiar</b></span>' : '') + '</button>' +
+        (ed ? (foto ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="cuenta">Quitar foto</button>' : '<small>JPG o PNG</small>') : '') +
+        (ed && cfg.fotoPend !== undefined ? '<small class="cfg-foto-espera">Se guarda con «Guardar cambios»</small>' : '') +
+        '<input type="file" accept="image/*" hidden data-cfg-foto-arch="cuenta"></div>' +
+      '<fieldset class="mdl-grid cfg-grid cfg-lectura" id="cf-perfil-campos"' + (ed ? '' : ' disabled') + '>' +
+        // (01-dic-2026, punto 28) El nombre registrado no se cambia aquí: se pide a Soporte, que sigue su protocolo
+        campo("cf-nombre", "Nombre", entrada("cf-nombre", nombre, ' maxlength="80" autocomplete="name" readonly aria-readonly="true" title="Para corregir tu nombre, escríbele a Soporte"') + (ed ? '<p class="campo-ayuda">Para corregir tu nombre, escríbele a Soporte.</p>' : '')) +
+        campo("cf-nac", "Fecha de nacimiento", '<input type="date" id="cf-nac" value="' + esc(a.nacimiento || "") + '" min="' + lim.min + '" max="' + lim.max + '">' + (ed ? '<p class="campo-ayuda">Debes tener al menos ' + EDAD_MIN + ' años.</p>' : '')) +
+        campo("cf-apodo", "Apodo", '<div class="cfg-arroba"><span aria-hidden="true">@</span>' + entrada("cf-apodo", String(c.apodo || "").replace(/^@+/, ""), ' maxlength="12" placeholder="tuapodo" autocomplete="nickname" autocapitalize="none" spellcheck="false"') + '</div>' +
+          (ed ? '<p class="campo-ayuda">De 4 a 12 letras minúsculas o números. No puede empezar con número. Es único y se puede cambiar hasta 3 veces al mes.' + (c.proxima ? ' Próximo cambio posible: ' + fechaLarga(c.proxima) + '.' : '') + '</p>' : '')) +
+        campo("cf-prof", "Rol o profesión", '<select id="cf-prof"><option value="">Elige…</option>' + opciones(profs, prof) + '</select>') +
+        campo("cf-correo", "Correo", entrada("cf-correo", c.correo, ' type="email" autocomplete="email"')) +
+        campo("cf-tel", "Teléfono", entrada("cf-tel", c.telefono, ' type="tel" autocomplete="tel"')) +
+        campo("cf-dir", "Dirección", entrada("cf-dir", a.direccion || "", ' maxlength="160" autocomplete="street-address" placeholder="Calle, número, depto."'), "cfg-ancho") +
+        campo("cf-genero", "Género", '<select id="cf-genero">' + opciones([["", "Prefiero no decirlo"], ["femenino", "Femenino"], ["masculino", "Masculino"], ["no-binario", "No binario"], ["otro", "Otro"]], a.genero || "") + '</select>') +
+        campo("cf-pais", "País", '<select id="cf-pais">' + opciones(PAISES, a.pais || "Chile") + '</select>') +
+        campo("cf-region", "Región", '<select id="cf-region"><option value="">Elige la región</option></select>', "cf-chile") +
+        campo("cf-comuna", "Comuna", '<select id="cf-comuna"><option value="">Primero la región</option></select>', "cf-chile") +
+        campo("cf-region-txt", "Región o estado", entrada("cf-region-txt", (a.pais && a.pais !== "Chile") ? a.region : "", ' maxlength="60"'), "cf-otro-pais") +
+        campo("cf-comuna-txt", "Ciudad", entrada("cf-comuna-txt", (a.pais && a.pais !== "Chile") ? a.comuna : "", ' maxlength="60"'), "cf-otro-pais") +
+        '<h5 class="cfg-ancho">Redes sociales</h5>' + redesTxt.map(function (r) { return campo("cf-red-" + r[0], r[1], entrada("cf-red-" + r[0], redes[r[0]] || "", ' maxlength="120" placeholder="' + r[2] + '"')); }).join("") +
+        (ed ? '<div class="campo cfg-ancho cfg-clave-guardar"><label for="cf-clave-p">Tu clave (para guardar los cambios)</label><input type="password" id="cf-clave-p" autocomplete="current-password"><p class="campo-ayuda">Cualquier cambio de tu perfil se confirma con tu clave.</p></div>' : '') +
+      '</fieldset></div><p class="mdl-error" role="alert"></p><div class="cfg-acc"><span class="cfg-id">ID ' + esc(c.id) + ' · ' + (c.tipo === "negocio" ? "Administrador de negocio" : "Cliente") + '</span><span class="cfg-acc-btns">' +
+      (ed ? '<button type="button" class="rc-sec" data-cfg-cancelar-perfil>Cancelar</button><button type="submit" class="rc-btn" data-cfg-guardar-perfil>Guardar cambios</button>'
+        : '<button type="button" class="rc-btn" data-cfg-editar-perfil' + (bloqueada ? " disabled" : "") + '>Editar perfil</button>') +
+      '</span></div></form></section>';
+    return h;
+  }
+  // (03-dic-2026, pedido del dueño) Hoja «Personalización»: la apariencia (antes en Mi cuenta) y las notificaciones.
+  // Se guarda solo al elegir. La moneda ya no se muestra aquí: se ve y se cambia en Mi negocio.
+  function cfgPersonalizacion() {
+    var c = window.CREDI_DB.miCuenta() || {};
+    var a = c.ajustes || {}, nt = a.notif || {};
     var modo = (function () { try { return localStorage.getItem("credi_modo") || a.tema || "claro"; } catch (e) { return "claro"; } })();
     var lado = (function () { try { return localStorage.getItem("credi_menu_lado") || a.menuLado || "izquierda"; } catch (e) { return "izquierda"; } })();
-    var bloqueada = c.estado === "desactivada";
-    var h = '<nav class="cfg-sub" aria-label="Partes de Mi cuenta">' + [["cf-perfil", "Perfil"], ["cf-personal", "Personalización"], ["cf-datos", "Cuenta"], ["cf-notif", "Notificaciones"]]
+    var h = '<nav class="cfg-sub" aria-label="Partes de Personalización">' + [["cf-personal", "Apariencia"], ["cf-notif", "Notificaciones"]]
       .map(function (x) { return '<a href="#' + x[0] + '" data-cfg-ir="' + x[0] + '">' + x[1] + '</a>'; }).join("") + '</nav>';
-    if (bloqueada) h += '<p class="vt-aviso">Tu cuenta está desactivada: puedes ver tu información, pero para hacer cambios actívala en <b>Desactivar cuenta</b>.</p>';
-    // Perfil
-    h += '<section class="cfg-bloque" id="cf-perfil"><h4>Perfil</h4><form class="cfg-form" data-cfg-form="perfil" novalidate><div class="cfg-perfil">' +
-      '<div class="cfg-foto"><button type="button" class="cfg-foto-btn" data-cfg-foto="cuenta" title="Cambiar la foto" aria-label="Cambiar la foto de perfil">' +
-        (c.foto ? '<img src="' + esc(c.foto) + '" alt="">' : '<span class="cfg-foto-ini">' + esc(iniciales(nombre)) + '</span>') +
-        '<span class="cfg-foto-capa" aria-hidden="true">' + icono("camara") + '<b>Cambiar</b></span></button>' +
-        (c.foto ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="cuenta">Quitar foto</button>' : '<small>JPG o PNG</small>') +
-        '<input type="file" accept="image/*" hidden data-cfg-foto-arch="cuenta"></div>' +
-      // (28-nov-2026) El perfil se muestra en modo lectura: «Editar perfil» habilita los campos y el botón pasa a «Guardar perfil»;
-      // al guardar (o cancelar) vuelve a «Editar perfil». (01-dic-2026, punto 27) La foto también se cambia solo en modo «Editar perfil».
-      '<fieldset class="mdl-grid cfg-grid cfg-lectura" id="cf-perfil-campos" disabled>' +
-        // (01-dic-2026, punto 28) El nombre registrado no se cambia aquí: se pide a Soporte, que sigue su protocolo
-        campo("cf-nombre", "Nombre", entrada("cf-nombre", nombre, ' maxlength="80" autocomplete="name" readonly aria-readonly="true" title="Para corregir tu nombre, escríbele a Soporte"') + '<p class="campo-ayuda">Para corregir tu nombre, escríbele a Soporte.</p>') +
-        campo("cf-nac", "Fecha de nacimiento", '<input type="date" id="cf-nac" value="' + esc(a.nacimiento || "") + '" max="' + new Date().toISOString().slice(0, 10) + '">') +
-        campo("cf-apodo", "Apodo", '<div class="cfg-arroba"><span aria-hidden="true">@</span>' + entrada("cf-apodo", String(c.apodo || "").replace(/^@+/, ""), ' maxlength="24" placeholder="tuapodo" autocomplete="nickname"') + '</div>') +
-        campo("cf-prof", "Rol o profesión", '<div class="cf-combo">' + entrada("cf-prof", a.profesion || "", ' maxlength="60" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cf-prof-l" autocomplete="off" placeholder="Ej.: Almacenero/a"') +
-          '<button type="button" class="cf-combo-btn" data-cf-combo="cf-prof" tabindex="-1" aria-label="Ver las opciones">' + icono("chevron") + '</button>' +
-          '<ul class="cf-combo-lista" id="cf-prof-l" role="listbox" hidden>' + PROFESIONES.map(function (p) { return '<li role="option" data-cf-opcion="' + esc(p) + '">' + esc(p) + '</li>'; }).join("") + '</ul></div>') +
-        '<div class="campo cfg-ancho" id="cf-clave-perfil" hidden><label for="cf-clave-p">Tu clave (para cambiar el apodo)</label><input type="password" id="cf-clave-p" autocomplete="current-password"><p class="campo-ayuda">El apodo es único (nadie más puede usarlo) y se puede cambiar hasta 3 veces al mes.' + (c.proxima ? ' Próximo cambio posible: ' + fechaLarga(c.proxima) + '.' : '') + '</p></div>' +
-      '</fieldset></div><div class="cfg-acc"><span class="cfg-id">ID ' + esc(c.id) + ' · ' + (c.tipo === "negocio" ? "Administrador de negocio" : "Cliente") + '</span><span class="cfg-acc-btns"><button type="button" class="rc-sec" data-cfg-cancelar-perfil hidden>Cancelar</button>' +
-      '<button type="button" class="rc-btn" data-cfg-editar-perfil' + (bloqueada ? " disabled" : "") + '>Editar perfil</button>' +
-      '<button type="submit" class="rc-btn" data-cfg-guardar-perfil hidden>Guardar perfil</button></span></div></form></section>';
-    // Personalización
-    h += '<section class="cfg-bloque" id="cf-personal"><h4>Personalización</h4>' +
+    h += '<section class="cfg-bloque" id="cf-personal"><h4>Apariencia</h4>' +
       '<div class="cfg-fila"><div><b>Apariencia</b><small>Claro, oscuro o según el equipo (automático).</small></div>' + segmentado("cf-tema", [["claro", "Claro", "sol"], ["oscuro", "Oscuro", "luna"], ["auto", "Automático", "auto"]], modo) + '</div>' +
       '<div class="cfg-fila"><div><b>Ubicación del menú</b><small>A la izquierda (predeterminado) o a la derecha.</small></div>' + segmentado("cf-lado", [["izquierda", "Izquierda", "ladoIzq"], ["derecha", "Derecha", "ladoDer"]], lado) + '</div>' +
       // (01-dic-2026, pedido del dueño y punto 4) Color de la interfaz: lo que es azul pasa al color elegido
@@ -19845,32 +19880,13 @@
       '<div class="mdl-grid cfg-grid">' +
         campo("cf-idioma", "Idioma", '<select id="cf-idioma" data-cfg-ajuste="idioma">' + opciones(IDIOMAS, a.idioma || "es-CL") + '</select>') +
         campo("cf-zona", "Zona horaria", '<select id="cf-zona" data-cfg-ajuste="zona">' + opciones(ZONAS, a.zona || "America/Santiago") + '</select>') +
-        // (14-nov-2026) La moneda no es un gusto personal: define los montos guardados. Se cambia donde se convierten.
-        '<div class="campo"><label>Moneda</label><p class="campo-ayuda">' + (rol === "negocio"
-          ? 'Tus precios y todos los montos están en la moneda del negocio. Se cambia en <b>Mi negocio</b>, y ahí mismo se convierten los valores ya registrados.'
-          : 'Cada monto se muestra en la moneda del negocio donde compraste.') + '</p></div>' +
       '</div><p class="perfil-nota">Se guarda solo al elegir. Por ahora el sitio está disponible en español; el idioma elegido se usará cuando haya más idiomas.</p></section>';
-    // Cuenta (datos de contacto y personales)
-    var redesTxt = [["facebook", "Facebook", "facebook.com/tu.pagina"], ["instagram", "Instagram", "@tuusuario"], ["x", "X (Twitter)", "@tuusuario"]];
-    h += '<section class="cfg-bloque" id="cf-datos"><h4>Cuenta</h4><form class="cfg-form" data-cfg-form="datos" novalidate><div class="mdl-grid cfg-grid">' +
-      campo("cf-correo", "Correo", entrada("cf-correo", c.correo, ' type="email" autocomplete="email"')) +
-      campo("cf-tel", "Teléfono", entrada("cf-tel", c.telefono, ' type="tel" autocomplete="tel"')) +
-      '<div class="campo cfg-ancho" id="cf-clave-contacto" hidden><label for="cf-clave-c">Tu clave (para cambiar el correo o el teléfono)</label><input type="password" id="cf-clave-c" autocomplete="current-password"><p class="campo-ayuda">El correo y el teléfono se usan para ingresar y recuperar la clave; se pueden cambiar hasta 3 veces al mes.</p></div>' +
-      campo("cf-dir", "Dirección", entrada("cf-dir", a.direccion || "", ' maxlength="160" autocomplete="street-address" placeholder="Calle, número, depto."'), "cfg-ancho") +
-      campo("cf-genero", "Género", '<select id="cf-genero">' + opciones([["", "Prefiero no decirlo"], ["femenino", "Femenino"], ["masculino", "Masculino"], ["no-binario", "No binario"], ["otro", "Otro"]], a.genero || "") + '</select>') +
-      campo("cf-pais", "País", '<select id="cf-pais">' + opciones(PAISES, a.pais || "Chile") + '</select>') +
-      campo("cf-region", "Región", '<select id="cf-region"><option value="">Elige la región</option></select>', "cf-chile") +
-      campo("cf-comuna", "Comuna", '<select id="cf-comuna"><option value="">Primero la región</option></select>', "cf-chile") +
-      campo("cf-region-txt", "Región o estado", entrada("cf-region-txt", (a.pais && a.pais !== "Chile") ? a.region : "", ' maxlength="60"'), "cf-otro-pais") +
-      campo("cf-comuna-txt", "Ciudad", entrada("cf-comuna-txt", (a.pais && a.pais !== "Chile") ? a.comuna : "", ' maxlength="60"'), "cf-otro-pais") +
-      '</div><h5>Redes sociales</h5><div class="mdl-grid cfg-grid">' + redesTxt.map(function (r) { return campo("cf-red-" + r[0], r[1], entrada("cf-red-" + r[0], redes[r[0]] || "", ' maxlength="120" placeholder="' + r[2] + '"')); }).join("") +
-      '</div><div class="cfg-acc"><span></span><button type="submit" class="rc-btn"' + (bloqueada ? " disabled" : "") + '>Guardar datos</button></div></form></section>';
     // Notificaciones
     h += '<section class="cfg-bloque" id="cf-notif"><h4>Notificaciones</h4>' +
       '<div class="cfg-fila"><div><b>Detalle de las notificaciones</b><small>Básico: solo el título. Completo: el título con todo el detalle.</small></div>' +
         segmentado("cf-nmodo", [["basico", "Básico"], ["completo", "Completo"]], (function () { try { return localStorage.getItem("credi_notif_modo") || nt.modo || "completo"; } catch (e) { return "completo"; } })()) + '</div>' +
       // (01-dic-2026, punto 6) Sonidos: activar o desactivar y volumen, aquí mismo
-      '<div class="cfg-fila"><div><b>Sonidos</b><small>Activa o desactiva todos los sonidos de CREDIBARRIO en este equipo.</small></div>' +
+      '<div class="cfg-fila"><div><b>Sonidos</b><small>Activa o desactiva todos los sonidos de Logabilim en este equipo.</small></div>' +
         segmentado("cf-sonido", [["on", "Activados"], ["off", "Desactivados"]], window.CREDI_SONIDO && !window.CREDI_SONIDO.activo() ? "off" : "on") + '</div>' +
       '<div class="cfg-fila"><div><b>Volumen</b><small>De 0 a 100. Se aplica a todos los tonos.</small></div><div class="cfg-volumen" style="display:flex;align-items:center;gap:10px;min-width:220px">' +
         '<input type="range" id="cf-volumen" min="0" max="100" step="5" value="' + (window.CREDI_SONIDO && window.CREDI_SONIDO.volumen ? window.CREDI_SONIDO.volumen() : 80) + '" aria-label="Volumen de los sonidos" style="flex:1">' +
@@ -19897,6 +19913,22 @@
     h += '<section class="cfg-bloque cfg-peligro" id="cf-eliminar"><h4>Eliminar cuenta</h4><form class="cfg-form" data-cfg-form="eliminar" novalidate>' +
       '<p class="db-sub">Dejarás de poder ingresar de inmediato. A los 15 días se borran para siempre tu cuenta y todos sus datos.' + (c.tipo === "negocio" ? ' Solo es posible si tus negocios no tienen clientes registrados.' : '') + '</p>' +
       '<div class="cfg-linea"><input type="password" name="clave" placeholder="Tu clave" aria-label="Tu clave" autocomplete="current-password"><button type="submit" class="mc-rojo">Eliminar cuenta</button></div><p class="mdl-error" role="alert"></p></form></section>';
+    // (03-dic-2026, pedido del dueño) Desactivar o eliminar un NEGOCIO: antes estaba en la página «Mi negocio» (que se quitó);
+    // ahora solo aquí, en Configuración, junto a la baja de la cuenta.
+    var nb = rol === "negocio" && !trabajador() ? negocioCfg() : null;
+    if (nb) {
+      cfg.negocio = nb.id;
+      var ncli = window.CREDI_DB.clientesDeNegocioCuenta ? window.CREDI_DB.clientesDeNegocioCuenta(nb.id) : 0, desN = nb.estado === "desactivado";
+      h += '<section class="cfg-bloque cfg-peligro" id="cf-neg-baja"><h4>Desactivar o eliminar un negocio</h4>' +
+        (negociosCfg().length > 1 ? selectorNegocioCfg() : '') +
+        '<p class="db-sub">Negocio: <b>' + esc(nb.nombre || nb.id) + '</b> · ID ' + esc(nb.id) + (desN ? ' · <span class="estado-chip vencido">Desactivado</span>' : '') + '</p>' +
+        (ncli && !desN ? '<p class="vt-aviso">Este negocio tiene ' + ncli + (ncli === 1 ? " cliente registrado" : " clientes registrados") + ': para desactivarlo o eliminarlo primero debes eliminar a sus clientes.</p>' : '') +
+        '<form class="cfg-form" data-cfg-form="' + (desN ? "neg-activar" : "neg-desactivar") + '" novalidate><h5>' + (desN ? "Activar negocio" : "Desactivar negocio") + '</h5>' +
+          '<p class="db-sub">' + (desN ? "Escribe tu clave para volver a usarlo con normalidad." : "Queda bloqueado (solo lectura) hasta que lo actives con tu clave. No se borra nada.") + '</p>' +
+          '<div class="cfg-linea"><input type="password" name="clave" placeholder="Tu clave" aria-label="Tu clave" autocomplete="current-password"><button type="submit" class="' + (desN ? "rc-btn" : "mc-rojo") + '">' + (desN ? "Activar negocio" : "Desactivar negocio") + '</button></div><p class="mdl-error" role="alert"></p></form>' +
+        '<form class="cfg-form" data-cfg-form="neg-eliminar" novalidate><h5>Eliminar negocio</h5><p class="db-sub">Deja de estar disponible de inmediato y a los 15 días se borra para siempre con todos sus datos.</p>' +
+          '<div class="cfg-linea"><input type="password" name="clave" placeholder="Tu clave" aria-label="Tu clave" autocomplete="current-password"><button type="submit" class="mc-rojo">Eliminar negocio</button></div><p class="mdl-error" role="alert"></p></form></section>';
+    }
     return h;
   }
   // (01-dic-2026, punto 11) MIS DATOS PERSONALES. La ley chilena (Ley 19.628 y la Ley 21.719, que la reemplaza) da a cada
@@ -19915,7 +19947,7 @@
       '<p class="perfil-nota">Para corregir un dato que no puedes cambiar tú (nombre o RUT), escríbele a Soporte. Para borrar tu cuenta y tus datos, usa la hoja «Desactivar o eliminar».</p></section>';
   }
   function misDatosPersonales() {
-    var DB = window.CREDI_DB, c = DB.miCuenta() || {}, d = { generado: new Date().toISOString(), aviso: "Datos personales de tu cuenta en CREDIBARRIO (derecho de acceso y portabilidad, Ley 19.628 y Ley 21.719)." };
+    var DB = window.CREDI_DB, c = DB.miCuenta() || {}, d = { generado: new Date().toISOString(), aviso: "Datos personales de tu cuenta en Logabilim (derecho de acceso y portabilidad, Ley 19.628 y Ley 21.719)." };
     d.cuenta = { tipo: c.tipo, id: c.id, nombre: c.nombre, apellido: c.apellido, rut: c.rut, correo: c.correo, telefono: c.telefono, apodo: c.apodo, creadaEn: c.creadaEn, estado: c.estado, ultimoCambioDeClave: c.claveCambiadaEn || "", tieneFoto: !!c.foto };
     d.ajustes = c.ajustes || {};
     try {
@@ -19972,7 +20004,7 @@
     if (t) { verTodasLasSesiones(); return; }
     if (b) {
       var l = window.CREDI_DB.sesionesDeMiCuenta();
-      guardarArchivo("sesiones-credibarrio.csv", csvDe(["Dispositivo", "Inicio", "Última actividad", "Estado", "Cerrada"], l.map(function (x) {
+      guardarArchivo("sesiones-logabilim.csv", csvDe(["Dispositivo", "Inicio", "Última actividad", "Estado", "Cerrada"], l.map(function (x) {
         return [x.dispositivo + (x.esta ? " (este dispositivo)" : ""), fechaCorta(new Date(x.inicio)) + " " + horaDe(new Date(x.inicio)), x.ultimo ? fechaCorta(new Date(x.ultimo)) + " " + horaDe(new Date(x.ultimo)) : "",
           (EST_SES[x.estado] || [x.estado])[0], x.cerradaEn ? fechaCorta(new Date(x.cerradaEn)) + " " + horaDe(new Date(x.cerradaEn)) : ""];
       })), { permitidoCliente: true, titulo: "Listado de sesiones" });
@@ -20008,7 +20040,7 @@
     return '<h4>Así te encuentran tus clientes</h4>' + ((dir || u.lat) ? '<p class="db-sub">' + esc(dir || "Punto marcado en el mapa") + (u.referencia ? '<br>Referencia: ' + esc(u.referencia) : '') + '</p>' +
       '<div class="cfg-linea"><a class="rc-sec" href="' + esc(urlMapa(n, u)) + '" target="_blank" rel="noopener">Cómo llegar (OpenStreetMap)</a></div>' +
       '<p class="perfil-nota">Tus clientes ven el mapa, la dirección y la referencia en la ficha de tu negocio. ' + (u.lat ? 'El marcador está en el punto que guardaste.' : 'Mientras no marques el punto, el mapa ubica tu dirección.') + '</p>'
-      : '<p class="db-sub">Agrega la dirección del negocio en <b>Mi negocio</b> para ver el mapa.</p>');
+      : '<p class="db-sub">Escribe la dirección arriba o pon el marcador en el mapa, y guarda.</p>');
   }
 
   // ---------- Negocios ----------
@@ -20049,14 +20081,18 @@
     var aj = n.ajustes || {}, red = aj.redes || {}, rep = n.representante || {}, giro = n.giro || {}, tipos = window.CREDI_DB.TIPOS_SOCIEDAD || [];
     var giros = (typeof GIROS_SII !== "undefined" ? GIROS_SII : []);
     var enLista = giros.some(function (g) { return g[1].some(function (x) { return x[0] === giro.codigo; }); });
+    // (03-dic-2026, pedido del dueño) Toda la hoja se ve en modo lectura: «Editar perfil» (al final) habilita todo, también el
+    // logo, y «Guardar edición» lo guarda junto (pide la clave del administrador). Sin los accesos a «Horarios y mapa» ni a
+    // «Desactivar o eliminar» en la cabecera: están en sus propias hojas del menú de Configuración.
+    var edN = !!cfg.editNeg, logo = cfg.logoPend !== undefined ? cfg.logoPend : n.foto;
     h += '<form class="cfg-form cfg-neg-ficha" data-cfg-form="negocio" novalidate>' +
-      '<div class="cfg-neg-cab"><div class="cfg-foto chica"><button type="button" class="cfg-foto-btn" data-cfg-foto="negocio" title="Cambiar el logo" aria-label="Cambiar el logo del negocio">' +
-        (n.foto ? '<img src="' + esc(n.foto) + '" alt="">' : '<span class="cfg-foto-ini">' + esc(iniciales(n.nombre)) + '</span>') + '<span class="cfg-foto-capa" aria-hidden="true">' + icono("camara") + '<b>Logo</b></span></button>' +
-        (n.foto ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="negocio">Quitar logo</button>' : '') + '<input type="file" accept="image/*" hidden data-cfg-foto-arch="negocio"></div>' +
+      '<div class="cfg-neg-cab"><div class="cfg-foto chica"><button type="button" class="cfg-foto-btn" data-cfg-foto="negocio"' + (edN ? ' title="Cambiar el logo" aria-label="Cambiar el logo del negocio"' : ' title="Ver el logo" aria-label="Ver el logo en grande"') + '>' +
+        (logo ? '<img src="' + esc(logo) + '" alt="">' : '<span class="cfg-foto-ini">' + esc(iniciales(n.nombre)) + '</span>') + (edN ? '<span class="cfg-foto-capa" aria-hidden="true">' + icono("camara") + '<b>Logo</b></span>' : '') + '</button>' +
+        (edN && logo ? '<button type="button" class="cfg-foto-quitar" data-cfg-foto-quitar="negocio">Quitar logo</button>' : '') +
+        (edN && cfg.logoPend !== undefined ? '<small class="cfg-foto-espera">Se guarda con «Guardar edición»</small>' : '') + '<input type="file" accept="image/*" hidden data-cfg-foto-arch="negocio"></div>' +
         '<div><h4>' + esc(n.nombre || "Negocio") + '</h4><p class="db-sub">ID ' + esc(n.id) + ' · RUT ' + esc(n.rutNegocio || "—") + (n.id === NEGOCIO.id ? ' · en uso' : '') + '</p>' +
-          '<p class="cfg-neg-acc">' + (n.id !== NEGOCIO.id ? '<button type="button" class="rc-sec" data-cfg-usar-neg="' + esc(n.id) + '">Usar este negocio</button>' : '') +
-          '<button type="button" class="rc-sec" data-cfg-sec="horarios">Horarios y mapa</button>' +
-          '<a class="cfg-enlace-rojo" href="#perfil-negocio" data-perfil="negocio" data-cfg-ver-neg="' + esc(n.id) + '">Desactivar o eliminar…</a></p></div></div>' +
+          (n.id !== NEGOCIO.id ? '<p class="cfg-neg-acc"><button type="button" class="rc-sec" data-cfg-usar-neg="' + esc(n.id) + '">Usar este negocio</button></p>' : '') + '</div></div>' +
+      '<fieldset class="cfg-lectura cfg-neg-campos"' + (edN ? '' : ' disabled') + '>' +
       '<h5>¿Qué vende este negocio?</h5>' + selectorTipoHtml(n.tipoNegocio || "productos", "cn-tipo-neg") +
       '<h5>Datos legales</h5><div class="mdl-grid cfg-grid">' +
         campo("cn-nombre", "Nombre legal (razón social)", entrada("cn-nombre", n.nombre, ' maxlength="80"')) +
@@ -20084,7 +20120,9 @@
         campo("cn-miles", "Separador de miles", '<select id="cn-miles">' + opciones([[".", "Punto (1.000)"], [",", "Coma (1,000)"]], aj.miles || ".") + '</select>') +
         campo("cn-dec", "Separador de decimales", '<select id="cn-dec">' + opciones([[",", "Coma (0,5)"], [".", "Punto (0.5)"]], aj.decimales || ",") + '</select>') +
         '<div class="campo"><span class="cfg-ejemplo">Ejemplo: <b id="cn-ej"></b></span></div>' +
-      '</div><p class="mdl-error" role="alert"></p><div class="cfg-acc"><span class="db-sub">Guardar pide la clave del administrador.</span><button type="submit" class="rc-btn">Guardar negocio</button></div></form></div>';
+      '</div></fieldset><p class="mdl-error" role="alert"></p><div class="cfg-acc"><span class="db-sub">' + (edN ? 'Guardar pide la clave del administrador.' : 'Toca «Editar perfil» para modificar cualquier dato de este negocio.') + '</span><span class="cfg-acc-btns">' +
+      (edN ? '<button type="button" class="rc-sec" data-cfg-cancelar-neg>Cancelar</button><button type="submit" class="rc-btn">Guardar edición</button>'
+        : '<button type="button" class="rc-btn" data-cfg-editar-neg>Editar perfil</button>') + '</span></div></form></div>';
     setTimeout(ejemploNumero, 0);
     return h;
   }
@@ -20214,11 +20252,23 @@
   function guardarSuscripcion(s) { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "suscripcion", s); }
 
   // ---------- Acciones de la ventana ----------
+  // (03-dic-2026) La foto o el logo elegidos quedan en espera (no se guardan) hasta «Guardar cambios» / «Guardar edición»
   function subirFoto(que, archivo) {
     miniaturaFoto(archivo, 320).then(function (url) {
-      try { window.CREDI_DB.cambiarFoto(que, url, cfg.negocio || NEGOCIO.id); } catch (ex) { cfgAviso(ex.message, true); return; }
-      cfgAviso(que === "negocio" ? "✓ Logo actualizado" : "✓ Foto actualizada"); pintarConfig(); pintarAvatar();
+      if (que === "cuenta") cfg.fotoPend = url; else cfg.logoPend = url;
+      fotoEnEspera(que);
     }, function () { cfgAviso("No se pudo leer la imagen. Prueba con otra.", true); });
+  }
+  // Muestra la foto en espera sin volver a dibujar la hoja (así no se pierde lo que ya se escribió en los campos)
+  function fotoEnEspera(que) {
+    var url = que === "cuenta" ? cfg.fotoPend : cfg.logoPend, btn = cfg.velo.querySelector('[data-cfg-foto="' + que + '"]'); if (!btn) return;
+    var caja = btn.parentNode, img = btn.querySelector("img"), ini = btn.querySelector(".cfg-foto-ini");
+    if (url) { if (!img) { img = document.createElement("img"); img.alt = ""; btn.insertBefore(img, btn.firstChild); } img.src = url; if (ini) ini.style.display = "none"; }
+    else { if (img) img.remove(); if (ini) ini.style.display = ""; else btn.insertAdjacentHTML("afterbegin", '<span class="cfg-foto-ini">' + esc(iniciales(que === "cuenta" ? ((window.CREDI_DB.miCuenta() || {}).nombre || "") : ((negocioCfg() || {}).nombre || ""))) + '</span>'); }
+    var qb = caja.querySelector("[data-cfg-foto-quitar]"); if (qb) qb.hidden = !url;
+    var es = caja.querySelector(".cfg-foto-espera");
+    if (!es) { es = document.createElement("small"); es.className = "cfg-foto-espera"; caja.insertBefore(es, caja.querySelector("[data-cfg-foto-arch]")); }
+    es.textContent = que === "cuenta" ? "Se guarda con «Guardar cambios»" : "Se guarda con «Guardar edición»";
   }
   function comboAbrir(inp, abrir) {
     var l = document.getElementById(inp.getAttribute("aria-controls")); if (!l) return;
@@ -20233,42 +20283,45 @@
   document.addEventListener("mousedown", function (e) { document.querySelectorAll(".cf-combo").forEach(function (c) { if (!c.contains(e.target)) comboAbrir(c.querySelector("input"), false); }); });
   function clicConfig(e) {
     var t = e.target, b;
+    // (03-dic-2026) «Editar perfil» habilita toda la sección (también la foto); «Cancelar» descarta lo editado
     if ((b = t.closest("[data-cfg-editar-perfil]"))) {
-      var fp = b.closest("form"), campos = fp.querySelector("#cf-perfil-campos");
-      if (campos) campos.disabled = false;
-      b.hidden = true; fp.querySelector("[data-cfg-guardar-perfil]").hidden = false; fp.querySelector("[data-cfg-cancelar-perfil]").hidden = false;
-      var pri = fp.querySelector("#cf-nombre"); if (pri) pri.focus();
+      cfg.editPerfil = true; cfg.fotoPend = undefined; pintarConfig();
+      var pri = cfg.velo.querySelector("#cf-nac"); if (pri) pri.focus({ preventScroll: true });
       return;
     }
-    if (t.closest("[data-cfg-cancelar-perfil]")) { pintarConfig(); return; }
+    if (t.closest("[data-cfg-cancelar-perfil]")) { cfg.editPerfil = false; cfg.fotoPend = undefined; pintarConfig(); return; }
+    if ((b = t.closest("[data-cfg-editar-neg]"))) {
+      cfg.editNeg = true; cfg.logoPend = undefined; pintarConfig();
+      var pn = cfg.velo.querySelector("#cn-fantasia"); if (pn) pn.focus({ preventScroll: true });
+      return;
+    }
+    if (t.closest("[data-cfg-cancelar-neg]")) { cfg.editNeg = false; cfg.logoPend = undefined; pintarConfig(); return; }
     if ((b = t.closest("[data-cf-combo]"))) { var ci = cfg.velo.querySelector("#" + b.getAttribute("data-cf-combo")); if (ci && !ci.disabled) { comboAbrir(ci, true); ci.focus(); } return; }
     if ((b = t.closest("[data-cf-opcion]"))) { var cx = b.closest(".cf-combo").querySelector("input"); cx.value = b.getAttribute("data-cf-opcion"); comboAbrir(cx, false); cx.focus(); return; }
     if (t.closest("[data-cfg-cerrar]")) { cerrarConfig(); return; }
     if (t.closest("[data-cfg-cerrar-ir]")) { cerrarConfig(); return; }
     if (t.closest("[data-cfg-salir]")) { cerrarConfig(); document.getElementById("perfil-salir").click(); return; }
-    if ((b = t.closest("[data-cfg-sec]"))) { cfg.sec = b.getAttribute("data-cfg-sec"); cfg.editEmp = null; cfg.negCuentas = null; segClaveAbierta = false; pintarConfig(); return; }
+    if ((b = t.closest("[data-cfg-sec]"))) { cfg.sec = b.getAttribute("data-cfg-sec"); cfg.editEmp = null; salirDeEdicionCfg(); cfg.negCuentas = null; segClaveAbierta = false; pintarConfig(); return; }
     if ((b = t.closest("[data-cfg-neg-cta]"))) { cfg.negocio = b.getAttribute("data-cfg-neg-cta"); cfg.editEmp = null; pintarConfig(); return; }
     if ((b = t.closest("[data-cfg-usar-neg]"))) { var idN = b.getAttribute("data-cfg-usar-neg"); cerrarConfig(); usarNegocio(idN); return; }
-    if ((b = t.closest("[data-cfg-ver-neg]"))) { negocioVisto = b.getAttribute("data-cfg-ver-neg"); panelBajaNeg = true; cfg.velo.hidden = true; document.documentElement.classList.remove("con-config"); return; }
     if ((b = t.closest("[data-cfg-ir]"))) { e.preventDefault(); var dest = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-ir")); if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    if ((b = t.closest("[data-cfg-misdatos]"))) { guardarArchivo("mis-datos-credibarrio-" + ((window.CREDI_DB.miCuenta() || {}).id || "cuenta") + ".json", JSON.stringify(misDatosPersonales(), null, 2), { permitidoCliente: true, titulo: "Mis datos personales" }); return; }
+    if ((b = t.closest("[data-cfg-misdatos]"))) { guardarArchivo("mis-datos-logabilim-" + ((window.CREDI_DB.miCuenta() || {}).id || "cuenta") + ".json", JSON.stringify(misDatosPersonales(), null, 2), { permitidoCliente: true, titulo: "Mis datos personales" }); return; }
     if ((b = t.closest("[data-cfg-baja]"))) { cfg.sec = "baja"; pintarConfig(); var d2 = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-baja")); if (d2) { d2.scrollIntoView({ block: "start" }); var i2 = d2.querySelector("input"); if (i2) i2.focus({ preventScroll: true }); } return; }
     if ((b = t.closest("[data-cfg-foto]"))) {
-      // (01-dic-2026, punto 27) Foto personal: solo con «Editar perfil» activo (el logo se cambia en la hoja del negocio)
-      var camposF = cfg.velo.querySelector("#cf-perfil-campos");
-      if (b.getAttribute("data-cfg-foto") === "cuenta" && camposF && camposF.disabled) { cfgAviso("Toca «Editar perfil» para cambiar tu foto.", true); return; }
+      // (03-dic-2026, pedido del dueño) Fuera de la edición la foto (o el logo) solo se amplía; con «Editar perfil» activo
+      // se elige otra, que queda en espera hasta «Guardar cambios» / «Guardar edición»
+      var qf = b.getAttribute("data-cfg-foto"), editando = qf === "cuenta" ? cfg.editPerfil : cfg.editNeg;
+      if (!editando) { var im = b.querySelector("img"); if (im) ampliarFoto(im.getAttribute("src"), qf === "cuenta" ? "Tu foto de perfil" : "Logo del negocio"); return; }
       b.parentNode.querySelector("[data-cfg-foto-arch]").click(); return;
     }
     if ((b = t.closest("[data-cfg-foto-quitar]"))) {
-      var camposQ = cfg.velo.querySelector("#cf-perfil-campos");
-      if (b.getAttribute("data-cfg-foto-quitar") === "cuenta" && camposQ && camposQ.disabled) { cfgAviso("Toca «Editar perfil» para quitar tu foto.", true); return; }   // (punto 27)
       var q = b.getAttribute("data-cfg-foto-quitar");
-      if (!confirm(q === "negocio" ? "¿Quitar el logo del negocio?" : "¿Quitar tu foto de perfil?")) return;
-      try { window.CREDI_DB.cambiarFoto(q, "", cfg.negocio || NEGOCIO.id); cfgAviso("✓ Listo"); pintarConfig(); pintarAvatar(); } catch (ex) { cfgAviso(ex.message, true); }
-      return;
+      if (q === "cuenta" ? !cfg.editPerfil : !cfg.editNeg) return;
+      if (q === "cuenta") cfg.fotoPend = ""; else cfg.logoPend = "";
+      fotoEnEspera(q); return;
     }
     if ((b = t.closest("[data-cfg-probar]"))) { var sel = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-probar")); if (window.CREDI_SONIDO && window.CREDI_SONIDO.probar) window.CREDI_SONIDO.probar(sel.value); return; }
-    if ((b = t.closest("[data-cfg-neg]"))) { cfg.negocio = b.getAttribute("data-cfg-neg"); cfg.creandoNeg = false; pintarConfig(); return; }
+    if ((b = t.closest("[data-cfg-neg]"))) { cfg.negocio = b.getAttribute("data-cfg-neg"); cfg.creandoNeg = false; cfg.editNeg = false; cfg.logoPend = undefined; pintarConfig(); return; }
     if (t.closest("[data-cfg-neg-cancelar]")) { cfg.creandoNeg = false; pintarConfig(); return; }
     // (28-nov-2026) «Crear otro negocio»: abre el formulario de creación aquí mismo, en Configuración (único lugar para crear)
     if (t.closest("[data-cfg-neg-nuevo]")) { cfg.creandoNeg = true; pintarConfig(); var f0 = cfg.velo.querySelector("#cn-n-nombre"); if (f0) f0.focus(); return; }
@@ -20326,7 +20379,7 @@
       aplicarAcento(t.value);
       if (!trabajador()) try { window.CREDI_DB.guardarAjustesCuenta({ acento: t.value }); } catch (ex) {}
       // Los íconos y gráficos ya dibujados toman el color al volver a cargar: se recarga dejando Configuración abierta aquí
-      try { sessionStorage.setItem("credi_refresco", JSON.stringify({ h: location.hash.replace(/^#/, ""), t: Date.now(), cfg: "cuenta" })); } catch (ex) {}
+      try { sessionStorage.setItem("credi_refresco", JSON.stringify({ h: location.hash.replace(/^#/, ""), t: Date.now(), cfg: "personalizacion" })); } catch (ex) {}
       setTimeout(function () { location.reload(); }, 150);
       return;
     }
@@ -20340,7 +20393,7 @@
     }
     if (t.hasAttribute("data-cfg-tono")) { try { localStorage.setItem(t.getAttribute("data-cfg-tono"), t.value); } catch (ex) {} guardarNotif(); if (window.CREDI_SONIDO && window.CREDI_SONIDO.probar) window.CREDI_SONIDO.probar(t.value); cfgAviso("✓ Tono guardado"); return; }
     if (t.hasAttribute("data-cfg-ajuste")) { var o = {}; o[t.getAttribute("data-cfg-ajuste")] = t.value; try { window.CREDI_DB.guardarAjustesCuenta(o); cfgAviso("✓ Guardado"); } catch (ex) { cfgAviso(ex.message, true); } return; }
-    if (t.hasAttribute("data-cfg-neg-sel")) { cfg.negocio = t.value; cfg.editEmp = null; pintarConfig(); return; }
+    if (t.hasAttribute("data-cfg-neg-sel")) { cfg.negocio = t.value; cfg.editEmp = null; cfg.editNeg = false; cfg.logoPend = undefined; pintarConfig(); return; }
     if (t.id === "cf-pais") { mostrarPais(); return; }
     if (t.id === "cn-moneda") {   // muestra el valor del día de la moneda elegida
       var dia = cfg.velo.querySelector("#cn-moneda-dia"), cod = t.value;
@@ -20385,27 +20438,51 @@
       return;
     }
     if (trabajador()) return;   // el resto de la configuración es solo del administrador
-    if (tipo === "perfil" || tipo === "datos") {
-      var ajustes = tipo === "perfil" ? { nacimiento: $c("cf-nac").value, profesion: $c("cf-prof").value.trim() } : (function () {
-        var pais = $c("cf-pais").value, chile = pais === "Chile";
-        return { direccion: $c("cf-dir").value.trim(), genero: $c("cf-genero").value, pais: pais, region: chile ? $c("cf-region").value : $c("cf-region-txt").value.trim(), comuna: chile ? $c("cf-comuna").value : $c("cf-comuna-txt").value.trim(),
-          redes: { facebook: $c("cf-red-facebook").value.trim(), instagram: $c("cf-red-instagram").value.trim(), x: $c("cf-red-x").value.trim() } };
-      })();
+    // (03-dic-2026, pedido del dueño) Perfil y datos personales: se valida todo, se pide la clave y recién entonces se guarda
+    // todo junto (datos de acceso, ajustes personales y la foto en espera)
+    if (tipo === "perfil") {
+      var pais = $c("cf-pais").value, chile = pais === "Chile";
+      var ajustes = { nacimiento: $c("cf-nac").value, profesion: $c("cf-prof").value, direccion: $c("cf-dir").value.trim(), genero: $c("cf-genero").value, pais: pais,
+        region: chile ? $c("cf-region").value : $c("cf-region-txt").value.trim(), comuna: chile ? $c("cf-comuna").value : $c("cf-comuna-txt").value.trim(),
+        redes: { facebook: $c("cf-red-facebook").value.trim(), instagram: $c("cf-red-instagram").value.trim(), x: $c("cf-red-x").value.trim() } };
+      var apodo = $c("cf-apodo").value.trim().replace(/^@+/, ""), mal = problemaNacimiento(ajustes.nacimiento) || problemaApodo(apodo);
+      if (mal) { errorDe(f, mal); ($c(problemaNacimiento(ajustes.nacimiento) ? "cf-nac" : "cf-apodo")).focus(); return; }
+      if (ajustes.profesion && PROFESIONES.indexOf(ajustes.profesion) < 0 && ajustes.profesion !== ((c.ajustes || {}).profesion || "")) { errorDe(f, "Elige tu rol o profesión de la lista."); return; }
       var cambios = {};
-      if (tipo === "perfil") {
-        if ($c("cf-nombre").value.trim() !== [c.nombre, c.apellido].join(" ").trim()) cambios.nombre = $c("cf-nombre").value.trim();
-        if ($c("cf-apodo").value.trim().replace(/^@+/, "") !== String(c.apodo || "").replace(/^@+/, "")) cambios.apodo = $c("cf-apodo").value.trim();
-      } else {
-        if ($c("cf-correo").value.trim().toLowerCase() !== c.correo) cambios.correo = $c("cf-correo").value.trim();
-        if ($c("cf-tel").value.trim() !== c.telefono) cambios.telefono = $c("cf-tel").value.trim();
-      }
-      try { DB.guardarAjustesCuenta(ajustes); } catch (ex) { cfgAviso(ex.message, true); return; }
-      if (!Object.keys(cambios).length) { cfgAviso("✓ Cambios guardados"); pintarConfig(); return; }
-      cambios.claveActual = $c(tipo === "perfil" ? "cf-clave-p" : "cf-clave-c").value;
-      if (!cambios.claveActual) { cfgAviso("Escribe tu clave para cambiar " + (tipo === "perfil" ? "el nombre o el apodo." : "el correo o el teléfono."), true); var q = $c(tipo === "perfil" ? "cf-clave-perfil" : "cf-clave-contacto"); if (q) { q.hidden = false; q.querySelector("input").focus(); } return; }
+      if (apodo !== String(c.apodo || "").replace(/^@+/, "")) cambios.apodo = apodo;
+      if ($c("cf-correo").value.trim().toLowerCase() !== c.correo) cambios.correo = $c("cf-correo").value.trim();
+      if ($c("cf-tel").value.trim() !== c.telefono) cambios.telefono = $c("cf-tel").value.trim();
+      var clave = $c("cf-clave-p").value;
+      if (!clave) { errorDe(f, "Escribe tu clave para guardar los cambios."); $c("cf-clave-p").focus(); return; }
       var btn = f.querySelector('button[type="submit"]'); btn.disabled = true;
-      DB.actualizarMiCuenta(cambios).then(function () { cfgAviso("✓ Datos actualizados"); try { clientesDe = null; cargarSesion(); } catch (ex) {} pintarConfig(); pintarAvatar(); })
-        .catch(function (x) { cfgAviso(x.message, true); btn.disabled = false; });
+      DB.verificarClaveSesion(clave).then(function (ok) {
+        if (!ok) throw new Error("Tu clave no es correcta.");
+        if (!Object.keys(cambios).length) return null;
+        cambios.claveActual = clave;
+        return DB.actualizarMiCuenta(cambios);
+      }).then(function () {
+        DB.guardarAjustesCuenta(ajustes);
+        if (cfg.fotoPend !== undefined) DB.cambiarFoto("cuenta", cfg.fotoPend, NEGOCIO.id);
+        cfg.editPerfil = false; cfg.fotoPend = undefined;
+        cfgAviso("✓ Cambios guardados"); try { clientesDe = null; cargarSesion(); } catch (ex) {} pintarConfig(); pintarAvatar();
+      }).catch(function (x) { errorDe(f, x.message); btn.disabled = false; var cl = $c("cf-clave-p"); if (cl && /clave/i.test(x.message)) { cl.value = ""; cl.focus(); } });
+      return;
+    }
+    if (tipo === "neg-desactivar" || tipo === "neg-activar" || tipo === "neg-eliminar") {
+      var accN = tipo.slice(4), negB = negocioCfg(), claveN = f.elements.clave.value;
+      if (!negB) return;
+      if (!claveN) { errorDe(f, "Escribe tu clave."); return; }
+      if (accN === "eliminar" && !confirm("¿Seguro que quieres eliminar el negocio " + (negB.nombre || negB.id) + "? A los 15 días se borra para siempre.")) return;
+      DB.estadoNegocio(negB.id, accN, claveN).then(function (r) {
+        clientesDe = null;
+        if (accN === "eliminar") {
+          cfg.negocio = "";
+          if (r && r.siguiente) { cerrarConfig(); window.CREDI_IR("perfil-resumen"); return; }
+          cerrarConfig(); alert("El negocio fue eliminado."); window.CREDI_IR(""); return;
+        }
+        try { cargarSesion(); } catch (ex) {}
+        cfgAviso(accN === "activar" ? "✓ El negocio está activo" : "El negocio quedó desactivado"); pintarConfig();
+      }).catch(function (x) { errorDe(f, x.message); });
       return;
     }
     if (tipo === "desactivar" || tipo === "activar" || tipo === "eliminar") {
@@ -20453,7 +20530,9 @@
               // (guardarDatoNegocio acepta cualquiera de los negocios del mismo dueño)
               DB.guardarDatoNegocio(n.id, "ajustes", Object.assign({}, n.ajustes || {}, aj));
               var tn = f.querySelector('input[name="cn-tipo-neg"]:checked'); if (tn) { guardarTipoNegocio(tn.value, n.id); setTimeout(function () { dibujar(secActual || "resumen"); }, 0); }
+              if (cfg.logoPend !== undefined) DB.cambiarFoto("negocio", cfg.logoPend, n.id);   // (03-dic-2026) el logo en espera
             } catch (ex) { errorDe(f, ex.message); return; }
+            cfg.editNeg = false; cfg.logoPend = undefined;
             try { clientesDe = null; cargarSesion(); if (secActual) dibujar(secActual); } catch (ex) {}
             cfgAviso(aj.moneda !== monedaAntes ? "✓ Los montos se muestran en " + aj.moneda + (aj.moneda !== "CLP" ? " con el valor del día del Banco Central" : "") : "✓ Datos del negocio guardados");
             if (aj.moneda !== "CLP") cargarTipoCambio();
@@ -20975,7 +21054,7 @@
     });
 
     iniciarDescarga(contenido, "hv-dl", function (fmt) {
-      filtrarDescarga({ titulo: "Historial de ventas", tipo: "ventas", formato: fmt, archivo: "credibarrio-historial-ventas",
+      filtrarDescarga({ titulo: "Historial de ventas", tipo: "ventas", formato: fmt, archivo: "logabilim-historial-ventas",
         columnas: ["ID de venta", "Cliente", "ID de cliente", "Fecha y hora", "Medio de pago", "Cuotas", "Cajero", "Total"],
         campos: ["periodo", "cliente"], inicial: { cliente: hvF.cli && hvF.cli !== "MOSTRADOR" ? hvF.cli : "", medio: hvF.med },
         extra: [{ id: "medio", et: "Medio de pago", opciones: [["", "Todos los medios"]].concat(MEDIOS_COMPRA.map(function (m) { return [m, m]; })) }],
@@ -22963,7 +23042,7 @@
     var r = recCierre();
     var m = abrirModal('<h2>🔔 Recordatorio de cierre de caja</h2>' +
       '<p class="mdl-p">Avisa en el centro de la pantalla antes de que cierre el local, para terminar las ventas del día y cuadrar la caja. ' +
-      'Usa el horario de atención de <a href="#perfil-negocio" data-perfil="negocio">Mi negocio</a>.</p>' +
+      'Usa el horario de atención de <a href="#" data-abrir-cfg="horarios">Configuración › Horarios y mapa</a>.</p>' +
       '<label class="cd-chk"><input type="checkbox" id="rcc-activo"' + (r.activo ? " checked" : "") + '> Avisarme antes del cierre</label>' +
       '<div class="campo"><label for="rcc-min">¿Con cuánta anticipación?</label><select id="rcc-min">' +
         [15, 30, 45, 60, 90, 120].map(function (n) { return '<option value="' + n + '"' + (n === r.minutos ? " selected" : "") + '>' + (n >= 60 ? (n / 60) + (n === 60 ? " hora" : " horas") : n + " minutos") + ' antes</option>'; }).join("") +

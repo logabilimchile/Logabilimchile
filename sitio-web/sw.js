@@ -1,4 +1,4 @@
-// ===== Service worker de CREDIBARRIO (app instalable) =====
+// ===== Service worker de Logabilim (app instalable) =====
 // - Hace que el sitio se pueda instalar en el teléfono o el computador como una app.
 // - Guarda una copia COMPLETA de cada versión publicada para que la app abra aunque no haya señal.
 // - (auditoría, punto 43) El sitio es uno solo: la app abre siempre una versión entera, la última que tiene completa, con o
@@ -9,12 +9,12 @@
 //     app o tras un minuto sin uso; nunca con una venta en curso). Ver responsive.js.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquí.
 // - Al publicar, se cambia VERSION: es lo que le dice a la app que hay una versión nueva.
-var VERSION = "credibarrio-v115-2026-12-03";
+var VERSION = "credibarrio-v121-2026-12-03";
 
 var ARCHIVOS = [
   "./", "index.html", "base-de-datos.html", "manifest.webmanifest", "favicon.png",
   "img/app/favicon-32.png", "img/app/icono-192.png", "img/app/icono-512.png", "img/app/icono-maskable-512.png", "img/app/apple-touch-icon.png",
-  "img/logo-correo.png", "img/rostro-halftone.webp",
+  "img/logo-correo.png", "img/rostro-halftone.webp", "img/fondo-estrellas.webp",
   "css/01-base.css", "css/02-registro.css", "css/04-perfil.css", "css/05-perfil-tablero.css", "css/06-ventas-inventario.css",
   "css/07-ajustes-visuales.css", "css/08-paginas.css", "css/09-diseno.css", "css/10-bd.css", "css/11-bienvenida.css", "css/12-esencia.css",
   "css/13-v4.css", "css/14-responsive.css", "css/15-renovacion.css",

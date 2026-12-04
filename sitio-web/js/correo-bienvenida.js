@@ -1,4 +1,4 @@
-// ===== Correo de bienvenida de CREDIBARRIO =====
+// ===== Correo de bienvenida de Logabilim =====
 // Se envía al correo registrado cuando: (1) un administrador crea su cuenta de negocio, (2) un cliente activa su cuenta,
 // o (3) un negocio registra a un cliente. El diseño vive en la plantilla de EmailJS (plantillas-correo/bienvenida.html):
 // el sitio solo manda los datos (nombre, ID, tipo de cuenta…), nunca un HTML armado, para que nadie pueda usar la
@@ -19,8 +19,8 @@
     var p = { to_email: d.correo, to_name: String(d.nombre || "").trim(), cuenta_id: d.id, fecha: fecha(d.creadoEn), anio: String(new Date().getFullYear()),
       logo_url: base + "/img/logo-correo.png" };   // el logo se carga desde el sitio publicado
     if (d.tipo === "negocio") {
-      p.asunto = "Te damos la bienvenida a CREDIBARRIO · Cuenta " + d.id;
-      p.saludo = "¡Hola" + (nombre ? ", " + nombre : "") + "! Te damos la bienvenida a CREDIBARRIO";
+      p.asunto = "Te damos la bienvenida a Logabilim · Cuenta " + d.id;
+      p.saludo = "¡Hola" + (nombre ? ", " + nombre : "") + "! Te damos la bienvenida a Logabilim";
       p.mensaje = "Tu cuenta de administrador de negocio quedó creada. Desde ahora podrás registrar tus ventas, llevar los fiados y los cupos de tus clientes, controlar tu inventario y cuadrar tu caja, todo en un solo lugar.";
       p.tipo_cuenta = "Administrador de negocio";
       p.detalle_et = "Primer paso"; p.detalle = "Registrar los datos de tu negocio al ingresar";
@@ -29,9 +29,9 @@
       p.paso3 = "Agrega tus productos y a tus clientes, y abre tu primera caja.";
       p.boton_texto = "Ingresar a mi cuenta"; p.enlace = base + "/";
     } else if (d.tipo === "cliente") {
-      p.asunto = "Tu cuenta de cliente en CREDIBARRIO está activa · " + d.id;
+      p.asunto = "Tu cuenta de cliente en Logabilim está activa · " + d.id;
       p.saludo = "¡Hola" + (nombre ? ", " + nombre : "") + "! Tu cuenta de cliente está lista";
-      p.mensaje = "Activaste tu cuenta de cliente en CREDIBARRIO" + (d.negocio ? " con " + d.negocio : "") + ". Desde ahora puedes revisar lo que debes, tus pagos y tu cupo de compras, siempre al día y sin sorpresas.";
+      p.mensaje = "Activaste tu cuenta de cliente en Logabilim" + (d.negocio ? " con " + d.negocio : "") + ". Desde ahora puedes revisar lo que debes, tus pagos y tu cupo de compras, siempre al día y sin sorpresas.";
       p.tipo_cuenta = "Cliente";
       p.detalle_et = "Negocio de confianza"; p.detalle = d.negocio || "—";
       p.paso1 = "Ingresa con tu ID de cliente (o tu RUT) y tu clave.";
@@ -40,13 +40,13 @@
       p.boton_texto = "Ver mi cuenta"; p.enlace = base + "/";
     } else {
       // El negocio registró al cliente: aún no tiene cuenta; se le explica cómo activarla
-      p.asunto = (d.negocio || "Tu negocio") + " te registró como cliente en CREDIBARRIO · ID " + d.id;
+      p.asunto = (d.negocio || "Tu negocio") + " te registró como cliente en Logabilim · ID " + d.id;
       p.saludo = "¡Hola" + (nombre ? ", " + nombre : "") + "! " + (d.negocio || "Tu negocio") + " te registró como cliente";
-      p.mensaje = (d.negocio || "Tu negocio") + " te registró como cliente en CREDIBARRIO" + (d.sinContrato ? ", sin contrato." : ", con contrato de compras con pago diferido (sin intereses).") +
+      p.mensaje = (d.negocio || "Tu negocio") + " te registró como cliente en Logabilim" + (d.sinContrato ? ", sin contrato." : ", con contrato de compras con pago diferido (sin intereses).") +
         " Activa tu cuenta para ver tus compras, lo que debes y tu cupo, desde tu celular.";
       p.tipo_cuenta = "Cliente" + (d.sinContrato ? " (sin contrato)" : " (con contrato)");
       p.detalle_et = "Cupo de compras"; p.detalle = Number(d.cupo) > 0 ? pesos(d.cupo) : "Sin cupo por ahora";
-      p.paso1 = "Abre CREDIBARRIO y elige «Registrar» → «Cliente».";
+      p.paso1 = "Abre Logabilim y elige «Registrar» → «Cliente».";
       p.paso2 = "Escribe el ID del negocio " + (d.negocioId || "") + " y tu RUT: tus datos se completan solos.";
       p.paso3 = "Crea tu clave y listo: tu ID de cliente es " + d.id + ".";
       p.boton_texto = "Activar mi cuenta"; p.enlace = base + "/#registrar-cliente";

@@ -14,22 +14,25 @@
   try { if (localStorage.getItem("credi_notif_modo") === "basico") document.documentElement.classList.add("notif-basico"); } catch (e) {}
   // (02-dic-2026, pedido del dueño) Pantalla inicial azul con el logo y «Versión 1.1» (#arranque-marca en index.html,
   // sección 63 de css/15-renovacion.css). Sale una vez por visita (al abrir la app o el sitio), en todos los modos:
-  //   · teléfono, tablet y app (≤839 px): primero solo el isotipo y después el logo completo, 2 + 2 = 4 segundos;
+  //   · teléfono, tablet y app (≤839 px): primero solo el isotipo y después el logo completo, 2 s cada uno más 0,8 s de
+  //     cambio fluido entre los dos (04-dic-2026). En la app el isotipo es el mismo de la pantalla del sistema Android, así
+  //     que se ven como una sola pantalla (antes había una del medio con el isotipo más grande);
   //   · computador (≥840 px): primero el logo y después el logo con «Sistemas Empresariales», 2,5 + 2,5 = 5 segundos.
   try {
     if (document.getElementById && !sessionStorage.getItem("credi_presentacion") && !/[?&]sin-presentacion\b/.test(location.search)) {
       sessionStorage.setItem("credi_presentacion", "1");
       var raiz = document.documentElement;
       var movil = !!window.Capacitor || (window.matchMedia && window.matchMedia("(max-width: 839px)").matches);
-      var total = movil ? 4000 : 5000;
+      var total = movil ? 4800 : 5000;
       raiz.setAttribute("data-presentacion", movil ? "movil" : "pc");
+      if (window.Capacitor) raiz.setAttribute("data-presentacion-app", "");
       var tc = document.querySelector('meta[name="theme-color"]'), tcAntes = tc ? tc.getAttribute("content") : "";
       if (tc) tc.setAttribute("content", "#1866E2");
       setTimeout(function () {
         var capa = document.getElementById("arranque-marca");
         if (capa) capa.classList.add("am-saliendo");
         setTimeout(function () {
-          raiz.removeAttribute("data-presentacion");
+          raiz.removeAttribute("data-presentacion"); raiz.removeAttribute("data-presentacion-app");
           // La franja del reloj vuelve al color que tenía (si nadie la cambió mientras tanto)
           if (tc && tc.getAttribute("content") === "#1866E2" && tcAntes) tc.setAttribute("content", tcAntes);
           if (capa && capa.parentNode) capa.parentNode.removeChild(capa);
@@ -37,6 +40,16 @@
       }, total);
     }
   } catch (e) { document.documentElement.removeAttribute("data-presentacion"); }
+  // (04-dic-2026) En la app, la pantalla azul del sistema Android sigue puesta hasta que la página ya se dibujó
+  // (android-app/capacitor.config.json, launchAutoHide: false): así no se ve un destello gris entre las dos.
+  try {
+    var splash = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen;
+    if (splash) {
+      var ocultar = function () { try { splash.hide({ fadeOutDuration: 150 }); } catch (e) {} };
+      requestAnimationFrame(function () { requestAnimationFrame(ocultar); });
+      setTimeout(ocultar, 3000);   // por si la página tarda en dibujarse (sin internet para las letras)
+    }
+  } catch (e) {}
   // (29-nov-2026) Al refrescar estando en el perfil, la página espera a la nube antes de dibujar el perfil y mientras
   // tanto se veía el inicio. Con la sesión abierta (misma regla de 3 días de js/db.js) se tapa el inicio desde el
   // primer instante; js/navegacion.js quita la marca apenas muestra la vista que corresponde.

@@ -3,6 +3,12 @@
    (se carga al final: corrige superposiciones, cortes y alineaciones en todo el sitio)
    =================================================================================== */
 
+/* (03-dic-2026) Mientras la ventana cambia de tamaño o vuelve de estar minimizada (js/responsive.js), nada se anima:
+   antes el menú lateral crecía desde el tamaño de teléfono y se veían botones gigantes un instante */
+html.sin-transiciones *:not(#_), html.sin-transiciones *::before, html.sin-transiciones *::after {
+  transition: none !important; animation-duration: 0s !important; animation-delay: 0s !important;
+}
+
 /* ---------- PORTADA ---------- */
 /* Menú «☰» junto a «Registrar»: solo en celular y tablet (en computador están los enlaces arriba) */
 
@@ -355,7 +361,7 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   .rc-tabla.va-tabla tfoot th:empty { display: none !important; }
 }
 .cc-video.sin-camara .esc-linea { display: none; }
-/* Boleta de CREDIBARRIO en pantalla (caja al cobrar un autoservicio y teléfono del cliente): papel de ticket de 80 mm */
+/* Boleta de Logabilim en pantalla (caja al cobrar un autoservicio y teléfono del cliente): papel de ticket de 80 mm */
 .tk-pantalla { width: 100%; max-width: 330px; margin: 14px auto; padding: 18px 16px 14px; background: #FFFFFF; color: #0B2A3C; font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.4;
   border-radius: 6px; box-shadow: 0 1px 2px rgba(31, 38, 51, .08), 0 16px 34px -22px rgba(31, 38, 51, .55); border: 1px solid #E6EAF0; }
 .tk-pantalla .tk-c { text-align: center; }
@@ -392,7 +398,7 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
 .cc-gracias .rc-check { margin: 0 auto 8px !important; }
 .cc-gracias h3 { margin: 0; font-size: 1.375rem; }
 .cc-gracias p { margin: 6px 0 0; color: var(--suave); }
-/* ===================== Puntos CrediBarrio (visual tipo banca) ===================== */
+/* ===================== Puntos Logabilim (visual tipo banca) ===================== */
 .pts-hero { position: relative; overflow: hidden; border-radius: 24px; padding: 22px 24px 20px; color: #fff; margin-bottom: 14px;
   background: radial-gradient(120% 140% at 100% 0%, #3E89FA 0%, rgba(62, 137, 250,0) 55%), linear-gradient(135deg, #12376E 0%, #0B2347 60%, #07152A 100%);
   box-shadow: 0 2px 4px rgba(7, 21, 42, .2), 0 24px 48px -24px rgba(7, 21, 42, .7); }

@@ -31,7 +31,7 @@
   // Cada tema: rol (negocio | cliente | todos), categoría, pregunta y respuesta
   var AYUDA = [
     { cat: "Primeros pasos", ico: "🚀", rol: "todos", items: [
-      ["¿Qué es CREDIBARRIO?", "Una plataforma para que los negocios de barrio lleven el registro de sus clientes, ventas, inventario y fiado (Crédito F), y para que cada cliente vea en su perfil cuánto debe, su cupo y sus pagos."],
+      ["¿Qué es Logabilim?", "Una plataforma para que los negocios de barrio lleven el registro de sus clientes, ventas, inventario y fiado (Crédito F), y para que cada cliente vea en su perfil cuánto debe, su cupo y sus pagos."],
       ["¿Cómo registro mi negocio?", "En el inicio toca «Registrar», completa los datos del negocio y del administrador del negocio, y crea tu clave. Al terminar recibirás tu ID de negocio (RNEG…), que es el que usan tus clientes para vincularse."],
       ["¿Cómo me registro como cliente?", "Pídele a tu negocio su ID (es obligatorio). En «Registrar» → Cliente escribe ese ID y tu RUT. Si el negocio ya te había registrado, tus datos se completan solos; si no, los escribes tú y quedas como su cliente."],
       ["¿Con qué ingreso?", "Negocio: ID del negocio o RUT del administrador del negocio, más tu clave. Cliente: ID de cliente o RUT, más tu clave. La sesión dura hasta que la cierres o pasen 3 días sin entrar."]
@@ -256,28 +256,28 @@
       '<p class="pg-nota">Última actualización: octubre de 2026. Este texto es informativo, resume la normativa chilena aplicable y no reemplaza la asesoría de un abogado.</p></div></div>';
   }
   var TERMINOS = [
-    ["Aceptación de los términos", "<p>Al crear una cuenta o usar CREDIBARRIO aceptas estos términos y la Política de Privacidad. Si no estás de acuerdo, no uses la plataforma. Para usarla debes ser mayor de 18 años y tener capacidad legal para contratar.</p>"],
-    ["Qué es CREDIBARRIO", "<p>CREDIBARRIO es una herramienta tecnológica para que los negocios registren clientes, ventas, inventario, pagos y compras fiadas, y para que los clientes consulten su información.</p><p><b>CREDIBARRIO no es un banco ni una institución financiera</b> y no otorga créditos. Los negocios tampoco: el fiado (registrado como Crédito F) es una compraventa de productos con pago diferido que cada negocio acuerda con sus clientes, bajo su propia responsabilidad.</p>"],
+    ["Aceptación de los términos", "<p>Al crear una cuenta o usar Logabilim aceptas estos términos y la Política de Privacidad. Si no estás de acuerdo, no uses la plataforma. Para usarla debes ser mayor de 18 años y tener capacidad legal para contratar.</p>"],
+    ["Qué es Logabilim", "<p>Logabilim es una herramienta tecnológica para que los negocios registren clientes, ventas, inventario, pagos y compras fiadas, y para que los clientes consulten su información.</p><p><b>Logabilim no es un banco ni una institución financiera</b> y no otorga créditos. Los negocios tampoco: el fiado (registrado como Crédito F) es una compraventa de productos con pago diferido que cada negocio acuerda con sus clientes, bajo su propia responsabilidad.</p>"],
     ["Cuentas, claves y seguridad", "<ul><li>Eres responsable de mantener tu clave en secreto y de lo que se haga con tu cuenta.</li><li>Los datos de identificación (ID, RUT y nombre del negocio) no se pueden modificar; los demás datos, una vez cada 7 días.</li><li>Puedes desactivar tu cuenta (queda en solo lectura) o eliminarla (se borra en forma definitiva a los 15 días).</li><li>El acceso indebido a cuentas ajenas, la alteración de datos o el uso fraudulento pueden constituir delitos informáticos según la <b>Ley N° 21.459</b>.</li></ul>"],
     ["Fiado: compras con pago diferido entre negocio y cliente", "<p>El fiado no es un crédito ni un préstamo de dinero: es una <b>compraventa de productos con pago diferido</b> entre el negocio y su cliente. El cliente compra hoy y paga después, en las fechas y cuotas acordadas. Solo los bancos y las entidades autorizadas pueden otorgar créditos de dinero.</p><ul><li>La relación es entre el negocio y el cliente y se rige por el contrato de compras con pago diferido que firman al registrarse y por sus autorizaciones de aumento de cupo.</li><li>El cupo base es el firmado en el contrato; los aumentos requieren la firma de ambas partes.</li><li>El negocio no presta dinero: solo vende productos con pago posterior, <b>al mismo precio que al contado y sin intereses, comisiones ni recargos</b>.</li><li>El cupo es personal e intransferible, solo sirve para comprar en ese negocio y nunca se canjea por dinero.</li><li>El acuerdo se firma con firma electrónica simple (<b>Ley N° 19.799</b>), sin notario, y ambas partes pueden descargar su copia en PDF.</li><li>El negocio debe informar al cliente de forma clara el monto, las cuotas, las fechas de pago y cualquier recargo, según la <b>Ley N° 19.496</b> sobre Protección de los Derechos de los Consumidores.</li></ul>"],
     ["Derechos del consumidor", "<p>Los clientes de los negocios tienen los derechos de la <b>Ley N° 19.496</b> (Ley del Consumidor), reforzada por la <b>Ley N° 21.398 «Pro Consumidor»</b>, entre ellos:</p><ul><li>Recibir información veraz y oportuna sobre precios, condiciones y formas de pago, incluido el pago diferido.</li><li>No ser discriminado arbitrariamente.</li><li>Garantía legal: ante productos con fallas, elegir entre reparación, cambio o devolución del dinero dentro de los <b>6 meses</b> siguientes a la compra.</li><li>Reclamar ante el proveedor y, si no hay solución, ante el <b>SERNAC</b> o el Juzgado de Policía Local.</li></ul>"],
-    ["Derecho a retracto", "<p>En compras a distancia o por medios electrónicos, la Ley del Consumidor (artículo 3 bis) contempla el derecho a retractarse dentro de <b>10 días</b> desde la recepción del producto o la contratación del servicio, en los casos y condiciones que la ley establece.</p><p>Las ventas presenciales en el local del negocio no tienen derecho a retracto salvo que el negocio lo ofrezca voluntariamente. La suscripción a CREDIBARRIO puede terminarse en cualquier momento eliminando la cuenta.</p>"],
-    ["Cobranza", "<p>La cobranza extrajudicial debe respetar el <b>artículo 37 de la Ley N° 19.496</b>: no puede afectar la privacidad del hogar, la convivencia ni el trabajo del deudor, no puede comunicarse a terceros, debe hacerse en los días y horarios permitidos, y los gastos de cobranza solo pueden cobrarse después de 20 días de atraso y dentro de los topes legales.</p><p>Los recordatorios de CREDIBARRIO son avisos informativos dentro de la plataforma.</p>"],
+    ["Derecho a retracto", "<p>En compras a distancia o por medios electrónicos, la Ley del Consumidor (artículo 3 bis) contempla el derecho a retractarse dentro de <b>10 días</b> desde la recepción del producto o la contratación del servicio, en los casos y condiciones que la ley establece.</p><p>Las ventas presenciales en el local del negocio no tienen derecho a retracto salvo que el negocio lo ofrezca voluntariamente. La suscripción a Logabilim puede terminarse en cualquier momento eliminando la cuenta.</p>"],
+    ["Cobranza", "<p>La cobranza extrajudicial debe respetar el <b>artículo 37 de la Ley N° 19.496</b>: no puede afectar la privacidad del hogar, la convivencia ni el trabajo del deudor, no puede comunicarse a terceros, debe hacerse en los días y horarios permitidos, y los gastos de cobranza solo pueden cobrarse después de 20 días de atraso y dentro de los topes legales.</p><p>Los recordatorios de Logabilim son avisos informativos dentro de la plataforma.</p>"],
     ["Contratos y firma electrónica", "<p>Los contratos de registro y las autorizaciones de aumento de cupo se aceptan electrónicamente en dos pasos obligatorios: digitando el RUT y firmando en pantalla. Según la <b>Ley N° 19.799</b> sobre documentos electrónicos y firma electrónica, estos actos tienen la misma validez que los firmados en papel, salvo las excepciones legales. Cada firma queda registrada en la ficha del cliente con su fecha, el modo de firma, el RUT verificado y la imagen de la firma.</p>"],
     ["Uso permitido", "<ul><li>Usar la plataforma solo para fines lícitos y con datos verdaderos.</li><li>No registrar a personas sin su consentimiento ni usar datos de terceros.</li><li>No intentar vulnerar la seguridad, copiar el sistema o sobrecargarlo.</li></ul>"],
-    ["Propiedad intelectual", "<p>El software, la marca, los logos y los contenidos de CREDIBARRIO están protegidos por la <b>Ley N° 17.336</b> de Propiedad Intelectual y la Ley N° 19.039 de Propiedad Industrial. Los datos que cargas siguen siendo tuyos.</p>"],
-    ["Responsabilidad", "<p>CREDIBARRIO se esfuerza por mantener el servicio disponible y seguro, pero no garantiza que funcione sin interrupciones. No es responsable de las decisiones de venta con pago diferido (fiado) de los negocios ni de las deudas entre negocio y cliente. Nada de lo anterior limita los derechos irrenunciables de los consumidores.</p>"],
+    ["Propiedad intelectual", "<p>El software, la marca, los logos y los contenidos de Logabilim están protegidos por la <b>Ley N° 17.336</b> de Propiedad Intelectual y la Ley N° 19.039 de Propiedad Industrial. Los datos que cargas siguen siendo tuyos.</p>"],
+    ["Responsabilidad", "<p>Logabilim se esfuerza por mantener el servicio disponible y seguro, pero no garantiza que funcione sin interrupciones. No es responsable de las decisiones de venta con pago diferido (fiado) de los negocios ni de las deudas entre negocio y cliente. Nada de lo anterior limita los derechos irrenunciables de los consumidores.</p>"],
     ["Suspensión y término", "<p>Podemos suspender cuentas que incumplan estos términos o la ley, avisando al titular cuando sea posible. Tú puedes terminar en cualquier momento eliminando tu cuenta.</p>"],
     ["Cambios a los términos", "<p>Si cambiamos estos términos lo informaremos en la plataforma. Los cambios relevantes se aplicarán desde su publicación y no afectan las operaciones ya realizadas.</p>"],
     ["Ley aplicable y contacto", "<p>Estos términos se rigen por las leyes de la República de Chile. Para dudas o reclamos escribe a Soporte desde tu perfil o llama al <b>" + TELEFONO + "</b>. También puedes acudir al SERNAC (sernac.cl).</p>"]
   ];
   var PRIVACIDAD = [
-    ["Quiénes somos y alcance", "<p>Esta política explica cómo CREDIBARRIO trata los datos personales de negocios, sus administradores y clientes que usan la plataforma, conforme a la legislación chilena.</p>"],
-    ["Marco legal", "<ul><li><b>Artículo 19 N° 4 de la Constitución</b>: protege la vida privada y los datos personales.</li><li><b>Ley N° 19.628</b> sobre Protección de la Vida Privada.</li><li><b>Ley N° 21.719</b>, que moderniza la protección de datos personales y crea la Agencia de Protección de Datos Personales (con plena vigencia desde diciembre de 2026). CREDIBARRIO adopta desde ya sus principios.</li><li><b>Ley N° 19.496</b> sobre Protección de los Derechos de los Consumidores, en lo aplicable.</li></ul>"],
+    ["Quiénes somos y alcance", "<p>Esta política explica cómo Logabilim trata los datos personales de negocios, sus administradores y clientes que usan la plataforma, conforme a la legislación chilena.</p>"],
+    ["Marco legal", "<ul><li><b>Artículo 19 N° 4 de la Constitución</b>: protege la vida privada y los datos personales.</li><li><b>Ley N° 19.628</b> sobre Protección de la Vida Privada.</li><li><b>Ley N° 21.719</b>, que moderniza la protección de datos personales y crea la Agencia de Protección de Datos Personales (con plena vigencia desde diciembre de 2026). Logabilim adopta desde ya sus principios.</li><li><b>Ley N° 19.496</b> sobre Protección de los Derechos de los Consumidores, en lo aplicable.</li></ul>"],
     ["Datos que recopilamos", "<ul><li><b>Negocio y su administrador:</b> nombre, RUT, rubro, dirección, comuna, teléfono, correo, horario y foto o logo.</li><li><b>Clientes:</b> nombre, RUT, fecha de nacimiento, correo, teléfono, cupo, compras, pagos, cuotas y firmas de contratos y autorizaciones.</li><li><b>Uso:</b> fecha de último ingreso, estado de conexión y conversaciones con soporte.</li></ul><p>Las claves se guardan cifradas: nunca en texto legible.</p>"],
     ["Para qué los usamos", "<ul><li>Prestar el servicio: registrar ventas, deudas, pagos y cupos, y mostrarlos al negocio y al cliente.</li><li>Enviar notificaciones de compras, pagos, vencimientos y autorizaciones.</li><li>Atender solicitudes de soporte y emergencias de seguridad.</li><li>Mejorar la plataforma con información agregada.</li></ul><p><b>No vendemos tus datos</b> ni los usamos para publicidad de terceros.</p>"],
     ["Base legal del tratamiento", "<p>Tratamos los datos por tu <b>consentimiento</b> al registrarte, para <b>ejecutar el contrato</b> entre negocio y cliente, para cumplir <b>obligaciones legales</b> y por interés legítimo en la seguridad de la plataforma.</p>"],
-    ["Datos financieros y comerciales", "<p>La información de deudas y pagos solo la ven el negocio que vendió con pago diferido y el propio cliente. CREDIBARRIO <b>no comunica deudas a bases de datos de morosidad</b> ni a terceros, en línea con las reglas de la Ley N° 19.628 sobre datos de carácter económico, financiero y comercial.</p>"],
+    ["Datos financieros y comerciales", "<p>La información de deudas y pagos solo la ven el negocio que vendió con pago diferido y el propio cliente. Logabilim <b>no comunica deudas a bases de datos de morosidad</b> ni a terceros, en línea con las reglas de la Ley N° 19.628 sobre datos de carácter económico, financiero y comercial.</p>"],
     ["Con quién se comparten", "<ul><li>Entre el negocio y su cliente, solo lo de su relación comercial.</li><li>Con proveedores tecnológicos que alojan la información (Google Firebase), bajo obligaciones de confidencialidad y seguridad.</li>" +
       // (30-nov-2026, auditoría caso 20) Servicios externos que reciben datos puntuales al usar ciertas funciones
       "<li>Con servicios que ayudan en funciones puntuales, solo con el dato necesario: <b>OpenStreetMap (Nominatim)</b> recibe la dirección que se busca para ubicarla en el mapa; <b>Open Food Facts</b> recibe el código de barras de un producto para completar su nombre; <b>EmailJS</b> envía los correos de bienvenida y de recuperación de clave al correo registrado. Ninguno recibe nombres, RUT ni deudas.</li>" +
@@ -287,7 +287,7 @@
     ["Cuánto tiempo los guardamos", "<ul><li>Mientras la cuenta esté activa.</li><li>Cuenta eliminada (solo sin deudas ni pendientes): a los 15 días se borran en forma definitiva el acceso y los datos de contacto.</li><li>Cliente archivado por un negocio: se puede restaurar durante 15 días.</li><li>Las compras, abonos y firmas ya realizados se conservan en los registros del negocio con lo mínimo que exige su respaldo (ID, nombre y RUT), porque son una obligación legal.</li><li>Lo que la ley obligue a conservar, por el plazo legal.</li></ul>"],
     ["Tus derechos", "<p>Puedes ejercer tus derechos de <b>acceso, rectificación, supresión (cancelación), oposición</b> y, con la Ley N° 21.719, <b>portabilidad</b> y bloqueo. Hazlo desde Mi cuenta (modificar, desactivar o eliminar) o escribiendo a Soporte. Responderemos dentro de los plazos legales. Si no quedas conforme, podrás reclamar ante la autoridad de protección de datos.</p>"],
     ["Almacenamiento en tu navegador", "<p>Guardamos en tu navegador la sesión (hasta 3 días sin uso), preferencias de tema, sonido y tablero. No usamos cookies de publicidad ni de seguimiento de terceros.</p>"],
-    ["Menores de edad", "<p>CREDIBARRIO no está dirigido a menores de 18 años y no recopila sus datos a sabiendas.</p>"],
+    ["Menores de edad", "<p>Logabilim no está dirigido a menores de 18 años y no recopila sus datos a sabiendas.</p>"],
     ["Cambios y contacto", "<p>Avisaremos en la plataforma cualquier cambio relevante. Contacto: Soporte desde tu perfil o al <b>" + TELEFONO + "</b>.</p>"]
   ];
   function iniciarLegal() {
@@ -302,7 +302,7 @@
   // ---------------------------------------------------------------- NOSOTROS
   // Textos de la marca (el equipo puede editarlos aquí)
   var NOSOTROS = [
-    { id: "historia", t: "Nuestra historia", ico: "📖", html: "<p>CREDIBARRIO nace en Chile mirando algo que existe desde siempre: el <b>fiado del almacén de barrio</b>. Ese cuaderno donde el administrador del negocio anota lo que cada vecino lleva y paga a fin de mes es, en el fondo, un sistema de confianza.</p><p>Quisimos conservar esa confianza y quitarle lo frágil: las hojas que se pierden, las cuentas que no cuadran y los cobros incómodos. Así creamos una plataforma simple, en español claro, para que cada negocio lleve a sus clientes, ventas, inventario y fiados, y cada cliente sepa siempre cuánto debe y cuánto puede comprar.</p>" },
+    { id: "historia", t: "Nuestra historia", ico: "📖", html: "<p>Logabilim nace en Chile mirando algo que existe desde siempre: el <b>fiado del almacén de barrio</b>. Ese cuaderno donde el administrador del negocio anota lo que cada vecino lleva y paga a fin de mes es, en el fondo, un sistema de confianza.</p><p>Quisimos conservar esa confianza y quitarle lo frágil: las hojas que se pierden, las cuentas que no cuadran y los cobros incómodos. Así creamos una plataforma simple, en español claro, para que cada negocio lleve a sus clientes, ventas, inventario y fiados, y cada cliente sepa siempre cuánto debe y cuánto puede comprar.</p>" },
     { id: "mision", t: "Misión", ico: "🎯", html: "<p>Dar a los negocios de barrio y a sus clientes una herramienta <b>simple, segura y gratuita de entender</b> para administrar el fiado de confianza, ordenar sus finanzas y tomar mejores decisiones con sus propios datos.</p>" },
     { id: "vision", t: "Visión", ico: "🔭", html: "<p>Ser la plataforma de referencia en Chile para el comercio de cercanía, donde cada almacén, verdulería o ferretería pueda crecer con información clara y donde el fiado sea una relación justa y transparente para ambas partes.</p>" },
     { id: "valores", t: "Valores", ico: "🤝", html: "<ul><li><b>Confianza:</b> la base del barrio y de todo lo que construimos.</li><li><b>Transparencia:</b> cada peso, cuota y firma queda a la vista de quien corresponde.</li><li><b>Simplicidad:</b> si no se entiende a la primera, lo rehacemos.</li><li><b>Respeto:</b> por los datos, el tiempo y el esfuerzo de cada persona.</li><li><b>Cercanía:</b> hablamos como se habla en el barrio.</li></ul>" },
@@ -346,11 +346,11 @@
   // ---------------------------------------------------------------- BLOG
   // Lo publica el equipo desde base-de-datos.html (pestaña Blog). Si aún no hay artículos, se muestran los de bienvenida.
   var BLOG_BASE = [
-    { id: "base-1", titulo: "Bienvenidos al blog de CREDIBARRIO", categoria: "Novedades", imagen: "👋", destacado: true, autor: "Equipo CREDIBARRIO", publicadoEn: "2026-10-28T12:00:00.000Z",
-      resumen: "Aquí contaremos las novedades, mejoras y consejos para tu negocio y tu cuenta.", cuerpo: "Este es el espacio donde el equipo de CREDIBARRIO publicará noticias, ajustes y modificaciones de la plataforma.\n\nTambién compartiremos guías prácticas para ordenar el fiado, cobrar a tiempo y aprovechar los cursos y fondos del Estado." },
+    { id: "base-1", titulo: "Bienvenidos al blog de Logabilim", categoria: "Novedades", imagen: "👋", destacado: true, autor: "Equipo Logabilim", publicadoEn: "2026-10-28T12:00:00.000Z",
+      resumen: "Aquí contaremos las novedades, mejoras y consejos para tu negocio y tu cuenta.", cuerpo: "Este es el espacio donde el equipo de Logabilim publicará noticias, ajustes y modificaciones de la plataforma.\n\nTambién compartiremos guías prácticas para ordenar el fiado, cobrar a tiempo y aprovechar los cursos y fondos del Estado." },
     { id: "base-2", titulo: "Nuevo: aumentos de cupo con doble firma", categoria: "Funciones", imagen: "✍️", autor: "Equipo de producto", publicadoEn: "2026-10-28T11:00:00.000Z",
       resumen: "El cupo ahora parte de lo firmado en el contrato y solo sube cuando firman el cliente y el negocio.", cuerpo: "Desde Cupos de compra el negocio solicita un aumento (+$20.000 hasta +$500.000). La solicitud queda en Autorizaciones y se aplica solo cuando ambas partes la firman con su RUT y su firma digital.\n\nAsí el fiado de confianza queda claro y respaldado para los dos." },
-    { id: "base-3", titulo: "5 consejos para cobrar el fiado sin incomodar", categoria: "Consejos", imagen: "💡", autor: "Comunidad CREDIBARRIO", publicadoEn: "2026-10-27T15:00:00.000Z",
+    { id: "base-3", titulo: "5 consejos para cobrar el fiado sin incomodar", categoria: "Consejos", imagen: "💡", autor: "Comunidad Logabilim", publicadoEn: "2026-10-27T15:00:00.000Z",
       resumen: "Recordatorios a tiempo, cuotas claras y acuerdos firmados: pequeñas prácticas que cambian todo.", cuerpo: "1. Acuerda las cuotas y fechas desde el primer día.\n2. Envía recordatorios antes del vencimiento, no después.\n3. Revisa cada semana «Deudas y cobros».\n4. Premia a los clientes puntuales con más cupo.\n5. Conversa a tiempo con quien se atrasa: la mayoría quiere pagar." },
     { id: "base-4", titulo: "Mantenimiento y mejoras de octubre", categoria: "Ajustes", imagen: "🛠️", autor: "Soporte y TI", publicadoEn: "2026-10-26T10:00:00.000Z",
       resumen: "Filtros ocultos en todas las listas, tablas legibles en el teléfono y un tablero que se ordena arrastrando.", cuerpo: "Mejoramos la experiencia en el teléfono: las tablas ahora se leen hacia abajo. Las listas tienen un botón Filtro para no llenar la pantalla, y el tablero del Resumen se ordena manteniendo presionada cada casilla." }
@@ -368,7 +368,7 @@
           '<span class="pg-post-ico" data-cat="' + esc(p.categoria) + '" aria-hidden="true"></span><span class="pg-ent">' + esc(p.categoria) + ' · ' + fechaPost(p.publicadoEn) + '</span>' +
           '<h2>' + esc(p.titulo) + '</h2>' + (p.resumen ? '<p class="pg-post-res">' + esc(p.resumen) + '</p>' : '') +
           String(p.cuerpo || "").split(/\n{2,}/).map(function (par) { return '<p>' + esc(par).replace(/\n/g, "<br>") + '</p>'; }).join("") +
-          '<p class="pg-post-autor">Por <b>' + esc(p.autor || "Equipo CREDIBARRIO") + '</b></p></article>';
+          '<p class="pg-post-autor">Por <b>' + esc(p.autor || "Equipo Logabilim") + '</b></p></article>';
         return;
       }
       blogAbierto = null;
@@ -409,19 +409,19 @@
   window.addEventListener("storage", function () { if (document.getElementById("pg-blog") && !blogAbierto) pintarBlog(); });
 
   // ---------------------------------------------------------------- REDES SOCIALES DE LA MARCA
-  // Vitrina de solo lectura de lo que publica CREDIBARRIO en cada red: aquí no se inicia sesión ni se piden claves.
+  // Vitrina de solo lectura de lo que publica Logabilim en cada red: aquí no se inicia sesión ni se piden claves.
   // Las direcciones de los perfiles se cambian aquí cuando estén creadas las cuentas oficiales.
   var REDES = {
     x: { n: "X (Twitter)", usuario: "@credibarrio", url: "https://x.com/credibarrio", color: "#111111", accion: "Ver perfil en X",
       bio: "Fiado ordenado, barrio fuerte. Novedades, consejos y avisos de la plataforma para negocios de barrio y sus clientes." },
-    facebook: { n: "Facebook", usuario: "CREDIBARRIO", url: "https://www.facebook.com/credibarrio", color: "#1877F2", accion: "Ver página en Facebook",
-      bio: "La comunidad de almacenes, ferreterías y negocios de barrio que llevan su fiado con CREDIBARRIO. Guías, historias y novedades." },
+    facebook: { n: "Facebook", usuario: "Logabilim", url: "https://www.facebook.com/credibarrio", color: "#1877F2", accion: "Ver página en Facebook",
+      bio: "La comunidad de almacenes, ferreterías y negocios de barrio que llevan su fiado con Logabilim. Guías, historias y novedades." },
     youtube: { n: "YouTube", usuario: "@credibarrio", url: "https://www.youtube.com/@credibarrio", color: "#FF0000", accion: "Ver canal en YouTube",
-      bio: "Tutoriales cortos para usar CREDIBARRIO, educación financiera para emprendedores y noticias del equipo." },
+      bio: "Tutoriales cortos para usar Logabilim, educación financiera para emprendedores y noticias del equipo." },
     instagram: { n: "Instagram", usuario: "@credibarrio", url: "https://www.instagram.com/credibarrio", color: "#C13584", accion: "Ver perfil en Instagram",
-      bio: "Historias de barrio, consejos rápidos y lo nuevo de CREDIBARRIO en imágenes." }
+      bio: "Historias de barrio, consejos rápidos y lo nuevo de Logabilim en imágenes." }
   };
-  var ETIQUETAS = ["#CREDIBARRIO", "#FiadoDigital", "#NegociosDeBarrio", "#AlmacenesDeChile", "#EmprendimientoChile", "#EducacionFinanciera", "#FiadoDeConfianza"];
+  var ETIQUETAS = ["#Logabilim", "#FiadoDigital", "#NegociosDeBarrio", "#AlmacenesDeChile", "#EmprendimientoChile", "#EducacionFinanciera", "#FiadoDeConfianza"];
   var VIDEOS = [
     { t: "Cómo registrar tu negocio en 2 minutos", d: "Paso a paso para crear tu cuenta, obtener tu ID y dejar listo tu perfil.", dur: "2:10", ico: "🏪" },
     { t: "Registra un cliente y firma su contrato", d: "Cupo inicial, datos del cliente y firma con RUT y firma digital.", dur: "3:05", ico: "✍️" },
@@ -439,17 +439,17 @@
   }
   function paginaRed(red) {
     var r = REDES[red];
-    var h = '<div class="pg-intro"><p>Lo que CREDIBARRIO publica en ' + r.n + ', en modo solo lectura.</p></div>' +
+    var h = '<div class="pg-intro"><p>Lo que Logabilim publica en ' + r.n + ', en modo solo lectura.</p></div>' +
       '<section class="pg-card rd-perfil" style="--red:' + r.color + '"><div class="rd-portada"></div><div class="rd-cab">' +
-        '<img class="rd-avatar" src="favicon.png" alt="Logo de CREDIBARRIO"><div class="rd-nombre"><h2>CREDIBARRIO <span class="rd-check" title="Cuenta oficial de la marca">✔</span></h2><span class="pg-ent">' + esc(r.usuario) + ' · ' + esc(r.n) + '</span></div>' +
+        '<img class="rd-avatar" src="favicon.png" alt="Logo de Logabilim"><div class="rd-nombre"><h2>Logabilim <span class="rd-check" title="Cuenta oficial de la marca">✔</span></h2><span class="pg-ent">' + esc(r.usuario) + ' · ' + esc(r.n) + '</span></div>' +
         '<a class="rc-btn rd-ir" href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.accion) + ' ↗</a></div>' +
         '<p class="rd-bio">' + esc(r.bio) + '</p>' +
         '<div class="pg-chips rd-tags">' + ETIQUETAS.map(function (t) { return '<button type="button" data-tag="' + esc(t) + '">' + esc(t) + '</button>'; }).join("") + '</div>' +
-        '<p class="rd-seguro">Solo lectura: aquí no inicias sesión ni escribes datos. CREDIBARRIO nunca te pedirá tu clave por redes sociales ni por mensajes privados.</p></section>';
+        '<p class="rd-seguro">Solo lectura: aquí no inicias sesión ni escribes datos. Logabilim nunca te pedirá tu clave por redes sociales ni por mensajes privados.</p></section>';
     if (red === "youtube") {
       h += '<div class="pg-grid">' + VIDEOS.map(function (v, i) {
         return '<article class="pg-card rd-video" id="red-' + red + '-' + i + '"><div class="rd-mini" style="--red:' + r.color + '"><span aria-hidden="true">' + v.ico + '</span><b class="rd-play" aria-hidden="true">▶</b><small>' + v.dur + '</small></div>' +
-          '<h3>' + esc(v.t) + '</h3><p>' + esc(v.d) + '</p><span class="pg-ent">CREDIBARRIO · ' + (i + 1) * 37 + ' visualizaciones</span></article>';
+          '<h3>' + esc(v.t) + '</h3><p>' + esc(v.d) + '</p><span class="pg-ent">Logabilim · ' + (i + 1) * 37 + ' visualizaciones</span></article>';
       }).join("") + '</div>';
       return h;
     }
@@ -460,7 +460,7 @@
       }).join("") + '</div><div id="rd-detalle"></div>';
     }
     return h + '<div class="rd-feed" id="rd-feed">' + pubs.map(function (p) {
-      return '<article class="pg-card rd-post" data-tags="' + esc(p.tags.join(" ")) + '"><header><img class="rd-avatar chico" src="favicon.png" alt=""><div><b>CREDIBARRIO</b> <span class="pg-ent">' + esc(r.usuario) + ' · ' + fechaPost(p.fecha) + '</span></div></header>' +
+      return '<article class="pg-card rd-post" data-tags="' + esc(p.tags.join(" ")) + '"><header><img class="rd-avatar chico" src="favicon.png" alt=""><div><b>Logabilim</b> <span class="pg-ent">' + esc(r.usuario) + ' · ' + fechaPost(p.fecha) + '</span></div></header>' +
         (red === "facebook" ? '<h3>' + esc(p.titulo) + '</h3>' : '') +
         '<p>' + esc(p.texto) + '</p>' +
         '<p class="rd-post-tags">' + p.tags.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join(" ") + '</p>' +
@@ -549,7 +549,7 @@
         var enlace = location.origin + location.pathname + "?recuperar=" + limpio + "#olvido-clave";
         // El logo se carga desde la dirección pública del sitio (los correos no muestran imágenes incrustadas)
         var base = window.CREDI_BIENVENIDA ? window.CREDI_BIENVENIDA.baseSitio() : "";
-        return cargarEmailJs().then(function (ej) { ej.init({ publicKey: cfg.publicKey }); return ej.send(cfg.serviceId, cfg.templateId, { to_email: c.correo, to_name: c.nombre, codigo: r.codigo, enlace: enlace, minutos: 15, sitio: "CREDIBARRIO",
+        return cargarEmailJs().then(function (ej) { ej.init({ publicKey: cfg.publicKey }); return ej.send(cfg.serviceId, cfg.templateId, { to_email: c.correo, to_name: c.nombre, codigo: r.codigo, enlace: enlace, minutos: 15, sitio: "Logabilim",
           logo_url: (base || location.origin) + "/img/logo-correo.png", anio: String(new Date().getFullYear()) }); });
       }).then(function () {
         pantallaCodigo(c, "Te enviamos un código al correo " + c.correoOculto + ". Vence en 15 minutos.");
@@ -563,7 +563,7 @@
           '<button type="button" class="rec-metodo" id="rec-correo"' + (c.correo ? '' : ' disabled') + '><span class="rec-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3.5 7.5l8.5 6 8.5-6"/></svg></span><b>Enviarme un código por correo</b>' +
             '<small>' + (c.correo ? 'Llegará a ' + escR(c.correoOculto) + '. Vence en 15 minutos.' : 'Tu cuenta no tiene correo registrado.') + '</small></button>' +
           '<button type="button" class="rec-metodo" id="rec-codigo"><span class="rec-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 7l2.5 2.5M13.5 9.5l2 2"/></svg></span><b>Ya tengo un código de recuperación</b>' +
-            '<small>' + (c.tipo === "cliente" ? 'Pídeselo al negocio donde estás registrado: lo genera desde tu ficha y te lo envía por WhatsApp.' : 'Lo entrega el equipo de Soporte de CREDIBARRIO después de verificar tu identidad.') + '</small></button>' +
+            '<small>' + (c.tipo === "cliente" ? 'Pídeselo al negocio donde estás registrado: lo genera desde tu ficha y te lo envía por WhatsApp.' : 'Lo entrega el equipo de Soporte de Logabilim después de verificar tu identidad.') + '</small></button>' +
         '</div><p class="rec-msg" role="status"></p><p class="rec-nota"><button type="button" class="rec-link" id="rec-volver">← Buscar otra cuenta</button>' +
         (c.tipo === "negocio" ? ' · <button type="button" class="rec-link" id="rec-soporte">Escribir a Soporte</button>' : '') + '</p>';
       panel.querySelector("#rec-volver").addEventListener("click", pantallaBuscar);
@@ -660,9 +660,9 @@
   }
 
   // ---------------------------------------------------------------- VERIFICAR DOCUMENTOS
-  // Cualquiera escribe el N.º de un documento emitido con CREDIBARRIO y ve una copia sin datos personales (difuminados)
+  // Cualquiera escribe el N.º de un documento emitido con Logabilim y ve una copia sin datos personales (difuminados)
   function paginaVerificar() {
-    return '<div class="pg-intro"><p>Comprueba la autenticidad de un documento emitido con CREDIBARRIO usando su número.</p></div>' +
+    return '<div class="pg-intro"><p>Comprueba la autenticidad de un documento emitido con Logabilim usando su número.</p></div>' +
       '<section class="vf-caja"><form class="vf-form" id="vf-form" novalidate><label for="vf-folio">N.º de documento</label>' +
         '<div class="vf-fila"><input id="vf-folio" placeholder="Ej.: CB-20261107-153012-K7Q" autocomplete="off" spellcheck="false" maxlength="40"><button type="submit" class="rec-btn">Verificar</button></div>' +
         '<p class="vf-ayuda">Lo encuentras en el pie del PDF o del Excel, junto al código de barras. Por privacidad, nombres, RUT, teléfonos, correos y direcciones de personas se muestran difuminados.</p>' +
@@ -789,7 +789,7 @@
           '<label>¿Qué eres de ' + escR(x.cliente.nombre) + '?<input name="relacion" maxlength="30" value="' + escR(r ? r.relacion : "") + '" placeholder="Ej.: hija"></label>' +
           '<button type="submit" class="pr-btn">Guardar reglas</button>' + (r ? '<button type="button" class="pr-btn lb-sec" id="lb-quitar">Quitar las reglas</button>' : '') + '<p class="lb-err" id="lb-err" role="alert"></p></form></section>';
       }
-      h += '<p class="lb-legal">CREDIBARRIO no es un banco ni recibe dinero: la transferencia va directo a la cuenta del negocio. Este enlace solo muestra lo necesario para pagar (sin RUT ni detalle de compras).</p>';
+      h += '<p class="lb-legal">Logabilim no es un banco ni recibe dinero: la transferencia va directo a la cuenta del negocio. Este enlace solo muestra lo necesario para pagar (sin RUT ni detalle de compras).</p>';
       raiz.innerHTML = h;
       var cp = document.getElementById("lb-copiar");
       if (cp) cp.addEventListener("click", function () {
@@ -840,7 +840,7 @@
     instructivo: "El recorrido completo, paso a paso, para negocios y para clientes.",
     nosotros: "La historia, la misión y el equipo detrás de la plataforma del comercio de barrio.",
     libreta: "Paga desde donde estés la libreta de un familiar y decide qué se puede fiar con tu ayuda.",
-    blog: "Novedades de la plataforma, mejoras y consejos prácticos del equipo de CREDIBARRIO."
+    blog: "Novedades de la plataforma, mejoras y consejos prácticos del equipo de Logabilim."
   };
   var GRUPO_PAGINA = {
     ayuda: "Soporte", "olvido-clave": "Acceso a tu cuenta", verificar: "Herramientas", libreta: "Libreta familiar",
@@ -864,7 +864,7 @@
     if (intro) intro.remove();
     // Etiqueta sobre el título (como la de la portada): a qué grupo pertenece la página
     var eb = document.getElementById("vista-eyebrow");
-    if (eb) { eb.textContent = p ? (GRUPO_PAGINA[n] || "CREDIBARRIO") : ""; eb.hidden = !eb.textContent; }
+    if (eb) { eb.textContent = p ? (GRUPO_PAGINA[n] || "Logabilim") : ""; eb.hidden = !eb.textContent; }
     if (p && p[1]) p[1]();
     pintarHeader();
     // Navegación del encabezado: marca la sección abierta
@@ -898,11 +898,11 @@
       "¿Sin acceso al correo? Pide un código a tu negocio o a Soporte: dura 24 horas.",
       "Creas tu clave nueva. El enlace y el código sirven una sola vez."] },
     verificar: { panel: "Verifica un documento", chip: "Con su N.º de documento", ico: "escudo", t: "Qué puedes comprobar", items: [
-      "Que un documento PDF o Excel fue emitido con CREDIBARRIO, y ver su copia.",
+      "Que un documento PDF o Excel fue emitido con Logabilim, y ver su copia.",
       "El N.º de documento está en el pie, junto al código de barras.",
       "Por privacidad, nombres, RUT, teléfonos, correos y direcciones se ven difuminados."] },
     libreta: { panel: "Libreta del barrio", chip: "Pago a distancia", ico: "familia", sinTarjeta: true, t: "Pagar a distancia es seguro", items: [
-      "CREDIBARRIO no recibe dinero: transfieres directo a la cuenta del negocio.",
+      "Logabilim no recibe dinero: transfieres directo a la cuenta del negocio.",
       "Solo ves lo necesario para pagar, sin RUT ni detalle de compras.",
       "El negocio confirma tu transferencia y se descuenta de la libreta."] }
   };
@@ -923,7 +923,7 @@
     add("Página", "Nosotros", "Historia, misión, visión, valores y equipo", { pagina: "nosotros" });
     add("Página", "Blog", "Noticias, ajustes y consejos del equipo", { pagina: "blog" });
     add("Página", "Precios", "Planes de suscripción: Plan Barrio $5.990 y Plan Barrio Pro $9.990 al mes, y qué incluye cada uno", { pagina: "precios" });
-    add("Página", "Verificar documentos", "Comprueba que un documento (PDF o Excel) emitido con CREDIBARRIO es auténtico, con su número", { pagina: "verificar" });
+    add("Página", "Verificar documentos", "Comprueba que un documento (PDF o Excel) emitido con Logabilim es auténtico, con su número", { pagina: "verificar" });
     AYUDA.forEach(function (g) { g.items.forEach(function (it) { add("Ayuda · " + g.cat, it[0], it[1], { pagina: "ayuda", ancla: anclaAyuda(g, it) }); }); });
     TERMINOS.forEach(function (s, i) { add("Términos y condiciones", s[0], quitarHtml(s[1]), { pagina: "terminos", ancla: "terminos-" + i }); });
     PRIVACIDAD.forEach(function (s, i) { add("Políticas de privacidad", s[0], quitarHtml(s[1]), { pagina: "privacidad", ancla: "privacidad-" + i }); });
@@ -1009,7 +1009,7 @@
   var salir = document.getElementById("pg-salir");
   if (salir) salir.addEventListener("click", function () {
     if (!window.CREDI_DB) return;
-    window.CREDI_DB.cerrarSesion(); window.CREDI_DB.cerrarSesionCliente();
+    if (window.CREDI_DB.salirDelPerfil) window.CREDI_DB.salirDelPerfil(); else { window.CREDI_DB.cerrarSesion(); window.CREDI_DB.cerrarSesionCliente(); }   // (03-dic-2026) sin huella hasta ingresar con clave
     window.CREDI_IR("");
   });
   // (14-nov-2026) «Soporte» siempre muestra información: antes, sin sesión solo llevaba a la página Ayuda (y si ya estabas
@@ -1030,11 +1030,11 @@
     var op = function (ico, t, sub, attrs) { return '<' + (attrs.indexOf("href=") === 0 ? 'a ' : 'button type="button" ') + 'class="cs-op" ' + attrs + '><i aria-hidden="true">' + ico + '</i><b>' + t + '</b><small>' + sub + '</small></' + (attrs.indexOf("href=") === 0 ? 'a' : 'button') + '>'; };
     var temas = [["olvido-clave", "🔑", "Olvidé mi clave"], ["registrar", "📝", "Crear mi cuenta"], ["instructivo", "📘", "Cómo funciona"], ["ayuda", "❓", "Preguntas frecuentes"], ["precios", "💳", "Planes y precios"], ["verificar", "🔎", "Verificar un documento"]];
     velo.innerHTML = '<div class="mdl cs-mdl" role="dialog" aria-modal="true" aria-labelledby="cs-tit" tabindex="-1">' +
-      '<div class="cs-cab"><span class="cs-ico" aria-hidden="true">🎧</span><div><h2 id="cs-tit">Soporte CREDIBARRIO</h2><p class="mdl-p">Estamos para ayudarte. Elige cómo prefieres que te atendamos.</p></div><button type="button" class="cs-cerrar" data-cs-cerrar aria-label="Cerrar">✕</button></div>' +
+      '<div class="cs-cab"><span class="cs-ico" aria-hidden="true">🎧</span><div><h2 id="cs-tit">Soporte Logabilim</h2><p class="mdl-p">Estamos para ayudarte. Elige cómo prefieres que te atendamos.</p></div><button type="button" class="cs-cerrar" data-cs-cerrar aria-label="Cerrar">✕</button></div>' +
       '<div class="cs-ops">' +
         op("💬", "Chatear con un ejecutivo", conSesion ? "Te responde una persona del equipo" : "Inicia sesión para chatear", 'data-cs="chat"') +
         op("📞", "Llamar", TEL_SOPORTE, 'href="tel:' + TEL_SOPORTE + '"') +
-        op("🟢", "WhatsApp", "Escríbenos por WhatsApp", 'href="https://wa.me/' + dig + '?text=' + encodeURIComponent("Hola, necesito ayuda con CREDIBARRIO.") + '" target="_blank" rel="noopener"') +
+        op("🟢", "WhatsApp", "Escríbenos por WhatsApp", 'href="https://wa.me/' + dig + '?text=' + encodeURIComponent("Hola, necesito ayuda con Logabilim.") + '" target="_blank" rel="noopener"') +
         op("🚨", "Emergencia con mi cuenta", "Acceso no autorizado, cobros que no reconoces…", 'data-cs="emergencia"') +
         (est ? op("🗂️", "Mis chats", est.chats ? est.chats + (est.chats === 1 ? " conversación" : " conversaciones") + (est.activos ? " · " + est.activos + (est.activos === 1 ? " activa" : " activas") : "") : "Aún no tienes chats", 'data-cs="chats"') +
           op("🔔", "Notificaciones" + (nAv ? ' <em class="perfil-aviso-n">' + (nAv > 9 ? "9+" : nAv) + '</em>' : ""), nAv ? nAv + " sin leer" : "Estás al día", 'data-cs="avisos"') : "") +

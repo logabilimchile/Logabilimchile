@@ -6,7 +6,8 @@
    recorta todo el logo y estas capas pintan solo el recuadro de cada punto (posiciones medidas sobre la máscara);
    se usan con background-image + --logo-puntos-pos/--logo-puntos-tam para no tocar el color de fondo de cada regla.
    --logo-puntos: azul de marca #1866E2, fijo aunque cambie el color de la interfaz (logo oscuro sobre blanco) · --logo-puntos-tinta: casi negro (logo blanco sobre azul) */
-:root { --logo-puntos: linear-gradient(#1866E2, #1866E2), linear-gradient(#1866E2, #1866E2); --logo-puntos-tinta: linear-gradient(#0B0B0B, #0B0B0B), linear-gradient(#0B0B0B, #0B0B0B); --logo-puntos-pos: 76.73% 20.58%, 85.14% 20.58%; --logo-puntos-tam: 3% 10.4%; }
+/* (03-dic-2026, pedido del dueño) El logo es de UN solo color: los puntos de las «i» ya no van aparte (azul o negro); quedan del mismo color que el resto del logo. Las variables se dejan en «none» para no tocar cada regla que las usa. */
+:root { --logo-puntos: none; --logo-puntos-tinta: none; --logo-puntos-pos: 76.73% 20.58%, 85.14% 20.58%; --logo-puntos-tam: 3% 10.4%; }
 /* Paletas y modo día/noche (iguales a css/01-base.css) */
 /* ===== Paletas de color (se eligen desde Ajustes) ===== */
 :root, :root[data-credi-color="azul"] {

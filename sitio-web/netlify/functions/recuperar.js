@@ -70,13 +70,13 @@ async function autorizacion(tipo, id, a) {
   a = a || {};
   if (a.firma) {   // administrador del sitio
     if (!N.firmaAdminValida(["crear", tipo, id, Number(a.ts) || 0], a.firma)) throw new Falla(403, "La autorización del administrador no es válida o venció. Vuelve a intentarlo.");
-    return "Soporte CREDIBARRIO (administrador)";
+    return "Soporte Logabilim (administrador)";
   }
   if (a.correo) {   // miembro del equipo de Soporte
     const m = (await N.consultar("equipo", "correo", String(a.correo).trim().toLowerCase(), 2))[0];
     if (!m || !m.clave || m.activo === false || !N.claveCorrecta(a.clave, m.clave)) throw new Falla(403, "El correo o la clave del equipo no son correctos.");
     if (!(m.permisos || {})[tipo === "negocio" ? "negocios" : "clientes"]) throw new Falla(403, "Tu usuario no tiene permiso sobre esa cuenta.");
-    return "Soporte CREDIBARRIO (" + String(m.nombre || "").slice(0, 40) + ")";
+    return "Soporte Logabilim (" + String(m.nombre || "").slice(0, 40) + ")";
   }
   if (a.negocioId) {   // el negocio (o su trabajador) para un cliente registrado en él
     if (tipo !== "cliente") throw new Falla(403, "Un negocio solo puede generar códigos para sus clientes.");
@@ -99,7 +99,7 @@ async function enviarCorreo(correo, nombre, codigo) {
   const r = await fetch("https://api.emailjs.com/api/v1.0/email/send", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ service_id: N.env("EMAILJS_SERVICE"), template_id: N.env("EMAILJS_TEMPLATE"), user_id: N.env("EMAILJS_PUBLIC"), accessToken: N.env("EMAILJS_PRIVATE"),
-      template_params: { to_email: correo, to_name: nombre, codigo, enlace: sitio + "/?recuperar=" + codigo.replace(/-/g, "") + "#olvido-clave", minutos: MIN_CORREO, sitio: "CREDIBARRIO",
+      template_params: { to_email: correo, to_name: nombre, codigo, enlace: sitio + "/?recuperar=" + codigo.replace(/-/g, "") + "#olvido-clave", minutos: MIN_CORREO, sitio: "Logabilim",
         logo_url: sitio + "/img/logo-correo.png", anio: String(new Date().getFullYear()) } })
   });
   if (!r.ok) { console.error("Correo:", await r.text()); throw new Error("El servicio de correo no aceptó el envío."); }

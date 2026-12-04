@@ -205,7 +205,7 @@
 .vt-filtros { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
 .vt-filtros .campo { flex: 1 1 190px; min-width: 0; }
 .vt-pag { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; }
-.vt-pag button { padding: 8px 14px; font-size: .75rem; color: var(--tinta); background: transparent; border: 1px solid var(--campo-borde); border-radius: 999px; box-shadow: none; }
+.vt-pag button { padding: 8px 14px; font-size: .75rem; color: var(--tinta); background: transparent; border: 1px solid var(--campo-borde); border-radius: var(--ds-radio-control, 10px); box-shadow: none; }
 .vt-pag button:hover:not(:disabled) { filter: none; border-color: var(--tinta); }
 .vt-pag button:disabled { opacity: 0.4; cursor: not-allowed; }
 .vt-pag-txt { font-size: .75rem; font-weight: 500; color: var(--suave); }

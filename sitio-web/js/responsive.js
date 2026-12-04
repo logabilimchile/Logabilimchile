@@ -1,5 +1,21 @@
 // ===== Ajustes para celular, tablet y pantallas grandes =====
 
+// (03-dic-2026) Al minimizar y restaurar el navegador la ventana cambia de tamaño un instante: el menú lateral y sus
+// botones animaban su ancho desde el tamaño de teléfono y se veían «botones gigantes» por una fracción de segundo.
+// Mientras la ventana cambia de tamaño (o vuelve de estar oculta) las transiciones y animaciones quedan congeladas.
+(function () {
+  var raiz = document.documentElement, t = null;
+  function congelar(ms) {
+    raiz.classList.add("sin-transiciones");
+    clearTimeout(t);
+    t = setTimeout(function () { raiz.classList.remove("sin-transiciones"); }, ms);
+  }
+  window.addEventListener("resize", function () { congelar(300); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { clearTimeout(t); raiz.classList.add("sin-transiciones"); } else congelar(400);
+  });
+})();
+
 // Cabecera del perfil: un solo menú emergente abierto a la vez.
 // Se escucha en la fase de captura porque cada botón detiene la propagación de su clic.
 (function () {
@@ -127,7 +143,7 @@
     var velo = document.createElement("div");
     velo.className = "mdl-velo";
     velo.innerHTML = '<div class="mdl mdl-chica mdl-instalar" role="dialog" aria-modal="true" aria-labelledby="ins-t">' +
-      '<div class="ins-cab"><img src="img/app/icono-192.png" alt="" width="56" height="56"><div><h2 id="ins-t">Instala CREDIBARRIO</h2><p class="mdl-p">Queda en tu pantalla de inicio como cualquier app.</p></div></div>' +
+      '<div class="ins-cab"><img src="img/app/icono-192.png" alt="" width="56" height="56"><div><h2 id="ins-t">Instala Logabilim</h2><p class="mdl-p">Queda en tu pantalla de inicio como cualquier app.</p></div></div>' +
       '<ol class="ins-pasos">' +
         '<li>Abre este sitio en <b>Safari</b>.</li>' +
         '<li>Toca el botón <b>Compartir</b> <span class="ins-ico" aria-hidden="true">⬆︎</span> (abajo en el iPhone, arriba en el iPad).</li>' +
@@ -336,9 +352,22 @@
   function esClaro(c) { return (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 150; }   // fondo claro → iconos oscuros
   // (30-nov-2026) Si la app trae «barras», la barra de gestos de abajo también toma el color de lo que se ve abajo
   // (en el registro azul, todo azul; con la barra blanca «Continuar con el registro», blanca).
+  // (04-dic-2026) Lo que lleva data-bajo-barras (la pantalla inicial azul y el cielo estrellado del registro) se dibuja
+  // también detrás de la franja del reloj y de la barra de gestos: el teléfono deja ver la continuación de la imagen en
+  // vez de un color parejo. Se decide por cada borde: abajo, la barra blanca «Continuar con el registro» conserva su
+  // barra de gestos blanca. La app pasa la altura de las barras en --app-arriba y --app-abajo (MainActivity.java).
+  var bajoUltimo = "";
+  function bajoBarras(x, y) {
+    var el = document.elementFromPoint(x, y);
+    return !!(el && el.closest && el.closest("[data-bajo-barras]") && !saliendo(el));
+  }
   function pintar() {
     var x = Math.round(window.innerWidth / 2);
     duracion = 0;
+    if (typeof window.CrediApp.bajoBarras === "function") {
+      var bA = bajoBarras(x, 1), bB = bajoBarras(x, window.innerHeight - 1), clave = bA + "," + bB;
+      if (clave !== bajoUltimo) { bajoUltimo = clave; try { window.CrediApp.bajoBarras(bA, bB); } catch (e) {} }
+    }
     var arriba = colorEn(x, 2), hex = aHex(arriba);
     var dos = typeof window.CrediApp.barras === "function";
     var abajo = dos ? colorEn(x, window.innerHeight - 2) : null, hexAbajo = abajo ? aHex(abajo) : "";

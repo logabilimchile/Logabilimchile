@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF1F6">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="favicon.png">
+<link rel="apple-touch-icon" href="img/app/apple-touch-icon.png">
 <meta name="robots" content="noindex, nofollow">
-<title>Base de datos · CREDIBARRIO</title>
+<title>Base de datos · Logabilim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -285,7 +285,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 </head>
 <body>
 <!-- Bienvenida: js/bienvenida.js dibuja aquí el corto de 5 s (mago, niño y gato en una nube hacia la ciudad iluminada) -->
-<div class="bienvenida" id="bienvenida" data-lugar="bd" data-sub="Base de datos · Panel de administración" role="img" aria-label="Bienvenido a CREDIBARRIO"></div>
+<div class="bienvenida" id="bienvenida" data-lugar="bd" data-sub="Base de datos · Panel de administración" role="img" aria-label="Bienvenido a Logabilim"></div>
 <script src="js/bienvenida.js"></script>
 <div class="bloqueo" id="bloqueo">
   <div class="bq-barra"></div>
@@ -312,7 +312,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   <div class="bq-cuerpo">
   <div class="bq-marca">
     <p class="saludo" id="bq-saludo" aria-hidden="true"><strong id="bq-t1"></strong><span id="bq-t2"></span><span id="bq-puntos"></span></p>
-    <h1 class="bq-logo"><span class="solo-lector">CREDIBARRIO · Base de datos</span></h1>
+    <h1 class="bq-logo"><span class="solo-lector">Logabilim · Base de datos</span></h1>
     <p class="bq-lema">Panel de administración del sitio</p>
   </div>
   <form id="form-bloqueo" novalidate>
@@ -332,7 +332,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
 <div class="bd" id="bd" hidden>
   <header>
     <div>
-      <div class="bd-marca"><span class="bd-titulo">Base de datos</span><h1 class="bd-logo"><span class="solo-lector">CREDIBARRIO · Base de datos</span></h1></div>
+      <div class="bd-marca"><span class="bd-titulo">Base de datos</span><h1 class="bd-logo"><span class="solo-lector">Logabilim · Base de datos</span></h1></div>
       <p class="bd-reloj" id="bd-reloj" aria-live="off"></p>
       <p class="sub"><span id="bd-quien"></span> · <span id="actualizado"></span></p>
     </div>
@@ -452,7 +452,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
       <input type="hidden" name="id">
       <div class="rejilla">
         <div class="campo"><label>Nombre</label><input name="nombre" maxlength="60" placeholder="Nombre y apellido"></div>
-        <div class="campo"><label>Correo</label><input name="correo" type="email" placeholder="nombre@credibarrio.cl"></div>
+        <div class="campo"><label>Correo</label><input name="correo" type="email" placeholder="nombre@logabilim.cl"></div>
         <div class="campo"><label>Rol</label><select name="rol"><option value="asistente">Asistente de soporte</option><option value="jefe">Jefe de asistentes</option><option value="editor">Editor (blog)</option></select></div>
         <div class="campo"><label>Clave <small id="eq-clave-nota">(mínimo 8 caracteres)</small></label><input name="clave" type="password" autocomplete="new-password"></div>
         <fieldset class="ancho eq-permisos"><legend>Permisos</legend>
@@ -480,7 +480,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
         <div class="campo ancho"><label>Título</label><input name="titulo" maxlength="140" placeholder="Ej: Nueva función de autorizaciones"></div>
         <div class="campo"><label>Categoría</label><select name="categoria"><option>Novedades</option><option>Funciones</option><option>Ajustes</option><option>Consejos</option><option>Seguridad</option><option>Comunidad</option></select></div>
         <div class="campo"><label>Ícono (emoji)</label><input name="imagen" maxlength="4" placeholder="📰"></div>
-        <div class="campo"><label>Autor</label><input name="autor" maxlength="60" placeholder="Equipo CREDIBARRIO"></div>
+        <div class="campo"><label>Autor</label><input name="autor" maxlength="60" placeholder="Equipo Logabilim"></div>
         <div class="campo"><label><input type="checkbox" name="destacado"> Destacar en la portada del blog</label></div>
         <div class="campo ancho"><label>Resumen (una o dos líneas)</label><input name="resumen" maxlength="300"></div>
         <div class="campo ancho"><label>Contenido (separa párrafos con una línea en blanco)</label><textarea name="cuerpo" rows="7" style="font:inherit;font-size:.78rem;padding:9px 11px;color:var(--tinta);background:var(--fondo);border:1px solid var(--linea);border-radius:10px"></textarea></div>
@@ -495,13 +495,13 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   <!-- Propuestas de desarrollo: documento privado, cifrado en js/propuesta-cifrada.js. Solo lo abre el administrador del sitio -->
   <section id="sec-propuestas" role="tabpanel" aria-labelledby="tab-propuestas" hidden>
     <div class="prop-barra">
-      <p class="sub" style="margin:0">Hoja de ruta de desarrollo: <b>30 propuestas en 5 etapas</b>, el programa Puntos CrediBarrio en la red y el marco legal.
+      <p class="sub" style="margin:0">Hoja de ruta de desarrollo: <b>30 propuestas en 5 etapas</b>, el programa Puntos Logabilim en la red y el marco legal.
         <b>Documento privado:</b> va cifrado dentro del sitio y solo se abre con la clave de administrador. Los miembros del equipo no lo ven.</p>
       <button type="button" class="primario" id="prop-pdf" disabled>Guardar como PDF</button>
     </div>
     <p class="msg-error" id="prop-error" role="alert"></p>
     <p class="sub" id="prop-cargando">Abriendo el documento…</p>
-    <iframe id="prop-doc" title="Propuestas de desarrollo de CREDIBARRIO" sandbox="allow-same-origin allow-modals" hidden></iframe>
+    <iframe id="prop-doc" title="Propuestas de desarrollo de Logabilim" sandbox="allow-same-origin allow-modals" hidden></iframe>
   </section>
 
   <!-- Ficha de una cuenta: sus datos arriba y su registro de atención (el mismo hilo del Chat de atención) -->
@@ -517,7 +517,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
         <button type="button" class="primario" id="ficha-nuevo-chat">💬 Iniciar chat de soporte</button></div>
       <form class="chat-form" id="ficha-form" novalidate hidden>
         <div class="campo"><label for="ficha-autor">Asistente</label><input id="ficha-autor" maxlength="60" placeholder="Tu nombre"></div>
-        <div class="campo"><label for="ficha-texto">Primer mensaje para la cuenta</label><textarea id="ficha-texto" maxlength="2000" placeholder="Hola, te escribe el equipo de soporte de CREDIBARRIO…"></textarea></div>
+        <div class="campo"><label for="ficha-texto">Primer mensaje para la cuenta</label><textarea id="ficha-texto" maxlength="2000" placeholder="Hola, te escribe el equipo de soporte de Logabilim…"></textarea></div>
         <button type="submit" class="primario">Iniciar chat</button>
       </form>
       <p class="msg-error" id="ficha-error" role="alert"></p>
@@ -717,11 +717,11 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
   }
   $("csv-negocios").addEventListener("click", function () {
-    descargarCsvBd("credibarrio-negocios.csv", ["ID", "Negocio", "RUT negocio", "Rubro", "Dirección", "Comuna", "Teléfono", "Correo", "Administrador", "RUT administrador", "Estado", "Registrado"],
+    descargarCsvBd("logabilim-negocios.csv", ["ID", "Negocio", "RUT negocio", "Rubro", "Dirección", "Comuna", "Teléfono", "Correo", "Administrador", "RUT administrador", "Estado", "Registrado"],
       window.CREDI_DB.listarNegocios().map(function (n) { var d = n.dueno || {}; return [n.id, n.nombre, n.rutNegocio, n.rubro, n.direccion, n.comuna, n.telefono, n.correo, d.nombre, d.rut, n.estado || "activo", fecha(n.creadoEn)]; }));
   });
   $("csv-clientes").addEventListener("click", function () {
-    descargarCsvBd("credibarrio-clientes.csv", ["ID", "Nombre", "RUT", "Correo", "Teléfono", "Nacimiento", "Negocios", "Cupo total", "Deuda total", "Cuenta en el sitio", "Registrado"],
+    descargarCsvBd("logabilim-clientes.csv", ["ID", "Nombre", "RUT", "Correo", "Teléfono", "Nacimiento", "Negocios", "Cupo total", "Deuda total", "Cuenta en el sitio", "Registrado"],
       window.CREDI_DB.listarClientes().map(function (c) {
         var cupo = 0, deuda = 0; Object.keys(c.fichas || {}).forEach(function (k) { var f = c.fichas[k]; if (f.eliminadoEn) return; cupo += Number(f.monto) || 0; deuda += Number((f.movs || {}).deuda) || 0; });
         return [c.id, [c.nombre, c.apellido].join(" ").trim(), c.rut, c.correo, c.telefono, c.nacimiento, (c.negocios || []).join(" "), cupo, deuda, c.cuenta ? "Sí" : "No", fecha(c.creadoEn)];
@@ -829,7 +829,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     var f = this.elements;
     try {
       window.CREDI_DB.guardarPost({ id: f.id.value || null, titulo: f.titulo.value, categoria: f.categoria.value, imagen: f.imagen.value || "📰",
-        autor: f.autor.value || "Equipo CREDIBARRIO", destacado: f.destacado.checked, resumen: f.resumen.value, cuerpo: f.cuerpo.value });
+        autor: f.autor.value || "Equipo Logabilim", destacado: f.destacado.checked, resumen: f.resumen.value, cuerpo: f.cuerpo.value });
     } catch (err) { $("blog-error").textContent = err.message; return; }
     limpiarBlog();
     pintarBlogBD();
@@ -1076,11 +1076,11 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     if (!confirm("¿Generar un código de recuperación? Entrégalo solo después de confirmar la identidad de la persona.")) return;
     var nombre = esNeg ? x.nombre : [x.nombre, x.apellido].join(" "), tel = esNeg ? ((x.dueno || {}).telefono || x.telefono) : x.telefono;
     autorizacionSoporte(esNeg ? "negocio" : "cliente", id).then(function (a) {
-      return db.crearRecuperacion(esNeg ? "negocio" : "cliente", id, "codigo", "Soporte CREDIBARRIO", 0, a);
+      return db.crearRecuperacion(esNeg ? "negocio" : "cliente", id, "codigo", "Soporte Logabilim", 0, a);
     }).then(function (r) {
       var dig = String(tel || "").replace(/\D/g, ""); if (dig.length === 9) dig = "56" + dig;
       var hasta = r.expira.toLocaleString("es-CL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-      var txt = "Hola, te escribe Soporte de CREDIBARRIO. Tu código para recuperar la clave de " + nombre + " es " + r.codigo + ". Ingrésalo en «¿Olvidaste tu clave?» antes del " + hasta + " h. Si no lo pediste, ignora este mensaje.";
+      var txt = "Hola, te escribe Soporte de Logabilim. Tu código para recuperar la clave de " + nombre + " es " + r.codigo + ". Ingrésalo en «¿Olvidaste tu clave?» antes del " + hasta + " h. Si no lo pediste, ignora este mensaje.";
       $("ficha-recup-res").innerHTML = '<div class="recup-cod">' + esc(r.codigo) + '</div><p class="sub">Vence el ' + esc(hasta) + ' h y sirve una sola vez.</p>' +
         '<div class="acciones">' + (dig.length >= 11 ? '<a class="primario" href="https://wa.me/' + esc(dig) + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">💬 Enviar por WhatsApp</a>' : '') +
         '<button type="button" id="ficha-recup-copiar">Copiar mensaje</button></div>';
@@ -1480,7 +1480,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   function cargar() {
     if (!llave && !operador) return;
     // Si falla el descifrado de las claves, las tablas se pintan igual (solo esas celdas quedan «Pendiente»)
-    window.CREDI_DB.listo.then(descifrarTodas).catch(function (e) { console.error("CREDIBARRIO: no se pudieron descifrar las claves", e); }).then(pintarTodo);
+    window.CREDI_DB.listo.then(descifrarTodas).catch(function (e) { console.error("Logabilim: no se pudieron descifrar las claves", e); }).then(pintarTodo);
   }
 
   PESTANAS.forEach(function (tipo) {

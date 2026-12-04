@@ -6,7 +6,7 @@ android/
 # Copias y cosas que se vuelven a generar solas (el historial ya lo guarda Git)
 versiones/
 android-app/www/
-android-app/CREDIBARRIO.apk
+android-app/Logabilim.apk
 
 # Excepción dentro de android/: ese proyecto lo regenera Capacitor, pero MainActivity.java lo
 # escribimos nosotros (es el puente que guarda las descargas e imprime dentro de la app), así que

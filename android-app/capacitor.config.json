@@ -1,9 +1,9 @@
 {
   "appId": "cl.credibarrio.app",
-  "appName": "CREDIBARRIO",
+  "appName": "Logabilim",
   "webDir": "www",
   "backgroundColor": "#F4F5F8",
-  "android": { "adjustMarginsForEdgeToEdge": "auto" },
+  "android": { "adjustMarginsForEdgeToEdge": "disable" },
   "server": {
     "androidScheme": "https"
   },
@@ -13,8 +13,9 @@
       "providers": ["google.com"]
     },
     "SplashScreen": {
-      "launchShowDuration": 300,
-      "launchAutoHide": true,
+      "launchShowDuration": 3000,
+      "launchAutoHide": false,
+      "launchFadeOutDuration": 150,
       "backgroundColor": "#1866E2",
       "androidScaleType": "CENTER_INSIDE",
       "showSpinner": false

@@ -202,6 +202,19 @@ idNegocio.addEventListener("invalid", function () {
 (function () {
   var esApp = !!(window.CrediHuella || window.CrediApp || window.Capacitor);
   if (esApp) document.querySelectorAll(".mantener-sesion").forEach(function (l) { l.hidden = true; });
+  // (03-dic-2026, pedido del dueño) En el sitio web la casilla viene marcada o no según lo que se eligió la última vez en este
+  // navegador, y se recuerda apenas se toca (no hace falta ingresar). Las pestañas Negocio y Cliente van sincronizadas.
+  else {
+    var cajas = document.querySelectorAll('.mantener-sesion input[name="mantener"]');
+    var pref = !!(window.CREDI_DB && window.CREDI_DB.preferenciaMantener && window.CREDI_DB.preferenciaMantener());
+    cajas.forEach(function (c) {
+      c.checked = pref;
+      c.addEventListener("change", function () {
+        cajas.forEach(function (o) { o.checked = c.checked; });
+        try { localStorage.setItem("credi_mantener_pref", c.checked ? "1" : "0"); } catch (e) {}
+      });
+    });
+  }
   function pintar() {
     var h = window.CREDI_DB && window.CREDI_DB.huellaIngreso ? window.CREDI_DB.huellaIngreso() : null;
     document.querySelectorAll("[data-huella-ingreso]").forEach(function (b) {
