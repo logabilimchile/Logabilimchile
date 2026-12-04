@@ -13456,7 +13456,9 @@
       if (!filas) return "";
       return '<section class="bm-mf-grupo">' + (t && t !== "Inicio" && t !== "Principal" ? '<h3 class="bm-g">' + esc(t) + (pronto ? ' <span class="menu-dev-tag">Pronto</span>' : '') + '</h3>' : '') + '<div class="bm-mf-rej">' + filas + '</div></section>';
     }).join("");
-    var m = abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Más funciones</h2><div class="bm-mf">' + top + grupos +
+    // (04-dic-2026, pedido del dueño) El título y «Lo más usado» van juntos sobre el cielo estrellado del sitio (bm-mf-cielo);
+    // lo de abajo sigue en blanco
+    var m = abrirModal('<div class="bm-mf-cielo"><div class="bm-asa" aria-hidden="true"></div><h2>Más funciones</h2>' + top + '</div><div class="bm-mf">' + grupos +
       '<section class="bm-mf-grupo"><h3 class="bm-g">Ajustes</h3><div class="bm-mf-rej"><div class="bm-mf-fila"><button type="button" class="bm-mf-a" data-config-abrir="cuenta"><i>' + icono("config") + '</i><span>Configuración</span></button></div></div></section></div>' +
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja");
     m.el.addEventListener("click", function (e) {
@@ -13637,33 +13639,29 @@
     return l;
   }
   var bmFan = null, bmPres = null;
-  function cerrarAtajos() { if (!bmFan) return; var f = bmFan; bmFan = null; if (f._ubicar) window.removeEventListener("resize", f._ubicar); f.classList.add("saliendo"); var q = document.getElementById("bm-qr"); if (q) { q.classList.remove("abierto"); q.setAttribute("aria-expanded", "false"); } setTimeout(function () { f.remove(); }, 180); }
+  function cerrarAtajos() { if (!bmFan) return; var f = bmFan; bmFan = null; if (f._ubicar) window.removeEventListener("resize", f._ubicar); f.classList.add("saliendo"); var q = document.getElementById("bm-qr"); if (q) { q.classList.remove("abierto"); q.setAttribute("aria-expanded", "false"); } setTimeout(function () { f.remove(); if (!bmFan) document.documentElement.classList.remove("bm-fan-abierto"); }, 200); }
   function abrirAtajos() {
     if (bmFan) return;
     var l = bmAtajos();
     bmFan = document.createElement("div"); bmFan.className = "bm-fan"; bmFan.setAttribute("role", "dialog"); bmFan.setAttribute("aria-label", "Formas de escanear");
-    // (30-nov-2026, pedido del dueño) Hoja como holograma: el botón QR sigue nítido sobre el velo borroso y proyecta un
-    // haz de luz hacia el panel de vidrio que flota encima («bm-fan-foco» y «bm-fan-haz» se ubican sobre el botón real).
-    bmFan.innerHTML = '<div class="bm-fan-haz" aria-hidden="true"></div><div class="bm-fan-panel"><p class="bm-fan-t">Escanear</p><div class="bm-fan-grid">' + l.map(function (a, i) {
-      return '<button type="button" class="bm-fan-op" data-atajo="' + a[0] + '" style="--i:' + i + '"><i aria-hidden="true">' + a[1] + '</i><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join("") + '</div></div>' +
-      '<button type="button" class="bm-fan-foco" aria-label="Cerrar">' + icono("qr") + '</button>';
+    // (04-dic-2026, pedido del dueño) Sin el holograma: una hoja blanca como la de «Más funciones» que sube desde detrás
+    // de la barra de abajo. La barra (con el QR, que muestra la ✕) queda encima mientras la hoja está abierta.
+    bmFan.innerHTML = '<div class="bm-fan-panel"><p class="bm-fan-t">Escanear</p><div class="bm-fan-grid">' + l.map(function (a, i) {
+      return '<button type="button" class="bm-fan-op" data-atajo="' + a[0] + '" style="--i:' + i + '"><i aria-hidden="true">' + a[1] + '</i><b>' + a[2] + '</b><small>' + a[3] + '</small></button>'; }).join("") + '</div></div>';
     // Dentro del perfil (en la vista del perfil se oculta todo lo que está suelto en <body>)
     (document.getElementById("perfil") || document.body).appendChild(bmFan);
+    document.documentElement.classList.add("bm-fan-abierto");
     var q = document.getElementById("bm-qr"); if (q) { q.classList.add("abierto"); q.setAttribute("aria-expanded", "true"); }
-    var foco = bmFan.querySelector(".bm-fan-foco"), haz = bmFan.querySelector(".bm-fan-haz"), panel = bmFan.querySelector(".bm-fan-panel");
+    var panel = bmFan.querySelector(".bm-fan-panel");
+    // Lo que tapa la barra (y el QR que sobresale) se deja como margen de abajo de la hoja, para que ninguna opción quede detrás
     var ubicar = function () {
-      if (!bmFan || !q || !q.offsetWidth) { foco.hidden = true; haz.hidden = true; return; }
-      var r = q.getBoundingClientRect(), p = panel.getBoundingClientRect();
-      foco.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px";
-      // El haz va del borde de abajo del panel al centro del botón: ancho arriba (casi todo el panel), angosto abajo
-      var arriba = p.bottom - 18, abajo = r.top + r.height / 2, alto = Math.max(0, abajo - arriba);
-      haz.style.cssText = "left:" + p.left + "px;top:" + arriba + "px;width:" + p.width + "px;height:" + alto + "px;" +
-        "clip-path:polygon(8% 0, 92% 0, " + (r.right - p.left) + "px 100%, " + (r.left - p.left) + "px 100%)";
+      var b = document.getElementById("barra-movil"), tope = b && b.offsetWidth ? b.getBoundingClientRect().top : innerHeight;
+      if (q && q.offsetWidth) tope = Math.min(tope, q.getBoundingClientRect().top);
+      panel.style.setProperty("--bm-fan-pie", Math.max(18, Math.round(innerHeight - tope) + 18) + "px");
     };
-    ubicar(); panel.addEventListener("animationend", function (e) { if (e.target === panel) ubicar(); });
-    bmFan._ubicar = ubicar; window.addEventListener("resize", ubicar);
+    ubicar(); bmFan._ubicar = ubicar; window.addEventListener("resize", ubicar);
     bmFan.addEventListener("click", function (e) { var b = e.target.closest("[data-atajo]"); if (b) { usarAtajo(b.getAttribute("data-atajo")); return; } if (!e.target.closest(".bm-fan-panel")) cerrarAtajos(); });
-    var p = bmFan.querySelector(".bm-fan-op"); if (p) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (x) {} }, 50);
+    var p = !esPantallaTactil() && bmFan.querySelector(".bm-fan-op"); if (p) setTimeout(function () { try { p.focus({ preventScroll: true }); } catch (x) {} }, 50);
   }
   function escanearYEnviar(seccion, campo, op) {
     escanearCodigo(function (cod) {
@@ -17310,7 +17308,8 @@
     if (si) {
       if (!iaMsj.children.length) { iaPintarMensaje("bot", "¡Hola! Soy <b>Alicy</b>, la asistente de Logabilim. Aprendo leyendo todo el contenido del sitio y los datos de tu cuenta, así que siempre estoy al día. ¿En qué te ayudo?"); }
       iaSugerencias();
-      setTimeout(function () { document.getElementById("ia-entrada").focus(); }, 60);
+      // (04-dic-2026, pedido del dueño) En el teléfono, la tablet y la app el teclado sale solo al tocar el campo del chat
+      if (!esPantallaTactil()) setTimeout(function () { document.getElementById("ia-entrada").focus(); }, 60);
     }
   }
   iaBtn.addEventListener("click", function (e) { e.stopPropagation(); iaAbrir(iaPanel.hidden); });

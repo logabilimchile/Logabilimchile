@@ -2114,52 +2114,35 @@ html body .bm .bm-qr:not(#_) svg { display: block; width: 26px; height: 26px; ma
 .bm-qr.abierto .bm-qr-ico { opacity: 0; transform: rotate(90deg) scale(.6); }
 .bm-qr.abierto .bm-qr-x { opacity: 1; transform: none; }
 .bm-qr.abierto { box-shadow: 0 0 0 6px rgba(var(--marca-rgb), .25), 0 10px 22px -8px rgba(var(--marca-rgb), .7) !important; }
-/* (30-nov-2026, pedido del dueño) Hoja «Escanear» como holograma minimalista: el velo borroso deja ver nítido el botón
-   QR (bm-fan-foco, ubicado sobre el botón real por js/perfil.js), que brilla y proyecta un haz de luz azul hacia el
-   panel de vidrio que flota encima. El panel se materializa desde el haz, lleva líneas de barrido muy tenues y una
-   sombra azul que lo despega del fondo. Las opciones son fichas livianas: ícono de línea en un aro fino, sin cuadros
-   rellenos. Tocar el QR o el velo la cierra. */
-.bm-fan { position: fixed; inset: 0; z-index: 9400; display: flex; align-items: flex-end; justify-content: center; padding: 0 14px calc(108px + env(safe-area-inset-bottom, 0px));
-  background: rgba(14, 16, 51, .30); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); animation: bm-fan-velo .2s ease both; }
-.bm-fan.saliendo { animation: bm-fan-velo .18s ease reverse both; }
+/* (04-dic-2026, pedido del dueño) Hoja «Escanear» sin el efecto holograma: las opciones salen en una hoja blanca, igual
+   a la de «Más funciones», que sube desde detrás de la barra de abajo. Mientras está abierta la barra queda encima,
+   nítida, y el botón QR muestra la ✕ para cerrarla; js/perfil.js (abrirAtajos) deja en --bm-fan-pie lo que la barra
+   tapa, para que las opciones no queden debajo. Las opciones son cuadros blancos con línea fina e ícono de línea azul,
+   sin fondo detrás del ícono. Tocar el QR o el velo la cierra. */
+html.bm-fan-abierto body .bm:not(#_):not(#__):not(#___):not(#____) { z-index: 9401; }
+.bm-fan { position: fixed; inset: 0; z-index: 9400; display: flex; align-items: flex-end; justify-content: center; background: rgba(14, 16, 51, .32); animation: bm-fan-velo .2s ease both; }
+.bm-fan.saliendo { animation: bm-fan-velo .2s ease reverse both; }
 @keyframes bm-fan-velo { from { opacity: 0; } to { opacity: 1; } }
-.bm-fan-haz { position: fixed; z-index: 0; pointer-events: none; background: linear-gradient(0deg, rgba(var(--marca-rgb), .55), rgba(var(--marca-rgb), .16) 55%, rgba(var(--marca-rgb), 0));
-  opacity: 0; animation: bm-haz .5s ease-out .08s forwards; }
-@keyframes bm-haz { from { opacity: 0; } to { opacity: .7; } }
-.bm-fan.saliendo .bm-fan-haz { animation: none; opacity: 0; transition: opacity .12s; }
-.bm-fan-foco { position: fixed; z-index: 2; display: grid; place-items: center; padding: 0; border: 4px solid #FFFFFF; border-radius: 50%; background: var(--marca); color: #FFFFFF; cursor: pointer;
-  box-shadow: 0 0 0 8px rgba(var(--marca-rgb), .16), 0 0 34px 6px rgba(var(--marca-rgb), .55); animation: bm-foco 2.4s ease-in-out infinite; -webkit-tap-highlight-color: transparent; }
-.bm-fan-foco svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.bm-fan-foco[hidden] { display: none; }
-@keyframes bm-foco { 50% { box-shadow: 0 0 0 12px rgba(var(--marca-rgb), .10), 0 0 44px 10px rgba(var(--marca-rgb), .5); } }
-.bm-fan-panel { position: relative; z-index: 1; width: min(400px, 100%); padding: 16px 14px 14px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .85); border-radius: 28px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, .9), rgba(238, 245, 255, .78)); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 1px rgba(var(--marca-rgb), .12), 0 34px 70px -26px rgba(var(--marca-rgb), .7), 0 12px 30px -18px rgba(14, 16, 51, .35);
-  transform-origin: 50% 115%; animation: bm-holo .42s cubic-bezier(.2, .9, .25, 1) both; }
-/* Líneas de barrido tenues (como una proyección) y un destello que recorre el panel una vez al aparecer */
-.bm-fan-panel::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(var(--marca-rgb), .045) 0 1px, transparent 1px 4px);
-  -webkit-mask: linear-gradient(0deg, #000, transparent 75%); mask: linear-gradient(0deg, #000, transparent 75%); }
-.bm-fan-panel::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 45%; pointer-events: none; background: linear-gradient(180deg, rgba(var(--marca-rgb), 0), rgba(var(--marca-rgb), .14), rgba(var(--marca-rgb), 0));
-  animation: bm-barrido .9s ease-out .12s both; }
-@keyframes bm-holo { 0% { opacity: 0; transform: translateY(26px) scale(.55, .04); filter: blur(6px); } 55% { opacity: .92; transform: translateY(0) scale(.99, 1.02); filter: blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
-@keyframes bm-barrido { from { top: 100%; opacity: 1; } to { top: -45%; opacity: 0; } }
-.bm-fan.saliendo .bm-fan-panel { animation: bm-holo .18s ease-in reverse both; }
-.bm-fan-t { margin: 0 4px 12px; font: 600 .8125rem/1 var(--rp-fuente-app, Inter, system-ui, sans-serif); color: #5B6480; }
+.bm-fan-panel { position: relative; width: min(640px, 100%); max-height: 82vh; overflow-y: auto; padding: 22px 18px var(--bm-fan-pie, 96px); border-radius: 24px 24px 0 0;
+  background: #FFFFFF; box-shadow: 0 -18px 40px -24px rgba(14, 16, 51, .45); animation: bm-fan-sube .3s cubic-bezier(.2, .9, .25, 1) both; }
+@keyframes bm-fan-sube { from { transform: translateY(100%); } to { transform: none; } }
+.bm-fan.saliendo .bm-fan-panel { animation: bm-fan-sube .2s ease-in reverse both; }
+.bm-fan-t { margin: 0 2px 16px; font: 600 1.125rem/1.2 var(--rp-fuente-app, Inter, system-ui, sans-serif); color: var(--rp-texto, #111D2E); }
 .bm-fan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.bm-fan-op { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; min-height: 96px; padding: 14px 6px 12px; border-radius: 18px; text-align: center !important;
-  border: 1px solid rgba(var(--marca-rgb), .10); background: rgba(255, 255, 255, .55); font: inherit; color: #111D2E; cursor: pointer; opacity: 0;
-  animation: bm-fan-op .34s cubic-bezier(.2, .9, .25, 1) calc(.14s + .035s * var(--i)) both; transition: border-color .15s, background .15s, transform .15s; -webkit-tap-highlight-color: transparent; }
-@keyframes bm-fan-op { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.bm-fan-op i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid rgba(var(--marca-rgb), .22); border-radius: 50%; background: rgba(255, 255, 255, .7);
-  box-shadow: 0 0 14px -4px rgba(var(--marca-rgb), .35); color: var(--marca); font-style: normal; transition: background .15s, color .15s, border-color .15s; }
-.bm-fan-op i svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.bm-fan-op:hover i, .bm-fan-op:focus-visible i, .bm-fan-op.encima i { border-color: var(--marca); background: var(--marca); color: #FFFFFF; }
-.bm-fan-op b { min-width: 0; font-size: .75rem; font-weight: 600; line-height: 1.25; }
-/* Minimalista: solo el nombre; la explicación queda para el lector de pantalla */
+.bm-fan-op { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; min-height: 92px; padding: 12px 6px 10px; border-radius: 16px; text-align: center !important;
+  border: 1px solid var(--rp-linea, #E6E8EF); background: #FFFFFF; box-shadow: 0 1px 2px rgba(16, 26, 40, .04), 0 6px 16px -10px rgba(16, 26, 40, .16);
+  font: inherit; color: var(--rp-texto, #111D2E); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  animation: bm-fan-op .28s ease calc(.08s + .03s * var(--i)) both; transition: border-color .15s, background-color .15s, transform .12s; }
+@keyframes bm-fan-op { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bm-fan-op i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; background: none; color: var(--marca); font-style: normal; }
+.bm-fan-op i svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bm-fan-op b { min-width: 0; font-size: .75rem; font-weight: 500; line-height: 1.25; }
+/* Solo el nombre; la explicación queda para el lector de pantalla */
 .bm-fan-op small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (min-width: 600px) { .bm-fan-op b { font-size: .8125rem; } }
-.bm-fan-op:hover, .bm-fan-op:focus-visible, .bm-fan-op.encima { border-color: rgba(var(--marca-rgb), .5); background: rgba(var(--marca-rgb), .06); transform: translateY(-1px); outline: none; }
-@media (prefers-reduced-motion: reduce) { .bm-fan-panel, .bm-fan-panel::after, .bm-fan-op, .bm-fan-foco, .bm-fan-haz { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
+.bm-fan-op:hover, .bm-fan-op:focus-visible, .bm-fan-op.encima { border-color: rgba(var(--marca-rgb), .45); background: rgba(var(--marca-rgb), .05); outline: none; }
+.bm-fan-op:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .bm-fan, .bm-fan-panel, .bm-fan-op { animation-duration: .01s !important; animation-delay: 0s !important; } }
 
 /* ===== Centro de soporte (páginas del sitio) ===== */
 .cs-velo { position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 16px; background: rgba(10, 30, 60, .45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -4594,8 +4577,12 @@ html body :is(#vista-perfil, .mdl-velo, .cfg-velo) :is(input, select, textarea):
 @media (max-width: 839px) {
   html[data-credi-modo] body .bm:not(#_):not(#__):not(#___) { border-top: 1px solid var(--rp-linea) !important; border-radius: 0 !important; background: #FFFFFF !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
   html[data-credi-modo] body .bm .bm-it:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; }
-  html[data-credi-modo] body .bm .bm-it[aria-current="page"]:not(#_):not(#__):not(#___) { background: transparent !important; color: var(--rp-texto) !important; }
-  html[data-credi-modo] body .bm .bm-it[aria-current="page"] svg:not(#_):not(#__):not(#___) { padding: 3px 14px; border-radius: 999px; background: rgba(var(--marca-rgb), .09); color: var(--ds-marca) !important; box-sizing: content-box; }
+  /* (04-dic-2026, pedido del dueño) La sección abierta solo se resalta (ícono y nombre en azul, nombre más grueso), sin
+     la píldora azul de fondo; al tocar un botón tampoco aparece fondo azul */
+  html[data-credi-modo] body .bm .bm-it[aria-current="page"]:not(#_):not(#__):not(#___),
+  html[data-credi-modo] body .bm .bm-it:active:not(#_):not(#__):not(#___) { background: transparent !important; }
+  html[data-credi-modo] body .bm .bm-it[aria-current="page"]:not(#_):not(#__):not(#___) { color: var(--ds-marca) !important; }
+  html[data-credi-modo] body .bm .bm-it[aria-current="page"] svg:not(#_):not(#__):not(#___) { padding: 0; border-radius: 0; background: none; color: var(--ds-marca) !important; stroke-width: 2; }
   html[data-credi-modo] body .bm .bm-qr:not(#_):not(#__):not(#___) { background: var(--ds-marca) !important; background-image: none !important; box-shadow: 0 6px 16px -8px rgba(var(--marca-rgb), .7) !important; }
 }
 
@@ -5061,7 +5048,7 @@ html body .mdl .bm-mf-a:not(#_) { flex: 1; min-width: 0; display: flex; flex-dir
   color: var(--rp-texto, #111D2E); font: inherit; font-size: .75rem; font-weight: 500; line-height: 1.25;
   text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, background-color .12s ease; }
 html body .mdl .bm-mf-a > span:not(#_) { overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
-html body .mdl .bm-mf-a > i:not(#_) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: #F4F5F8; color: var(--marca); }
+html body .mdl .bm-mf-a > i:not(#_) { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: transparent; color: var(--marca); }
 html body .mdl .bm-mf-a svg:not(#_) { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html body .mdl .bm-mf-a:active:not(#_) { transform: scale(.97); background: #F7F9FC; }
 html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { border-color: rgba(var(--marca-rgb), .35); background: rgba(var(--marca-rgb), .06); color: var(--marca); font-weight: 650; }
@@ -5073,19 +5060,33 @@ html body .mdl .bm-mf-plegar:not(#_) { position: absolute; top: 4px; right: 4px;
 html body .mdl .bm-mf-plegar svg:not(#_) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(90deg); transition: transform .2s ease; }
 html body .mdl .bm-mf-plegar[aria-expanded="true"]:not(#_) { color: var(--marca); }
 html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(-90deg); }
-/* «Lo más usado»: recuadro con tinte de marca, cuadros más grandes e íconos en azul sobre fondo azul suave */
+/* (04-dic-2026, pedido del dueño) Desde el título hasta el final de «Lo más usado», el cielo estrellado del sitio
+   (bm-mf-cielo, de borde a borde de la hoja); lo de abajo sigue en blanco y sus íconos van sin fondo. El título
+   «Lo más usado» en plomo; sus cuadros son de vidrio sobre el cielo y cada ícono lleva un fondo como la publicidad
+   (degradado azul noche → azul de marca, con un brillo celeste) y el trazo en blanco. */
+html body .mdl.bm-hoja:has(.bm-mf-cielo):not(#_):not(#__):not(#___) { padding-top: 0 !important; }
+html body .mdl .bm-mf-cielo:not(#_) { margin: 0 -22px 20px; padding: 24px 22px 22px; color: #FFFFFF;
+  background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45; }
+html body .mdl .bm-mf-cielo h2:not(#_):not(#__):not(#___) { color: #FFFFFF !important; }
 html body .mdl .bm-mf-top:not(#_) { padding: 0; background: none; }
-html body .mdl .bm-mf-top .bm-g:not(#_):not(#__):not(#___):not(#____) { color: var(--marca) !important; font-weight: 650 !important; }
-html body .mdl .bm-mf-top .bm-mf-a:not(#_):not(#__) { min-height: 104px; padding-top: 14px; font-size: .8125rem; font-weight: 600; }
-html body .mdl .bm-mf-top .bm-mf-a > i:not(#_):not(#__) { width: 46px; height: 46px; border-radius: 14px; background: rgba(var(--marca-rgb), .1); color: var(--marca); }
-html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__) { width: 23px; height: 23px; }
+html body .mdl .bm-mf-top .bm-g:not(#_):not(#__):not(#___):not(#____) { color: #A7B0C4 !important; font-weight: 600 !important; }
+html body .mdl .bm-mf-top .bm-mf-a:not(#_):not(#__) { min-height: 104px; padding-top: 14px; border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); box-shadow: none;
+  color: #FFFFFF; font-size: .8125rem; font-weight: 600; }
+html body .mdl .bm-mf-top .bm-mf-a:active:not(#_):not(#__) { background: rgba(255, 255, 255, .12); }
+html body .mdl .bm-mf-top .bm-mf-a[aria-current="page"]:not(#_):not(#__) { border-color: rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .12); color: #FFFFFF; }
+html body .mdl .bm-mf-top .bm-mf-a > i:not(#_):not(#__) { width: 46px; height: 46px; border-radius: 14px; color: #FFFFFF;
+  background: radial-gradient(circle at 18% 12%, rgba(46, 130, 255, .85), rgba(46, 130, 255, 0) 55%), radial-gradient(circle at 88% 92%, rgba(0, 194, 255, .5), rgba(0, 194, 255, 0) 52%), linear-gradient(158deg, #0A1C38 0%, var(--marca) 52%, #0A316B 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 8px 18px -8px rgba(var(--marca-rgb), .8); }
+html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__) { width: 23px; height: 23px; color: #FFFFFF; stroke: #FFFFFF; }
+/* Modo noche (la página se invierte entera): el cielo conserva sus colores, como la publicidad */
+html[data-credi-modo="oscuro"] body .mdl .bm-mf-cielo:not(#_) { filter: invert(1) hue-rotate(180deg); }
 @media (max-width: 339px) {
   html body .mdl .bm-mf-rej:not(#_) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { html body .mdl .bm-mf-a:not(#_) { transition: none; } }
 
 /* Menú lateral del teléfono y la tablet (≤ 839 px) con el diseño que tenía la hoja «Más»: cada grupo en su tarjeta
-   blanca con línea fina, filas cómodas e íconos en un cuadrito gris con trazo azul. El logo arriba y el negocio de la
+   blanca con línea fina, filas cómodas e íconos con trazo azul (04-dic-2026: sin el cuadrito gris de fondo). El logo arriba y el negocio de la
    sesión en el pie no cambian. */
 @media (max-width: 839px) {
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu:not(#_):not(#__):not(#___) { gap: 10px !important; padding: 8px 12px 12px !important; }
@@ -5095,7 +5096,7 @@ html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__) { width: 23px; height: 2
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-grupo-fila:not(#_):not(#__):not(#___) { padding: 6px 8px 4px !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-grupo:not(#_):not(#__):not(#___) { color: var(--rp-tenue, #8A93AD) !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu :is(a, .menu-config):not(#_):not(#__):not(#___):not(#____) { min-height: 46px !important; gap: 12px !important; padding: 6px 8px !important; border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important; color: var(--rp-texto, #111D2E) !important; font-size: .9375rem !important; font-weight: 500 !important; }
-  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu :is(a, .menu-config) svg:not(#_):not(#__):not(#___):not(#____) { box-sizing: border-box !important; flex: none !important; width: 34px !important; height: 34px !important; padding: 7.5px !important; border-radius: 10px !important; background: #F4F5F8 !important; color: var(--marca) !important; stroke: currentColor !important; stroke-width: 1.7 !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu :is(a, .menu-config) svg:not(#_):not(#__):not(#___):not(#____) { box-sizing: border-box !important; flex: none !important; width: 34px !important; height: 34px !important; padding: 7.5px !important; border-radius: 10px !important; background: transparent !important; color: var(--marca) !important; stroke: currentColor !important; stroke-width: 1.7 !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a:active:not(#_):not(#__):not(#___):not(#____),
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____) { background: rgba(var(--marca-rgb), .08) !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____) { color: var(--marca) !important; font-weight: 650 !important; }
