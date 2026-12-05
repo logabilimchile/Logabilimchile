@@ -391,7 +391,9 @@
   document.addEventListener("animationend", programar, true);
   document.addEventListener("transitionend", programar, true);
   window.addEventListener("load", programar);
-  [300, 800, 1600, 3000].forEach(function (ms) { setTimeout(programar, ms); });
+  // (04-dic-2026) En estas revisiones se vuelve a mandar el color aunque no haya cambiado: al quitarse la pantalla azul
+  // de Android, el sistema repone los iconos del tema (hora y batería oscuros) y había que corregirlos de nuevo.
+  [300, 800, 1600, 3000, 3400, 5300].forEach(function (ms) { setTimeout(function () { ultimo = ""; programar(); }, ms); });
   programar();
 })();
 

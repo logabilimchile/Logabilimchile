@@ -160,7 +160,7 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   var PC = nuevoEquipo("PC del negocio"), APP = nuevoEquipo("App del cliente"), TEL = nuevoEquipo("Teléfono del negocio");
   await listos([PC, APP, TEL]);
   var DB = PC.DB, nid = DB.nuevoIdNegocio(), rutD = rut(13581247);
-  var neg = await DB.registrarNegocio({ id: nid, nombre: "Ana Prueba", rut: rutD, correo: "ana@prueba.test", telefono: "971234567", clave: "Clave12345" });
+  var neg = await DB.registrarNegocio({ id: nid, nombre: "Ana Prueba", rut: rutD, correo: "ana@prueba.test", telefono: "971234567", clave: "4827153" });
   nid = neg.id;
   DB.abrirSesion(nid);
   await DB.configurarNegocio(nid, { nombre: "Almacén Prueba", tipoSociedad: "Sociedad de responsabilidad limitada (Ltda.)", rutNegocio: rut(76318927),
@@ -172,14 +172,14 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   var rutC = rut(17482915);
   await DB.guardarClienteDeNegocio(nid, { rut: rutC, nombre: "Carla", apellido: "Cliente", correo: "carla@prueba.test", telefono: "961234567", monto: 150000, sinContrato: true });
   await esp(LATENCIA * 10);
-  var cli = APP.DB.registrarCliente({ negocioId: nid, rut: rutC, nombre: "Carla Cliente", correo: "carla@prueba.test", telefono: "961234567", clave: "Cliente1234" });
+  var cli = APP.DB.registrarCliente({ negocioId: nid, rut: rutC, nombre: "Carla Cliente", correo: "carla@prueba.test", telefono: "961234567", clave: "5938264" });
   cli = cli && cli.then ? await cli : cli;
   // (30-nov-2026) Un cliente solo tiene un pedido abierto por negocio: para las pruebas de pedidos simultáneos se suman tres
   // clientes más, que se registran SOLOS con el ID del negocio (autorregistro, sin que el negocio los agregue antes)
   var otros = [cli.id];
   for (var k = 1; k <= 3; k++) {
     var rk = rut(17482915 + k * 101);
-    var ck = APP.DB.registrarCliente({ negocioId: nid, rut: rk, nombre: "Vecino Prueba" + k, correo: "vecino" + k + "@prueba.test", telefono: "96123450" + k, clave: "Cliente1234" });
+    var ck = APP.DB.registrarCliente({ negocioId: nid, rut: rk, nombre: "Vecino Prueba" + k, correo: "vecino" + k + "@prueba.test", telefono: "96123450" + k, clave: "5938264" });
     ck = ck && ck.then ? await ck : ck;
     otros.push(ck.id);
   }
@@ -287,12 +287,12 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   //     y su sesión abierta en otro equipo queda marcada como eliminada (la pantalla la cierra)
   var TRAB = nuevoEquipo("Teléfono del cajero");
   await listos([TRAB]);
-  var rutT = rut(15937264), trab = await PC.DB.guardarTrabajador(nid, { nombre: "Pedro Cajero", rut: rutT, correo: "pedro.cajero@prueba.test", perfil: "cajero", permisos: ["ventas.registrar"] }, "ClaveCajero1");
+  var rutT = rut(15937264), trab = await PC.DB.guardarTrabajador(nid, { nombre: "Pedro Cajero", rut: rutT, correo: "pedro.cajero@prueba.test", perfil: "cajero", permisos: ["ventas.registrar"] }, "6049375");
   PC.DB.guardarFichaCajero(nid, { nombre: "Pedro Cajero", rut: rutT, cargo: "Cajero", horarios: [] });
   try { PC.DB.abrirTurnoTrabajo(nid, "Ana Prueba", [{ id: "ADMIN", nombre: "Ana Prueba" }, { id: trab.id, nombre: "Pedro Cajero" }]); } catch (e) { PC.DB.activosDelTurno(nid, [{ id: "ADMIN", nombre: "Ana Prueba" }, { id: trab.id, nombre: "Pedro Cajero" }]); }
   PC.DB.guardarDatoNegocio(nid, "puestos", [{ id: "PV2-x", n: 2, cajero: "Pedro Cajero", trabajadorId: trab.id, desde: new Date().toISOString(), fondo: 0, reservas: {} }]);
   await esp(LATENCIA * 14);
-  try { await TRAB.DB.iniciarSesion(trab.id, "ClaveCajero1"); } catch (e) {}
+  try { await TRAB.DB.iniciarSesion(rutT, "6049375"); } catch (e) {}
   ok("El cajero entra con su cuenta en su teléfono", !!(TRAB.DB.trabajadorSesion() && TRAB.DB.trabajadorSesion().id === trab.id));
   var errCaja = ""; try { PC.DB.cambiarEstadoTrabajador(nid, trab.id, "eliminar"); } catch (e) { errCaja = e.message; }
   ok("Con la caja abierta no se puede eliminar al cajero (primero su arqueo)", /caja abierta/.test(errCaja), errCaja || "se eliminó igual");

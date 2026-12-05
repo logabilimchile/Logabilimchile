@@ -540,13 +540,13 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   <dialog id="dlg-negocio">
     <form method="dialog" id="form-negocio" novalidate>
       <h2>Agregar negocio</h2>
-      <p class="sub" style="margin:0">El ID (RNEG + 6 números) se asigna solo. El administrador del negocio ingresa con ese ID y la clave.</p>
+      <p class="sub" style="margin:0">El ID (7 números, de uso interno) se asigna solo. El administrador del negocio ingresa con su RUT y la clave de 7 números.</p>
       <div class="rejilla">
         <div class="campo"><label>Nombre del administrador del negocio</label><input name="nombre" required></div>
         <div class="campo"><label>RUT del administrador del negocio</label><input name="rut" placeholder="12.345.678-9" required></div>
         <div class="campo"><label>Correo</label><input name="correo" type="email" required></div>
         <div class="campo"><label>Teléfono</label><input name="telefono" required></div>
-        <div class="campo"><label>Clave de acceso (mín. 8)</label><input name="clave" type="text" minlength="8" required></div>
+        <div class="campo"><label>Clave de acceso (7 números)</label><input name="clave" type="text" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" required></div>
         <div class="campo"><label>Nombre del negocio</label><input name="negocio" required></div>
         <div class="campo"><label>RUT del negocio</label><input name="rutNegocio" placeholder="76.123.456-7" required></div>
         <div class="campo"><label>Rubro</label><select name="rubro"><option>Almacén o minimarket</option><option>Verdulería o frutería</option><option>Carnicería o pescadería</option><option>Panadería o pastelería</option><option>Ferretería</option><option>Farmacia o perfumería</option><option>Librería o papelería</option><option>Otro</option></select></div>
@@ -885,7 +885,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
     var v = valores(this), boton = this.querySelector('button[type="submit"]');
     var falta = ["negocio", "nombre", "apellido", "rut", "correo", "telefono"].filter(function (k) { return !v[k]; });
     if (falta.length) { $("err-cliente").textContent = "Completa todos los campos obligatorios."; return; }
-    if (v.clave && v.clave.length < 8) { $("err-cliente").textContent = "La clave debe tener al menos 8 caracteres."; return; }
+    if (v.clave && window.CREDI_DB.problemaClave(v.clave)) { $("err-cliente").textContent = window.CREDI_DB.problemaClave(v.clave); return; }
     var cliente;
     try {
       cliente = window.CREDI_DB.guardarClienteDeNegocio(v.negocio, {
@@ -1235,7 +1235,7 @@ html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
   $("chat-ficha").addEventListener("click", function () {
     var c = window.CREDI_DB.listarConversaciones().filter(function (x) { return x.id === convActual; })[0];
     if (!c) return;
-    fichaAbierta = { tipo: /^RNEG/.test(c.cuenta) ? "negocio" : "cliente", id: c.cuenta };
+    fichaAbierta = { tipo: /^(RNEG|d)/.test(c.cuenta) ? "negocio" : "cliente", id: c.cuenta };
     $("ficha-form").hidden = true; $("dlg-ficha").showModal(); pintarFicha();
   });
   $("chat-hilo").addEventListener("click", function (e) {

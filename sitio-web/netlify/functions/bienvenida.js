@@ -29,7 +29,7 @@ exports.handler = async (event) => {
   try { p = JSON.parse(event.body || "{}"); } catch (e) { return respuesta(400, { error: "Solicitud inválida." }); }
   const tipo = ["negocio", "cliente", "cliente-negocio"].includes(p.tipo) ? p.tipo : "";
   const id = String(p.id || "").toUpperCase(), negocioId = String(p.negocioId || "").toUpperCase();
-  if (!tipo || !(tipo === "negocio" ? /^RNEG\d{6}$/ : /^C\d{6}$/).test(id) || (tipo === "cliente-negocio" && !/^RNEG\d{6}$/.test(negocioId))) return respuesta(400, { error: "Solicitud inválida." });
+  if (!tipo || !(tipo === "negocio" ? /^[1-9]\d{6}$/ : /^C\d{6}$/).test(id) || (tipo === "cliente-negocio" && !/^[1-9]\d{6}$/.test(negocioId))) return respuesta(400, { error: "Solicitud inválida." });
   if (!activo()) return respuesta(503, { error: "El correo de bienvenida aún no está activado en el servidor." });
   try {
     let d;

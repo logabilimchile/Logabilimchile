@@ -113,18 +113,38 @@
       <h2>Acceso para negocios</h2>
 
       <div class="campo">
-        <label for="negocio-id">ID del negocio, RUT o ID de trabajador</label>
-        <input type="text" id="negocio-id" name="negocio_id" placeholder="RNEG123456 o 12.345.678-9" inputmode="text" autocomplete="username" required>
-        <p class="campo-ayuda" id="negocio-id-ayuda">Usa el ID de tu negocio o tu RUT, más tu clave. Si eres trabajador, usa tu ID de trabajador (TR…) y tu clave.</p>
+        <label for="negocio-id">RUT</label>
+        <input type="text" id="negocio-id" name="negocio_id" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" maxlength="12" autocomplete="username" required>
+        <p class="campo-ayuda" id="negocio-id-ayuda">Ingresa con tu RUT y tu clave de 7 números. Si eres trabajador, usa tu propio RUT.</p>
       </div>
 
       <div class="campo">
         <label for="negocio-clave">Clave de acceso</label>
         <div class="campo-clave">
-          <input type="password" id="negocio-clave" name="clave" autocomplete="current-password" required>
+          <input type="password" id="negocio-clave" name="clave" inputmode="numeric" placeholder="Clave numérica de 7 dígitos" autocomplete="current-password" required>
           <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
         </div>
+        <a class="olvido" href="#" data-clave-letras>¿Tu clave antigua tiene letras?</a>
         <a class="olvido" href="#olvido-clave" data-pagina="olvido-clave">¿Olvidaste tu clave?</a>
+      </div>
+
+      <!-- (04-dic-2026) Cuenta con clave antigua (no es de 7 números): crea la nueva aquí mismo y entra (js/saludo.js) -->
+      <div class="clave-renovar" hidden>
+        <p class="campo-ayuda">Desde ahora las claves son de 7 números, sin el mismo número 3 veces seguidas (444) ni 3 en escalera (345 o 543). Crea tu clave nueva:</p>
+        <div class="campo">
+          <label for="negocio-clave-nueva">Clave nueva</label>
+          <div class="campo-clave">
+            <input type="password" id="negocio-clave-nueva" name="clave_nueva" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password">
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="negocio-clave-nueva2">Repetir clave nueva</label>
+          <div class="campo-clave">
+            <input type="password" id="negocio-clave-nueva2" name="clave_nueva2" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password">
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
       </div>
 
       <!-- (02-dic-2026, punto 8) Sin marcar, la sesión se cierra al salir del navegador; en la app no se muestra (js/saludo.js) -->
@@ -140,18 +160,38 @@
       <h2>Acceso para clientes</h2>
 
       <div class="campo">
-        <label for="cliente-id">ID de cliente o RUT</label>
-        <input type="text" id="cliente-id" name="identificador" placeholder="C123456 o 12.345.678-9" autocomplete="username" required>
-        <p class="campo-ayuda">Usa tu ID de cliente o tu RUT, más tu clave.</p>
+        <label for="cliente-id">RUT</label>
+        <input type="text" id="cliente-id" name="identificador" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" maxlength="12" autocomplete="username" required>
+        <p class="campo-ayuda">Ingresa con tu RUT y tu clave de 7 números.</p>
       </div>
 
       <div class="campo">
         <label for="cliente-clave">Clave de acceso</label>
         <div class="campo-clave">
-          <input type="password" id="cliente-clave" name="clave" autocomplete="current-password" required>
+          <input type="password" id="cliente-clave" name="clave" inputmode="numeric" placeholder="Clave numérica de 7 dígitos" autocomplete="current-password" required>
           <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
         </div>
+        <a class="olvido" href="#" data-clave-letras>¿Tu clave antigua tiene letras?</a>
         <a class="olvido" href="#olvido-clave" data-pagina="olvido-clave">¿Olvidaste tu clave?</a>
+      </div>
+
+      <!-- (04-dic-2026) Cuenta con clave antigua (no es de 7 números): crea la nueva aquí mismo y entra (js/saludo.js) -->
+      <div class="clave-renovar" hidden>
+        <p class="campo-ayuda">Desde ahora las claves son de 7 números, sin el mismo número 3 veces seguidas (444) ni 3 en escalera (345 o 543). Crea tu clave nueva:</p>
+        <div class="campo">
+          <label for="cliente-clave-nueva">Clave nueva</label>
+          <div class="campo-clave">
+            <input type="password" id="cliente-clave-nueva" name="clave_nueva" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password">
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="cliente-clave-nueva2">Repetir clave nueva</label>
+          <div class="campo-clave">
+            <input type="password" id="cliente-clave-nueva2" name="clave_nueva2" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password">
+            <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
+          </div>
+        </div>
       </div>
 
       <!-- (02-dic-2026, punto 8) Sin marcar, la sesión se cierra al salir del navegador; en la app no se muestra (js/saludo.js) -->
@@ -291,7 +331,7 @@
               <div class="campo">
                 <label for="rn-id">ID de tu cuenta</label>
                 <input type="text" id="rn-id" name="id" readonly tabindex="-1" class="campo-id" aria-describedby="rn-id-ayuda">
-                <span class="reg-ayuda" id="rn-id-ayuda">Se asigna automáticamente y es único. Guárdalo: lo necesitas para ingresar.</span>
+                <span class="reg-ayuda" id="rn-id-ayuda">Se asigna automáticamente y es único. Es de uso interno: para ingresar usarás tu RUT y tu clave.</span>
               </div>
               <div class="campo">
                 <label for="rn-nombre">Nombre completo</label>
@@ -299,7 +339,7 @@
               </div>
               <div class="campo">
                 <label for="rn-rut">RUT</label>
-                <input type="text" id="rn-rut" name="rut" placeholder="12.345.678-9" autocomplete="off" required>
+                <input type="text" id="rn-rut" name="rut" class="campo-rut" placeholder="Ej: 12.345.678-5" maxlength="12" autocomplete="off" required>
               </div>
               <div class="reg-acciones">
                 <button type="submit">Continuar</button>
@@ -327,15 +367,15 @@
               <div class="campo">
                 <label for="rn-clave">Clave de acceso</label>
                 <div class="campo-clave">
-                  <input type="password" id="rn-clave" name="clave" minlength="8" autocomplete="new-password" required>
+                  <input type="password" id="rn-clave" name="clave" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
-                <span class="reg-ayuda">Mínimo 8 caracteres.</span>
+                <span class="reg-ayuda">7 números. Sin el mismo número 3 veces seguidas (444) ni 3 en escalera (345 o 543).</span>
               </div>
               <div class="campo">
                 <label for="rn-clave2">Repetir clave</label>
                 <div class="campo-clave">
-                  <input type="password" id="rn-clave2" name="clave2" autocomplete="new-password" required>
+                  <input type="password" id="rn-clave2" name="clave2" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
               </div>
@@ -367,7 +407,7 @@
               <p class="reg-ayuda g-nota" id="rcl-google-nota" hidden></p>
               <div class="campo">
                 <label for="rcl-negocio">ID del negocio</label>
-                <input type="text" id="rcl-negocio" name="negocio_id" placeholder="Ej: RNEG123456" maxlength="10" pattern="[Rr][Nn][Ee][Gg][0-9]{6}" autocomplete="off" required>
+                <input type="text" id="rcl-negocio" name="negocio_id" placeholder="Ej: 4827153" inputmode="numeric" maxlength="7" pattern="[1-9][0-9]{6}" autocomplete="off" required>
               </div>
               <div class="campo">
                 <label for="rcl-negocio-nombre">Nombre del negocio</label>
@@ -383,7 +423,7 @@
               <legend>Tus datos personales</legend>
               <div class="campo">
                 <label for="reg-cli-rut">RUT</label>
-                <input type="text" id="reg-cli-rut" name="rut" placeholder="12.345.678-9" autocomplete="off" required>
+                <input type="text" id="reg-cli-rut" name="rut" class="campo-rut" placeholder="Ej: 12.345.678-5" maxlength="12" autocomplete="off" required>
                 <span class="reg-ayuda" id="reg-cli-aviso" aria-live="polite">Escribe el ID de tu negocio y tu RUT. Si el negocio ya te registró, completamos tus datos; si no, escríbelos tú y quedas como su cliente.</span>
               </div>
               <div class="campo">
@@ -419,15 +459,15 @@
               <div class="campo">
                 <label for="rc-clave">Clave de acceso</label>
                 <div class="campo-clave">
-                  <input type="password" id="rc-clave" name="clave" minlength="8" autocomplete="new-password" required>
+                  <input type="password" id="rc-clave" name="clave" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
-                <span class="reg-ayuda">Mínimo 8 caracteres.</span>
+                <span class="reg-ayuda">7 números. Sin el mismo número 3 veces seguidas (444) ni 3 en escalera (345 o 543).</span>
               </div>
               <div class="campo">
                 <label for="rc-clave2">Repetir clave</label>
                 <div class="campo-clave">
-                  <input type="password" id="rc-clave2" name="clave2" autocomplete="new-password" required>
+                  <input type="password" id="rc-clave2" name="clave2" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
               </div>
@@ -473,7 +513,8 @@
           <button type="button" class="perfil-volver" id="perfil-volver" aria-label="Cerrar el menú y volver" title="Volver">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
           </button>
-          <div class="perfil-marca">
+          <!-- (04-dic-2026) data-bajo-barras: en la app, con el menú abierto, el cielo estrellado sigue detrás de la franja del reloj -->
+          <div class="perfil-marca" data-bajo-barras>
             <div class="perfil-logo-marca" role="img" aria-label="Logabilim"></div>
           </div>
           <p class="perfil-rol" id="perfil-rol-texto">Cuenta de negocio</p>

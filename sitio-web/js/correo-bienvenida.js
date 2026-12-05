@@ -24,7 +24,7 @@
       p.mensaje = "Tu cuenta de administrador de negocio quedó creada. Desde ahora podrás registrar tus ventas, llevar los fiados y los cupos de tus clientes, controlar tu inventario y cuadrar tu caja, todo en un solo lugar.";
       p.tipo_cuenta = "Administrador de negocio";
       p.detalle_et = "Primer paso"; p.detalle = "Registrar los datos de tu negocio al ingresar";
-      p.paso1 = "Ingresa con tu ID de cuenta (o tu RUT) y tu clave.";
+      p.paso1 = "Ingresa con tu RUT y tu clave de 7 números.";
       p.paso2 = "Registra tu negocio: nombre, RUT, giro del SII, dirección y logo.";
       p.paso3 = "Agrega tus productos y a tus clientes, y abre tu primera caja.";
       p.boton_texto = "Ingresar a mi cuenta"; p.enlace = base + "/";
@@ -34,7 +34,7 @@
       p.mensaje = "Activaste tu cuenta de cliente en Logabilim" + (d.negocio ? " con " + d.negocio : "") + ". Desde ahora puedes revisar lo que debes, tus pagos y tu cupo de compras, siempre al día y sin sorpresas.";
       p.tipo_cuenta = "Cliente";
       p.detalle_et = "Negocio de confianza"; p.detalle = d.negocio || "—";
-      p.paso1 = "Ingresa con tu ID de cliente (o tu RUT) y tu clave.";
+      p.paso1 = "Ingresa con tu RUT y tu clave de 7 números.";
       p.paso2 = "Revisa tu estado de deuda, tus cuotas y tu cupo disponible.";
       p.paso3 = "Pide productos para retirar en el local y paga en efectivo al retirar.";
       p.boton_texto = "Ver mi cuenta"; p.enlace = base + "/";

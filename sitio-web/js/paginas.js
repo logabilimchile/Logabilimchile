@@ -32,9 +32,9 @@
   var AYUDA = [
     { cat: "Primeros pasos", ico: "🚀", rol: "todos", items: [
       ["¿Qué es Logabilim?", "Una plataforma para que los negocios de barrio lleven el registro de sus clientes, ventas, inventario y fiado (Crédito F), y para que cada cliente vea en su perfil cuánto debe, su cupo y sus pagos."],
-      ["¿Cómo registro mi negocio?", "En el inicio toca «Registrar», completa los datos del negocio y del administrador del negocio, y crea tu clave. Al terminar recibirás tu ID de negocio (RNEG…), que es el que usan tus clientes para vincularse."],
+      ["¿Cómo registro mi negocio?", "En el inicio toca «Registrar», completa los datos del negocio y del administrador del negocio, y crea tu clave. Al terminar recibirás tu ID de negocio (7 números, de uso interno), que es el que usan tus clientes para vincularse."],
       ["¿Cómo me registro como cliente?", "Pídele a tu negocio su ID (es obligatorio). En «Registrar» → Cliente escribe ese ID y tu RUT. Si el negocio ya te había registrado, tus datos se completan solos; si no, los escribes tú y quedas como su cliente."],
-      ["¿Con qué ingreso?", "Negocio: ID del negocio o RUT del administrador del negocio, más tu clave. Cliente: ID de cliente o RUT, más tu clave. La sesión dura hasta que la cierres o pasen 3 días sin entrar."]
+      ["¿Con qué ingreso?", "Negocio: tu RUT (el del administrador o, si eres trabajador, el tuyo) y tu clave de 7 números. Cliente: tu RUT y tu clave de 7 números. El ID del negocio es interno y no sirve para ingresar. La sesión dura hasta que la cierres o pasen 3 días sin entrar."]
     ] },
     { cat: "Clientes y fiado", ico: "👥", rol: "negocio", items: [
       ["¿Cómo registro a un cliente?", "En el menú «Registrar cliente» completa sus datos, elige el cupo inicial y haz que firme el contrato en dos pasos (1. su RUT y 2. su firma digital en pantalla). El cupo firmado queda como base del contrato."],
@@ -140,7 +140,7 @@
   function paginaInstructivo() {
     return '<div class="pg-grid dos">' +
       '<section class="pg-card pg-panel"><header class="pg-card-cab"><span class="pg-ico">' + ico("negocio") + '</span><h2>Si eres un negocio</h2><span class="pg-cuenta">9 pasos</span></header><ol class="pg-pasos">' +
-        '<li><b>Registra tu negocio</b> desde «Registrar» y guarda tu ID (RNEG…).</li>' +
+        '<li><b>Registra tu negocio</b> desde «Registrar» y guarda tu ID (7 números). Para ingresar usarás tu RUT y tu clave de 7 números.</li>' +
         '<li><b>Completa Mi negocio</b>: foto o logo, rubro, horario, dirección y contacto.</li>' +
         '<li><b>Define tus Condiciones de pago diferido</b>: montos de cupo, cuotas, periodos y días de gracia.</li>' +
         '<li><b>Carga tu Inventario</b> con SKU, valor y stock.</li>' +
@@ -505,7 +505,7 @@
     function pantallaBuscar() {
       paso(1); cuenta = null;
       panel.innerHTML = '<form id="rec-f1" novalidate><label for="rec-dato">ID, RUT o correo de tu cuenta</label>' +
-        '<div class="rec-fila"><input id="rec-dato" autocomplete="username" placeholder="Ej: RNEG123456, C123456, 12.345.678-9 o tu correo"><button type="submit" class="rec-btn">Buscar mi cuenta</button></div>' +
+        '<div class="rec-fila"><input id="rec-dato" autocomplete="username" placeholder="Ej: 12.345.678-5 o tu correo"><button type="submit" class="rec-btn">Buscar mi cuenta</button></div>' +
         '<p class="rec-msg" role="status"></p></form>' +
         '<p class="rec-nota">¿Ya tienes un código de recuperación? <button type="button" class="rec-link" id="rec-tengo">Ingrésalo aquí</button></p>';
       panel.querySelector("#rec-f1").addEventListener("submit", function (e) {
@@ -606,20 +606,21 @@
     function pantallaClave(codigo, v) {
       paso(3); codigoOk = codigo;
       panel.innerHTML = '<p class="rec-cuenta">Verificado: ' + (v.tipo === "negocio" ? "Negocio" : "Cliente") + ' <b>' + escR(v.nombre) + '</b> · ' + escR(v.cuentaId) + '</p>' +
-        '<form id="rec-f3" novalidate><label for="rec-c1">Clave nueva</label><div class="rec-fila"><input id="rec-c1" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres">' +
+        '<form id="rec-f3" novalidate><label for="rec-c1">Clave nueva</label><div class="rec-fila"><input id="rec-c1" type="password" autocomplete="new-password" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos">' +
         '<button type="button" class="rec-link" id="rec-ver">Mostrar</button></div><div class="rec-fuerza"><i id="rec-barra"></i></div><small class="rec-fuerza-t" id="rec-fuerza-t"></small>' +
-        '<label for="rec-c2">Repite la clave nueva</label><input id="rec-c2" type="password" autocomplete="new-password">' +
+        '<label for="rec-c2">Repite la clave nueva</label><input id="rec-c2" type="password" autocomplete="new-password" inputmode="numeric" maxlength="7">' +
         '<p class="rec-msg" role="status"></p><button type="submit" class="rec-btn ancho">Guardar clave nueva</button></form>';
       var c1 = panel.querySelector("#rec-c1"), c2 = panel.querySelector("#rec-c2");
       panel.querySelector("#rec-ver").addEventListener("click", function () { var t = c1.type === "password" ? "text" : "password"; c1.type = c2.type = t; this.textContent = t === "text" ? "Ocultar" : "Mostrar"; });
       c1.addEventListener("input", function () {
-        var s = c1.value, p = (s.length >= 8) + (s.length >= 12) + /[A-Z]/.test(s) + /[0-9]/.test(s) + /[^A-Za-z0-9]/.test(s);
-        var n = ["Muy débil", "Débil", "Aceptable", "Buena", "Fuerte", "Muy fuerte"][p];
-        panel.querySelector("#rec-barra").style.width = (p / 5 * 100) + "%"; panel.querySelector("#rec-barra").className = "f" + p; panel.querySelector("#rec-fuerza-t").textContent = s ? "Seguridad: " + n : "";
+        // (04-dic-2026) Solo números (máximo 7); se avisa si no cumple la regla de las claves
+        c1.value = c1.value.replace(/\D/g, "").slice(0, 7);
+        var s = c1.value, mal = s ? db.problemaClave(s) : "", p = !s ? 0 : mal ? 1 : 5;
+        panel.querySelector("#rec-barra").style.width = (p / 5 * 100) + "%"; panel.querySelector("#rec-barra").className = "f" + p; panel.querySelector("#rec-fuerza-t").textContent = s ? (mal || "La clave cumple la regla.") : "";
       });
       panel.querySelector("#rec-f3").addEventListener("submit", function (e) {
         e.preventDefault();
-        if (c1.value.length < 8) return msg("La clave debe tener al menos 8 caracteres.");
+        if (db.problemaClave(c1.value)) return msg(db.problemaClave(c1.value));
         if (c1.value !== c2.value) return msg("Las dos claves no son iguales.");
         var b = this.querySelector('[type="submit"]'); b.disabled = true; msg("Guardando…", true);
         db.restablecerClave(codigoOk, c1.value).then(function (r) {

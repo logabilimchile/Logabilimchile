@@ -83,6 +83,8 @@
     var form = contenedor.closest("form");
     var c1 = form.querySelector('input[name="clave"]');
     var c2 = form.querySelector('input[name="clave2"]');
+    // (04-dic-2026) Clave de 7 números, sin 3 iguales seguidos ni 3 en escalera (regla en CREDI_DB.problemaClave)
+    if (c1 && contenedor.contains(c1) && window.CREDI_DB && window.CREDI_DB.problemaClave) c1.setCustomValidity(c1.value ? window.CREDI_DB.problemaClave(c1.value) : "");
     if (c1 && c2 && contenedor.contains(c2)) {
       c2.setCustomValidity(c1.value !== c2.value ? "Las claves no coinciden" : "");
     }
@@ -115,6 +117,8 @@
       if (e.target.name === "clave" || e.target.name === "clave2") {
         var c2 = f.querySelector('input[name="clave2"]');
         if (c2) c2.setCustomValidity("");
+        if (e.target.name === "clave") e.target.setCustomValidity("");
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 7);   // solo números, máximo 7
       }
       if (e.target.name === "rut" || e.target.name === "rut_negocio") e.target.setCustomValidity("");
       if (f === formNegocio) errorNegocio.textContent = "";
@@ -148,7 +152,7 @@
   var nombreNegocioCli = document.getElementById("rcl-negocio-nombre");
   function autocompletar() {
     var idNeg = formCliente.elements.negocio_id.value;
-    nombreNegocioCli.value = /^RNEG\d{6}$/i.test(idNeg.trim())
+    nombreNegocioCli.value = window.CREDI_DB.esIdNegocio(idNeg.trim())
       ? (window.CREDI_DB.nombreNegocio(idNeg) || "No existe un negocio con ese ID")
       : "";
     var d = window.CREDI_DB.datosParaRegistro(idNeg, formCliente.elements.rut.value);
@@ -166,11 +170,11 @@
     // (30-nov-2026) Ya no hace falta que el negocio te registre antes: con su ID (obligatorio) te registras tú y quedas
     // como su cliente. Si el negocio ya te había registrado, tus datos se completan solos (arriba).
     var rut = formCliente.elements.rut.value, rutOk = window.CREDI_DB.rutValido(rut);
-    var idOk = /^RNEG\d{6}$/i.test(idNeg.trim()) && !!window.CREDI_DB.nombreNegocio(idNeg);
+    var idOk = window.CREDI_DB.esIdNegocio(idNeg.trim()) &&!!window.CREDI_DB.nombreNegocio(idNeg);
     var mal = "", nuevo = rutOk && idOk && !d ? "Te registrarás como cliente nuevo de " + window.CREDI_DB.nombreNegocio(idNeg) + ". Completa tus datos: el negocio te verá en su lista de clientes." : "";
     avisoCliente.classList.toggle("reg-aviso-mal", !!mal || !!(d && d.yaTieneCuenta));
     avisoCliente.textContent = mal || nuevo || (d && d.yaTieneCuenta
-      ? "Ya tienes una cuenta. Ingresa con tu ID de cliente o RUT y tu clave."
+      ? "Ya tienes una cuenta. Ingresa con tu RUT y tu clave."
       : AVISO_INICIAL);
   }
   formCliente.elements.rut.addEventListener("input", autocompletar);
@@ -186,7 +190,7 @@
   var campoId = document.getElementById("rn-id");
   var errorNegocio = document.getElementById("rn-error");
   var idRegistrado = document.getElementById("registro-id");
-  // Cada formulario nuevo recibe un ID único RNEG + 6 números
+  // Cada formulario nuevo recibe un ID único de 7 números (interno: no sirve para ingresar)
   function asignarId() {
     try { campoId.value = window.CREDI_DB.nuevoIdNegocio(); }
     catch (err) { campoId.value = ""; errorNegocio.textContent = err.message; }

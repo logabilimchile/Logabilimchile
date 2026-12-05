@@ -28,7 +28,7 @@ const MAX_IP = 10;           // envíos por dispositivo (IP) cada 15 minutos
 const MAX_INTENTOS_IP = 20;  // códigos probados por dispositivo cada 15 minutos (frena adivinar códigos)
 
 const correoActivo = () => !!(N.env("EMAILJS_PRIVATE") && N.env("EMAILJS_SERVICE") && N.env("EMAILJS_TEMPLATE") && N.env("EMAILJS_PUBLIC"));
-const ID_OK = { negocio: /^RNEG\d{6}$/, cliente: /^C\d{6}$/ };
+const ID_OK = { negocio: /^[1-9]\d{6}$/, cliente: /^C\d{6}$/ };   // ID del negocio: 7 números (04-dic-2026)
 class Falla extends Error { constructor(estado, texto) { super(texto); this.estado = estado; } }
 
 // ---------- Límites por cuenta y por dispositivo (netlify/nube-servidor.js) ----------
@@ -131,7 +131,12 @@ async function verificar(event, codigo) {
 }
 async function restablecer(event, codigo, clave) {
   clave = String(clave || "");
-  if (clave.length < 8) throw new Falla(400, "La clave nueva debe tener al menos 8 caracteres.");
+  // (04-dic-2026) Misma regla que js/db.js (problemaClave): 7 números, sin 3 iguales seguidos ni 3 en escalera
+  if (!/^\d{7}$/.test(clave)) throw new Falla(400, "La clave debe tener exactamente 7 números (sin letras ni espacios).");
+  for (let i = 2; i < 7; i++) {
+    const x = +clave[i - 2], y = +clave[i - 1], z = +clave[i];
+    if ((x === y && y === z) || (y - x === 1 && z - y === 1) || (x - y === 1 && y - z === 1)) throw new Falla(400, "La clave no puede tener el mismo número 3 veces seguidas ni 3 números en escalera (" + clave.slice(i - 2, i + 1) + ").");
+  }
   await frenarIp(event, "IPV", MAX_INTENTOS_IP);
   const { docId, x, c } = await leerCodigo(codigo);
   const ahora = new Date().toISOString(), nueva = N.nuevaClave(clave);

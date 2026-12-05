@@ -41,7 +41,7 @@ async function credencial(p) {
   const id = String(p.id || "").toUpperCase();
   switch (p.tipo) {
     case "negocio": {
-      if (!/^RNEG\d{6}$/.test(id)) throw MAL();
+      if (!/^[1-9]\d{6}$/.test(id)) throw MAL();   // ID del negocio: 7 números (04-dic-2026)
       const n = await N.leerDoc("negocios", id);
       if (!n || !n.clave || n.estado === "eliminado" || !N.claveCorrecta(p.clave, n.clave)) throw MAL();
       n.id = id;
@@ -49,7 +49,7 @@ async function credencial(p) {
     }
     case "trabajador": {
       const nid = String(p.negocioId || "").toUpperCase();
-      if (!/^RNEG\d{6}$/.test(nid)) throw MAL();
+      if (!/^[1-9]\d{6}$/.test(nid)) throw MAL();
       const n = await N.leerDoc("negocios", nid), t = n && (n.cuentasEquipo || []).filter((y) => y.id === id)[0];
       if (!t || !t.clave || t.estado === "suspendida" || !N.claveCorrecta(p.clave, t.clave)) throw MAL();
       return { uid: "tr-" + id, claims: { negocio: nid, rol: "trabajador", trabajador: id } };

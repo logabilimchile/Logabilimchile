@@ -2041,13 +2041,13 @@
       '<p class="db-sub">Protege tu cuenta: tu clave de acceso y ' + (c.tipo === "cliente" ? 'la firma con huella para autorizar tus compras fiadas.' : 'tu huella para confirmar las acciones del administrador sin escribir la clave.') + '</p></div></div>' +
       '<p class="vt-msg ok" id="seg-ok" role="status" hidden></p>';
     h += '<div class="seg-bloque" id="seg-clave"><div class="hu-cab"><span class="hu-ico" aria-hidden="true">🔑</span><div><h3>Clave de acceso</h3>' +
-      '<p class="db-sub">Modifícala cuando lo necesites (no cuenta para el límite de 3 cambios al mes de tus datos). Usa al menos 8 caracteres y no la compartas con nadie.' +
+      '<p class="db-sub">Modifícala cuando lo necesites (no cuenta para el límite de 3 cambios al mes de tus datos). Debe tener ${REGLA}. No la compartas con nadie.' +
       (c.claveCambiadaEn ? ' Último cambio: ' + fechaHora(new Date(c.claveCambiadaEn)) + '.' : '') + '</p></div></div>' +
       (!segClaveAbierta ? '<div class="mdl-acc"><button type="button" class="rc-sec permitir" id="seg-clave-btn">Cambiar clave</button></div>'
         : '<form class="mdl-form permitir seg-form" id="seg-clave-form" novalidate><div class="mdl-grid">' +
             '<div class="campo"><label for="seg-actual">Clave actual</label><input id="seg-actual" type="password" autocomplete="current-password"></div>' +
-            '<div class="campo"><label for="seg-nueva">Nueva clave</label><input id="seg-nueva" type="password" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></div>' +
-            '<div class="campo"><label for="seg-nueva2">Repetir nueva clave</label><input id="seg-nueva2" type="password" autocomplete="new-password"></div></div>' +
+            '<div class="campo"><label for="seg-nueva">Nueva clave</label><input id="seg-nueva" type="password" autocomplete="new-password" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos"></div>' +
+            '<div class="campo"><label for="seg-nueva2">Repetir nueva clave</label><input id="seg-nueva2" type="password" autocomplete="new-password" inputmode="numeric" maxlength="7"></div></div>' +
             '<p class="mdl-error" id="seg-error" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" id="seg-cancelar">Cancelar</button><button type="submit" class="rc-btn">Guardar nueva clave</button></div></form>') +
       '</div>';
     if (!trabajador()) h += bloqueGoogle();
@@ -2068,7 +2068,7 @@
     if (!b) return;
     var err = document.getElementById("seg-g-err"); if (err) err.textContent = "";
     if (b.id === "seg-g-quitar") {
-      if (!confirm("¿Quitar el ingreso con Google? Desde ahora entrarás con tu ID o RUT y tu clave.")) return;
+      if (!confirm("¿Quitar el ingreso con Google? Desde ahora entrarás con tu RUT y tu clave.")) return;
       try { window.CREDI_DB.desvincularGoogle(); } catch (ex) { if (err) err.textContent = ex.message; return; }
       redibujarSeguridad(); return;
     }
@@ -13449,9 +13449,22 @@
         if (id === "resumen" || idsUsados.indexOf(id) >= 0) return "";
         var nombre = a.querySelector("span").textContent, tieneSub = !!bl.querySelector('li[data-padre="' + id + '"]');
         var huerfano = padre && idsUsados.indexOf(padre) >= 0;   // submenú de algo que subió a «Lo más usado»: se ve suelto
-        return '<div class="bm-mf-fila' + (padre && !huerfano ? ' bm-mf-sub' : '') + (a.classList.contains("menu-dev") ? ' bm-mf-dev' : '') + '"' + (padre && !huerfano ? ' data-mf-padre="' + esc(padre) + '" hidden' : '') + '>' +
-          cuadro(a, id, nombre, tieneSub ? '<b class="bm-mf-mas" aria-hidden="true">+' + bl.querySelectorAll('li[data-padre="' + id + '"]').length + '</b>' : '') +
-          (tieneSub ? '<button type="button" class="bm-mf-plegar" data-mf-plegar="' + id + '" aria-expanded="false" aria-label="Mostrar el submenú de ' + esc(nombre) + '">' + icono("chevron") + '</button>' : '') + '</div>';
+        // (04-dic-2026, pedido del dueño) Sin el «+N». Un cuadro con submenú lleva debajo una línea con la flecha al
+        // centro; al tocarla sus submenús bajan en columna justo debajo del cuadro (no al lado) y la misma flecha los recoge.
+        if (padre && !huerfano) return "";   // va dentro de su cuadro padre
+        var nSubs = 0, subs = tieneSub ? [].map.call(bl.querySelectorAll('li[data-padre="' + id + '"]'), function (sl) {
+          var sa = sl.querySelector("a[data-perfil]"); if (!sa) return "";
+          nSubs++;
+          return '<div class="bm-mf-fila bm-mf-sub' + (sa.classList.contains("menu-dev") ? ' bm-mf-dev' : '') + '">' + cuadro(sa, sa.getAttribute("data-perfil"), sa.querySelector("span").textContent) + '</div>';
+        }).join("") : "";
+        // (04-dic-2026, 2.ª ronda, pedido del dueño) La flecha va DENTRO del cuadro, abajo, en una franja delgada azul de
+        // marca. Con un solo submenú, este baja debajo del cuadro (vertical); con varios, se abren en una fila a lo ancho
+        // de la grilla (horizontal), justo bajo la fila del cuadro. Se abre uno a la vez: abrir otro recoge el anterior.
+        var plegar = '<button type="button" class="bm-mf-plegar" data-mf-plegar="' + id + '" aria-expanded="false" aria-label="Mostrar el submenú de ' + esc(nombre) + '">' + icono("chevron") + '</button>';
+        var cajaSubs = '<div class="bm-mf-subs' + (nSubs > 1 ? ' bm-mf-subs-fila' : '') + '" data-mf-padre="' + esc(id) + '"><div>' + subs + '</div></div>';
+        return '<div class="bm-mf-fila' + (subs ? ' bm-mf-con-sub' : '') + (a.classList.contains("menu-dev") ? ' bm-mf-dev' : '') + '">' +
+          (subs ? '<div class="bm-mf-caja">' + cuadro(a, id, nombre) + plegar + '</div>' + (nSubs === 1 ? cajaSubs : '') : cuadro(a, id, nombre)) + '</div>' +
+          (nSubs > 1 ? cajaSubs : '');
       }).join("");
       if (!filas) return "";
       return '<section class="bm-mf-grupo">' + (t && t !== "Inicio" && t !== "Principal" ? '<h3 class="bm-g">' + esc(t) + (pronto ? ' <span class="menu-dev-tag">Pronto</span>' : '') + '</h3>' : '') + '<div class="bm-mf-rej">' + filas + '</div></section>';
@@ -13465,14 +13478,21 @@
       var pl = e.target.closest("[data-mf-plegar]");
       if (pl) {
         var abrir = pl.getAttribute("aria-expanded") !== "true";
-        pl.setAttribute("aria-expanded", String(abrir));
-        m.el.querySelectorAll('[data-mf-padre="' + pl.getAttribute("data-mf-plegar") + '"]').forEach(function (f) { f.hidden = !abrir; });
+        var poner = function (b, si) {
+          b.setAttribute("aria-expanded", String(si));
+          b.setAttribute("aria-label", (si ? "Ocultar" : "Mostrar") + b.getAttribute("aria-label").replace(/^\S+/, ""));
+          var cs = b.closest(".bm-mf-con-sub"); if (cs) cs.classList.toggle("abierto", si);
+          var sb = m.el.querySelector('.bm-mf-subs[data-mf-padre="' + b.getAttribute("data-mf-plegar") + '"]'); if (sb) sb.classList.toggle("abierto", si);
+        };
+        // Uno a la vez: al abrir uno, los demás se recogen
+        if (abrir) m.el.querySelectorAll('[data-mf-plegar][aria-expanded="true"]').forEach(function (o) { if (o !== pl) poner(o, false); });
+        poner(pl, abrir);
         return;
       }
       if (e.target.closest("a[data-perfil], [data-config-abrir]")) setTimeout(m.cerrar, 0);
     });
     // Si la sección abierta es de un submenú, ese submenú aparece desplegado (igual que en el menú)
-    var act = m.el.querySelector('.bm-mf-sub a[aria-current="page"]');
+    var act = m.el.querySelector('.bm-mf-subs a[aria-current="page"]');
     if (act) { var bp = m.el.querySelector('[data-mf-plegar="' + act.closest("[data-mf-padre]").getAttribute("data-mf-padre") + '"]'); if (bp) bp.click(); }
   }
   // ===================== Contenedores plegables en teléfono y tablet (29-nov-2026) =====================
@@ -20133,7 +20153,7 @@
 
   // ---------- Cuentas de empleados ----------
   // (12-nov-2026) Primero se elige el negocio y después se crean sus cuentas: cada cuenta de trabajador sirve para entrar
-  // solo a ese negocio, con su ID de trabajador (TR123456) y su clave, y con los permisos que se le den.
+  // solo a ese negocio, con su RUT y su clave de 7 números (el ID TR123456 es interno), y con los permisos que se le den.
   function negocioCuentas() { return negocioCfg(); }   // (01-dic-2026, punto 16) el mismo negocio elegido arriba
   function cuentasEquipo() { var n = negocioCuentas() || {}; return (n.cuentasEquipo || []).slice(); }
   function cfgCuentas() {
@@ -20157,8 +20177,8 @@
         campo("ce-correo", "Correo", entrada("ce-correo", emp.correo, ' type="email" maxlength="120" autocomplete="off"')) +
         campo("ce-depto", "Departamento", '<select id="ce-depto">' + opciones(DEPARTAMENTOS, emp.departamento) + '</select>') +
         campo("ce-id", "ID de trabajador", entrada("ce-id", /^TR\d{6}$/.test(emp.id || "") ? emp.id : (cfg.idNuevo = cfg.idNuevo || (window.CREDI_DB.reservarIdTrabajador ? window.CREDI_DB.reservarIdTrabajador() : "")) || "Se asigna al guardar", ' readonly tabindex="-1"') +
-          (e === "nuevo" && cfg.idNuevo ? '<p class="campo-ayuda">Este será su ID para entrar: anótalo o entrégaselo ya.</p>' : '')) +
-        campo("ce-clave", e === "nuevo" || !emp.clave ? "Clave de acceso (mínimo 8 caracteres)" : "Nueva clave (vacío = no cambiarla)", '<input type="password" id="ce-clave" autocomplete="new-password" maxlength="64">') +
+          (e === "nuevo" && cfg.idNuevo ? '<p class="campo-ayuda">Es su ID interno. Para entrar usará su RUT y la clave de 7 números.</p>' : '')) +
+        campo("ce-clave", e === "nuevo" || !emp.clave ? "Clave de acceso (7 números)" : "Nueva clave de 7 números (vacío = no cambiarla)", '<input type="password" id="ce-clave" autocomplete="new-password" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos">') +
         campo("ce-perfil", "Permisos predeterminados", '<select id="ce-perfil">' + opciones(Object.keys(PERFILES_PERMISO).map(function (k) { return [k, PERFILES_PERMISO[k].t]; }), emp.perfil || "personalizado") + '</select>', "cfg-ancho") +
         '</div><h5>Permisos por actividad</h5><div class="cfg-permisos">' + PERMISOS.map(function (g) {
           return '<fieldset><legend>' + g[0] + '</legend>' + g[1].map(function (p) { return '<label><input type="checkbox" data-permiso="' + p[0] + '"' + (perm.indexOf(p[0]) >= 0 ? " checked" : "") + '> ' + p[1] + '</label>'; }).join("") + '</fieldset>';

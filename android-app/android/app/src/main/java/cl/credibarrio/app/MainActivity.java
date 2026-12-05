@@ -404,6 +404,10 @@ public class MainActivity extends BridgeActivity {
   private void aplicarColores(int a, int b) {
     // (04-dic-2026) Las barras van transparentes: su color es el fondo de la ventana (o la página, si va debajo)
     colorArriba = a; colorAbajo = b;
+    // (04-dic-2026) La librería del splash, al quitar la pantalla azul, vuelve a poner los colores del tema en las barras:
+    // se dejan transparentes cada vez, para que siempre se vea este fondo (o la página que va debajo).
+    if (getWindow().getStatusBarColor() != Color.TRANSPARENT) getWindow().setStatusBarColor(Color.TRANSPARENT);
+    if (getWindow().getNavigationBarColor() != Color.TRANSPARENT) getWindow().setNavigationBarColor(Color.TRANSPARENT);
     android.view.View d = getWindow().getDecorView();
     if (d.getBackground() != fondoBarras) d.setBackground(fondoBarras); else fondoBarras.invalidateSelf();
   }

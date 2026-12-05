@@ -5052,24 +5052,51 @@ html body .mdl .bm-mf-a > i:not(#_) { display: grid; place-items: center; flex: 
 html body .mdl .bm-mf-a svg:not(#_) { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 html body .mdl .bm-mf-a:active:not(#_) { transform: scale(.97); background: #F7F9FC; }
 html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { border-color: rgba(var(--marca-rgb), .35); background: rgba(var(--marca-rgb), .06); color: var(--marca); font-weight: 650; }
-html body .mdl .bm-mf-mas:not(#_) { position: absolute; top: 8px; left: 8px; padding: 1px 6px; border-radius: 999px; background: #F1F2F7; color: #66708C; font-size: .625rem; font-weight: 600; }
 html body .mdl .bm-mf-sub .bm-mf-a:not(#_) { min-height: 84px; border-style: dashed; background: #FAFBFD; }
 html body .mdl .bm-mf-sub .bm-mf-a > i:not(#_) { width: 34px; height: 34px; background: transparent; }
 html body .mdl .bm-mf-dev .bm-mf-a:not(#_) { opacity: .45; cursor: not-allowed; }
-html body .mdl .bm-mf-plegar:not(#_) { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 10px; background: none; color: #8A93AD; cursor: pointer; }
-html body .mdl .bm-mf-plegar svg:not(#_) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(90deg); transition: transform .2s ease; }
-html body .mdl .bm-mf-plegar[aria-expanded="true"]:not(#_) { color: var(--marca); }
+/* (04-dic-2026, pedido del dueño) Sin el «+N». Un cuadro con submenú (bm-mf-con-sub) es una columna: el cuadro, sus
+   submenús plegados y abajo una línea con la flecha al centro. Al tocarla los submenús bajan uno debajo del otro (no
+   al lado) y la flecha gira hacia arriba para recogerlos. Los cuadros se alinean arriba para que abrir una columna no
+   estire a sus vecinos de la misma fila. */
+html body .mdl .bm-mf .bm-mf-rej:not(#_) { align-items: start; }
+html body .mdl .bm-mf .bm-mf-fila > .bm-mf-a:not(#_) { min-height: 112px; }
+html body .mdl .bm-mf-con-sub:not(#_) { flex-direction: column; }
+html body .mdl .bm-mf-con-sub > .bm-mf-a:not(#_) { flex: none; }
+html body .mdl .bm-mf-subs:not(#_) { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1); }
+html body .mdl .bm-mf-subs > div:not(#_) { display: grid; gap: 8px; min-height: 0; overflow: hidden; }
+html body .mdl .bm-mf-con-sub.abierto .bm-mf-subs:not(#_) { grid-template-rows: 1fr; }
+html body .mdl .bm-mf-con-sub.abierto .bm-mf-subs > div:not(#_) { padding-top: 8px; }
+html body .mdl .bm-mf-subs .bm-mf-fila > .bm-mf-a:not(#_) { min-height: 92px; }
+html body .mdl .bm-mf-con-sub:not(.abierto) .bm-mf-subs:not(#_) { visibility: hidden; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), visibility 0s .26s; }
+/* (04-dic-2026, 2.ª ronda, pedido del dueño) La flecha va dentro del cuadro, abajo, en una franja delgada pintada del azul
+   del logo (bm-mf-caja envuelve el cuadro y la franja). Un solo submenú baja debajo del cuadro; con varios, se abren en
+   una fila a lo ancho de la grilla (bm-mf-subs-fila) justo bajo la fila del cuadro: «dense» hace que los cuadros
+   vecinos sigan en su fila. Se abre uno a la vez (js/perfil.js). Cerrada, la fila descuenta su separación (margen -8 px). */
+html body .mdl .bm-mf-caja:not(#_) { position: relative; display: flex; min-width: 0; }
+html body .mdl .bm-mf-caja > .bm-mf-a:not(#_):not(#__) { min-height: 112px; padding-bottom: 26px; }
+html body .mdl .bm-mf-plegar:not(#_) { position: absolute; left: 0; right: 0; bottom: 0; display: grid; place-items: center; height: 18px; margin: 0; padding: 0; border: 0;
+  border-radius: 0 0 16px 16px; background: var(--marca); color: #FFFFFF; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html body .mdl .bm-mf-plegar:active:not(#_) { background: #1456BE; }
+html body .mdl .bm-mf-plegar svg:not(#_) { width: 13px; height: 13px; fill: none; stroke: #FFFFFF; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); transition: transform .2s ease; }
 html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(-90deg); }
+html body .mdl .bm-mf-rej:has(> .bm-mf-subs-fila):not(#_) { grid-auto-flow: row dense; }
+html body .mdl .bm-mf-subs-fila:not(#_) { grid-column: 1 / -1; margin-top: -8px; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), margin-top .26s cubic-bezier(.2, .8, .2, 1); }
+html body .mdl .bm-mf-subs-fila.abierto:not(#_) { grid-template-rows: 1fr; margin-top: 0; }
+html body .mdl .bm-mf-subs-fila:not(.abierto):not(#_) { visibility: hidden; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), margin-top .26s cubic-bezier(.2, .8, .2, 1), visibility 0s .26s; }
+html body .mdl .bm-mf-subs-fila > div:not(#_):not(#__) { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 0; }
+@media (max-width: 339px) { html body .mdl .bm-mf-subs-fila > div:not(#_):not(#__) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { html body .mdl .bm-mf-subs:not(#_) { transition: none !important; } }
 /* (04-dic-2026, pedido del dueño) Desde el título hasta el final de «Lo más usado», el cielo estrellado del sitio
    (bm-mf-cielo, de borde a borde de la hoja); lo de abajo sigue en blanco y sus íconos van sin fondo. El título
    «Lo más usado» en plomo; sus cuadros son de vidrio sobre el cielo y cada ícono lleva un fondo como la publicidad
    (degradado azul noche → azul de marca, con un brillo celeste) y el trazo en blanco. */
 html body .mdl.bm-hoja:has(.bm-mf-cielo):not(#_):not(#__):not(#___) { padding-top: 0 !important; }
 html body .mdl .bm-mf-cielo:not(#_) { margin: 0 -22px 20px; padding: 24px 22px 22px; color: #FFFFFF;
-  background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45; }
+  background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45; }   /* (04-dic-2026, 2.ª ronda) vuelve el cielo estrellado */
 html body .mdl .bm-mf-cielo h2:not(#_):not(#__):not(#___) { color: #FFFFFF !important; }
 html body .mdl .bm-mf-top:not(#_) { padding: 0; background: none; }
-html body .mdl .bm-mf-top .bm-g:not(#_):not(#__):not(#___):not(#____) { color: #A7B0C4 !important; font-weight: 600 !important; }
+html body .mdl .bm-mf-top .bm-g:not(#_):not(#__):not(#___):not(#____) { color: rgba(255, 255, 255, .78) !important; font-weight: 600 !important; }
 html body .mdl .bm-mf-top .bm-mf-a:not(#_):not(#__) { min-height: 104px; padding-top: 14px; border-color: rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .06); box-shadow: none;
   color: #FFFFFF; font-size: .8125rem; font-weight: 600; }
 html body .mdl .bm-mf-top .bm-mf-a:active:not(#_):not(#__) { background: rgba(255, 255, 255, .12); }
@@ -5078,6 +5105,15 @@ html body .mdl .bm-mf-top .bm-mf-a > i:not(#_):not(#__) { width: 46px; height: 4
   background: radial-gradient(circle at 18% 12%, rgba(46, 130, 255, .85), rgba(46, 130, 255, 0) 55%), radial-gradient(circle at 88% 92%, rgba(0, 194, 255, .5), rgba(0, 194, 255, 0) 52%), linear-gradient(158deg, #0A1C38 0%, var(--marca) 52%, #0A316B 100%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 8px 18px -8px rgba(var(--marca-rgb), .8); }
 html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__) { width: 23px; height: 23px; color: #FFFFFF; stroke: #FFFFFF; }
+/* (04-dic-2026, 2.ª ronda, pedido del dueño) Sobre el cielo estrellado: cada cuadro es un vidrio oscuro medio transparente
+   (el cielo se ve, pero no resalta más que los íconos) y el ícono va en un cuadrito BLANCO con su trazo en tinta y azul
+   (el degradado a lo largo del trazo de js/responsive.js lo pinta solo, porque el trazo parte en azul de marca). */
+html body .mdl .bm-mf-top .bm-mf-a:not(#_):not(#__):not(#___) { border-color: rgba(255, 255, 255, .16); background: rgba(6, 14, 40, .42);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html body .mdl .bm-mf-top .bm-mf-a:active:not(#_):not(#__):not(#___) { background: rgba(6, 14, 40, .55); }
+html body .mdl .bm-mf-top .bm-mf-a[aria-current="page"]:not(#_):not(#__):not(#___) { border-color: rgba(255, 255, 255, .55); background: rgba(6, 14, 40, .5); }
+html body .mdl .bm-mf-top .bm-mf-a > i:not(#_):not(#__):not(#___) { background: #FFFFFF; color: var(--marca); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .55); }
+html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__):not(#___) { color: var(--marca); stroke: currentColor; }
 /* Modo noche (la página se invierte entera): el cielo conserva sus colores, como la publicidad */
 html[data-credi-modo="oscuro"] body .mdl .bm-mf-cielo:not(#_) { filter: invert(1) hue-rotate(180deg); }
 @media (max-width: 339px) {
@@ -5105,6 +5141,45 @@ html[data-credi-modo="oscuro"] body .mdl .bm-mf-cielo:not(#_) { filter: invert(1
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub:not(#_):not(#__):not(#___) { margin-left: 22px !important; padding-left: 8px !important; border-left: 1px solid var(--rp-linea, #E6E8EF) !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub a:not(#_):not(#__):not(#___):not(#____) { min-height: 40px !important; font-size: .875rem !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub a svg:not(#_):not(#__):not(#___):not(#____) { width: 28px !important; height: 28px !important; padding: 5px !important; background: transparent !important; }
+  /* (04-dic-2026, pedido del dueño) Arriba, toda la franja del logo va sobre el cielo estrellado del sitio, con el logo
+     y la flecha en blanco. Debajo, los accesos van sueltos sobre el fondo del menú: sin la tarjeta blanca de cada grupo
+     (línea, sombra y esquinas); los grupos se separan solo por su título. */
+  html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) { height: 104px !important; border-bottom: 0 !important;
+    background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45 !important; background-color: #0A1A45 !important; }
+  html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral .perfil-logo-marca:not(#_):not(#__):not(#___):not(#____) { background: #FFFFFF !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-volver:not(#_):not(#__) { top: 0 !important; height: 104px !important; color: #FFFFFF !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-volver:focus-visible:not(#_):not(#__) { outline-color: rgba(255, 255, 255, .6) !important; }
+  html[data-credi-modo="oscuro"] body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) { filter: invert(1) hue-rotate(180deg); }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu:not(#_):not(#__):not(#___) { gap: 4px !important; padding: 10px 10px 12px !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-bloque:not(#_):not(#__):not(#___):not(#____),
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__):not(#___):not(#____) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__):not(#___):not(#____) { margin-top: 8px !important; }
+  /* (04-dic-2026, 2.ª ronda, pedido del dueño) El cielo estrellado de arriba llega de borde a borde (100 %): sale del margen
+     interno del menú (10 px arriba + la franja del reloj, 12 px a los lados) y la flecha de volver lo sigue. */
+  html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) {
+    box-sizing: border-box !important; height: calc(104px + env(safe-area-inset-top, 0px)) !important;
+    margin: calc(-10px - env(safe-area-inset-top, 0px)) -12px 0 !important; padding-top: env(safe-area-inset-top, 0px) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-volver:not(#_):not(#__) { top: env(safe-area-inset-top, 0px) !important; }
+  /* (04-dic-2026, 2.ª ronda, pedido del dueño) El acceso de la sección abierta ya no va en celeste: el mismo contenedor,
+     sin fondo, con un borde sombreado suave; el texto en tinta y el ícono en azul. */
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____) {
+    background: transparent !important; color: var(--rp-texto, #111D2E) !important;
+    box-shadow: 0 0 0 1px rgba(16, 26, 40, .06), 0 2px 4px rgba(16, 26, 40, .05), 0 8px 18px -8px rgba(16, 26, 40, .18) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a:active:not([aria-current="page"]):not(#_):not(#__):not(#___):not(#____) { background: rgba(16, 26, 40, .04) !important; }
+  /* (04-dic-2026, 3.ª ronda, pedido del dueño) El acceso de la sección abierta, igual que en el computador: relleno gris
+     muy claro (#F0F1F8) y sin el borde sombreado. Reemplaza lo de la 2.ª ronda (arriba). */
+  html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____) {
+    background: #F0F1F8 !important; box-shadow: none !important; }
+  /* Sin las líneas que separaban «Cuenta de negocio» del menú y del negocio: el pie se separa solo por su título */
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-cuenta .perfil-rol:not(#_):not(#__):not(#___),
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-cuenta .perfil-nombre-caja:not(#_):not(#__):not(#___) { border-top: 0 !important; }
+  /* En la app el cielo estrellado del logo sigue detrás de la franja del reloj y la batería (data-bajo-barras en index.html,
+     js/responsive.js y MainActivity.java): la franja crece lo que mide esa barra (--app-arriba, 0 en el navegador). */
+  html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) {
+    height: calc(104px + max(env(safe-area-inset-top, 0px), var(--app-arriba, 0px))) !important;
+    margin-top: -10px !important;   /* el panel parte en el borde de arriba de la pantalla: solo se descuenta su margen interno */
+    padding-top: max(env(safe-area-inset-top, 0px), var(--app-arriba, 0px)) !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-volver:not(#_):not(#__) { top: max(env(safe-area-inset-top, 0px), var(--app-arriba, 0px)) !important; }
 }
 
 /* 36. Computador: el recuadro del logo, el menú y la barra superior se cruzan en la misma línea. Antes el logo medía
@@ -5725,3 +5800,59 @@ body > #app-huella:not(#_) {
 #app-huella .ah-btn:disabled { opacity: .6; cursor: wait; }
 #app-huella .ah-sec { background: #E9EBF1; color: var(--ds-texto); }
 #app-huella .ah-enlace { padding: 8px; border: 0; background: none; font: inherit; font-size: .8125rem; color: var(--ds-texto-suave); text-decoration: underline; cursor: pointer; }
+/* (04-dic-2026, 2.ª ronda, pedido del dueño) Pantalla de ingreso de la app a PANTALLA COMPLETA sobre el cielo estrellado
+   (también detrás de la franja del reloj y de la barra de gestos): logo, «Hola, Nombre», el negocio, los 6 puntos del PIN,
+   el teclado numérico (con la tecla de huella abajo a la izquierda y borrar a la derecha) y, al final, «Cerrar sesión» y
+   «Olvidé mi clave» lado a lado. La oferta de registrar la huella usa el mismo fondo. (js/saludo.js) */
+body > #app-huella:not(#_):not(#__) { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45; background-color: #0A1A45; color: #FFFFFF; }
+html[data-credi-modo="oscuro"] body > #app-huella:not(#_):not(#__) { filter: invert(1) hue-rotate(180deg); }
+#app-huella .ah-logo:not(#_) { background-color: #FFFFFF; }
+#app-huella .ah-pin:not(#_) { flex: 1; justify-content: space-between; gap: 12px; max-width: 340px; min-height: 0; }
+#app-huella .ah-arriba:not(#_) { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: clamp(8px, 4vh, 40px); }
+#app-huella .ah-arriba .ah-logo:not(#_) { width: 150px; margin-bottom: clamp(10px, 3vh, 28px); }
+#app-huella .ah-hola:not(#_) { margin: 0; font-size: 1.625rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; color: #FFFFFF; }
+#app-huella .ah-negocio:not(#_) { margin: 0; font-size: .9375rem; font-weight: 500; color: rgba(255, 255, 255, .72); }
+#app-huella .ah-medio:not(#_) { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+#app-huella .ah-pin .ah-texto:not(#_) { color: rgba(255, 255, 255, .85); }
+#app-huella .ah-puntos:not(#_) { display: flex; gap: 16px; }
+#app-huella .ah-puntos i:not(#_) { display: block; width: 14px; height: 14px; border: 1.5px solid rgba(255, 255, 255, .75); border-radius: 50%; transition: background-color .12s ease, transform .12s ease; }
+#app-huella .ah-puntos i.lleno:not(#_) { background: #FFFFFF; border-color: #FFFFFF; transform: scale(1.08); }
+#app-huella .ah-puntos.ah-mal:not(#_) { animation: ahTiembla .4s ease; }
+@keyframes ahTiembla { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+#app-huella .ah-pin .ah-error:not(#_), #app-huella .ah-ofrecer .ah-error:not(#_) { max-width: 300px; color: #FFB4B4; text-align: center; }
+#app-huella .ah-pin .ah-error:empty:not(#_) { display: block; min-height: 1.2em; }
+#app-huella .ah-teclado:not(#_) { display: grid; grid-template-columns: repeat(3, 72px); justify-content: center; gap: clamp(10px, 2vh, 16px) 26px; }
+#app-huella .ah-tecla:not(#_), #app-huella .ah-tecla-vacia:not(#_) { width: 72px; height: 72px; }
+#app-huella .ah-tecla:not(#_) { display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, .16); border-radius: 50%;
+  background: rgba(6, 14, 40, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #FFFFFF;
+  font: inherit; font-size: 1.75rem; font-weight: 500; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .1s ease, transform .1s ease; }
+#app-huella .ah-tecla:active:not(#_) { background: rgba(255, 255, 255, .22); transform: scale(.95); }
+#app-huella .ah-tecla svg:not(#_) { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+#app-huella .ah-tecla-huella:not(#_) { border-color: transparent; background: var(--marca); box-shadow: 0 10px 22px -10px rgba(var(--marca-rgb), .9); }
+#app-huella .ah-tecla-huella svg:not(#_) { width: 34px; height: 34px; }
+#app-huella .ah-tecla-huella:disabled:not(#_) { opacity: .6; cursor: wait; }
+#app-huella .ah-tecla-borrar:not(#_) { border-color: transparent; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#app-huella .ah-pie:not(#_) { display: flex; justify-content: center; gap: 8px; width: 100%; padding-bottom: 4px; }
+#app-huella .ah-pie-btn:not(#_) { flex: 1; max-width: 160px; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--ds-radio-control, 10px); background: none;
+  color: rgba(255, 255, 255, .85); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; }
+#app-huella .ah-pie-btn:active:not(#_) { background: rgba(255, 255, 255, .1); }
+#app-huella .ah-pie-btn + .ah-pie-btn:not(#_) { position: relative; }
+#app-huella .ah-pie-btn + .ah-pie-btn:not(#_)::before { content: ""; position: absolute; left: -4px; top: 12px; bottom: 12px; width: 1px; background: rgba(255, 255, 255, .25); }
+/* Oferta de la huella y espera, sobre el mismo cielo */
+#app-huella .ah-ofrecer .ah-titulo:not(#_) { color: #FFFFFF; }
+#app-huella .ah-ofrecer .ah-texto:not(#_) { color: rgba(255, 255, 255, .8); }
+#app-huella .ah-ofrecer .ah-dedo:not(#_) { border-color: rgba(255, 255, 255, .3); background: rgba(6, 14, 40, .38); color: #FFFFFF; }
+#app-huella .ah-ofrecer .ah-btn:not(#_) { background: #FFFFFF; color: var(--marca); }
+#app-huella .ah-ofrecer .ah-btn:active:not(#_) { background: #E8EEFB; }
+#app-huella .ah-ofrecer .ah-sec:not(#_) { border: 1px solid rgba(255, 255, 255, .3); background: rgba(6, 14, 40, .38); color: #FFFFFF; }
+#app-huella .ah-ofrecer .ah-enlace:not(#_) { color: rgba(255, 255, 255, .7); }
+/* Teléfonos bajos: teclas y separaciones más chicas para que todo quepa sin desplazarse */
+@media (max-height: 680px) {
+  #app-huella .ah-teclado:not(#_) { grid-template-columns: repeat(3, 62px); gap: 8px 24px; }
+  #app-huella .ah-tecla:not(#_), #app-huella .ah-tecla-vacia:not(#_) { width: 62px; height: 62px; font-size: 1.5rem; }
+  #app-huella .ah-arriba .ah-logo:not(#_) { width: 124px; margin-bottom: 6px; }
+  #app-huella .ah-hola:not(#_) { font-size: 1.375rem; }
+}
+@media (prefers-reduced-motion: reduce) { #app-huella .ah-puntos.ah-mal:not(#_) { animation: none; } }
