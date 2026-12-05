@@ -52,8 +52,22 @@
     Object.keys(v).forEach(function (k) { if (k !== "cifrada") o[k] = sinCopiaCifrada(v[k]); });
     return o;
   }
-  function guardarLocal() {
+  // (05-dic-2026, rendimiento) Escribir la copia del equipo es convertir la base entera a texto (más de 100 ms con 3 MB) y
+  // se hacía con cada guardado y con cada aviso de la nube, varias veces por segundo. Con la nube activa se junta en una
+  // sola escritura a los 2 s (lo que aún no sube ya queda a salvo en la cola de Firebase, enablePersistence) y se escribe
+  // al tiro al ocultar o cerrar la página. Sin nube la copia del equipo es la única: se escribe en el momento.
+  var localPendiente = null;
+  function guardarLocalYa() {
+    clearTimeout(localPendiente); localPendiente = null;
     try { localStorage.setItem(CLAVE_BD, JSON.stringify(sinCopiaCifrada(cache))); } catch (e) {}
+  }
+  function guardarLocal() {
+    if (!nube) return guardarLocalYa();
+    if (!localPendiente) localPendiente = setTimeout(guardarLocalYa, 2000);
+  }
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("visibilitychange", function () { if (document.hidden && localPendiente) guardarLocalYa(); });
+    window.addEventListener("pagehide", function () { if (localPendiente) guardarLocalYa(); });
   }
 
   var cache = vacia();   // copia en memoria de toda la base
@@ -61,8 +75,15 @@
   var modo = "local";
 
   // Avisa a la página que hubo cambios (las vistas ya escuchan el evento "storage")
+  // (05-dic-2026, rendimiento) Los avisos que llegan juntos (al abrir llegan las 9 colecciones y las partes, una tras otra)
+  // se juntan en uno solo: cada aviso hace repintar una docena de partes de la pantalla.
+  var avisoPendiente = null;
   function avisarCambios() {
-    try { window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_BD })); } catch (e) {}
+    if (avisoPendiente) return;
+    avisoPendiente = setTimeout(function () {
+      avisoPendiente = null;
+      try { window.dispatchEvent(new StorageEvent("storage", { key: CLAVE_BD })); } catch (e) {}
+    }, 80);
   }
 
 
@@ -215,6 +236,8 @@
     var l = armarLista(nid, campo);
     if (!l || !cache.negocios || !cache.negocios[nid]) return false;
     var nuevo = unirListas(campo, l, inlineRemoto[nid] && inlineRemoto[nid][campo] ? cache.negocios[nid][campo] : null);
+    var propio = valorEnVuelo("negocios", nid, campo);   // (05-dic-2026) lo propio aún en camino va encima (ver encimaEnVuelo)
+    if (propio !== undefined) nuevo = propio;
     if (estable(cache.negocios[nid][campo]) === estable(nuevo)) return false;
     cache.negocios[nid][campo] = nuevo;
     return true;
@@ -237,18 +260,43 @@
   // Envía el guardado de un negocio con sus listas grandes en partes. Devuelve la promesa, o null si no corresponde.
   function enviarNegocioEnPartes(c) {
     if (partesModo === false || !nube || !nube.batch) return null;
-    var nid = c.id, respaldoPartes = copia(partes[nid] || {}), respaldoInline = copia(inlineRemoto[nid] || {});
+    var rp = respaldoPartes(c.id);
     var lote = nube.batch();
-    if (!partesEnLote(lote, c)) return null;
+    if (!partesEnLote(lote, c, rp)) return null;
+    rp.listo();
     return lote.commit().then(function () { partesModo = true; }, function (e) {
       // No se guardó nada (el lote es atómico): se deja todo como estaba para volver a intentarlo
-      partes[nid] = respaldoPartes; inlineRemoto[nid] = respaldoInline;
+      rp.volver();
       throw e;
     });
   }
+  // (05-dic-2026) Respaldo de lo que un envío cambia en «lo que se sabe de las partes» de un negocio, para deshacerlo si el
+  // envío falla o la transacción se repite. Antes se restauraban TODAS las partes del negocio a como estaban al empezar:
+  // las que llegaban de la nube mientras tanto (por ejemplo el inventario recién subido desde otro equipo) se borraban de
+  // la memoria y el equipo dejaba de ver esa lista. Ahora solo se deshace cada lista que tocó el envío, y si mientras
+  // tanto llegó algo más nuevo de la nube para esa lista, eso se respeta.
+  function respaldoPartes(nid) {
+    var r = {};
+    var estado = function (k) { return estable((partes[nid] && partes[nid][k]) || null); };
+    return {
+      antes: function (k) { if (!(k in r)) r[k] = { p: partes[nid] && partes[nid][k] ? copia(partes[nid][k]) : null, inl: !!(inlineRemoto[nid] && inlineRemoto[nid][k]) }; },
+      listo: function () { Object.keys(r).forEach(function (k) { r[k].despues = estado(k); }); },
+      volver: function () {
+        Object.keys(r).forEach(function (k) {
+          var x = r[k];
+          if (x.despues !== undefined && estado(k) !== x.despues) return;   // ya llegó algo más nuevo de la nube
+          if (!partes[nid]) partes[nid] = {};
+          if (x.p) partes[nid][k] = copia(x.p); else delete partes[nid][k];
+          if (!inlineRemoto[nid]) inlineRemoto[nid] = {};
+          if (x.inl) inlineRemoto[nid][k] = true; else delete inlineRemoto[nid][k];
+        });
+        r = {};
+      }
+    };
+  }
   // Agrega a un lote (o a una transacción: tienen las mismas operaciones) el guardado del negocio con sus listas grandes en
   // partes. Devuelve false si no hay listas grandes que tocar (entonces se guarda de la forma normal).
-  function partesEnLote(lote, c) {
+  function partesEnLote(lote, c, rp) {
     var nid = c.id, fuente = c.campos || c.completo || {};
     var pesados = Object.keys(fuente).filter(function (k) { return esPesado(k) && Array.isArray(fuente[k]); });
     // Si la nube aún tiene listas dentro del documento, se traspasan en este mismo guardado
@@ -258,7 +306,7 @@
     var dentro = Object.keys(inlineRemoto[nid] || {}).filter(function (k) { return inlineRemoto[nid][k] && pesados.indexOf(k) < 0 && completa(k); });
     if (!pesados.length && !dentro.length) return false;
     var todos = pesados.concat(dentro), ref = nube.collection("negocios").doc(nid);
-    todos.forEach(function (k) { partesAlLote(lote, nid, k, (fuente[k] !== undefined ? fuente[k] : (cache.negocios[nid] || {})[k]) || []); });
+    todos.forEach(function (k) { if (rp) rp.antes(k); partesAlLote(lote, nid, k, (fuente[k] !== undefined ? fuente[k] : (cache.negocios[nid] || {})[k]) || []); });
     if (c.campos) {
       var resto = {};
       Object.keys(c.campos).forEach(function (k) { if (todos.indexOf(k) < 0) resto[k] = c.campos[k]; });   // lo que no va en partes, va como siempre
@@ -293,16 +341,19 @@
     if (sc && SUBCAMPOS.indexOf(sc) >= 0) return esObjeto(doc[sc]) ? doc[sc][k.slice(punto + 1)] : undefined;
     return doc[k];
   }
+  function clavesFusion(c) {
+    if (c.borrar || c.sinFusion || !nube || typeof nube.runTransaction !== "function" || !c.campos || !c.base || sync.enLinea === false) return [];
+    return Object.keys(c.campos).filter(function (k) { return fusionable(c.campos[k]) && c.base[k] !== undefined; });
+  }
   function enviarConFusion(c) {
-    if (!nube || typeof nube.runTransaction !== "function" || !c.campos || !c.base || sync.enLinea === false) return null;
-    var claves = Object.keys(c.campos).filter(function (k) { return fusionable(c.campos[k]) && c.base[k] !== undefined; });
+    var claves = clavesFusion(c);
     if (!claves.length) return null;
     var esNeg = c.col === "negocios", nid = c.id, ref = nube.collection(c.col).doc(c.id);
-    var respaldoPartes = esNeg ? copia(partes[nid] || {}) : null, respaldoInline = esNeg ? copia(inlineRemoto[nid] || {}) : null;
+    var rp = esNeg ? respaldoPartes(nid) : null;
     var final = null;
     return nube.runTransaction(function (tx) {
       // Cada intento parte del estado conocido (una repetición no arrastra lo del intento anterior)
-      if (esNeg) { partes[nid] = copia(respaldoPartes); inlineRemoto[nid] = copia(respaldoInline); }
+      if (rp) rp.volver();
       return tx.get(ref).then(function (snap) {
         if (!snap.exists) { var e = new Error("El documento ya no está en la nube."); e.code = "not-found"; throw e; }
         var srv = snap.data();
@@ -322,6 +373,7 @@
               enNube[k] = unirListas(k, l, srv[k]);
               // Lo que hay en la nube pasa a ser lo conocido: así se reescriben solo las partes que cambian
               if (!partes[nid]) partes[nid] = {};
+              rp.antes(k);
               partes[nid][k] = { indice: ids.slice(), docs: porId };
             });
             var fus = {};
@@ -331,7 +383,8 @@
             });
             final = fus;
             var cf = { col: c.col, id: c.id, campos: fus, completo: c.completo };
-            if (!(esNeg && partesModo !== false && partesEnLote(tx, cf))) tx.update(ref, paraNube(fus));
+            if (!(esNeg && partesModo !== false && partesEnLote(tx, cf, rp))) tx.update(ref, paraNube(fus));
+            if (rp) rp.listo();
           });
         });
       });
@@ -349,27 +402,54 @@
         if (estable(doc) !== antes) { guardarLocal(); avisarCambios(); }
       }
     }, function (e) {
-      if (esNeg) { partes[nid] = respaldoPartes; inlineRemoto[nid] = respaldoInline; }
+      if (rp) rp.volver();
       throw e;
     });
   }
 
   // Lectura: siempre una copia, para que el código pueda modificarla y luego guardarla.
   // Se recuerda cómo estaba al leerla, para guardar después solo lo que se cambió.
+  // (05-dic-2026, rendimiento) Lectura perezosa. Antes cada lectura copiaba la base ENTERA dos veces (la copia y su base
+  // para comparar): con 3,4 MB eran ~300 ms por lectura, y una pantalla hace decenas. Ahora la lectura entrega las mismas
+  // colecciones con sus IDs, pero cada documento se copia (él y su base) recién cuando el código lo usa. Lo que no se toca
+  // no se copia, y al guardar se sabe que no cambió. Para el código que lee y modifica no cambia nada.
   var bases = typeof WeakMap === "function" ? new WeakMap() : null;
+  var lecturas = typeof WeakMap === "function" && typeof Object.defineProperty === "function" ? new WeakMap() : null;
+  function sinTocar(col, id) { var d = Object.getOwnPropertyDescriptor(col, id); return !!(d && d.get); }
+  function docPerezoso(vista, bcol, col, id) {
+    function fijar(v) { Object.defineProperty(vista, id, { value: v, writable: true, enumerable: true, configurable: true }); }
+    function fotoBase() { var d = cache[col] && cache[col][id]; bcol[id] = d === undefined ? undefined : copia(d); return d; }
+    Object.defineProperty(vista, id, {
+      enumerable: true, configurable: true,
+      get: function () { var d = fotoBase(), v = d === undefined ? undefined : copia(d); fijar(v); return v; },
+      set: function (v) { fotoBase(); fijar(v); }
+    });
+  }
   function leerBD() {
-    var bd = copia(cache);
-    if (bases) bases.set(bd, copia(cache));
+    if (!lecturas) { var bd0 = copia(cache); if (bases) bases.set(bd0, copia(cache)); return bd0; }
+    var bd = {}, vis = { base: {}, ids: {} };
+    Object.keys(cache).forEach(function (col) {
+      var fuente = cache[col];
+      if (COLECCIONES.indexOf(col) < 0 || !fuente || typeof fuente !== "object" || Array.isArray(fuente)) { bd[col] = fuente === undefined ? undefined : copia(fuente); return; }
+      var vista = {}, bcol = vis.base[col] = {};
+      vis.ids[col] = Object.keys(fuente);
+      vis.ids[col].forEach(function (id) { docPerezoso(vista, bcol, col, id); });
+      bd[col] = vista;
+    });
+    lecturas.set(bd, vis);
     return bd;
   }
 
   // Escritura: solo lo que cambió esta operación, aplicado sobre la versión más reciente
   function guardarBD(bd) {
-    var base = (bases && bases.get(bd)) || cache, envios = [];
+    var vis = lecturas && lecturas.get(bd);   // leída con leerBD (perezosa)
+    var base = vis ? vis.base : ((bases && bases.get(bd)) || cache), envios = [];
     COLECCIONES.forEach(function (col) {
       var antes = base[col] || {}, ahora = bd[col] || {};
       if (!cache[col]) cache[col] = {};
       Object.keys(ahora).forEach(function (id) {
+        if (vis && sinTocar(ahora, id)) return;   // ni se leyó: no cambió
+        if (ahora[id] === undefined) return;      // se leyó cuando ya no existía y no se volvió a crear
         if (!antes[id] || !cache[col][id]) {
           cache[col][id] = copia(ahora[id]);
           envios.push({ col: col, id: id, completo: copia(ahora[id]) });
@@ -389,14 +469,100 @@
         aplicarCampos(cache[col][id], campos);
         envios.push({ col: col, id: id, campos: campos, base: base0, completo: copia(cache[col][id]) });
       });
-      Object.keys(antes).forEach(function (id) {
-        if (!ahora[id] && cache[col][id]) { delete cache[col][id]; envios.push({ col: col, id: id, borrar: true }); }
+      (vis ? (vis.ids[col] || []) : Object.keys(antes)).forEach(function (id) {
+        var quitado = vis ? !Object.prototype.hasOwnProperty.call(ahora, id) || (!sinTocar(ahora, id) && !ahora[id]) : !ahora[id];
+        if (quitado && cache[col][id]) { delete cache[col][id]; envios.push({ col: col, id: id, borrar: true }); }
       });
     });
-    if (bases) bases.set(bd, copia(cache));   // si se vuelve a guardar el mismo objeto, se compara desde aquí
+    // Si se vuelve a guardar el mismo objeto, se compara desde aquí
+    if (vis) {
+      COLECCIONES.forEach(function (col) {
+        var ahora = bd[col];
+        if (!ahora || typeof ahora !== "object") return;
+        var bcol = vis.base[col] || (vis.base[col] = {});
+        vis.ids[col] = Object.keys(ahora);
+        vis.ids[col].forEach(function (id) {
+          if (sinTocar(ahora, id)) return;
+          var d = cache[col] && cache[col][id];
+          bcol[id] = d === undefined ? undefined : copia(d);
+        });
+      });
+    } else if (bases) bases.set(bd, copia(cache));
     cache.version = VERSION;
     guardarLocal();
-    if (nube) envios.forEach(function (c) {
+    if (nube) envios.forEach(function (c) { enFila(c, function () { return enviarUno(c); }); });
+  }
+
+  // ===================== Fila de envíos por documento (05-dic-2026) =====================
+  // EL PROBLEMA: al armar la cuenta demo Minimarket Lola se guardaron muchas cosas seguidas mientras subía un historial
+  // grande, y en la nube se perdieron arqueos, gastos, la meta, compras de clientes, una foto… sin ningún aviso. Los
+  // guardados normales (lotes y escrituras) salen en la fila de Firebase, uno tras otro; las transacciones (guardado con
+  // fusión) NO van en esa fila: leen y escriben directo en la nube. Entonces una transacción podía llegar ANTES que un
+  // guardado anterior del mismo documento que aún venía subiendo, y cuando ese guardado viejo llegaba, pisaba lo nuevo
+  // (por ejemplo la meta de ventas quedaba con el valor anterior). Se reprodujo en pruebas/nube-simultanea.prueba.js (8).
+  // LA SOLUCIÓN: cada documento tiene su fila. Una transacción espera a que lleguen a la nube los guardados normales
+  // anteriores de ese documento, y un guardado normal espera a las transacciones anteriores. Los del mismo tipo no se
+  // esperan entre sí, y sin internet nada espera: Firebase los guarda en el equipo.
+  // Para no quedar trabado nunca, la espera tiene un tope.
+  // (05-dic-2026, tarde) PERO el tope no puede dejar que una transacción se adelante: con un historial grande subiendo, la
+  // fila de Firebase tardó más de 20 s, la transacción con la meta nueva salió igual y el guardado normal con la meta
+  // anterior llegó después y la pisó (la falla que quedaba en la prueba 8). Ahora, si se cumple el tope, ese guardado no
+  // va como transacción sino como guardado normal: entra a la fila de Firebase DETRÁS del anterior y el orden se respeta.
+  // Se pierde la fusión solo en ese caso raro; lo nuevo nunca queda debajo de lo viejo.
+  var ESPERA_MAX = 20000, enVuelo = {};
+  function enFila(c, lanzar) {
+    var k = c.col + "/" + c.id, l = enVuelo[k] || (enVuelo[k] = []);
+    var esTx = clavesFusion(c).length > 0;
+    // Transacción tras guardado normal, o guardado normal tras transacción: se espera. Dos del mismo tipo no se esperan:
+    // los normales ya salen en orden y dos transacciones se ordenan solas (si una cambia el documento, la otra se repite).
+    var antes = l.filter(function (x) { return x.tx !== esTx; }).map(function (x) { return x.p; });
+    var item = { tx: esTx, p: null, c: c };
+    var arrancar = function () { var op = lanzar(); return op ? op.then(function () {}, function () {}) : Promise.resolve(); };
+    if (!antes.length || sync.enLinea === false) item.p = arrancar();
+    else {
+      sync.pendientes++; avisarSync();
+      var tope = new Promise(function (ok) { setTimeout(function () { ok("tope"); }, ESPERA_MAX); });
+      item.p = Promise.race([Promise.all(antes), tope]).then(function (r) {
+        sync.pendientes = Math.max(0, sync.pendientes - 1);
+        // Una transacción que se cansó de esperar a un guardado normal anterior sale como guardado normal, en la fila
+        if (r === "tope" && esTx) { c.sinFusion = true; item.tx = false; }
+        return arrancar();
+      });
+    }
+    l.push(item);
+    item.p.then(function () { var i = l.indexOf(item); if (i >= 0) l.splice(i, 1); if (!l.length && enVuelo[k] === l) delete enVuelo[k]; });
+  }
+  // Mientras un documento tiene guardados propios en camino, lo que llega de la nube para él puede ser la versión de ANTES
+  // de esos guardados (las transacciones no se ven por adelantado en la copia de Firebase, como los guardados normales).
+  // Si se tomara tal cual, lo recién guardado desaparecería un momento de la pantalla y un guardado hecho en ese instante
+  // partiría de datos viejos. Por eso lo que llega se toma al tiro (así se ve lo de los demás) y encima se ponen los
+  // cambios propios que aún van en camino, en orden. Cuando llegan a la nube, el aviso siguiente ya los trae fusionados.
+  function encimaEnVuelo(col, id, doc) {
+    var l = enVuelo[col + "/" + id];
+    if (l && doc) l.forEach(function (x) { if (x.c && x.c.campos) aplicarCampos(doc, x.c.campos); });
+    return doc;
+  }
+  // El valor más reciente de un campo que este equipo tiene en camino (undefined si no hay)
+  function valorEnVuelo(col, id, k) {
+    var l = enVuelo[col + "/" + id], v;
+    if (l) l.forEach(function (x) { if (x.c && x.c.campos && k in x.c.campos) v = x.c.campos[k] === BORRAR ? undefined : x.c.campos[k]; });
+    return v === undefined ? undefined : copia(v);
+  }
+  // Toma en la memoria un documento que llegó de la nube. Devuelve true si cambió algo.
+  function tomarDoc(col, id, borrado, datos) {
+    if (!cache[col]) cache[col] = {};
+    if (borrado) { if (cache[col][id]) { delete cache[col][id]; return true; } return false; }
+    if (col === "negocios") datos = negocioCompleto(id, datos);
+    encimaEnVuelo(col, id, datos);
+    // Un aviso de solo metadatos, con los mismos datos que ya hay, no redibuja nada
+    if (cache[col][id] && estable(cache[col][id]) === estable(datos)) return false;
+    cache[col][id] = datos;
+    return true;
+  }
+  // El documento tal como está ahora en este equipo (para volver a crearlo si ya no estaba en la nube)
+  function docActual(c) { var d = cache[c.col] && cache[c.col][c.id]; return d ? copia(d) : c.completo; }
+  // Envía un guardado a la nube. Devuelve la promesa de todo el envío (con sus planes B), o null si no se pudo preparar.
+  function enviarUno(c) {
       var ref = nube.collection(c.col).doc(c.id), op;
       // Un error al preparar el envío nunca debe cortar lo que la persona estaba haciendo (firmar, vender…)
       var enPartes = false;
@@ -427,7 +593,7 @@
       }
       // Sin internet, Firebase guarda el cambio en este equipo y la promesa se cumple recién cuando llega a la nube
       sync.pendientes++; avisarSync();
-      op.then(function () { sync.pendientes = Math.max(0, sync.pendientes - 1); sync.ultimo = Date.now(); avisarSync(); }, function (e) {
+      return op.then(function () { sync.pendientes = Math.max(0, sync.pendientes - 1); sync.ultimo = Date.now(); avisarSync(); }, function (e) {
         sync.pendientes = Math.max(0, sync.pendientes - 1); avisarSync();
         if (enPartes && e && e.code === "permission-denied") {
           // Las reglas de Firebase no dejan usar «negocios_partes»: no se perdió nada (el lote es atómico) y se guarda como antes
@@ -435,29 +601,41 @@
           partesModo = false;
           return c.campos ? ref.update(paraNube(c.campos)) : ref.set(sinListasAnidadas(c.completo));
         }
-        if (enPartes && c.campos && e && e.code === "not-found") return enviarNegocioEnPartes({ id: c.id, completo: c.completo });
-        // Si el documento ya no estaba en la nube, se vuelve a crear completo
-        if (c.campos && e && e.code === "not-found") return ref.set(sinListasAnidadas(c.completo));
+        // Si el documento ya no estaba en la nube, se vuelve a crear completo (tal como está AHORA en este equipo: con la fila
+        // por documento, lo guardado después de este cambio también va incluido y nada vuelve atrás)
+        if (enPartes && c.campos && e && e.code === "not-found") return enviarNegocioEnPartes({ id: c.id, completo: docActual(c) });
+        if (c.campos && e && e.code === "not-found") return ref.set(sinListasAnidadas(docActual(c)));
         // (28-nov-2026) Un corte pasajero (red, servidor ocupado, tiempo agotado) se reintenta solo, hasta 3 veces, con la
         // versión más reciente del documento. Solo si sigue fallando se avisa en pantalla (con el código, para soporte).
         if (reintentarNube(c, e)) return;
         console.error("Logabilim: no se pudo guardar en la nube (" + c.col + "/" + c.id + ")", e);
-        fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
+        fallidos[c.col + "/" + c.id] = c;
         sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: c.col + (c.borrar ? " (borrar)" : "") }; avisarSync();
       });
-    });
   }
 
   // ===================== Reintentos de guardado (28-nov-2026) =====================
   var PASAJEROS = ["unavailable", "deadline-exceeded", "aborted", "resource-exhausted", "internal", "unknown", "cancelled"];
   var fallidos = {};
   // Vuelve a enviar el documento completo tal como está ahora en este equipo (los negocios, con sus listas en partes)
-  function reenviar(col, id) {
+  // (05-dic-2026) Si el guardado traía campos, se reenvían SOLO esos campos (con su valor más reciente y fusionando con la
+  // nube). Antes se reescribía el documento entero desde la memoria del equipo: si a esa memoria le faltaba algo que otro
+  // equipo (u otro guardado en camino) ya había subido, el reintento lo borraba de la nube sin aviso.
+  function reenviar(c) {
     if (!nube) return Promise.resolve();
-    var actual = cache[col] && cache[col][id];
-    if (!actual) return nube.collection(col).doc(id).delete();
+    var col = c.col, id = c.id, actual = cache[col] && cache[col][id], ref = nube.collection(col).doc(id);
+    if (!actual) return ref.delete();
+    if (c.campos) {
+      var campos = {};
+      Object.keys(c.campos).forEach(function (k) { var v = valorEn(actual, k); campos[k] = v === undefined ? BORRAR : copia(v); });
+      var c2 = { col: col, id: id, campos: campos, base: c.base, completo: copia(actual) };
+      var tx = enviarConFusion(c2);
+      if (tx) return tx;
+      var lote = col === "negocios" ? enviarNegocioEnPartes(c2) : null;
+      return lote || ref.update(paraNube(campos));
+    }
     var op = col === "negocios" ? enviarNegocioEnPartes({ id: id, completo: copia(actual) }) : null;
-    return op || nube.collection(col).doc(id).set(sinListasAnidadas(copia(actual)));
+    return op || ref.set(sinListasAnidadas(copia(actual)));
   }
   function reintentarNube(c, e) {
     var codigo = (e && e.code) || "unknown";
@@ -465,13 +643,13 @@
     c.intentos = (c.intentos || 0) + 1;
     sync.pendientes++; avisarSync();
     setTimeout(function () {
-      reenviar(c.col, c.id).then(function () {
+      reenviar(c).then(function () {
         sync.pendientes = Math.max(0, sync.pendientes - 1); sync.ultimo = Date.now(); delete fallidos[c.col + "/" + c.id]; avisarSync();
       }, function (e2) {
         sync.pendientes = Math.max(0, sync.pendientes - 1); avisarSync();
         if (reintentarNube(c, e2)) return;
         console.error("Logabilim: no se pudo guardar en la nube (" + c.col + "/" + c.id + ") tras reintentar", e2);
-        fallidos[c.col + "/" + c.id] = { col: c.col, id: c.id };
+        fallidos[c.col + "/" + c.id] = c;
         sync.error = { codigo: (e2 && e2.code) || "desconocido", fecha: Date.now(), dato: c.col }; avisarSync();
       });
     }, 1500 * c.intentos);
@@ -483,7 +661,7 @@
     if (!l.length) return Promise.resolve(true);
     sync.pendientes += l.length; avisarSync();
     return Promise.all(l.map(function (f) {
-      return reenviar(f.col, f.id).then(function () { delete fallidos[f.col + "/" + f.id]; return true; }, function (e) { console.error("Logabilim: reintento sin éxito", f, e); sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: f.col }; return false; });
+      return reenviar(f).then(function () { delete fallidos[f.col + "/" + f.id]; return true; }, function (e) { console.error("Logabilim: reintento sin éxito", f, e); sync.error = { codigo: (e && e.code) || "desconocido", fecha: Date.now(), dato: f.col }; return false; });
     })).then(function (r) { sync.pendientes = Math.max(0, sync.pendientes - l.length); if (r.every(Boolean)) { sync.error = null; sync.ultimo = Date.now(); } avisarSync(); return r.every(Boolean); });
   }
 
@@ -607,13 +785,7 @@
           // En la primera lectura sí se toma (son cambios hechos sin internet en una sesión anterior).
           if (!primera && ch.doc.metadata.hasPendingWrites) return;
           if (primera && ch.doc.metadata.hasPendingWrites) sync.anteriores = true;
-          if (ch.type === "removed") { if (cache[col][ch.doc.id]) { delete cache[col][ch.doc.id]; hubo = true; } return; }
-          var datos = ch.doc.data();
-          if (col === "negocios") datos = negocioCompleto(ch.doc.id, datos);
-          // Un aviso de solo metadatos, con los mismos datos que ya hay, no redibuja nada
-          if (cache[col][ch.doc.id] && estable(cache[col][ch.doc.id]) === estable(datos)) return;
-          cache[col][ch.doc.id] = datos;
-          hubo = true;
+          if (tomarDoc(col, ch.doc.id, ch.type === "removed", ch.type === "removed" ? null : ch.doc.data())) hubo = true;
         });
         if (primera) {
           primera = false;
@@ -893,6 +1065,22 @@
     if (!n) return null;
     var c = {};
     Object.keys(n).forEach(function (k) { if (k !== "clave") c[k] = n[k]; });
+    return c;
+  }
+  // (05-dic-2026, rendimiento) Como publico(copia(n)), pero cada campo se copia recién cuando se usa. La sesión del negocio
+  // se pide varias veces por segundo (foto del menú, firma de cambios, selector de negocios) y copiar el negocio entero,
+  // con todo su historial de ventas, tomaba cientos de milisegundos cada vez.
+  function publicoPerezoso(n) {
+    if (!n) return null;
+    var c = {};
+    Object.keys(n).forEach(function (k) {
+      if (k === "clave") return;
+      var v = n[k];
+      if (v === null || typeof v !== "object") { c[k] = v; return; }
+      Object.defineProperty(c, k, { enumerable: true, configurable: true,
+        get: function () { var x = copia(v); Object.defineProperty(c, k, { value: x, writable: true, enumerable: true, configurable: true }); return x; },
+        set: function (x) { Object.defineProperty(c, k, { value: x, writable: true, enumerable: true, configurable: true }); } });
+    });
     return c;
   }
 
@@ -1192,7 +1380,8 @@
   function negociosDeSesion() {
     var s = sesionActual();
     if (!s) return [];
-    return negociosDelDueno(leerBD(), s.dueno.rut).filter(function (n) { return n.estado !== "eliminado"; }).map(publico);
+    // (05-dic-2026, rendimiento) Se buscan en la memoria y se copian solo los del dueño
+    return negociosDelDueno(cache, s.dueno.rut).filter(function (n) { return n.estado !== "eliminado"; }).map(publicoPerezoso);
   }
   function cambiarNegocio(id) {
     var bd = leerBD(), s = sesionActual(), n = bd.negocios[id];
@@ -1251,7 +1440,7 @@
   function miCuenta() {
     var s = leerSesion();
     if (!s) return null;
-    var bd = leerBD();
+    var bd = cache;   // (05-dic-2026, rendimiento) solo lectura: arma una ficha nueva y copia los ajustes
     if (s.tipo === "negocio") {
       var n = bd.negocios[s.id];
       if (!n) return null;
@@ -1903,7 +2092,7 @@
   function sesionActual() {
     var id = idSesion("negocio"), n = id ? cache.negocios[id] : null;
     if (!n || n.estado === "eliminado" || (n.dueno && n.dueno.estado === "eliminada")) return null;
-    return publico(copia(n));
+    return publicoPerezoso(n);
   }
 
   // ===================== Clientes =====================
@@ -2173,9 +2362,10 @@
     if (negocio.avisos.length > 400) negocio.avisos = negocio.avisos.slice(-400);
   }
   // Avisos de un negocio, del más reciente al más antiguo
+  // (05-dic-2026, rendimiento) Las lecturas que se repiten cada pocos segundos copian solo lo que devuelven
   function avisosDeNegocio(negocioId) {
-    var n = leerBD().negocios[negocioId];
-    return n && n.avisos ? n.avisos.slice().reverse() : [];
+    var n = cache.negocios[negocioId];
+    return n && n.avisos ? copia(n.avisos).reverse() : [];
   }
   function marcarAvisosLeidos(negocioId) {
     var bd = leerBD(), n = bd.negocios[negocioId];
@@ -4129,18 +4319,21 @@
   }
 
   // ===================== Conexión del cliente =====================
-  // Mientras el cliente tiene su perfil abierto, avisa cada 30 s (c.vistoEn). Se considera conectado
-  // si el último aviso fue hace menos de 75 s.
-  var CONECTADO_MS = 75000;
+  // Mientras el cliente tiene su perfil abierto y a la vista, avisa cada 2 minutos (c.vistoEn; js/perfil.js, latido).
+  // Se considera conectado si el último aviso fue hace menos de 2,5 minutos.
+  // (05-dic-2026, rendimiento) Antes era cada 30 s: cada aviso es un guardado que llega a todos los equipos abiertos.
+  var CONECTADO_MS = 150000;
   function marcarConexion(clienteId, conectado) {
+    var actual = cache.clientes[clienteId];
+    if (!actual || (!conectado && !actual.vistoEn)) return;   // ya figuraba desconectado: no se guarda nada
     var bd = leerBD(), c = bd.clientes[clienteId];
-    if (!c) return;
     if (conectado) c.vistoEn = new Date().toISOString();
     else { c.ultimaConexion = c.vistoEn || c.ultimaConexion; c.vistoEn = null; }
     guardarBD(bd);
   }
+  // Solo lee (no copia la base): se llama por cada cliente de la lista, cada 15 s y con cada aviso de la nube
   function estadoConexion(clienteId) {
-    var c = leerBD().clientes[clienteId];
+    var c = cache.clientes[clienteId];
     if (!c) return { conectado: false, ultima: null };
     var visto = c.vistoEn ? new Date(c.vistoEn) : null;
     var on = !!visto && Date.now() - visto.getTime() < CONECTADO_MS;
@@ -4158,8 +4351,8 @@
     guardarBD(bd);
   }
   function avisosDeCliente(clienteId) {
-    var c = leerBD().clientes[clienteId];
-    return c && c.avisos ? c.avisos.slice().reverse() : [];
+    var c = cache.clientes[clienteId];   // solo lectura: se copia lo que se devuelve
+    return c && c.avisos ? copia(c.avisos).reverse() : [];
   }
   // ===================== Pedidos para retiro en el local (pickup) =====================
   // negocio.pedidos = [{ id, clienteId, cliente, items: [{ sku, nombre, cantidad, valor, emoji, medida }], total, pago: "Se paga en el negocio al retirar",
@@ -4468,7 +4661,7 @@
         reservasHoy: (n.reservas || []).filter(function (r) { var f = new Date(r.inicio); return reservaActiva(r) && f >= h0 && f < new Date(h0.getTime() + 86400000); }).length, tipo: n.tipoNegocio || "productos" };
     });
   }
-  function pedidosDeNegocio(negocioId) { var n = leerBD().negocios[negocioId]; return n && n.pedidos ? copia(n.pedidos) : []; }
+  function pedidosDeNegocio(negocioId) { var n = cache.negocios[negocioId]; return n && n.pedidos ? copia(n.pedidos) : []; }
   function pedidosDeCliente(clienteId) {
     var bd = leerBD(), l = [];
     Object.keys(bd.negocios).forEach(function (k) {

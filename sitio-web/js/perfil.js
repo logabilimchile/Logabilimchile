@@ -1066,15 +1066,18 @@
   }
 
   // Mientras el cliente tenga su perfil abierto, avisa que está conectado (lo ve el negocio en su lista)
-  var latidoId = null, ultimoLatido = 0;
+  // (05-dic-2026, rendimiento) Cada 2 minutos (antes 30 s) y solo con la pestaña a la vista. Cada latido es un guardado en
+  // la nube que llega a todos los equipos abiertos y los hace recalcular: con muchos clientes conectados eso solo ya
+  // trababa las pantallas. «Conectado» dura 2,5 minutos desde el último latido (CONECTADO_MS en db.js).
+  var latidoId = null, ultimoLatido = 0, LATIDO_MS = 120000;
   function latido() {
     var id = rol === "cliente" && CLIENTE ? CLIENTE.id : null;
     if (id && document.body.classList.contains("ver-perfil")) {
-      if (Date.now() - ultimoLatido > 20000) { ultimoLatido = Date.now(); window.CREDI_DB.marcarConexion(id, true); }
+      if (!document.hidden && Date.now() - ultimoLatido > LATIDO_MS - 10000) { ultimoLatido = Date.now(); window.CREDI_DB.marcarConexion(id, true); }
       if (!latidoId) latidoId = setInterval(function () {
         var c = window.CREDI_DB.sesionCliente();
-        if (c && document.body.classList.contains("ver-perfil")) { ultimoLatido = Date.now(); window.CREDI_DB.marcarConexion(c.id, true); }
-      }, 30000);
+        if (c && !document.hidden && document.body.classList.contains("ver-perfil")) { ultimoLatido = Date.now(); window.CREDI_DB.marcarConexion(c.id, true); }
+      }, LATIDO_MS);
     } else if (latidoId) { clearInterval(latidoId); latidoId = null; }
   }
   // Al cerrar la pestaña, el cliente queda desconectado de inmediato
@@ -1116,7 +1119,8 @@
     contenido.querySelectorAll(".cx.ver").forEach(function (x) { if (!luz || x !== luz.parentNode) x.classList.remove("ver"); });
     if (luz) { e.stopPropagation(); luz.parentNode.classList.toggle("ver"); }
   });
-  setInterval(pintarConexiones, 15000);
+  // (05-dic-2026, rendimiento) Con la pestaña oculta no se repinta nada: al volver se pone al día (visibilitychange, más abajo)
+  setInterval(function () { if (!document.hidden) pintarConexiones(); }, 15000);
 
   // Clientes del negocio con la sesión abierta, leídos desde la base de datos
   var clientesDe = null;
@@ -9395,7 +9399,7 @@
   // no solo cuando cambia de sección: cuotas elegidas, productos, autorización del fiado.
   setInterval(function () {
     try {
-      if (!window.CREDI_DB || !document.body.classList.contains("ver-perfil")) return;
+      if (!window.CREDI_DB || document.hidden || !document.body.classList.contains("ver-perfil")) return;
       if (rol === "negocio" && cx.va && document.getElementById("cx-cli")) { revisarVACaja(); pintarContadorActivas(); if (vaModalRefrescar) vaModalRefrescar(); }
       else if (rol === "negocio" && secActual === "caja") pintarContadorActivas();
       if (rol === "cliente" && CLIENTE && secActual === "compras-cli" && ccVer && !document.querySelector(".mdl-velo")) pintarDetalleCC();
@@ -17191,12 +17195,20 @@
     // Tiempo transcurrido de cada pedido en pantalla
     contenido.querySelectorAll("[data-pk-desde]").forEach(function (el) { el.textContent = haceTiempoDesde(el.getAttribute("data-pk-desde")); });
   }
-  setInterval(revisarPedidos, 4000);
+  // (05-dic-2026, rendimiento) Respaldo cada 10 s (antes 4) y nada con la pestaña oculta: lo instantáneo es el aviso de
+  // abajo. Cada revisión leía la base completa; en un teléfono eso se notaba como lag y gasto de batería.
+  setInterval(function () { if (!document.hidden) revisarPedidos(); }, 10000);
   // (20-nov-2026) Instantáneo: apenas llega desde la nube un cambio (un pedido nuevo, un mensaje, un cambio de estado),
-  // se revisa en el acto, esté el negocio en la Caja, en Productos o en cualquier otra sección. Los 4 segundos de arriba
+  // se revisa en el acto, esté el negocio en la Caja, en Productos o en cualquier otra sección. Los segundos de arriba
   // quedan solo como respaldo.
   var pkAhora = null;
   window.addEventListener("storage", function () { clearTimeout(pkAhora); pkAhora = setTimeout(function () { try { revisarPedidos(); } catch (e) {} }, 120); });
+  // (05-dic-2026, rendimiento) Al volver a la pestaña (o a la app) se pone todo al día de una vez: los relojes de arriba
+  // no corren mientras está oculta.
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) return;
+    try { window.dispatchEvent(new StorageEvent("storage", { key: "credibarrio_bd" })); } catch (e) {}
+  });
 
   // ===================== Asistente IA de Logabilim =====================
   // No usa servicios externos: en cada pregunta vuelve a «leer» el sitio (secciones del perfil, herramientas, ayuda,
@@ -23179,7 +23191,7 @@
   var ultimoAvisoId = null;
   setInterval(function () {
     try {
-      if (!window.CREDI_DB || !document.body.classList.contains("ver-perfil")) return;
+      if (!window.CREDI_DB || document.hidden || !document.body.classList.contains("ver-perfil")) return;
       var l = rol === "negocio" && NEGOCIO.id ? window.CREDI_DB.avisosDeNegocio(NEGOCIO.id)
         : (rol === "cliente" && CLIENTE ? window.CREDI_DB.avisosDeCliente(CLIENTE.id) : []);
       var ahora = l.length ? l[0].id + ":" + l.filter(function (a) { return !a.leido; }).length : "0";

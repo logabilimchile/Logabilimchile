@@ -13,7 +13,7 @@ function copia(x) { return x === undefined ? undefined : JSON.parse(JSON.stringi
 
 // ---------------------------------------------------------------- Nube simulada ----------------------------------------
 var BORRAR = { __borrar: true };
-var servidor = { docs: {}, version: {}, oyentes: [] };   // docs["col/id"] = datos
+var servidor = { docs: {}, version: {}, equipos: [] };   // docs["col/id"] = datos
 function clave(col, id) { return col + "/" + id; }
 function aplicarUpdate(d, campos) {
   Object.keys(campos).forEach(function (k) {
@@ -24,7 +24,11 @@ function aplicarUpdate(d, campos) {
 }
 function sinBorrar(x) { var r = {}; Object.keys(x).forEach(function (k) { if (x[k] !== BORRAR) r[k] = x[k]; }); return r; }
 // ops = [{ tipo: set|update|delete, col, id, datos }] aplicadas de una sola vez (atómico)
-function aplicarEnServidor(ops) {
+// (05-dic-2026) Como Firestore real, cada equipo ve «lo último que le llegó de la nube» + «sus escrituras aún en camino»
+// (compensación local): una escritura normal se ve al instante con hasPendingWrites, y mientras esté pendiente los cambios
+// que llegan de la nube para ese documento también vienen marcados así. Las transacciones NO tienen compensación local.
+// autor/alConfirmar: el equipo que escribió recibe la confirmación junto con el cambio.
+function aplicarEnServidor(ops, autor, alConfirmar) {
   for (var i = 0; i < ops.length; i++) if (ops[i].tipo === "update" && !servidor.docs[clave(ops[i].col, ops[i].id)]) { var e = new Error("No document to update"); e.code = "not-found"; throw e; }
   var tocados = {};
   ops.forEach(function (o) {
@@ -33,15 +37,15 @@ function aplicarEnServidor(ops) {
     else if (o.tipo === "update") aplicarUpdate(servidor.docs[k], o.datos);
     else delete servidor.docs[k];
     servidor.version[k] = (servidor.version[k] || 0) + 1;
-    tocados[k] = o;
+    tocados[k] = copia(servidor.docs[k]) || null;
   });
   // Cada equipo recibe el cambio (también el que escribió: llega la confirmación sin «pendiente»)
-  servidor.oyentes.forEach(function (oy) {
-    var cambios = Object.keys(tocados).filter(function (k) { return k.split("/")[0] === oy.col; }).map(function (k) {
-      var existe = !!servidor.docs[k];
-      return { type: existe ? "modified" : "removed", doc: docSnap(k.split("/").slice(1).join("/"), servidor.docs[k], false) };
-    });
-    if (cambios.length) setTimeout(function () { oy.cb({ docChanges: function () { return cambios; } }); }, LATENCIA);
+  servidor.equipos.forEach(function (eq) {
+    setTimeout(function () {
+      if (eq === autor && alConfirmar) alConfirmar();
+      Object.keys(tocados).forEach(function (k) { eq.visto[k] = tocados[k]; });
+      eq.emitir(Object.keys(tocados));
+    }, LATENCIA);
   });
 }
 function docSnap(id, datos, pendiente) {
@@ -56,14 +60,51 @@ function crearFirestore(equipo) {
       delete: function () { return enviar([{ tipo: "delete", col: col, id: id }]); }
     };
   }
-  function enviar(ops) {
-    if (equipo.sinRed) return new Promise(function () {});   // sin internet: queda en la fila del equipo
-    return new Promise(function (ok, mal) {
-      setTimeout(function () {
-        if (equipo.rechazar && ops.some(function (o) { return equipo.rechazar(o); })) { var e = new Error("Missing or insufficient permissions."); e.code = "permission-denied"; return mal(e); }
-        try { aplicarEnServidor(ops); ok(); } catch (e) { mal(e); }
-      }, LATENCIA);
+  // (05-dic-2026) Como Firestore real: las escrituras normales salen EN FILA (una tras otra) y tardan según su tamaño
+  // (un historial de 1 MB demora en subir); las transacciones no van en esa fila: leen y escriben directo en la nube.
+  var fila = Promise.resolve();
+  equipo.visto = {}; equipo.pend = [];
+  servidor.equipos.push(equipo);
+  function pendiente(k) { return equipo.pend.some(function (p) { return p.ops.some(function (o) { return clave(o.col, o.id) === k; }); }); }
+  function vista(k) {
+    var d = equipo.visto[k] ? copia(equipo.visto[k]) : null;
+    equipo.pend.forEach(function (p) {
+      p.ops.forEach(function (o) {
+        if (clave(o.col, o.id) !== k) return;
+        if (o.tipo === "set") d = copia(sinBorrar(o.datos));
+        else if (o.tipo === "update") { if (d) aplicarUpdate(d, o.datos); }
+        else d = null;
+      });
     });
+    return d;
+  }
+  equipo.emitir = function (keys) {
+    equipo.oyentes.forEach(function (oy) {
+      var cambios = keys.filter(function (k) { return k.split("/")[0] === oy.col; }).map(function (k) {
+        var d = vista(k);
+        return { type: d ? "modified" : "removed", doc: docSnap(k.split("/").slice(1).join("/"), d, pendiente(k)) };
+      });
+      if (cambios.length) oy.cb({ docChanges: function () { return cambios; } });
+    });
+  };
+  function enviar(ops) {
+    var p0 = { ops: ops }, keys = ops.map(function (o) { return clave(o.col, o.id); });
+    equipo.pend.push(p0);
+    setTimeout(function () { equipo.emitir(keys); }, 0);   // compensación local: se ve al tiro, marcado como pendiente
+    var quitar = function () { var i = equipo.pend.indexOf(p0); if (i >= 0) equipo.pend.splice(i, 1); };
+    if (equipo.sinRed) return new Promise(function () {});   // sin internet: queda en la fila del equipo
+    var bytes = JSON.stringify(ops).length, demora = LATENCIA + Math.round(bytes / 400);
+    var p = fila.then(function () {
+      return new Promise(function (ok, mal) {
+        setTimeout(function () {
+          var revertir = function (e) { quitar(); equipo.emitir(keys); mal(e); };
+          if (equipo.rechazar && ops.some(function (o) { return equipo.rechazar(o); })) { var e = new Error("Missing or insufficient permissions."); e.code = "permission-denied"; return revertir(e); }
+          try { aplicarEnServidor(ops, equipo, function () { quitar(); ok(); }); } catch (e) { revertir(e); }
+        }, demora);
+      });
+    });
+    fila = p.catch(function () {});
+    return p;
   }
   var db = {
     enablePersistence: function () { return Promise.resolve(); },
@@ -72,9 +113,10 @@ function crearFirestore(equipo) {
         doc: function (id) { return ref(col, id); },
         onSnapshot: function (op, cb) {
           var oy = { col: col, cb: cb };
-          servidor.oyentes.push(oy);
           equipo.oyentes.push(oy);
-          var inicial = Object.keys(servidor.docs).filter(function (k) { return k.split("/")[0] === col; }).map(function (k) { return { type: "added", doc: docSnap(k.split("/").slice(1).join("/"), servidor.docs[k], false) }; });
+          var keys = Object.keys(servidor.docs).filter(function (k) { return k.split("/")[0] === col; });
+          keys.forEach(function (k) { equipo.visto[k] = copia(servidor.docs[k]); });
+          var inicial = keys.map(function (k) { return { type: "added", doc: docSnap(k.split("/").slice(1).join("/"), vista(k), pendiente(k)) }; });
           setTimeout(function () { cb({ docChanges: function () { return inicial; } }); }, 5);
           return function () {};
         }
@@ -110,7 +152,8 @@ function crearFirestore(equipo) {
             if (equipo.rechazar && ops.some(function (o) { return equipo.rechazar(o); })) { var e2 = new Error("Missing or insufficient permissions."); e2.code = "permission-denied"; throw e2; }
             aplicarEnServidor(ops);
             equipo.transacciones = (equipo.transacciones || 0) + 1;
-            return res;
+            // La respuesta de la transacción puede llegar DESPUÉS del aviso de la nube (como en Firestore real)
+            return esp(LATENCIA + 40).then(function () { return res; });
           });
         });
       }
@@ -389,6 +432,50 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   var r4 = ""; try { TEL.DB.cambiarEstadoPedido(nid, pr.id, "retirado", "Ana", { ventaId: "V-77" }); } catch (ex) { r4 = ex.message; }
   await esp(LATENCIA * 12);
   ok("Retiro: listo y cobrado en caja queda retirado en todos los equipos", !r4 && [PC, TEL, APP].every(function (eq) { return est(eq, pr.id) === "retirado"; }), r4 || [PC, TEL, APP].map(function (eq) { return est(eq, pr.id); }).join(","));
+
+  // 8) (05-dic-2026) Ráfaga de guardados en un mismo equipo, sin esperar a la nube: al armar la cuenta demo Minimarket Lola
+  //    se perdieron arqueos, gastos, la meta y las compras de los clientes que se guardaron mientras subía el historial grande.
+  var ventasR = [];
+  for (var iv = 0; iv < 2500; iv++) ventasR.push({ id: "V-R" + iv, fecha: new Date(Date.UTC(2026, 0, 1) + iv * 3600000).toISOString(), total: 1000 + iv, medio: "Efectivo", asistente: "Ana", asistenteId: "ADMIN", caja: true, puesto: 1, sesionCaja: "C0101-01", items: [{ nombre: "Pan amasado", sku: "SKU-1001", cantidad: 0.75, valor: 1000 + iv, medida: "kg" }, { nombre: "Leche entera 1 litro", sku: "SKU-1002", cantidad: 1, valor: 1100 }] });
+  PC.DB.guardarMostrador(nid, ventasR);
+  var cierresR = [], gastosR = [];
+  for (var ic = 0; ic < 60; ic++) cierresR.push({ id: "CI-R" + ic, sesion: "C" + ic, fecha: new Date(Date.UTC(2026, 0, 1 + ic)).toISOString(), cajero: "Ana", total: 50000 + ic, esperado: 50000 + ic, contado: 50000 + ic, diferencia: 0 });
+  for (var ig = 0; ig < 30; ig++) gastosR.push({ id: "G-R" + ig, fecha: "2026-01-" + String(1 + ig).padStart(2, "0"), categoria: "Otros", detalle: "Gasto " + ig, monto: 1000 * (ig + 1), medio: "Efectivo" });
+  PC.DB.guardarDatoNegocio(nid, "cierres", cierresR);
+  PC.DB.guardarDatoNegocio(nid, "gastos", gastosR);
+  PC.DB.guardarDatoNegocio(nid, "metaVentas", { diaria: 120000, mensual: 3600000 });
+  var movR = PC.DB.clientesDeNegocio(nid).filter(function (x) { return x.id === cli.id; })[0];
+  var movsR = copia((movR && movR.movs) || { compras: [], pagos: [], bitacora: [] });
+  movsR.compras = (movsR.compras || []).concat([{ id: "V-RC1", fecha: "2026-01-03T12:00:00.000Z", total: 4500, medio: "Fiado", items: [{ nombre: "Pan amasado", sku: "SKU-1001", cantidad: 1.5, valor: 4500, medida: "kg" }] }]);
+  PC.DB.guardarMovimientos(nid, cli.id, movsR);
+  movsR = copia(movsR); movsR.pagos = (movsR.pagos || []).concat([{ id: "P-RC1", fecha: "2026-01-10T12:00:00.000Z", monto: 2000, medio: "Efectivo", tipo: "abono" }]);
+  PC.DB.guardarMovimientos(nid, cli.id, movsR);
+  // …y en la misma ráfaga: foto de la dueña, una clienta nueva y su tarjeta, todo sin esperar a la nube
+  PC.DB.cambiarFoto("dueno", "data:image/png;base64,RAFAGA");
+  var nuevaR = await PC.DB.guardarClienteDeNegocio(nid, { rut: rut(12873465), nombre: "Alicia", apellido: "Ráfaga", correo: "alicia@prueba.test", telefono: "931234567", monto: 50000, sinContrato: true });
+  var idNR = ((PC.DB.clientesDeNegocio(nid) || []).filter(function (x) { return x.nombre === "Alicia"; })[0] || nuevaR || {}).id;
+  try { PC.DB.emitirTarjeta(idNR, { nombre: "Ana", tipo: "negocio" }); } catch (e) { ok("Ráfaga: se puede emitir la tarjeta de la clienta nueva", false, e.message); }
+  PC.DB.guardarDatoNegocio(nid, "metaVentas", { diaria: 125000, mensual: 3700000 });
+  for (var wr = 0; wr < 100 && PC.DB.estadoSync().pendientes > 0; wr++) await esp(LATENCIA);
+  await esp(LATENCIA * 12);
+  var vista = function (eq) {
+    var n = eq.DB.sesionActual ? (eq === APP ? null : eq.DB.sesionActual()) : null;
+    var c = (eq.DB.clientesDeNegocio(nid) || []).filter(function (x) { return x.id === cli.id; })[0] || {};
+    var m = c.movs || {};
+    return { mostrador: n ? (n.mostrador || []).length : -1, cierres: n ? (n.cierres || []).length : -1, gastos: n ? (n.gastos || []).length : -1, meta: n ? !!n.metaVentas : null,
+      compra: (m.compras || []).some(function (v) { return v.id === "V-RC1"; }), abono: (m.pagos || []).some(function (p) { return p.id === "P-RC1"; }) };
+  };
+  [PC, TEL].forEach(function (eq) {
+    var v = vista(eq);
+    ok("Ráfaga de guardados: no se pierde nada (" + eq.nombre + ")", v.mostrador >= 2500 && v.cierres >= 60 && v.gastos >= 30 && v.meta && v.compra && v.abono, JSON.stringify(v));
+  });
+  var srvN = servidor.docs[clave("negocios", nid)] || {};
+  var srvNR = servidor.docs[clave("clientes", idNR)] || {};
+  ok("Ráfaga de guardados: en la nube quedan la foto de la dueña, la clienta nueva y su tarjeta",
+    (srvN.dueno || {}).foto === "data:image/png;base64,RAFAGA" && !!(srvNR.tarjeta && srvNR.tarjeta.numero) && ((TEL.DB.tarjetaDe(idNR) || {}).numero === srvNR.tarjeta.numero),
+    JSON.stringify({ foto: (srvN.dueno || {}).foto, tarjeta: srvNR.tarjeta, id: idNR }));
+  ok("Ráfaga de guardados: la meta queda con el último valor", (srvN.metaVentas || {}).diaria === 125000 && ((TEL.DB.sesionActual() || {}).metaVentas || {}).diaria === 125000, JSON.stringify(srvN.metaVentas));
+  ok("Ráfaga de guardados: la nube tiene la meta y las partes de arqueos y gastos", !!srvN.metaVentas && !!servidor.docs[clave("negocios_partes", nid + "~cierres")] && !!servidor.docs[clave("negocios_partes", nid + "~gastos")], Object.keys(srvN).join(","));
 
   // 7d) Negocio cerrado: sus pedidos abiertos se cancelan, el cliente recibe aviso y ya no puede pedir
   como(0);
