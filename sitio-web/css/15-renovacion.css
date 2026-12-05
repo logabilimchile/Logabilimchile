@@ -1468,6 +1468,10 @@ html body .dl-archivo-vista .dl-tipo:not(#_)::before { top: 11px; left: 9px; wid
 /* ---------- I. Configuración: Seguridad, Horarios y mapa, accesos del negocio; buscador de giros ---------- */
 html body .cfg-incrustado .db-card:not(#_), html body .cfg-incrustado.cfg-bloque .mdl-form:not(#_) { margin: 0; padding: 0; border: 0 !important; box-shadow: none !important; background: transparent !important; }
 .cfg-incrustado .seg-bloque { margin-top: 14px; }
+/* (05-dic-2026, pedido del dueño) Seguridad y Acceso app dejan bajo la línea del título el mismo aire que las demás hojas */
+html body .cfg-incrustado > .db-card:first-child:not(#_) { padding-top: 18px; }
+/* Acceso app: recién registrada la huella, se destaca la oferta de usarla también para autorizar */
+html body .cfg-incrustado .seg-bloque.aa-ofrecer:not(#_) { padding: 14px; border: 1px solid rgba(var(--marca-rgb), .35); border-radius: var(--ds-radio-control, 10px); background: rgba(var(--marca-rgb), .04); }
 .cfg-neg-sel { max-width: 420px; margin-bottom: 12px; }
 .cfg-abierto { margin: 0 0 10px; font-size: .8125rem; color: #4A5573; }
 .cfg-neg-acc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 0; }
@@ -3463,7 +3467,7 @@ html body .in-cuerpo:not(#_) { display: grid !important; grid-template-columns: 
 
 html body .in-izq:not(#_) { position: relative !important; align-self: stretch !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; height: auto !important; min-height: 0 !important; padding: clamp(48px, 8vh, 72px) clamp(24px, 4vw, 56px) 76px !important; overflow: hidden !important; color: #FFFFFF !important; background: var(--portada-azul) !important; }
 /* (03-dic-2026) Fondo de la portada: cielo estrellado propio en 2560x1920 (nítido en pantallas Full HD y mayores), centrado */
-html body .in-rostro:not(#_) { position: absolute !important; inset: 0 !important; background: url("../img/fondo-estrellas.webp") center / cover no-repeat !important; filter: none !important; mix-blend-mode: normal !important; opacity: 1 !important; pointer-events: none !important; }
+html body .in-rostro:not(#_) { position: absolute !important; inset: 0 !important; background: var(--cielo) !important; filter: none !important; mix-blend-mode: normal !important; opacity: 1 !important; pointer-events: none !important; }
 html body .in-hero:not(#_) { position: relative !important; flex: 0 1 560px !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; align-items: flex-start !important; gap: clamp(10px, 2vh, 18px) !important; margin: 0 !important; padding: clamp(22px, 4.5vh, 40px) clamp(22px, 3vw, 44px) !important; text-align: left !important; border: 1px solid rgba(255, 255, 255, .18) !important; border-radius: 24px !important; background: rgba(var(--marca-rgb), .12) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; box-shadow: 0 24px 60px -30px rgba(5, 31, 70, .6) !important; }
 html body .in-izq .saludo:not(#_) { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; color: rgba(255, 255, 255, .72) !important; font-size: .875rem !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; }
 html body .in-izq .in-sub:not(#_) { max-width: 36ch !important; margin: 0 !important; color: rgba(255, 255, 255, .8) !important; font-size: 1.0625rem !important; font-weight: 400 !important; line-height: 1.6 !important; text-wrap: balance !important; }
@@ -3672,7 +3676,7 @@ html body #vista-registro .reg-der:not(#_) { grid-column: 2 !important; grid-row
 html body #vista-registro .reg-eleccion[hidden]:not(#_) { display: none !important; }
 
 /* Panel azul con las tarjetas. (03-dic-2026) Fondo: el mismo cielo estrellado de la portada, sin el rostro de puntos */
-html body #vista-registro .reg-izq:not(#_) { position: relative !important; align-self: stretch !important; margin: 0 !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; min-height: 0 !important; padding: 72px clamp(24px, 4vw, 56px) 104px !important; overflow: hidden !important; text-align: left !important; color: #FFFFFF !important; background: url("../img/fondo-estrellas.webp") center / cover no-repeat, var(--portada-azul) !important; }
+html body #vista-registro .reg-izq:not(#_) { position: relative !important; align-self: stretch !important; margin: 0 !important; display: flex !important; flex-direction: column !important; justify-content: center !important; align-items: center !important; min-height: 0 !important; padding: 72px clamp(24px, 4vw, 56px) 104px !important; overflow: hidden !important; text-align: left !important; color: #FFFFFF !important; background: var(--cielo), var(--portada-azul) !important; }
 html body #vista-registro .reg-izq:not(#_)::before { content: none !important; display: none !important; }
 html body #vista-registro .reg-izq > *:not(#_) { position: relative !important; z-index: 1 !important; width: min(100%, 520px) !important; }
 html body #vista-registro .reg-izq:not(#_)::after { content: none !important; display: none !important; }
@@ -5102,7 +5106,7 @@ html body .mdl .bm-mf-con-sub:has([aria-expanded="true"]) .bm-mf-a:not(#_):not(#
    (degradado azul noche → azul de marca, con un brillo celeste) y el trazo en blanco. */
 html body .mdl.bm-hoja:has(.bm-mf-cielo):not(#_):not(#__):not(#___) { padding-top: 0 !important; }
 html body .mdl .bm-mf-cielo:not(#_) { margin: 0 -22px 20px; padding: 24px 22px 22px; color: #FFFFFF;
-  background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45; }   /* (04-dic-2026, 2.ª ronda) vuelve el cielo estrellado */
+  background: var(--cielo), #0A1A45; }   /* (04-dic-2026, 2.ª ronda) vuelve el cielo estrellado */
 html body .mdl .bm-mf-cielo h2:not(#_):not(#__):not(#___) { color: #FFFFFF !important; }
 html body .mdl .bm-mf-top:not(#_) { padding: 0; background: none; }
 html body .mdl .bm-mf-top .bm-g:not(#_):not(#__):not(#___):not(#____) { color: rgba(255, 255, 255, .78) !important; font-weight: 600 !important; }
@@ -5424,7 +5428,7 @@ html body #vista-registro .reg-continuar:not(#_) { display: none !important; }
      El color de fondo es el azul hondo de arriba de la imagen, para que la franja del reloj del teléfono tome ese
      tono (js/responsive.js lee el background-color). */
   html body #vista-registro .registro:not(.en-formulario):not(#_):not(#__) { background: #0A1A45 !important; }
-  html body #vista-registro .registro:not(.en-formulario) .reg-izq:not(#_):not(#__) { background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45 !important; background-color: #0A1A45 !important; }
+  html body #vista-registro .registro:not(.en-formulario) .reg-izq:not(#_):not(#__) { background: var(--cielo), #0A1A45 !important; background-color: #0A1A45 !important; }
   html body #vista-registro .registro.en-formulario .reg-izq:not(#_):not(#__) { display: none !important; }
   html body #vista-registro .registro.en-formulario:not(#_) { background: #FFFFFF !important; }
   html body #vista-registro .registro.en-formulario .reg-der:not(#_):not(#__) { padding-top: 72px !important; min-height: 100dvh !important; }
@@ -5798,7 +5802,7 @@ body > #app-huella:not(#_) {
    «Olvidé mi clave» lado a lado. La oferta de registrar la huella usa el mismo fondo. (js/saludo.js) */
 body > #app-huella:not(#_):not(#__) { display: flex; flex-direction: column; align-items: center; justify-content: center;
   padding: calc(16px + env(safe-area-inset-top, 0px)) 24px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45; background-color: #0A1A45; color: #FFFFFF; }
+  background: var(--cielo), #0A1A45; background-color: #0A1A45; color: #FFFFFF; }
 html[data-credi-modo="oscuro"] body > #app-huella:not(#_):not(#__) { filter: invert(1) hue-rotate(180deg); }
 #app-huella .ah-logo:not(#_) { background-color: #FFFFFF; }
 #app-huella .ah-pin:not(#_) { flex: 1; justify-content: space-between; gap: 12px; max-width: 340px; min-height: 0; }
@@ -5832,14 +5836,6 @@ html[data-credi-modo="oscuro"] body > #app-huella:not(#_):not(#__) { filter: inv
 #app-huella .ah-pie-btn:active:not(#_) { background: rgba(255, 255, 255, .1); }
 #app-huella .ah-pie-btn + .ah-pie-btn:not(#_) { position: relative; }
 #app-huella .ah-pie-btn + .ah-pie-btn:not(#_)::before { content: ""; position: absolute; left: -4px; top: 12px; bottom: 12px; width: 1px; background: rgba(255, 255, 255, .25); }
-/* Oferta de la huella y espera, sobre el mismo cielo */
-#app-huella .ah-ofrecer .ah-titulo:not(#_) { color: #FFFFFF; }
-#app-huella .ah-ofrecer .ah-texto:not(#_) { color: rgba(255, 255, 255, .8); }
-#app-huella .ah-ofrecer .ah-dedo:not(#_) { border-color: rgba(255, 255, 255, .3); background: rgba(6, 14, 40, .38); color: #FFFFFF; }
-#app-huella .ah-ofrecer .ah-btn:not(#_) { background: #FFFFFF; color: var(--marca); }
-#app-huella .ah-ofrecer .ah-btn:active:not(#_) { background: #E8EEFB; }
-#app-huella .ah-ofrecer .ah-sec:not(#_) { border: 1px solid rgba(255, 255, 255, .3); background: rgba(6, 14, 40, .38); color: #FFFFFF; }
-#app-huella .ah-ofrecer .ah-enlace:not(#_) { color: rgba(255, 255, 255, .7); }
 /* Teléfonos bajos: teclas y separaciones más chicas para que todo quepa sin desplazarse */
 @media (max-height: 680px) {
   #app-huella .ah-teclado:not(#_) { grid-template-columns: repeat(3, 62px); gap: 8px 24px; }
@@ -5848,3 +5844,32 @@ html[data-credi-modo="oscuro"] body > #app-huella:not(#_):not(#__) { filter: inv
   #app-huella .ah-hola:not(#_) { font-size: 1.375rem; }
 }
 @media (prefers-reduced-motion: reduce) { #app-huella .ah-puntos.ah-mal:not(#_) { animation: none; } }
+
+/* =====================================================================================
+   (05-dic-2026, pedido del dueño) TRES CAMBIOS
+   1. Fondo: --cielo es la foto del cielo estrellado (05-dic-2026: el dueño probó un degradado negro con azul
+      y prefirió volver a las estrellas). Lo usan la portada, el registro, «Lo más usado» y la pantalla de ingreso de la app.
+   2. Menú (computador y teléfono): la sección abierta va en una píldora oscura con texto e ícono blancos y sombra suave;
+      el botón de contraer o expandir es un ícono de panel (cuadro con la barra lateral y una flechita), no solo una flecha.
+   3. Portada: se probó una versión simple y el dueño prefirió volver a la anterior (vidrio, chips y herramientas).
+   ===================================================================================== */
+html:not(#_) {
+  --cielo: url("../img/fondo-estrellas.webp") center / cover no-repeat;
+}
+
+/* 2. Menú: sección abierta en píldora oscura (igual en computador y teléfono) */
+html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
+  border-color: transparent !important; background: #111827 !important; color: #FFFFFF !important; font-weight: 600 !important;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, .18), 0 8px 18px -8px rgba(17, 24, 39, .55) !important; }
+html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____):not(#_____)::before { display: none !important; }
+html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg:not(#_):not(#__):not(#___):not(#____):not(#_____) { color: #FFFFFF !important; stroke: #FFFFFF !important; }
+
+/* 2. Botón de contraer/expandir (y el de cerrar el menú en el teléfono): ícono de panel. El ícono no se gira entero;
+   solo la flechita interior cambia de sentido según el menú esté abierto o contraído (o al lado derecho). */
+html body .perfil .perfil-lateral :is(#perfil-asa, #perfil-volver) svg:not(#_):not(#__):not(#___) { width: 22px !important; height: 22px !important; transform: none !important;
+  fill: none !important; stroke: #5B6480 !important; stroke-width: 1.7 !important; stroke-linecap: round !important; stroke-linejoin: round !important; }
+html body .perfil .perfil-lateral :is(#perfil-asa, #perfil-volver):hover svg:not(#_):not(#__):not(#___) { stroke: #111827 !important; }
+html body .perfil .perfil-lateral .asa-flecha { transform-box: fill-box; transform-origin: center; transition: transform .2s ease; }
+html body .perfil.contraido .perfil-lateral #perfil-asa .asa-flecha:not(#_) { transform: scaleX(-1); }
+html[data-menu-lado="derecha"] body .perfil .perfil-lateral :is(#perfil-asa, #perfil-volver) svg:not(#_):not(#__):not(#___) { transform: scaleX(-1) !important; }
+@media (prefers-reduced-motion: reduce) { html body .perfil .perfil-lateral .asa-flecha { transition: none; } }

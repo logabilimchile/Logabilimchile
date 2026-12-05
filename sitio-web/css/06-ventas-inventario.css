@@ -4,6 +4,11 @@
   border-style: dashed; cursor: default;
 }
 @media (hover: hover) { .campo input[readonly]:hover { transform: none; border-color: var(--campo-borde); box-shadow: none; } }
+/* (05-dic-2026, pedido del dueño) Un campo de solo lectura no muestra la barra de escribir al tocarlo ni se ilumina
+   como si se pudiera editar (en la app se notaba al tocar el nombre en Configuración). */
+input[readonly], textarea[readonly] { caret-color: transparent; cursor: default; -webkit-tap-highlight-color: transparent; }
+html body :is(input, textarea)[readonly]:is(:focus, :focus-visible):not(#_):not(#__):not(#___):not(#____) {
+  caret-color: transparent; outline: none !important; box-shadow: none !important; border-color: var(--campo-borde) !important; }
 
 .vt-busca { min-height: 1.3em; font-size: .75rem; font-weight: 500; }
 .vt-busca.ok { color: var(--e-aldia); }

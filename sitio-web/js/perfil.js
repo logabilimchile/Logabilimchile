@@ -2041,10 +2041,10 @@
   var segClaveAbierta = false;
   function seguridadHtml(c) {
     var h = '<section class="db-card seg" id="seg" aria-label="Ajustes de seguridad"><div class="seg-titulo"><span class="seg-ico" aria-hidden="true">🔐</span><div><h2>Ajustes de seguridad</h2>' +
-      '<p class="db-sub">Protege tu cuenta: tu clave de acceso y ' + (c.tipo === "cliente" ? 'la firma con huella para autorizar tus compras fiadas.' : 'tu huella para confirmar las acciones del administrador sin escribir la clave.') + '</p></div></div>' +
+      '<p class="db-sub">Protege tu cuenta: tu clave de acceso y ' + (c.tipo === "cliente" ? 'las autorizaciones con huella para tus compras fiadas.' : 'las autorizaciones con huella para confirmar acciones sin escribir la clave.') + '</p></div></div>' +
       '<p class="vt-msg ok" id="seg-ok" role="status" hidden></p>';
     h += '<div class="seg-bloque" id="seg-clave"><div class="hu-cab"><span class="hu-ico" aria-hidden="true">🔑</span><div><h3>Clave de acceso</h3>' +
-      '<p class="db-sub">Modifícala cuando lo necesites (no cuenta para el límite de 3 cambios al mes de tus datos). Debe tener ${REGLA}. No la compartas con nadie.' +
+      '<p class="db-sub">Modifícala cuando lo necesites (no cuenta para el límite de 3 cambios al mes de tus datos). Debe tener 7 números. No la compartas con nadie.' +
       (c.claveCambiadaEn ? ' Último cambio: ' + fechaHora(new Date(c.claveCambiadaEn)) + '.' : '') + '</p></div></div>' +
       (!segClaveAbierta ? '<div class="mdl-acc"><button type="button" class="rc-sec permitir" id="seg-clave-btn">Cambiar clave</button></div>'
         : '<form class="mdl-form permitir seg-form" id="seg-clave-form" novalidate><div class="mdl-grid">' +
@@ -2061,8 +2061,8 @@
   function bloqueGoogle() {
     var g = window.CREDI_DB.googleDeMiCuenta ? window.CREDI_DB.googleDeMiCuenta() : null;
     return '<div class="seg-bloque" id="seg-google"><div class="hu-cab"><span class="hu-ico g-ico" aria-hidden="true">G</span><div><h3>Ingreso con Google</h3><p class="db-sub">' +
-      (g ? 'Vinculado a <b>' + esc(g.correo) + '</b> desde el ' + fechaCorta(new Date(g.vinculadoEn)) + '. Entras tocando «Continuar con Google», sin escribir tu ID ni tu clave.'
-        : 'Vincula tu cuenta de Google para entrar con un toque, sin escribir tu ID ni tu clave. Tu clave sigue sirviendo para confirmar acciones importantes.') + '</p></div></div>' +
+      (g ? 'Vinculado a <b>' + esc(g.correo) + '</b> desde el ' + fechaCorta(new Date(g.vinculadoEn)) + '. Entras tocando «Continuar con Google», sin escribir tu RUT ni tu clave.'
+        : 'Vincula tu cuenta de Google para entrar con un toque, sin escribir tu RUT ni tu clave. Tu clave sigue sirviendo para confirmar acciones importantes.') + '</p></div></div>' +
       '<p class="mdl-error" id="seg-g-err" role="alert"></p><div class="mdl-acc">' +
       (g ? '<button type="button" class="rc-sec permitir" id="seg-g-quitar">Quitar Google</button>' : '<button type="button" class="rc-btn permitir" id="seg-g-vincular">Vincular mi cuenta de Google</button>') + '</div></div>';
   }
@@ -2486,7 +2486,7 @@
       h += tarjeta("Aumento de cupo +" + pesos(a.monto), a.firmaCliente, '<tr><th scope="row">Estado</th><td>' + esc((ESTADO_AU[a.estado] || [a.estado])[0]) + '</td></tr>');
     });
     // Firma con huella: la activa el cliente en su teléfono (voluntaria); el negocio puede invitarlo
-    var hsC = window.CREDI_DB && window.CREDI_DB.huellasDe ? window.CREDI_DB.huellasDe(idCliente(c)) : [];
+    var hsC = window.CREDI_DB && window.CREDI_DB.huellasDe ? huellasParaAutorizar(window.CREDI_DB.huellasDe(idCliente(c))) : [];
     h += '<div class="fi-tarjeta hu-fi"><div class="fi-cab"><b>👆 Firma con huella</b><span class="estado-chip ' + (hsC.length ? 'aldia' : 'neutro') + '">' + (hsC.length ? 'Activa' : 'No activada') + '</span></div>' +
       (hsC.length ? '<p class="db-sub">Autoriza sus compras fiadas con la huella de su teléfono (' + esc(hsC.map(function (x) { return x.dispositivo || "teléfono"; }).join(", ")) + ', desde el ' + fechaCorta(new Date(hsC[0].creadoEn)) + '). Al vender con Crédito F elige «Firmar con la huella de su teléfono».</p>'
         : '<p class="db-sub">Es voluntaria y la activa el cliente en su propio teléfono. Puedes invitarlo: le llega un aviso a su cuenta.</p>' +
@@ -9362,7 +9362,7 @@
       // Autorización con huella: se comprueba la firma del teléfono con la llave pública del cliente antes de aceptarla
       if (a.firma && a.firma.modo === "huella" && cx.vaAutOk !== a.fecha) {
         var fechaA = a.fecha;
-        verificarHuella(a.firma.prueba || {}, window.CREDI_DB.huellasDe(v.clienteId)).then(function (ok) {
+        verificarHuella(a.firma.prueba || {}, huellasParaAutorizar(window.CREDI_DB.huellasDe(v.clienteId))).then(function (ok) {
           if (cx.vaAut !== fechaA) return;
           if (!ok) { cx.vaAutOk = "malo"; avisoVA("⚠ Llegó una autorización con huella que no se pudo verificar: al cobrar se pedirá la firma en pantalla."); return; }
           cx.vaAutOk = fechaA; cx.vaAut = ""; revisarVACaja();
@@ -12068,30 +12068,34 @@
     if (rol !== "cliente" && trabajador()) return DB.huellasTrabajador ? DB.huellasTrabajador() : [];
     return rol === "cliente" ? (CLIENTE ? DB.huellasDe(CLIENTE.id) : []) : (NEGOCIO.id ? DB.huellasDueno(NEGOCIO.id) : []);
   }
+  // (05-dic-2026, pedido del dueño) «Autorizaciones con huella»: confirmar acciones y compras dentro del sitio con el dedo.
+  // Solo en la app (en el sitio web se autoriza con la clave) y NUNCA sirve para entrar a la app: eso se activa únicamente
+  // en Configuración › Acceso app. Una sola huella por teléfono: si ya está para entrar, aquí solo se le suma este uso.
   function bloqueHuella(c) {
-    if (!window.CREDI_DB || !window.CREDI_DB.huellasDe) return "";
-    var esCliB = c.tipo === "cliente", hs = huellasDeCuenta(), esTrab = !esCliB && !!trabajador();
+    var DB = window.CREDI_DB;
+    if (!DB || !DB.huellasDe) return "";
+    var esCliB = c.tipo === "cliente", esTrab = !esCliB && !!trabajador(), app = !!huellaApp();
+    var hs = huellasDeCuenta().filter(function (x) { return DB.huellaPara(x, "autorizar"); });
+    var aqui = app && DB.huellaDeEsteEquipo ? DB.huellaDeEsteEquipo() : null, aquiAutoriza = !!(aqui && DB.huellaPara(aqui, "autorizar"));
     var inv = esCliB && CLIENTE ? (CLIENTE.detalleNegocios || []).filter(function (n) { return n.solicitudHuella; }).map(function (n) { return n.nombre; }) : [];
-    return '<div class="seg-bloque hu-card" id="hu-card"><div class="hu-cab"><span class="hu-ico" aria-hidden="true">👆</span><div><h3>' + (esCliB ? 'Firma con huella' : esTrab ? 'Mi huella de trabajador' : 'Huella del administrador') + '</h3>' +
-        '<p class="db-sub">' + (esCliB ? 'Autoriza tus compras con fiado con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT.'
-          : esTrab ? 'Confirma con la huella de tu teléfono las acciones que te piden tu clave (abrir y cerrar caja, y las demás que permita tu cuenta). Es solo tuya: no es la huella del administrador. La clave sigue funcionando igual.'
-          : 'Confirma con la huella de tu teléfono las acciones que piden la clave del administrador: abrir y cerrar caja, modificar el inventario, asignar cupos, ver documentos emitidos y más. La clave sigue funcionando igual.') +
-        (huellaApp() ? ' Para entrar a la app con tu huella o tu PIN, ve a Configuración › Acceso app.' : '') +
-        ' Es voluntario y puedes quitarla cuando quieras.</p></div>' +
+    return '<div class="seg-bloque hu-card" id="hu-card"><div class="hu-cab"><span class="hu-ico" aria-hidden="true">👆</span><div><h3>Autorizaciones con huella</h3>' +
+        '<p class="db-sub">' + (esCliB ? 'Autoriza tus compras con pago diferido con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT.'
+          : esTrab ? 'Confirma con tu huella las acciones que te piden tu clave (abrir y cerrar caja, y las demás que permita tu cuenta). Es solo tuya: no es la huella del administrador.'
+          : 'Confirma con tu huella las acciones que piden la clave del administrador: abrir y cerrar caja, modificar el inventario, asignar cupos, ver documentos emitidos y más.') +
+        ' Funciona solo en la app de Logabilim; en el sitio web se autoriza con tu clave. No sirve para entrar a la app' + (app ? ' (eso se activa en Configuración › Acceso app)' : '') + '. Es voluntario y puedes quitarla cuando quieras.</p></div>' +
         '<span class="estado-chip ' + (hs.length ? 'aldia' : 'neutro') + '">' + (hs.length ? 'Activa' : 'No activada') + '</span></div>' +
       (inv.length && !hs.length ? '<p class="hu-inv">📩 ' + esc(inv.join(", ")) + (inv.length === 1 ? ' te invitó' : ' te invitaron') + ' a activarla.</p>' : '') +
       (hs.length ? '<ul class="hu-lista">' + hs.map(function (x) {
         return '<li><span class="hu-disp"><b>📱 ' + esc(x.dispositivo || "Teléfono") + '</b><small>Activada el ' + fechaHora(new Date(x.creadoEn)) + '</small></span><button type="button" class="rc-sec" data-hu-quitar="' + esc(x.id) + '">Quitar</button></li>';
       }).join("") + '</ul>' : '') +
-      '<details class="hu-info"><summary>¿Cómo funciona y qué se guarda?</summary><p>Tu huella <b>nunca sale de tu teléfono</b> ni se guarda en Logabilim. Tu teléfono la compara con la que tiene registrada y, si coincide, firma con una llave segura que vive dentro del teléfono (el estándar de las llaves de acceso). ' +
+      '<details class="hu-info"><summary>¿Cómo funciona y qué se guarda?</summary><p>Tu huella <b>nunca sale de tu teléfono</b> ni se guarda en Logabilim. Tu teléfono la compara con la que tiene registrada y, si coincide, firma con una llave segura que vive dentro del teléfono. ' +
         'En tu cuenta' + (esCliB ? ' y en la de tus negocios' : '') + ' queda solo la <b>llave pública</b>: con ella se comprueba que fuiste tú, pero nadie puede firmar con ella.</p>' +
-        (esCliB ? '<p>Cuando el negocio registre una compra con fiado, te llega la solicitud a tu teléfono y la autorizas con tu huella. También puedes usarla al autorizar una compra desde «Compras».</p>'
-          : '<p>Funciona en el teléfono o tablet donde la actives, en el sitio o en la app instalada (cada uno se activa por separado): donde se pida ' + (esTrab ? 'tu clave' : 'la clave del administrador') + ' aparecerá «👆 Usar mi huella».</p>') + '</details>' +
-      // (01-dic-2026, punto 9) Si este dispositivo ya está registrado, no se ofrece agregarlo otra vez
-      (huellaPosible() && equipoRegistrado(hs) ? '<p class="perfil-nota">Este dispositivo ya tiene la huella registrada. Puedes agregarla en otro dispositivo distinto abriendo Logabilim allí.</p>' :
-       huellaPosible() ? '<label class="terminos hu-acepto"><input type="checkbox" id="hu-acepto"><span>Acepto, de forma voluntaria, usar la huella de este teléfono ' + (esCliB ? 'para autorizar mis compras con pago diferido.' : esTrab ? 'para confirmar las acciones de mi cuenta de trabajador.' : 'para confirmar las acciones del administrador del negocio.') + '</span></label>' +
-          '<p class="mdl-error" id="hu-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-btn" id="hu-activar">👆 ' + (hs.length ? 'Agregar este teléfono' : 'Activar con mi huella') + '</button></div>'
-        : '<p class="perfil-nota">Para activarla, abre Logabilim en tu teléfono con lector de huella (la app instalada o el sitio publicado).</p>') + '</div>';
+        (esCliB ? '<p>Cuando el negocio registre una compra con fiado, te llega la solicitud a la app y la autorizas con tu huella. También puedes usarla al autorizar una compra desde «Compras».</p>'
+          : '<p>Funciona en la app del teléfono donde la actives: donde se pida ' + (esTrab ? 'tu clave' : 'la clave del administrador') + ' aparecerá «Usar mi huella». En el sitio web siempre se pide la clave.</p>') + '</details>' +
+      (!app ? '<p class="perfil-nota">Para activarla, abre la app de Logabilim en tu teléfono con lector de huella y vuelve a esta sección.</p>'
+        : aquiAutoriza ? '<p class="perfil-nota">Este teléfono ya autoriza con tu huella.</p>'
+        : '<label class="terminos hu-acepto"><input type="checkbox" id="hu-acepto"><span>Acepto, de forma voluntaria, usar la huella de este teléfono ' + (esCliB ? 'para autorizar mis compras con pago diferido.' : esTrab ? 'para confirmar las acciones de mi cuenta de trabajador.' : 'para confirmar las acciones del administrador del negocio.') + '</span></label>' +
+          '<p class="mdl-error" id="hu-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-btn" id="hu-activar">👆 ' + (aqui ? 'Usar la huella de este teléfono' : 'Activar con mi huella') + '</button></div>') + '</div>';
   }
   document.addEventListener("click", function (e) {
     if (!e.target.closest) return;
@@ -12103,19 +12107,25 @@
       var tr = trabajador(), cta = tr ? { id: tr.id, nombre: tr.nombre || tr.id, apellido: "" } : DB.miCuenta();
       act.disabled = true;
       if (hayLectorHuella === false) { act.disabled = false; err.textContent = "Este dispositivo no tiene un lector de huella disponible (o no tiene una huella o bloqueo de pantalla configurado en sus ajustes)."; return; }
-      // Se pide la huella en el mismo toque (sin esperar nada antes): así lo exigen iPhone y otros navegadores
-      crearHuella({ id: cta.id, nombre: cta.nombre, apellido: cta.apellido || "" }, huellasDeCuenta()).then(function (h) {
-        if (esCliB) DB.registrarHuella(CLIENTE.id, h); else if (tr) DB.registrarHuellaTrabajador(h); else DB.registrarHuellaDueno(h);
+      var listoHu = function (h) {
         cargarSesion(); redibujarSeguridad();
         var ok = document.getElementById("seg-ok");
         if (ok) { ok.textContent = "✓ Huella activada en " + h.dispositivo + (esCliB ? ". Tus negocios ya pueden pedirte autorizar las compras fiadas con tu huella." : ". Donde se pida " + (tr ? "tu clave" : "la clave del administrador") + " verás «Usar mi huella»."); ok.hidden = false; }
+      };
+      var aquiHu = DB.huellaDeEsteEquipo && DB.huellaDeEsteEquipo();
+      // Este teléfono ya tiene la huella para entrar a la app: se confirma con el dedo y se le suma este uso
+      if (aquiHu) { DB.autorizarConHuellaApp(true).then(function () { listoHu(aquiHu); }, function (ex) { act.disabled = false; err.textContent = errorHuella(ex); }); return; }
+      // Se pide la huella en el mismo toque (sin esperar nada antes): así lo exigen iPhone y otros navegadores
+      crearHuella({ id: cta.id, nombre: cta.nombre, apellido: cta.apellido || "" }, huellasDeCuenta()).then(function (h) {
+        h.usos = ["autorizar"];   // nunca para entrar a la app (05-dic-2026)
+        if (esCliB) DB.registrarHuella(CLIENTE.id, h); else if (tr) DB.registrarHuellaTrabajador(h); else DB.registrarHuellaDueno(h);
+        listoHu(h);
       }).catch(function (ex) { act.disabled = false; err.textContent = errorHuella(ex); });
     }
     if (qu && (esCliB ? CLIENTE : NEGOCIO.id)) {
-      if (!confirm(esCliB ? "¿Quitar la firma con huella de este teléfono? Tus negocios ya no podrán pedirte autorizar con ella (podrás firmar en pantalla como siempre)." : "¿Quitar la huella de este teléfono? Las acciones del administrador volverán a pedir solo la clave.")) return;
-      var quitarId = qu.getAttribute("data-hu-quitar");
-      if (esCliB) DB.quitarHuella(CLIENTE.id, quitarId); else if (trabajador()) DB.quitarHuellaTrabajador(quitarId); else DB.quitarHuellaDueno(quitarId);
-      if (huellaApp() && huellaApp().quitar) { try { huellaApp().quitar(quitarId); } catch (e) {} }   // borra también la llave guardada en este teléfono
+      if (!confirm(esCliB ? "¿Quitar las autorizaciones con huella de ese teléfono? Tus negocios ya no podrán pedirte autorizar con ella (podrás firmar en pantalla como siempre)." : "¿Quitar las autorizaciones con huella de ese teléfono? Las acciones volverán a pedir solo la clave.")) return;
+      // Si esa huella también sirve para entrar a la app, la conserva para eso; si no, se borra (y su llave en este teléfono)
+      try { DB.usoDeHuella(qu.getAttribute("data-hu-quitar"), "autorizar", false); } catch (ex) { alert(ex.message); }
       cargarSesion(); redibujarSeguridad();
     }
     if (pe && NEGOCIO.id) {
@@ -12135,7 +12145,7 @@
   }
   // Agrega «👆 Usar mi huella» junto al campo de la clave del administrador (si el dueño la activó y el equipo tiene lector)
   function huellaAdmin(inp, errEl) {
-    if (!inp || rol !== "negocio" || !huellaPosible()) return;
+    if (!inp || rol !== "negocio" || !huellaApp()) return;
     var hs = huellasDeAqui(huellasDeCuenta());   // la del administrador o, con cuenta de trabajador, la suya (29-nov-2026)
     if (!hs.length) return;
     var b = document.createElement("button");
@@ -12296,7 +12306,13 @@
   // (02-dic-2026) El puente con la app y la verificación de la firma viven en js/db.js: también los usa la portada (ingreso con huella)
   function pedirApp(metodo, args) { return window.CREDI_DB.pedirHuellaApp(metodo, args); }
   // Solo las llaves de este sitio (o de esta app): una huella activada en el navegador no sirve dentro de la app y al revés
-  function huellasDeAqui(hs) { return (hs || []).filter(function (h) { return !h.rpId || h.rpId === location.hostname; }); }
+  // (05-dic-2026, pedido del dueño) Autorizar con huella solo en la app (en el sitio web, con la clave) y solo con huellas
+  // activadas para autorizar (la de entrar a la app no sirve para esto si no se aceptó también este uso)
+  function huellasParaAutorizar(hs) { return (hs || []).filter(function (h) { return window.CREDI_DB.huellaPara(h, "autorizar"); }); }
+  function huellasDeAqui(hs) {
+    if (!huellaApp()) return [];
+    return huellasParaAutorizar(hs).filter(function (h) { return !h.rpId || h.rpId === location.hostname; });
+  }
   function huellaPosible() { return !!huellaApp() || !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext); }
   function lectorHuella() {
     if (huellaApp()) { try { return Promise.resolve(!!huellaApp().disponible()); } catch (e) { return Promise.resolve(false); } }
@@ -12387,7 +12403,7 @@
   // Firma: el teléfono pide la huella y firma el «desafío» (resumen SHA-256 de la compra)
   function firmarConHuella(huellas, desafio) {
     huellas = huellasDeAqui(huellas);
-    if (!huellas.length) { var sin = new Error("La huella está activada en otro teléfono o en el navegador, no aquí. Actívala también en este equipo (Mi cuenta › Ajustes de seguridad) o usa tu clave."); sin.name = "Error"; return Promise.reject(sin); }
+    if (!huellas.length) { var sin = new Error(huellaApp() ? "Este teléfono no tiene activadas las autorizaciones con huella. Actívalas en Configuración › Seguridad o usa tu clave." : "Las autorizaciones con huella funcionan solo en la app. Aquí usa tu clave."); sin.name = "Error"; return Promise.reject(sin); }
     if (huellaApp()) return pedirApp("firmar", [JSON.stringify(huellas.map(function (h) { return h.id; })), location.hostname, location.origin, desafio]);
     return navigator.credentials.get({ publicKey: { challenge: desdeB64u(desafio), rpId: location.hostname, userVerification: "required", timeout: 60000,
       allowCredentials: huellas.map(function (h) { return { type: "public-key", id: desdeB64u(h.id) }; }) } }).then(function (a) {
@@ -12417,8 +12433,8 @@
     else if (venta.periodo === "Semanal") f1.setDate(f1.getDate() + 7); else if (venta.periodo === "Quincenal") f1.setDate(f1.getDate() + 15); else f1.setMonth(f1.getMonth() + 1);
     var texto = textoConsentimiento(c, venta, negNom, sinContrato);
     // Firma con huella (si el cliente la activó): en su propio teléfono firma directo; desde el negocio, se le envía la solicitud
-    var esCli = rol === "cliente", huellasCli = window.CREDI_DB && window.CREDI_DB.huellasDe ? window.CREDI_DB.huellasDe(c.id || idCliente(c)) : [];
-    var conHuella = huellasCli.length > 0 && (!esCli || huellaPosible());
+    var esCli = rol === "cliente", huellasCli = window.CREDI_DB && window.CREDI_DB.huellasDe ? huellasParaAutorizar(window.CREDI_DB.huellasDe(c.id || idCliente(c))) : [];
+    var conHuella = huellasCli.length > 0 && (!esCli || huellasDeAqui(huellasCli).length > 0);
     var bloqueHuella = !conHuella ? "" : '<div class="ff-hu"><button type="button" class="rc-btn ff-hu-btn" id="ff-huella"><span aria-hidden="true">👆</span> ' + (esCli ? "Firmar con mi huella" : "Firmar con la huella de su teléfono") + '</button>' +
       '<small>' + (esCli ? "Sin escribir el monto ni tu RUT ni dibujar la firma: tu teléfono confirma con tu huella que eres tú." : "Le llega la solicitud a su teléfono y la autoriza con su huella. No necesita escribir el monto ni el RUT ni dibujar la firma.") + '</small>' +
       '<div class="ff-espera" id="ff-espera" role="status" hidden></div></div><p class="ff-o"><span>o firma en pantalla</span></p>';
@@ -12539,7 +12555,7 @@
       if (s.estado === "rechazada") { cancelarSolicitud(); q("#ff-espera").hidden = true; q("#ff-huella").disabled = false; errorF(c.nombre + " rechazó la solicitud en su teléfono."); return; }
       if (s.estado !== "respondida" || !s.prueba) return;
       sol.verificando = true;
-      verificarHuella(s.prueba, DBF.huellasDe(cidF)).then(function (ok) {
+      verificarHuella(s.prueba, huellasParaAutorizar(DBF.huellasDe(cidF))).then(function (ok) {
         if (!ok || s.prueba.desafio !== sol.desafio) {
           sol.verificando = false; errorF("La huella recibida no se pudo verificar. Pídele que lo intente de nuevo.");
           DBF.actualizarVentaActiva(sol.vaId, { solicitudHuella: Object.assign({}, s, { estado: "pendiente", prueba: undefined }) });
@@ -16767,7 +16783,7 @@
     if (document.querySelector(".mdl-velo")) return;
     var v = DB.ventasActivasDeCliente(CLIENTE.id).filter(function (x) { var s = x.solicitudHuella; return s && s.estado === "pendiente" && !huVistas[s.desafio]; })[0];
     if (!v) return;
-    var s = v.solicitudHuella, huellas = DB.huellasDe(CLIENTE.id), puede = huellaPosible() && huellas.length > 0;
+    var s = v.solicitudHuella, huellas = huellasDeAqui(DB.huellasDe(CLIENTE.id)), puede = huellas.length > 0;
     huVistas[s.desafio] = true;
     var m = abrirModal('<div class="hu-sol"><span class="hu-sol-ico" aria-hidden="true">👆</span><p class="ff-eyebrow">' + esc(s.negocioNombre || v.negocioNombre) + ' · compra ' + esc(s.ventaId) + '</p>' +
       '<h2>Autoriza la compra con tu huella</h2><p class="mdl-p">El negocio registró esta compra con fiado. Revisa el detalle y autorízala con la huella de tu teléfono.</p>' +
@@ -16776,7 +16792,7 @@
         '<div class="ff-fiado"><span>Quedas debiendo (pago diferido)</span><b>' + pesos(s.credito) + '</b></div>' +
         '<div><span>Cuotas</span><b>' + s.cuotas + ' × ' + pesos(Math.round(s.credito / (s.cuotas || 1))) + ' · ' + esc(String(s.periodo || PERIODO_BASE).toLowerCase()) + '</b></div></div>' +
       '<p class="ff-texto">' + esc(s.texto || "") + '</p>' +
-      (puede ? '' : '<p class="mdl-error">Este teléfono no tiene tu huella activada en Logabilim. Ábrelo en el teléfono donde la activaste, o pide firmar en la pantalla del negocio.</p>') +
+      (puede ? '' : '<p class="mdl-error">' + (huellaApp() ? 'Este teléfono no tiene activadas las autorizaciones con huella. Abre la app en el teléfono donde las activaste, o pide firmar en la pantalla del negocio.' : 'Las autorizaciones con huella funcionan solo en la app de Logabilim. Ábrela en tu teléfono, o pide firmar en la pantalla del negocio.') + '</p>') +
       '<p class="mdl-error" id="hs-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec" id="hs-no">Rechazar</button>' +
       '<button type="button" class="rc-btn" id="hs-si"' + (puede ? '' : ' disabled') + '><span aria-hidden="true">👆</span> Autorizar con mi huella</button></div></div>', "mdl-chica mdl-huella-sol");
     huActual = { id: v.id, desafio: s.desafio, m: m };
@@ -19665,7 +19681,7 @@
     // (03-dic-2026, pedido del dueño) Apariencia y notificaciones en su propia hoja
     { id: "personalizacion", t: "Personalización", i: "pincel", d: "La apariencia del sitio, el color, el idioma, la zona horaria, las notificaciones y los sonidos." },
     // (12-nov-2026) lo que antes estaba en «Mi cuenta» y «Mi negocio» del menú lateral
-    { id: "seguridad", t: "Seguridad", i: "candado", d: "Ajustes de seguridad: cambia tu clave de acceso y activa o quita la huella de este teléfono." },
+    { id: "seguridad", t: "Seguridad", i: "candado", d: "Tu clave de acceso, las autorizaciones con huella (solo en la app) y dónde está abierta tu cuenta." },
     // (05-dic-2026, pedido del dueño) Cómo se entra a la app (PIN o huella): solo aparece dentro de la app instalada
     { id: "acceso-app", t: "Acceso app", i: "escudo", d: "Cómo entras a la app en este teléfono: con tu PIN de 6 números o con tu huella.", soloApp: true },
     { id: "negocios", t: "Mi negocio", i: "negocio", d: "Tus negocios y todos sus datos: legales, de contacto, redes sociales, moneda y unidades.", soloNegocio: true },
@@ -19777,6 +19793,7 @@
     setTimeout(function () { var d = cfg.velo.querySelector(".cfg"); if (d) d.focus({ preventScroll: true }); }, 30);
   }
   function cerrarConfig() {
+    aaOfrecer = false;   // la oferta de autorizar con huella (Acceso app) sale solo justo después de registrarla
     if (!cfg.velo) return;
     cfg.velo.hidden = true; cfg.editEmp = null; salirDeEdicionCfg();
     document.documentElement.classList.remove("con-config");
@@ -20001,39 +20018,78 @@
     return '<div class="cfg-incrustado">' + seguridadHtml(c) + '</div>' + sesionesHtml(5);
   }
   // (05-dic-2026, pedido del dueño) Configuración › Acceso app (solo en la app instalada): el PIN de 6 números y la huella
-  // con que se entra a la app en este teléfono. La pantalla de ingreso la dibuja js/saludo.js; el PIN vive en js/db.js.
+  // con que se entra a la app en este teléfono. Es el ÚNICO lugar donde se activa la huella para entrar (ni el registro ni
+  // las autorizaciones la activan). Al registrarla se ofrece usarla también para autorizar dentro del sitio. El PIN y la
+  // huella se pueden cambiar. La pantalla de ingreso la dibuja js/saludo.js; el PIN y la huella viven en js/db.js.
+  var aaOfrecer = false;
   function cfgAccesoApp() {
     var DB = window.CREDI_DB;
     if (!huellaApp() || !DB || !DB.tienePinApp) return '<div class="perfil-vacio">Esta sección solo está disponible en la app.</div>';
-    var pin = DB.tienePinApp(), hu = DB.huellaAppLista && DB.huellaAppLista(), lector = true;
+    var pin = DB.tienePinApp(), aqui = DB.huellaDeEsteEquipo && DB.huellaDeEsteEquipo(), lector = true;
+    var hu = !!(aqui && DB.huellaPara(aqui, "ingreso")), aut = !!(aqui && DB.huellaPara(aqui, "autorizar"));
     try { lector = !huellaApp().disponible || !!huellaApp().disponible(); } catch (e) { lector = false; }
-    return '<div class="cfg-incrustado"><section class="db-card seg" aria-label="Acceso app"><p class="vt-msg ok" id="aa-ok" role="status" hidden></p>' +
+    var cli = rol === "cliente", tr = !cli && !!trabajador();
+    return '<div class="cfg-incrustado"><section class="db-card seg" aria-label="Acceso app"><p class="vt-msg ok" id="aa-ok" role="status" hidden></p><p class="mdl-error" id="aa-err" role="alert"></p>' +
       '<div class="seg-bloque"><div class="hu-cab"><div><h3>PIN de la app</h3><p class="db-sub">Cada vez que abres la app con tu sesión abierta (o vuelves después de un rato) te pedimos tu PIN de 6 números. Vive solo en este teléfono.</p></div>' +
         '<span class="estado-chip ' + (pin ? 'aldia">Creado' : 'neutro">Sin crear') + '</span></div>' +
-        '<p class="mdl-error" id="aa-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec permitir" data-aa="pin">' + (pin ? 'Cambiar mi PIN' : 'Crear mi PIN') + '</button></div></div>' +
+        '<div class="mdl-acc"><button type="button" class="rc-sec permitir" data-aa="pin">' + (pin ? 'Cambiar mi PIN' : 'Crear mi PIN') + '</button></div></div>' +
       '<div class="seg-bloque"><div class="hu-cab"><div><h3>Entrar con mi huella</h3><p class="db-sub">' +
-        (hu ? 'Puedes entrar a la app tocando la tecla de huella en la pantalla del PIN. Tu huella nunca sale del teléfono. Para quitarla, ve a Seguridad.'
-          : lector ? 'Registra tu huella para entrar a la app con tu dedo, sin escribir el PIN. Tu huella nunca sale del teléfono y tu PIN sigue funcionando igual.'
+        (hu ? 'Entras a la app tocando la tecla de huella en la pantalla del PIN. Tu huella nunca sale del teléfono. Si cambiaste las huellas del teléfono, regístrala de nuevo con «Cambiar mi huella».'
+          : lector ? 'Registra tu huella para entrar a la app con tu dedo, sin escribir el PIN. Solo se activa desde aquí. Tu huella nunca sale del teléfono y tu PIN sigue funcionando igual.'
           : 'Este teléfono no tiene un lector de huella disponible (o no tiene una huella configurada en sus ajustes).') + '</p></div>' +
         '<span class="estado-chip ' + (hu ? 'aldia">Activa' : 'neutro">No activada') + '</span></div>' +
-        (!hu && lector ? '<div class="mdl-acc"><button type="button" class="rc-btn permitir" data-aa="huella">Registrar mi huella</button></div>' : '') + '</div>' +
+        (hu ? '<div class="mdl-acc"><button type="button" class="rc-sec permitir" data-aa="huella-cambiar">Cambiar mi huella</button><button type="button" class="rc-sec permitir" data-aa="huella-quitar">Quitar huella</button></div>'
+          : lector ? '<div class="mdl-acc"><button type="button" class="rc-btn permitir" data-aa="huella">Registrar mi huella</button></div>' : '') + '</div>' +
+      // Con la huella de ingreso activa: la opción de usarla también para las autorizaciones dentro del sitio
+      (hu ? '<div class="seg-bloque' + (aaOfrecer && !aut ? ' aa-ofrecer' : '') + '" id="aa-autorizar"><div class="hu-cab"><div><h3>Autorizaciones con huella dentro del sitio</h3><p class="db-sub">' +
+          (aaOfrecer && !aut ? '¿Quieres usar esta misma huella para autorizar dentro del sitio? ' : '') +
+          (cli ? 'Autoriza tus compras con pago diferido con tu dedo, sin firmar en pantalla.' : 'Confirma con tu dedo las acciones que piden ' + (tr ? 'tu clave' : 'la clave del administrador') + ' (abrir y cerrar caja, inventario y más).') +
+          ' Solo en esta app; en el sitio web siempre se pide la clave. También se cambia en Configuración › Seguridad.</p></div>' +
+          '<span class="estado-chip ' + (aut ? 'aldia">Activa' : 'neutro">No activada') + '</span></div>' +
+          '<div class="mdl-acc">' + (aut ? '<button type="button" class="rc-sec permitir" data-aa="autorizar-no">Dejar de usarla para autorizar</button>'
+            : '<button type="button" class="rc-btn permitir" data-aa="autorizar-si">Aceptar autorizaciones con huella</button>' + (aaOfrecer ? '<button type="button" class="rc-sec permitir" data-aa="autorizar-ahora-no">Ahora no</button>' : '')) + '</div></div>' : '') +
       '</section></div>';
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-aa]"); if (!b) return;
-    var DB = window.CREDI_DB, err = document.getElementById("aa-err");
+    var DB = window.CREDI_DB, que = b.getAttribute("data-aa"), err = document.getElementById("aa-err");
     if (err) err.textContent = "";
-    if (b.getAttribute("data-aa") === "pin") {
+    function listo(texto) {
+      cargarSesion(); pintarConfig();
+      var ok = document.getElementById("aa-ok"); if (ok && texto) { ok.textContent = texto; ok.hidden = false; }
+    }
+    function mal(ex) { b.disabled = false; var er = document.getElementById("aa-err"); if (er) er.textContent = errorHuella(ex); }
+    if (que === "pin") {
       if (DB.tienePinApp() && !confirm("¿Cambiar tu PIN? Se cierra esta ventana y te pediremos entrar de nuevo para crear el PIN nuevo.")) return;
       DB.reiniciarPinApp(); cerrarConfig();
       window.dispatchEvent(new Event("credi-app-vuelve"));   // js/saludo.js muestra la pantalla para crear el PIN
       return;
     }
+    if (que === "autorizar-ahora-no") { aaOfrecer = false; listo(""); return; }
+    if (que === "huella-quitar") {
+      if (!confirm("¿Quitar la huella para entrar a la app? Entrarás solo con tu PIN." + (DB.huellaDeEsteEquipo() && DB.huellaPara(DB.huellaDeEsteEquipo(), "autorizar") ? " Las autorizaciones con huella siguen activas (puedes quitarlas en Seguridad)." : ""))) return;
+      try { DB.quitarHuellaApp(); aaOfrecer = false; listo("✓ Huella quitada: ahora entras a la app con tu PIN."); } catch (ex) { mal(ex); }
+      return;
+    }
+    if (que === "autorizar-no") {
+      try { DB.autorizarConHuellaApp(false); aaOfrecer = false; listo("✓ Listo: dentro del sitio se pedirá tu clave para autorizar."); } catch (ex) { mal(ex); }
+      return;
+    }
     b.disabled = true;
+    if (que === "autorizar-si") {
+      DB.autorizarConHuellaApp(true).then(function () { aaOfrecer = false; listo("✓ Autorizaciones con huella activas en este teléfono: donde se pida la clave verás «Usar mi huella»."); }, mal);
+      return;
+    }
+    if (que === "huella-cambiar") {
+      DB.cambiarHuellaApp().then(function () { listo("✓ Huella cambiada: desde ahora entras con la que acabas de registrar."); }, mal);
+      return;
+    }
     DB.activarHuellaApp().then(function () {
-      cargarSesion(); pintarConfig();
-      var ok = document.getElementById("aa-ok"); if (ok) { ok.textContent = "✓ Huella registrada: ya puedes entrar a la app con tu dedo."; ok.hidden = false; }
-    }, function (ex) { b.disabled = false; var er = document.getElementById("aa-err"); if (er) er.textContent = errorHuella(ex); });
+      var aqui = DB.huellaDeEsteEquipo();
+      aaOfrecer = !(aqui && DB.huellaPara(aqui, "autorizar"));
+      listo("✓ Huella registrada: ya puedes entrar a la app con tu dedo.");
+      var caja = document.getElementById("aa-autorizar"); if (caja && aaOfrecer && caja.scrollIntoView) caja.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }, mal);
   });
   var EST_SES = { abierta: ["Abierta", "aldia"], cerrada: ["Cerrada", "neutro"], "cerrada-remota": ["Cerrada desde otro dispositivo", "vencido"] };
   function filaSesion(x) {
@@ -20052,7 +20108,7 @@
   }
   function verTodasLasSesiones() {
     var l = window.CREDI_DB.sesionesDeMiCuenta();
-    var m = abrirModal('<div class="fl-cab"><div><h2>Todas tus sesiones</h2><p class="mdl-p">' + l.length + (l.length === 1 ? ' sesión' : ' sesiones') + ', de la más reciente a la más antigua.</p></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
+    var m = abrirModal('<div class="fl-cab"><div><h2>Todas tus sesiones</h2><p class="mdl-p">' + l.length + (l.length === 1 ? ' sesión' : ' sesiones') + ': primero las abiertas y luego las cerradas, de la más reciente a la más antigua.</p></div><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>' +
       '<ul class="cfg-ses-lista">' + l.map(filaSesion).join("") + '</ul><div class="mdl-acc"><button type="button" class="rc-sec" data-ses-bajar>Descargar el listado</button></div>', "mdl-sesiones");
     // Del mismo tamaño que la hoja de Configuración
     var cfgCaja = cfg.velo && cfg.velo.querySelector(".cfg");
@@ -20278,10 +20334,16 @@
   }
 
   // ---------- Suscripción ----------
-  function datosSuscripcion() { var n = window.CREDI_DB.sesionActual() || {}; return Object.assign({ plan: "barrio", estado: "prueba", desde: n.creadoEn || "", historial: [], medios: [], automatico: false, medioAuto: "" }, n.suscripcion || {}); }
+  function datosSuscripcion() {
+    var n = window.CREDI_DB.sesionActual() || {};
+    var s = Object.assign({ plan: "barrio", estado: "prueba", desde: n.creadoEn || "", historial: [], medios: [], automatico: false, medioAuto: "" }, n.suscripcion || {});
+    // Una pausa vencida se reanuda sola: vuelve al estado que tenía antes de pausarla
+    if (s.estado === "pausada" && s.pausaHasta && new Date(s.pausaHasta) <= new Date()) { s.estado = s.estadoAntes || "activa"; delete s.pausaHasta; delete s.estadoAntes; }
+    return s;
+  }
   function cfgSuscripcion() {
     var s = datosSuscripcion(), plan = PLANES_CFG.filter(function (p) { return p.id === s.plan; })[0] || PLANES_CFG[0];
-    var estadoTxt = { prueba: ["Periodo de prueba", "pronto"], activa: ["Activa", "aldia"], pendiente: ["Pendiente de pago", "pronto"], cancelada: ["Cancelada", "vencido"] }[s.estado] || ["Activa", "aldia"];
+    var estadoTxt = { prueba: ["Periodo de prueba", "pronto"], activa: ["Activa", "aldia"], pendiente: ["Pendiente de pago", "pronto"], cancelada: ["Cancelada", "vencido"], pausada: ["En pausa", "pronto"] }[s.estado] || ["Activa", "aldia"];
     var h = '<section class="cfg-bloque"><h4>Tu suscripción actual</h4><div class="cfg-plan-actual"><div><b>' + esc(plan.nombre) + '</b><span class="estado-chip ' + estadoTxt[1] + '">' + estadoTxt[0] + '</span>' +
       '<small>' + pesos(plan.precio) + ' al mes' + (s.desde ? ' · desde el ' + fechaLarga(new Date(s.desde)) : '') + '</small></div><ul>' + plan.items.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join("") + '</ul></div></section>';
     h += '<section class="cfg-bloque"><h4>Cambiar de plan</h4><div class="cfg-planes">' + PLANES_CFG.map(function (p) {
@@ -20306,8 +20368,17 @@
         campo("cm-titular", "Titular", entrada("cm-titular", "", ' maxlength="60" autocomplete="off"'), "cfg-ancho") +
         '<label class="cfg-check cfg-ancho"><input type="checkbox" id="cm-auto" checked> Usarla para el pago automático mensual</label>' +
       '</div><p class="mdl-error" role="alert"></p><div class="cfg-acc"><span></span><button type="submit" class="rc-btn">Agregar medio de pago</button></div></form></details></section>';
-    h += '<section class="cfg-bloque cfg-peligro"><h4>Desactivar o eliminar la cuenta</h4><p class="db-sub">Puedes dejar tu cuenta en pausa (desactivarla) o eliminarla. Ambas opciones piden tu clave.</p>' +
-      '<div class="cfg-linea"><button type="button" class="rc-sec" data-cfg-baja="cf-desactivar">Desactivar cuenta</button><button type="button" class="mc-rojo" data-cfg-baja="cf-eliminar">Eliminar cuenta</button></div></section>';
+    // (05-dic-2026, pedido del dueño) Aquí ya no se desactiva ni se elimina la cuenta (eso vive solo en la hoja «Desactivar o
+    // eliminar»): se pausa o se cancela la suscripción. Ambas piden la clave del administrador y no borran ningún dato.
+    var hastaP = s.pausaHasta ? new Date(s.pausaHasta) : null;
+    h += '<section class="cfg-bloque cfg-peligro" id="cf-sus-baja"><h4>Cancelar o pausar la suscripción</h4>' +
+      (s.estado === "pausada" ? '<p class="db-sub">Tu suscripción está en pausa' + (hastaP ? ' hasta el <b>' + fechaLarga(hastaP) + '</b>' : '') + ': mientras tanto no se cobra. Tu cuenta y tus datos se conservan.</p>' +
+          '<div class="cfg-linea"><button type="button" class="rc-btn" data-cfg-sus="reanudar">Reanudar suscripción</button><button type="button" class="mc-rojo" data-cfg-sus="cancelar">Cancelar suscripción</button></div>'
+        : s.estado === "cancelada" ? '<p class="db-sub">Tu suscripción está cancelada' + (s.canceladaEn ? ' desde el ' + fechaLarga(new Date(s.canceladaEn)) : '') + ': no se harán más cobros. Tu cuenta y tus datos se conservan.</p>' +
+          '<div class="cfg-linea"><button type="button" class="rc-btn" data-cfg-sus="reanudar">Reactivar suscripción</button></div>'
+        : '<p class="db-sub">Paúsala si dejarás de usar Logabilim por un tiempo (no se cobra y tus datos se conservan), o cancélala para no renovarla. Tu cuenta no se elimina. Ambas opciones piden tu clave.</p>' +
+          '<div class="cfg-linea"><select id="cf-sus-meses" aria-label="Duración de la pausa"><option value="1">Pausar 1 mes</option><option value="2">Pausar 2 meses</option><option value="3">Pausar 3 meses</option></select>' +
+          '<button type="button" class="rc-sec" data-cfg-sus="pausar">Pausar suscripción</button><button type="button" class="mc-rojo" data-cfg-sus="cancelar">Cancelar suscripción</button></div>') + '</section>';
     return h;
   }
   function guardarSuscripcion(s) { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "suscripcion", s); }
@@ -20367,7 +20438,21 @@
     if ((b = t.closest("[data-cfg-usar-neg]"))) { var idN = b.getAttribute("data-cfg-usar-neg"); cerrarConfig(); usarNegocio(idN); return; }
     if ((b = t.closest("[data-cfg-ir]"))) { e.preventDefault(); var dest = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-ir")); if (dest) dest.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if ((b = t.closest("[data-cfg-misdatos]"))) { guardarArchivo("mis-datos-logabilim-" + ((window.CREDI_DB.miCuenta() || {}).id || "cuenta") + ".json", JSON.stringify(misDatosPersonales(), null, 2), { permitidoCliente: true, titulo: "Mis datos personales" }); return; }
-    if ((b = t.closest("[data-cfg-baja]"))) { cfg.sec = "baja"; pintarConfig(); var d2 = cfg.velo.querySelector("#" + b.getAttribute("data-cfg-baja")); if (d2) { d2.scrollIntoView({ block: "start" }); var i2 = d2.querySelector("input"); if (i2) i2.focus({ preventScroll: true }); } return; }
+    if ((b = t.closest("[data-cfg-sus]"))) {
+      var accS = b.getAttribute("data-cfg-sus"), mesesS = parseInt((cfg.velo.querySelector("#cf-sus-meses") || {}).value, 10) || 1;
+      var txtS = accS === "pausar" ? ["Pausar la suscripción", "Tu suscripción queda en pausa por " + mesesS + (mesesS === 1 ? " mes" : " meses") + ": no se cobra y tus datos se conservan. Se reanuda sola al terminar, o antes si tú quieres.", "Pausar"]
+        : accS === "cancelar" ? ["Cancelar la suscripción", "No se renovará ni se harán más cobros. Tu cuenta y tus datos se conservan, y puedes reactivarla cuando quieras.", "Cancelar suscripción"]
+        : ["Reanudar la suscripción", "Tu suscripción vuelve a estar activa y se cobra desde el próximo periodo.", "Reanudar"];
+      pedirClave({ titulo: txtS[0], texto: txtS[1], boton: txtS[2], alOk: function () {
+        var s5 = datosSuscripcion(), ahoraS = new Date();
+        if (accS === "pausar") { var hastaS = new Date(ahoraS.getTime()); hastaS.setMonth(hastaS.getMonth() + mesesS); s5.estadoAntes = s5.estado; s5.estado = "pausada"; s5.pausaHasta = hastaS.toISOString(); s5.pausadaEn = ahoraS.toISOString(); }
+        else if (accS === "cancelar") { s5.estado = "cancelada"; s5.canceladaEn = ahoraS.toISOString(); s5.automatico = false; delete s5.pausaHasta; delete s5.estadoAntes; }
+        else { s5.estado = s5.estadoAntes && s5.estadoAntes !== "cancelada" ? s5.estadoAntes : "activa"; delete s5.pausaHasta; delete s5.estadoAntes; delete s5.canceladaEn; }
+        try { guardarSuscripcion(s5); cfgAviso(accS === "pausar" ? "✓ Suscripción en pausa" : accS === "cancelar" ? "✓ Suscripción cancelada" : "✓ Suscripción activa de nuevo"); } catch (ex) { cfgAviso(ex.message, true); }
+        pintarConfig();
+      } });
+      return;
+    }
     if ((b = t.closest("[data-cfg-foto]"))) {
       // (03-dic-2026, pedido del dueño) Fuera de la edición la foto (o el logo) solo se amplía; con «Editar perfil» activo
       // se elige otra, que queda en espera hasta «Guardar cambios» / «Guardar edición»

@@ -314,19 +314,6 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
     if (modoActual === modo && !aviso) return;
     modoActual = modo; pin = ""; ocupado = false;
     if (modo === "esperar") { capa.innerHTML = '<div class="ah-caja"><span class="ah-logo" aria-hidden="true"></span></div>'; return; }
-    if (modo === "ofrecer") {
-      capa.setAttribute("aria-label", "Registra tu huella");
-      capa.innerHTML = '<div class="ah-caja ah-ofrecer"><span class="ah-logo" aria-hidden="true"></span>' +
-        '<span class="ah-dedo ah-dedo-quieto" aria-hidden="true">' + SVG_HUELLA + '</span>' +
-        '<h2 class="ah-titulo">Registra tu huella</h2>' +
-        '<p class="ah-texto">Tu PIN quedó listo. Si registras tu huella, también podrás entrar con tu dedo: toca la tecla de huella ' +
-        'en el teclado y ponlo en el lector. Tu huella nunca sale del teléfono y tu PIN sigue funcionando igual.</p>' +
-        '<p class="ah-error" role="alert"></p>' +
-        '<button type="button" class="ah-btn" data-ah="registrar">Registrar mi huella</button>' +
-        '<button type="button" class="ah-sec" data-ah="ahora-no">Ahora no</button>' +
-        '<button type="button" class="ah-enlace" data-ah="nunca">No volver a preguntar</button></div>';
-      return;
-    }
     capa.setAttribute("aria-label", modo === "desbloquear" ? "Ingresa con tu PIN o tu huella" : "Crea tu PIN");
     capa.innerHTML = pantallaPin(modo);
     var d = DB.datosIngresoApp ? DB.datosIngresoApp() : { nombre: "", negocio: "" };
@@ -352,7 +339,8 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
     if (modo === "confirmar-pin") {
       if (intento !== primerPin) { primerPin = ""; dibujar("crear-pin", "Los PIN no coinciden. Créalo de nuevo."); return; }
       ocupado = true;
-      DB.crearPinApp(intento).then(function () { if (DB.ofrecerHuellaApp && DB.ofrecerHuellaApp()) dibujar("ofrecer"); else quitarCapa(); },
+      // (05-dic-2026, pedido del dueño) Ya no se ofrece registrar la huella aquí: solo se activa en Configuración › Acceso app
+      DB.crearPinApp(intento).then(function () { quitarCapa(); },
         function (ex) { primerPin = ""; dibujar("crear-pin", ex.message); });
       return;
     }
@@ -394,12 +382,6 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
     else if (que === "borrar") borrar();
     else if (que === "salir") { DB.salirDelPerfil(); alIngreso("", tipo); }
     else if (que === "olvide") { DB.olvidarPinApp(); alIngreso("Ingresa con la clave de tu cuenta. Al volver a la app crearás un PIN nuevo. Si tampoco recuerdas tu clave, toca «¿Olvidaste tu clave?».", tipo); }
-    else if (que === "ahora-no") { DB.appVerificada(); quitarCapa(); }
-    else if (que === "nunca") { DB.noUsarHuellaApp(); quitarCapa(); }
-    else if (que === "registrar") {
-      err.textContent = ""; a.disabled = true;
-      DB.activarHuellaApp().then(function () { quitarCapa(); pintar(); }, function (ex) { a.disabled = false; err.textContent = textoError(ex); });
-    }
   });
   // Teclado físico (o el del emulador): números y borrar
   document.addEventListener("keydown", function (e) {

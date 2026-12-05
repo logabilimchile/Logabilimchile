@@ -875,7 +875,7 @@
   }
 
   // ---------- ID único del negocio: 7 números (04-dic-2026; antes «RNEG» + 6 números) ----------
-  // Es solo para uso interno (enlaces, fichas, soporte): ya no sirve para ingresar. No empieza con 0.
+  // Es solo para uso interno (enlaces, fichas, soporte). No empieza con 0.
   function esIdNegocio(v) { return /^[1-9]\d{6}$/.test(String(v == null ? "" : v)); }
   function nuevoIdNegocio() {
     var bd = leerBD(), id, n = 0;
@@ -1029,11 +1029,11 @@
     });
   }
   function errorSoloRut() {
-    return new Error("Ingresa con tu RUT y su dígito verificador (por ejemplo 12.345.678-5). El ID del negocio ya no sirve para ingresar.");
+    return new Error("Ingresa con tu RUT y su dígito verificador (por ejemplo 12.345.678-5).");
   }
 
   // Ingreso del administrador del negocio o de un trabajador (04-dic-2026): RUT (de la persona o del negocio) + clave de
-  // 7 números. El ID del negocio es solo interno. Con el RUT de un trabajador entra su cuenta de trabajador: mismo perfil
+  // 7 números. Con el RUT de un trabajador entra su cuenta de trabajador: mismo perfil
   // del negocio, con sus permisos. Si una persona es dueño y además trabajador de otro negocio, la clave decide cuál abre.
   function iniciarSesion(identificador, clave, opc) {
     var MAL = new Error("El RUT o la clave no coinciden con ninguna cuenta de negocio.");
@@ -1866,7 +1866,11 @@
     var s = leerSesion(); if (!s) return [];
     var d = docsDeSesion(leerBD(), s.tipo, s.id)[0], reg = leerSesEquipo();
     return ((d && d.sesiones) || []).map(function (x) { return Object.assign(copia(x), { esta: !!(reg && reg.ses === x.id) }); })
-      .sort(function (a, b) { return String(b.ultimo || b.inicio).localeCompare(String(a.ultimo || a.inicio)); });
+      // (05-dic-2026, pedido del dueño) Primero las abiertas y después las cerradas; dentro de cada grupo, la más reciente arriba
+      .sort(function (a, b) {
+        var aa = a.estado === "abierta" ? 0 : 1, ab = b.estado === "abierta" ? 0 : 1;
+        return aa - ab || String(b.ultimo || b.inicio).localeCompare(String(a.ultimo || a.inicio));
+      });
   }
   // Cierra una sesión abierta de OTRO dispositivo (la de este equipo se cierra con «Cerrar sesión»)
   function cerrarSesionRemota(sesId) {
@@ -2258,7 +2262,7 @@
     });
   }
 
-  // Ingreso del cliente (04-dic-2026): su RUT y su clave de 7 números (el ID de cliente ya no sirve para ingresar).
+  // Ingreso del cliente (04-dic-2026): su RUT y su clave de 7 números.
   // opc.claveNueva: ver renovarClaveAlEntrar.
   function iniciarSesionCliente(usuario, clave, opc) {
     var MAL = new Error("El RUT o la clave no coinciden con ninguna cuenta de cliente.");
@@ -5192,12 +5196,24 @@
     var otra = nueva.equipo ? (lista || []).filter(function (x) { return x.equipo === nueva.equipo && x.id !== nueva.id; })[0] : null;
     if (otra) throw new Error("Este dispositivo ya tiene la huella registrada en tu cuenta (" + (otra.dispositivo || "este teléfono") + "). Para cambiarla, quítala primero.");
   }
+  // (05-dic-2026, pedido del dueño) Cada huella sirve solo para lo que se activó:
+  //   «ingreso»   = entrar a la app con el dedo. Se activa ÚNICAMENTE en Configuración › Acceso app (dentro de la app).
+  //   «autorizar» = confirmar acciones y compras dentro del sitio (en vez de la clave). Solo funciona en la app; en el
+  //                 sitio web se autoriza siempre con la clave. Se activa en Configuración › Seguridad o, al activar la
+  //                 huella de ingreso, aceptando también este uso.
+  // Las huellas anteriores a este cambio (sin «usos») sirven para autorizar y, si se registraron en la app, también para entrar.
+  function usosValidos(u) {
+    var l = (Array.isArray(u) && u.length ? u : ["autorizar"]).filter(function (x) { return x === "ingreso" || x === "autorizar"; });
+    return l.filter(function (x, i) { return l.indexOf(x) === i; });
+  }
+  function usosHuella(h) { return !h ? [] : Array.isArray(h.usos) ? h.usos.slice() : /\(app\)$/.test(h.dispositivo || "") ? ["ingreso", "autorizar"] : ["autorizar"]; }
+  function huellaPara(h, uso) { return usosHuella(h).indexOf(uso) >= 0; }
   function registrarHuella(clienteId, h) {
     var bd = leerBD(), c = bd.clientes[clienteId];
     if (!c || !c.cuenta) throw new Error("Inicia sesión en tu cuenta para activar la huella.");
     if (!h || !h.id || !h.clave) throw new Error("El teléfono no entregó la llave de la huella.");
     var nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
-      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), creadoEn: new Date().toISOString() };
+      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), usos: usosValidos(h.usos), creadoEn: new Date().toISOString() };
     sinEquipoRepetido(c.huellas, nueva);
     c.huellas = (c.huellas || []).filter(function (x) { return x.id !== nueva.id; }).concat([nueva]).slice(-3);
     var nombre = [c.nombre, c.apellido].join(" ").trim();
@@ -5325,7 +5341,7 @@
     if (!cta || cta.tipo !== "negocio") throw new Error("Inicia sesión con tu cuenta de negocio para activar la huella.");
     if (!h || !h.id || !h.clave) throw new Error("El teléfono no entregó la llave de la huella.");
     var bd = leerBD(), nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
-      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), creadoEn: new Date().toISOString() };
+      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), usos: usosValidos(h.usos), creadoEn: new Date().toISOString() };
     sinEquipoRepetido((negociosDelDueno(bd, cta.rut)[0] || { dueno: {} }).dueno.huellas, nueva);
     negociosDelDueno(bd, cta.rut).forEach(function (n) { n.dueno.huellas = (n.dueno.huellas || []).filter(function (x) { return x.id !== nueva.id; }).concat([nueva]).slice(-3); });
     guardarBD(bd);
@@ -5353,7 +5369,7 @@
     if (!x) throw new Error("Inicia sesión con tu cuenta de trabajador para activar la huella.");
     if (x.estado === "suspendida") throw new Error("Tu cuenta de trabajador está suspendida.");
     var nueva = { id: String(h.id).slice(0, 400), clave: String(h.clave).slice(0, 1200), alg: Number(h.alg) || -7, rpId: String(h.rpId || "").slice(0, 120),
-      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), creadoEn: new Date().toISOString() };
+      dispositivo: String(h.dispositivo || "").slice(0, 120), equipo: String(h.equipo || "").slice(0, 64), usos: usosValidos(h.usos), creadoEn: new Date().toISOString() };
     sinEquipoRepetido(x.huellas, nueva);
     x.huellas = (x.huellas || []).filter(function (y) { return y.id !== nueva.id; }).concat([nueva]).slice(-3);
     guardarBD(bd);
@@ -5415,17 +5431,15 @@
 
   // ===================== Ingreso con huella en la app (02-dic-2026, punto 8) =====================
   // Este dispositivo recuerda la última cuenta que ingresó:
-  //   localStorage["credi_ultimo_ingreso"] = { tipo: "negocio"|"trabajador"|"cliente", id, negocioId, noHuella }
+  //   localStorage["credi_ultimo_ingreso"] = { tipo: "negocio"|"trabajador"|"cliente", id, negocioId }
   // En la app, si esa cuenta tiene una huella activada EN ESTE dispositivo, junto a «Ingresar» aparece el botón de huella.
-  // (03-dic-2026) Ya no se espera al segundo ingreso: al volver a la app con la sesión abierta se ofrece registrarla
-  // («Al volver a la app», más abajo). noHuella = tocó «No usar huella» y no se le vuelve a ofrecer en este teléfono.
+  // (05-dic-2026) La huella para entrar se registra solo en Configuración › Acceso app.
   var CLAVE_ULTIMO_INGRESO = "credi_ultimo_ingreso";
   function leerUltimoIngreso() { try { return JSON.parse(localStorage.getItem(CLAVE_ULTIMO_INGRESO) || "null"); } catch (e) { return null; } }
   function anotarIngreso(tipo, id) {
     var t = tipo === "negocio" ? leerTrabajador() : null;
     var k = tipo === "cliente" ? "cliente" : t && t.negocio === id ? "trabajador" : "negocio", cid = k === "trabajador" ? t.id : id;
-    var prev = leerUltimoIngreso(), misma = prev && prev.tipo === k && prev.id === cid;
-    var u = { tipo: k, id: cid, negocioId: tipo === "negocio" ? id : null, noHuella: misma ? !!prev.noHuella : false };
+    var u = { tipo: k, id: cid, negocioId: tipo === "negocio" ? id : null };
     try { localStorage.setItem(CLAVE_ULTIMO_INGRESO, JSON.stringify(u)); } catch (e) {}
   }
   // Huellas de esa cuenta activadas en este mismo dispositivo (y para este sitio o app)
@@ -5436,7 +5450,7 @@
     else if (u.tipo === "negocio") hs = huellasDueno(u.negocioId);
     else { var n = cache.negocios[u.negocioId], x = n && (n.cuentasEquipo || []).filter(function (y) { return y.id === u.id; })[0]; hs = x && Array.isArray(x.huellas) ? copia(x.huellas) : []; }
     var eq = equipoId();
-    return hs.filter(function (h) { return eq && h.equipo === eq && (!h.rpId || h.rpId === location.hostname); });
+    return hs.filter(function (h) { return eq && h.equipo === eq && (!h.rpId || h.rpId === location.hostname) && huellaPara(h, "ingreso"); });
   }
   // Para la portada: { tipo: "negocio"|"cliente", nombre } si se puede ingresar con huella en este dispositivo, o null
   function huellaIngreso() {
@@ -5485,12 +5499,11 @@
   }
   // ===================== Al volver a la app con la sesión abierta (03-dic-2026, pedido del dueño) =====================
   // Como en las apps de los bancos: quien no cerró sesión y vuelve a la app (la abre de nuevo, o regresa después de
-  // APP_MINUTOS_BLOQUEO minutos en segundo plano) debe poner su huella para ver el perfil. Si en este teléfono aún no la
-  // registró, se le ofrece registrarla ahí mismo; desde entonces también puede ingresar con el botón de huella junto a
-  // «Ingresar». La pantalla la dibuja js/saludo.js; MainActivity.java avisa cuándo la app pasa a segundo plano y vuelve.
+  // APP_MINUTOS_BLOQUEO minutos en segundo plano) debe poner su PIN o su huella para ver el perfil (la huella
+  // de ingreso se activa solo en Configuración › Acceso app). La pantalla la dibuja js/saludo.js; MainActivity.java avisa cuándo la app pasa a segundo plano y vuelve.
   var CLAVE_APP_PAUSA = "credi_app_pausa", APP_MINUTOS_BLOQUEO = 2, baseCargada = false;
   listo.then(function () { baseCargada = true; });
-  // null (nada que pedir) | "desbloquear" (tiene huella aquí) | "ofrecer" (aún no la registra en este teléfono) |
+  // null (nada que pedir) | "desbloquear" (tiene huella aquí) | "crear-pin" (aún no tiene PIN en este teléfono) |
   // "esperar" (hay que comprobar, pero los datos de la cuenta aún no llegan: se tapa el perfil mientras tanto)
   function appAlVolver() {
     if (!window.CrediHuella || typeof window.CrediHuella.firmar !== "function") return null;
@@ -5557,12 +5570,6 @@
     return { nombre: primero(x ? x.nombre : n && n.dueno && n.dueno.nombre), negocio: n ? n.nombre || "" : "", tipo: "negocio" };
   }
   function huellaAppLista() { return !!huellasDelUltimo(leerUltimoIngreso()).length; }
-  // ¿Ofrecer registrar la huella después de crear el PIN? (teléfono con lector, sin huella aún y sin «No volver a preguntar»)
-  function ofrecerHuellaApp() {
-    var u = leerUltimoIngreso();
-    if (!u || u.noHuella || huellasDelUltimo(u).length || !window.CrediHuella) return false;
-    try { return !window.CrediHuella.disponible || !!window.CrediHuella.disponible(); } catch (e) { return false; }
-  }
   function appVerificada() { try { sessionStorage.setItem(CLAVE_SESION_VIVA, "1"); sessionStorage.removeItem(CLAVE_APP_PAUSA); } catch (e) {} }
   function appEnPausa() { try { if (sesionViva()) sessionStorage.setItem(CLAVE_APP_PAUSA, String(Date.now())); } catch (e) {} }
   // Al volver del segundo plano: si pasó el rato, la próxima mirada de appAlVolver() vuelve a pedir la huella
@@ -5576,20 +5583,82 @@
   function desbloquearApp() {
     return comprobarHuellaIngreso(huellasDelUltimo(leerUltimoIngreso())).then(function () { appVerificada(); });
   }
-  // Registra la huella de este teléfono en la cuenta con la sesión abierta (dueño, trabajador o cliente)
-  function activarHuellaApp() {
+  // Listas de huellas de la cuenta con la sesión abierta (el dueño las tiene repetidas en cada uno de sus negocios)
+  function listasHuellasSesion(bd) {
+    var s = leerSesion(); if (!s) return [];
+    if (s.tipo === "cliente") { var c = bd.clientes[s.id]; return c ? [c] : []; }
+    var x = trabajadorCrudo(bd); if (x) return [x];
+    var cta = miCuenta(); if (!cta || cta.tipo !== "negocio") return [];
+    return negociosDelDueno(bd, cta.rut).map(function (n) { return n.dueno; });
+  }
+  // La huella de la cuenta registrada en ESTE teléfono (una por dispositivo), con sus usos; o null
+  function huellaDeEsteEquipo() {
+    var eq = equipoId(); if (!eq) return null;
+    var l = listasHuellasSesion(leerBD())[0];
+    var h = l && (l.huellas || []).filter(function (x) { return x.equipo === eq && (!x.rpId || x.rpId === location.hostname); })[0];
+    return h ? Object.assign(copia(h), { usos: usosHuella(h) }) : null;
+  }
+  // Quita la huella de la cuenta y borra su llave del teléfono
+  function quitarHuellaSesion(credId) {
+    var s = leerSesion(); if (!s) return;
+    if (s.tipo === "cliente") quitarHuella(s.id, credId); else if (trabajadorCrudo(cache)) quitarHuellaTrabajador(credId); else quitarHuellaDueno(credId);
+    try { if (window.CrediHuella && window.CrediHuella.quitar) window.CrediHuella.quitar(credId); } catch (e) {}
+  }
+  // Suma o quita un uso («ingreso» o «autorizar») a una huella de la cuenta. Si se queda sin usos, se quita entera.
+  function usoDeHuella(credId, uso, poner) {
+    var bd = leerBD(), quedan = null;
+    listasHuellasSesion(bd).forEach(function (o) {
+      (o.huellas || []).forEach(function (h) {
+        if (h.id !== credId) return;
+        var u = usosHuella(h).filter(function (x) { return x !== uso; });
+        if (poner) u.push(uso);
+        h.usos = u; quedan = u;
+      });
+    });
+    if (quedan === null) throw new Error("No se encontró esa huella en tu cuenta.");
+    if (quedan.length) { guardarBD(bd); return quedan; }
+    quitarHuellaSesion(credId);
+    return [];
+  }
+  // Crea una llave nueva en este teléfono (pide el dedo) y la guarda en la cuenta con los usos indicados
+  function crearHuellaAppCon(usos, reemplaza) {
     var s = leerSesion();
     if (!s) return Promise.reject(new Error("Inicia sesión para registrar tu huella."));
     var x = s.tipo === "negocio" ? trabajadorCrudo(cache) : null, cta = x ? { id: x.id, nombre: x.nombre || x.id } : miCuenta();
     if (!cta) return Promise.reject(new Error("No se encontró tu cuenta. Ingresa con tu clave."));
     var nombre = ((cta.nombre || "") + " " + (cta.apellido || "")).trim() || cta.id;
     return pedirHuellaApp("crear", [nombre]).then(function (h) {
-      var nueva = { id: h.id, clave: h.clave, alg: -7, rpId: location.hostname, dispositivo: (/Android/i.test(navigator.userAgent) ? "Teléfono Android" : "Este teléfono") + " (app)", equipo: equipoId() };
+      var nueva = { id: h.id, clave: h.clave, alg: -7, rpId: location.hostname, dispositivo: (/Android/i.test(navigator.userAgent) ? "Teléfono Android" : "Este teléfono") + " (app)", equipo: equipoId(), usos: usos };
       try {
+        if (reemplaza) quitarHuellaSesion(reemplaza);   // la llave nueva ya existe: recién ahora se borra la anterior
         if (s.tipo === "cliente") registrarHuella(s.id, nueva); else if (x) registrarHuellaTrabajador(nueva); else registrarHuellaDueno(nueva);
       } catch (ex) { try { window.CrediHuella.quitar(h.id); } catch (e) {} throw ex; }
       appVerificada();
     });
+  }
+  // Huella para ENTRAR a la app: solo desde Configuración › Acceso app. Si este teléfono ya tenía la huella para autorizar,
+  // se confirma con el dedo y se le suma el ingreso (una sola huella por dispositivo).
+  function activarHuellaApp() {
+    if (!leerSesion()) return Promise.reject(new Error("Inicia sesión para registrar tu huella."));
+    var ya = huellaDeEsteEquipo();
+    if (ya && huellaPara(ya, "ingreso")) return Promise.resolve();
+    if (ya) return comprobarHuellaIngreso([ya]).then(function () { usoDeHuella(ya.id, "ingreso", true); appVerificada(); });
+    return crearHuellaAppCon(["ingreso"]);
+  }
+  // «Cambiar mi huella»: registra una llave nueva (con los mismos usos) y borra la anterior
+  function cambiarHuellaApp() {
+    var ya = huellaDeEsteEquipo();
+    return crearHuellaAppCon(ya ? usosHuella(ya) : ["ingreso"], ya ? ya.id : null);
+  }
+  // «Quitar huella» de Acceso app: deja de servir para entrar (si también autorizaba, sigue autorizando)
+  function quitarHuellaApp() { var ya = huellaDeEsteEquipo(); if (ya) usoDeHuella(ya.id, "ingreso", false); }
+  // Usar (o dejar de usar) la huella de este teléfono para autorizar dentro del sitio. Al sumarla se confirma con el dedo.
+  function autorizarConHuellaApp(poner) {
+    var ya = huellaDeEsteEquipo();
+    if (!ya) return Promise.reject(new Error("Primero registra tu huella en este teléfono."));
+    if (!poner) { usoDeHuella(ya.id, "autorizar", false); return Promise.resolve(); }
+    if (huellaPara(ya, "autorizar")) return Promise.resolve();
+    return comprobarHuellaIngreso([ya]).then(function () { usoDeHuella(ya.id, "autorizar", true); });
   }
   // (03-dic-2026, pedido del dueño) «Cerrar sesión» desde el perfil: la huella deja de servir para ingresar hasta el próximo
   // ingreso con clave (anotarIngreso crea el registro de nuevo, sin la marca). Salir de la app sin cerrar sesión no la quita;
@@ -5600,18 +5669,13 @@
     if (u) { u.cerro = true; try { localStorage.setItem(CLAVE_ULTIMO_INGRESO, JSON.stringify(u)); } catch (e) {} }
     cerrarSesion(); cerrarSesionCliente();
   }
-  function noUsarHuellaApp() {
-    var u = leerUltimoIngreso();
-    if (u) { u.noHuella = true; try { localStorage.setItem(CLAVE_ULTIMO_INGRESO, JSON.stringify(u)); } catch (e) {} }
-    appVerificada();
-  }
   // El negocio invita al cliente a activar la huella (la activación siempre la hace el cliente, en su propio teléfono)
   function pedirHuella(negocioId, clienteId) {
     var bd = leerBD(), c = bd.clientes[clienteId], n = bd.negocios[negocioId];
     if (!c || !n || !c.fichas || !c.fichas[negocioId]) throw new Error("No se encontró el cliente.");
     if (!c.cuenta) throw new Error("Este cliente aún no crea su cuenta en Logabilim: la huella se activa desde su cuenta, en su teléfono.");
     c.fichas[negocioId].solicitudHuella = { fecha: new Date().toISOString() };
-    agregarAviso(c, { tipo: "huella", texto: (n.nombre || negocioId) + " te invita a activar la firma con huella: así autorizas tus compras fiadas con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT. Es voluntario: actívala en Configuración › Seguridad." });
+    agregarAviso(c, { tipo: "huella", texto: (n.nombre || negocioId) + " te invita a activar la firma con huella: así autorizas tus compras fiadas con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT. Es voluntario: actívala en la app, en Configuración › Seguridad." });
     guardarBD(bd);
   }
 
@@ -6472,8 +6536,9 @@
     quitarHuellaDueno: quitarHuellaDueno,
     huellasTrabajador: huellasTrabajador, registrarHuellaTrabajador: registrarHuellaTrabajador, quitarHuellaTrabajador: quitarHuellaTrabajador,
     pedirHuellaApp: pedirHuellaApp, verificarFirmaHuella: verificarFirmaHuella,
-    huellaIngreso: huellaIngreso, iniciarSesionHuella: iniciarSesionHuella, appAlVolver: appAlVolver, appVerificada: appVerificada, appEnPausa: appEnPausa, appDeVuelta: appDeVuelta, desbloquearApp: desbloquearApp, activarHuellaApp: activarHuellaApp, noUsarHuellaApp: noUsarHuellaApp,
-    tienePinApp: tienePinApp, crearPinApp: crearPinApp, comprobarPinApp: comprobarPinApp, olvidarPinApp: olvidarPinApp, reiniciarPinApp: reiniciarPinApp, datosIngresoApp: datosIngresoApp, huellaAppLista: huellaAppLista, ofrecerHuellaApp: ofrecerHuellaApp,
+    huellaIngreso: huellaIngreso, iniciarSesionHuella: iniciarSesionHuella, appAlVolver: appAlVolver, appVerificada: appVerificada, appEnPausa: appEnPausa, appDeVuelta: appDeVuelta, desbloquearApp: desbloquearApp, activarHuellaApp: activarHuellaApp, cambiarHuellaApp: cambiarHuellaApp, quitarHuellaApp: quitarHuellaApp,
+    autorizarConHuellaApp: autorizarConHuellaApp, huellaDeEsteEquipo: huellaDeEsteEquipo, huellaPara: huellaPara, usoDeHuella: usoDeHuella,
+    tienePinApp: tienePinApp, crearPinApp: crearPinApp, comprobarPinApp: comprobarPinApp, olvidarPinApp: olvidarPinApp, reiniciarPinApp: reiniciarPinApp, datosIngresoApp: datosIngresoApp, huellaAppLista: huellaAppLista,
     guardarDireccionNegocio: guardarDireccionNegocio, ponerMantener: ponerMantener, preferenciaMantener: preferenciaMantener, salirDelPerfil: salirDelPerfil,
     registrarHuella: registrarHuella,
     quitarHuella: quitarHuella,
