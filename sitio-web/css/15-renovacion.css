@@ -14,11 +14,13 @@
    Mi cuenta › Personalización (js/tema-inicial.js lo aplica antes de dibujar). Solo cambia el color de marca y sus tonos;
    la tinta, los fondos y los colores con significado (rojo vencido, verde al día) siguen iguales. Todo el CSS usa
    var(--marca), var(--marca-oscura) y var(--marca-rgb) en vez del azul escrito a mano. Amarillo usa un dorado oscuro
-   para que el texto blanco sobre él se siga leyendo. */
-:root[data-credi-acento="rosado"] { --marca: #E0307A !important; --marca-oscura: #C01F63 !important; --marca-clara: #FDECF3 !important; --marca-rgb: 224, 48, 122 !important; }
-:root[data-credi-acento="amarillo"] { --marca: #B97F00 !important; --marca-oscura: #976700 !important; --marca-clara: #FFF5DC !important; --marca-rgb: 185, 127, 0 !important; }
-:root[data-credi-acento="verde"] { --marca: #11935A !important; --marca-oscura: #0B7848 !important; --marca-clara: #E6F6EE !important; --marca-rgb: 17, 147, 90 !important; }
-:root[data-credi-acento="morado"] { --marca: #7440E0 !important; --marca-oscura: #5D2CC4 !important; --marca-clara: #F1EBFD !important; --marca-rgb: 116, 64, 224 !important; }
+   para que el texto blanco sobre él se siga leyendo.
+   (05-dic-2026, pedido del dueño) El color elegido solo se ve DENTRO del perfil (body.ver-perfil, o mientras carga el
+   perfil con data-arranque); la portada, el registro y las páginas informativas siguen en el azul del sitio. */
+:root[data-credi-acento="rosado"]:is(:has(> body.ver-perfil), [data-arranque="perfil"]) { --marca: #E0307A !important; --marca-oscura: #C01F63 !important; --marca-clara: #FDECF3 !important; --marca-rgb: 224, 48, 122 !important; }
+:root[data-credi-acento="amarillo"]:is(:has(> body.ver-perfil), [data-arranque="perfil"]) { --marca: #B97F00 !important; --marca-oscura: #976700 !important; --marca-clara: #FFF5DC !important; --marca-rgb: 185, 127, 0 !important; }
+:root[data-credi-acento="verde"]:is(:has(> body.ver-perfil), [data-arranque="perfil"]) { --marca: #11935A !important; --marca-oscura: #0B7848 !important; --marca-clara: #E6F6EE !important; --marca-rgb: 17, 147, 90 !important; }
+:root[data-credi-acento="morado"]:is(:has(> body.ver-perfil), [data-arranque="perfil"]) { --marca: #7440E0 !important; --marca-oscura: #5D2CC4 !important; --marca-clara: #F1EBFD !important; --marca-rgb: 116, 64, 224 !important; }
 :root[data-credi-modo] {
   --L-tinta: #1E304A !important; --L-suave: #66708C !important; --L-linea: rgba(30, 48, 74, .09) !important;
   --tinta: #1E304A; --suave: #66708C; --linea: rgba(30, 48, 74, .09); --campo-borde: rgba(30, 48, 74, .12);
@@ -3647,6 +3649,12 @@ html body .in-lamina-x:not(#_), html body .in-logo-form:not(#_), html body .pie-
   html body footer.pie.pie-inicio nav a svg:not(#_) { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   html body footer.pie.pie-inicio nav .pie-hoja-cerrar:not(#_) { grid-column: 1 / -1; display: block; width: 100%; min-height: 48px; margin: 10px 0 0; border: 0; border-radius: var(--ds-radio-control, 10px); background: #F1F2F6; color: var(--rp-texto, #111D2E);
     font: inherit; font-family: var(--rp-fuente-app, inherit); font-size: .875rem; font-weight: 600; cursor: pointer; }
+  /* (05-dic-2026, pedido del dueño) La hoja solo lleva Ayuda, Precios, Términos y Políticas (2 por fila),
+     y los íconos van sin cuadrito de fondo */
+  html body footer.pie.pie-inicio nav a.pie-solo-pc:not(#_):not(#__):not(#___):not(#____):not(#_____) { display: none !important; }
+  html body footer.pie.pie-inicio .pie-pestana + nav:not(#_):not(#__):not(#___):not(#____):not(#_____) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html body footer.pie.pie-inicio nav a i:not(#_):not(#__):not(#___) { width: 32px; height: 32px; background: none !important; }
+  html body footer.pie.pie-inicio nav a svg:not(#_):not(#__):not(#___) { width: 26px; height: 26px; }
 }
 @media (max-width: 339px) {
   html body footer.pie.pie-inicio .pie-pestana + nav:not(#_):not(#__):not(#___):not(#____) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
@@ -5093,11 +5101,11 @@ html body .mdl .bm-mf-sub:not([hidden]):not(#_) { animation: bmMfSub .22s cubic-
 @keyframes bmMfSub { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 html body .mdl .bm-mf-caja:not(#_) { position: relative; display: flex; flex: 1; min-width: 0; }
 html body .mdl .bm-mf-caja > .bm-mf-a:not(#_):not(#__) { min-height: 112px; padding-bottom: 26px; overflow: hidden; }
-html body .mdl .bm-mf-plegar:not(#_) { position: absolute; left: 1px; right: 1px; bottom: 1px; display: grid; place-items: center; height: 18px; margin: 0; padding: 0; border: 0;
-  border-radius: 0 0 15px 15px; background: #EEF0F4; color: #6B7487; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-html body .mdl .bm-mf-plegar:active:not(#_) { background: #E2E5EB; }
-html body .mdl .bm-mf-plegar svg:not(#_) { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transform: rotate(0deg); transition: transform .2s ease; }
-html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(180deg); }
+html body .mdl .bm-mf-plegar:not(#_) { position: absolute; left: 1px; right: 1px; bottom: 1px; display: grid; place-items: center; height: 18px; margin: 0; padding: 0; border: 0; border-top: 1px solid #EDEFF3;
+  border-radius: 0 0 15px 15px; background: #F7F8FA; color: #6B7487; cursor: pointer; -webkit-tap-highlight-color: transparent; }   /* (05-dic-2026) plomo casi blanco, con una línea fina para que se note */
+html body .mdl .bm-mf-plegar:active:not(#_) { background: #EEF0F4; }
+html body .mdl .bm-mf-plegar svg:not(#_) { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); transition: transform .2s ease; }   /* (05-dic-2026) la flecha apunta hacia abajo */
+html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(-90deg); }   /* abierto: hacia arriba */
 html body .mdl .bm-mf-con-sub:has([aria-expanded="true"]) .bm-mf-a:not(#_):not(#__) { border-color: #C9CEDA; }
 @media (prefers-reduced-motion: reduce) { html body .mdl .bm-mf-sub:not([hidden]):not(#_) { animation: none; } }
 /* (04-dic-2026, pedido del dueño) Desde el título hasta el final de «Lo más usado», el cielo estrellado del sitio
@@ -5127,6 +5135,14 @@ html body .mdl .bm-mf-top .bm-mf-a:active:not(#_):not(#__):not(#___) { backgroun
 html body .mdl .bm-mf-top .bm-mf-a[aria-current="page"]:not(#_):not(#__):not(#___) { border-color: rgba(255, 255, 255, .55); background: rgba(6, 14, 40, .5); }
 html body .mdl .bm-mf-top .bm-mf-a > i:not(#_):not(#__):not(#___) { background: #FFFFFF; color: var(--marca); box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .55); }
 html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__):not(#___) { color: var(--marca); stroke: currentColor; }
+/* (05-dic-2026, pedido del dueño) Se conserva el cielo estrellado, pero cada cuadro de «Lo más usado» es BLANCO, con el
+   texto en la tinta del sitio y el ícono en azul de marca, sin cuadrito de fondo. */
+html body .mdl .bm-mf-top .bm-mf-a:not(#_):not(#__):not(#___):not(#____) { border-color: rgba(255, 255, 255, .9); background: #FFFFFF; color: var(--rp-texto, #111D2E);
+  -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 10px 24px -14px rgba(0, 0, 0, .7); }
+html body .mdl .bm-mf-top .bm-mf-a:active:not(#_):not(#__):not(#___):not(#____) { background: #F4F6FA; }
+html body .mdl .bm-mf-top .bm-mf-a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____) { border-color: var(--marca); background: #FFFFFF; color: var(--marca); box-shadow: inset 0 0 0 1px var(--marca), 0 10px 24px -14px rgba(0, 0, 0, .7); }
+html body .mdl .bm-mf-top .bm-mf-a > i:not(#_):not(#__):not(#___):not(#____) { width: 40px; height: 40px; background: none; box-shadow: none; }
+html body .mdl .bm-mf-top .bm-mf-a svg:not(#_):not(#__):not(#___):not(#____) { width: 26px; height: 26px; }
 /* Modo noche (la página se invierte entera): el cielo conserva sus colores, como la publicidad */
 html[data-credi-modo="oscuro"] body .mdl .bm-mf-cielo:not(#_) { filter: invert(1) hue-rotate(180deg); }
 @media (max-width: 339px) {
@@ -5593,6 +5609,15 @@ html body #perfil-contenido .perfil-tarjeta .kpi-anillo:not(#_):not(#__) { top: 
   html body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____):not(#_____) svg { width: 28px; height: 28px; stroke: currentColor; stroke-width: 1.8; }
   html body .bm .bm-qr .bm-qr-x:not(#_):not(#__) { display: none; }
   html body .bm .bm-qr.abierto .bm-qr-ico:not(#_):not(#__) { opacity: 1; }
+  /* (05-dic-2026, pedido del dueño: «muy minimalista, dale más estilo») El QR va en una ficha cuadrada de bordes
+     redondos, azul de marca con un leve degradado, y el dibujo entero es un código QR blanco (js/perfil.js, QR_BM).
+     Sigue en la misma línea que los demás íconos. Al abrir el abanico de atajos se marca con un anillo suave. */
+  html body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____):not(#_____) { width: 50px; height: 50px; min-height: 0; border-radius: 16px; color: #FFFFFF;
+    background: linear-gradient(150deg, #3D7BFF 0%, var(--ds-marca, var(--marca)) 55%, #1239A8 100%) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 8px 16px -8px rgba(var(--marca-rgb), .75) !important; }
+  html body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____):not(#_____) svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+  html body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____):not(#_____) svg .qr-marco { fill: none; stroke: currentColor; stroke-width: 1.6; }
+  html body .bm .bm-qr.abierto:not(#_):not(#__):not(#___):not(#____):not(#_____) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 0 0 4px rgba(var(--marca-rgb), .2), 0 8px 16px -8px rgba(var(--marca-rgb), .75) !important; }
 }
 
 /* 52. (30-nov-2026, pedido del dueño) Menú lateral en teléfono, tablet y app (≤839): ya no es un panel flotante sino
@@ -5857,12 +5882,7 @@ html:not(#_) {
   --cielo: url("../img/fondo-estrellas.webp") center / cover no-repeat;
 }
 
-/* 2. Menú: sección abierta en píldora oscura (igual en computador y teléfono) */
-html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____):not(#_____) {
-  border-color: transparent !important; background: #111827 !important; color: #FFFFFF !important; font-weight: 600 !important;
-  box-shadow: 0 1px 2px rgba(17, 24, 39, .18), 0 8px 18px -8px rgba(17, 24, 39, .55) !important; }
-html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___):not(#____):not(#_____)::before { display: none !important; }
-html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg:not(#_):not(#__):not(#___):not(#____):not(#_____) { color: #FFFFFF !important; stroke: #FFFFFF !important; }
+/* 2. Menú: (05-dic-2026) se probó la sección abierta en píldora oscura y el dueño prefirió volver al fondo plomo claro de antes. */
 
 /* 2. Botón de contraer/expandir (y el de cerrar el menú en el teléfono): ícono de panel. El ícono no se gira entero;
    solo la flechita interior cambia de sentido según el menú esté abierto o contraído (o al lado derecho). */

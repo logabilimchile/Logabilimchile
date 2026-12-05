@@ -2697,7 +2697,16 @@
   }
 
   // Desglose de una compra: IVA por producto y por el total de la compra, asistente de venta y cuotas
-  function desgloseHtml(x, cli) {
+  // Botones de una venta (comprobante, devolver, anular). En la fila del historial van junto al título;
+  // (05-dic-2026, pedido del dueño) en la hoja de una venta van al pie de la hoja, junto a «Cerrar».
+  function accionesVentaHtml(x) {
+    return (rol === "negocio" ? ' <button type="button" class="rc-sec permitir db-reimp" data-reimprimir="' + esc(x.id) + '">🖨 Comprobante</button>' : '') +
+      (rol === "negocio" && !x.anuladaInfo && devolvibles(x).length ? ' <button type="button" class="rc-sec db-reimp" data-devolver="' + esc(x.id) + '" title="Devolver productos de esta venta">↩ Devolver</button>' : '') +
+      // (20-nov-2026) Anular: la venta deja de existir en todo el sistema (deuda, stock, caja, reportes)
+      (rol === "negocio" && !x.anuladaInfo ? ' <button type="button" class="rc-sec db-reimp db-anular" data-anular-venta="' + esc(x.id) + '" title="Anular esta venta: deja de contar como venta y, si fue fiada, se borra su deuda">⊘ Anular</button>' : '');
+  }
+  // enHoja: la venta se muestra en su propia hoja (título arriba y botones en el pie), sin repetir «Desglose de la venta»
+  function desgloseHtml(x, cli, enHoja) {
     var unidades = 0, ivaT = 0;
     var filas = x.items.map(function (it) {
       var sub = subtotalLinea(it), iv = ivaDe(sub);
@@ -2708,11 +2717,9 @@
     var cuotas = textoCuotas(x);
     // Datos de la venta ordenados en una grilla de dos columnas (etiqueta / valor), fáciles de leer
     function d2(et, v) { return '<div><dt>' + et + '</dt><dd>' + v + '</dd></div>'; }
-    return '<div class="db-des"><div class="db-des-cab"><strong>Desglose de la venta ' + esc(x.id) + '</strong>' + (x.antigua ? ' <span class="rc-ejemplo">Venta antigua</span>' : '') +
-      (rol === "negocio" ? ' <button type="button" class="rc-sec permitir db-reimp" data-reimprimir="' + esc(x.id) + '">🖨 Comprobante</button>' : '') +
-      (rol === "negocio" && !x.anuladaInfo && devolvibles(x).length ? ' <button type="button" class="rc-sec db-reimp" data-devolver="' + esc(x.id) + '" title="Devolver productos de esta venta">↩ Devolver</button>' : '') +
-      // (20-nov-2026) Anular: la venta deja de existir en todo el sistema (deuda, stock, caja, reportes)
-      (rol === "negocio" && !x.anuladaInfo ? ' <button type="button" class="rc-sec db-reimp db-anular" data-anular-venta="' + esc(x.id) + '" title="Anular esta venta: deja de contar como venta y, si fue fiada, se borra su deuda">⊘ Anular</button>' : '') + '</div>' +
+    return '<div class="db-des">' + (enHoja
+        ? (x.antigua ? '<div class="db-des-cab"><span class="rc-ejemplo">Venta antigua</span></div>' : '')
+        : '<div class="db-des-cab"><strong>Desglose de la venta ' + esc(x.id) + '</strong>' + (x.antigua ? ' <span class="rc-ejemplo">Venta antigua</span>' : '') + accionesVentaHtml(x) + '</div>') +
       (x.anuladaInfo ? '<div class="dv-lista hv-anu-nota"><p>⊘ <b>Venta anulada</b> el ' + (x.anuladaInfo.fecha ? fechaCorta(new Date(x.anuladaInfo.fecha)) + ', ' + horaDe(new Date(x.anuladaInfo.fecha)) + ' h' : '—') +
         (x.anuladaInfo.por ? ' por ' + esc(x.anuladaInfo.por) : '') + (x.anuladaInfo.motivo ? ' · ' + esc(x.anuladaInfo.motivo) : '') +
         (x.anuladaInfo.devolver ? ' · se devolvieron ' + pesos(x.anuladaInfo.devolver) : '') + (x.anuladaInfo.repuesto ? ' · los productos volvieron al stock' : '') + '. No suma en las ventas, pero queda en el registro.</p></div>' : '') +
@@ -13402,6 +13409,12 @@
     servicios: [["resumen", "Inicio"], ["caja", "Caja"], null, ["agenda", "Agenda"]],
     cliente: [["resumen", "Inicio"], ["tienda-cli", "Tienda"], null, ["deuda", "Mi deuda"]]
   };
+  // (05-dic-2026) Dibujo del QR de la barra de abajo: un código QR completo (tres esquinas y puntos), en blanco sobre la ficha azul
+  var QR_BM = (function () {
+    var esq = [[2, 2], [15, 2], [2, 15]].map(function (p) { return '<rect class="qr-marco" x="' + (p[0] + .8) + '" y="' + (p[1] + .8) + '" width="5.4" height="5.4" rx="1.5"/><rect x="' + (p[0] + 2.4) + '" y="' + (p[1] + 2.4) + '" width="2.2" height="2.2" rx=".5"/>'; }).join("");
+    var pts = [[11, 2.5], [11, 6], [2.5, 11], [6, 11], [11, 11], [14.5, 11], [19, 11], [11, 15], [14.5, 14.5], [18.5, 16], [15, 19], [11, 19], [19, 19.5]].map(function (p) { return '<rect x="' + p[0] + '" y="' + p[1] + '" width="2.4" height="2.4" rx=".6"/>'; }).join("");
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + esq + pts + '</svg>';
+  })();
   function pintarBarraMovil(actual) {
     var raiz = document.getElementById("perfil"); if (!raiz) return;
     var b = document.getElementById("barra-movil");
@@ -13410,8 +13423,8 @@
     var h = (BM_ITEMS[rol === "negocio" && !vendeProductos() ? "servicios" : rol] || []).map(function (it) {
       if (!it) {
         return rol === "negocio"
-          ? '<div class="bm-centro"><button type="button" class="bm-qr" id="bm-qr" aria-haspopup="dialog" aria-expanded="false" aria-label="Escanear: elige qué escanear" title="Escanear (toca o mantén presionado)"><span class="bm-qr-ico">' + icono("qr") + '</span><span class="bm-qr-x" aria-hidden="true">✕</span></button><span>Escanear</span></div>'
-          : '<div class="bm-centro"><a class="bm-qr" href="#perfil-tarjeta-cli" data-perfil="tarjeta-cli" aria-label="Mi tarjeta" title="Mi tarjeta"><span class="bm-qr-ico">' + icono("qr") + '</span></a><span>Mi tarjeta</span></div>';
+          ? '<div class="bm-centro"><button type="button" class="bm-qr" id="bm-qr" aria-haspopup="dialog" aria-expanded="false" aria-label="Escanear: elige qué escanear" title="Escanear (toca o mantén presionado)"><span class="bm-qr-ico">' + QR_BM + '</span><span class="bm-qr-x" aria-hidden="true">✕</span></button><span>Escanear</span></div>'
+          : '<div class="bm-centro"><a class="bm-qr" href="#perfil-tarjeta-cli" data-perfil="tarjeta-cli" aria-label="Mi tarjeta" title="Mi tarjeta"><span class="bm-qr-ico">' + QR_BM + '</span></a><span>Mi tarjeta</span></div>';
       }
       var m = MENU[rol].filter(function (x) { return x.id === it[0]; })[0];
       if (!m || !enMenu(it[0])) return '<span class="bm-it bm-vacio" aria-hidden="true"></span>';
@@ -21307,7 +21320,7 @@
       if (b) {
         var v = ventaDelRegistro(b.getAttribute("data-dvc-venta"));
         if (v) abrirModal('<h2>Venta ' + esc(v.x.id) + '</h2><p class="mdl-p">' + esc(v.c.nombre + " " + (v.c.apellido || "")) + ' · ' + fechaCorta(v.x.fecha) + ', ' + horaDe(v.x.fecha) + ' h</p>' +
-          desgloseHtml(v.x, v.c) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
+          desgloseHtml(v.x, v.c, true) + '<div class="mdl-acc db-des-pie">' + accionesVentaHtml(v.x) + '<button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
       }
     });
     raiz.addEventListener("submit", function (e) {
@@ -21800,7 +21813,7 @@
       if (v) {
         var o = ventaConCliente(v.getAttribute("data-vtc-ver"));
         if (o) abrirModal('<h2>Venta ' + esc(o.x.id) + '</h2><p class="mdl-p">' + esc(o.c.nombre + " " + (o.c.apellido || "")) + ' · ' + fechaCorta(o.x.fecha) + ', ' + horaDe(o.x.fecha) + ' h · cajero ' + esc(o.x.asistente || "—") + '</p>' +
-          desgloseHtml(o.x, o.c) + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
+          desgloseHtml(o.x, o.c, true) + '<div class="mdl-acc db-des-pie">' + accionesVentaHtml(o.x) + '<button type="button" class="rc-btn" data-cerrar>Cerrar</button></div>');
         return;
       }
       // Anular o devolver: la ventana de esta lista se cierra y se abre la misma acción del Historial
