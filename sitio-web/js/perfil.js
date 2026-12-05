@@ -3132,7 +3132,7 @@
   // (30-nov-2026, 2.ª versión) En el computador estos menús ya no flotan: se abren en un PANEL ANCLADO A LA DERECHA de
   // la pantalla, como el menú lateral pero al otro lado (un poco más ancho), que empuja el contenido en vez de taparlo.
   // Arriba lleva pestañas para saltar entre Extras, Alicy y Mi cuenta sin cerrar, y una X. Un solo panel para los tres.
-  var LADO_PESTANAS = [["perfil-extras-lista", "Extras", "#perfil-extras-btn"], ["ia-panel", "Alicy", "#ia-btn"], ["perfil-cuenta-lista", "Mi cuenta", "#perfil-cuenta-btn"]];
+  var LADO_PESTANAS = [["ia-panel", "Alicy", "#ia-btn"], ["perfil-cuenta-lista", "Mi cuenta", "#perfil-cuenta-btn"]];
   var ladoActual = null;   // lo que está abierto en el panel derecho: { el, cerrar }
   function panelDerecho() {
     var p = document.getElementById("perfil-derecho");
@@ -12073,7 +12073,7 @@
         '<p class="db-sub">' + (esCliB ? 'Autoriza tus compras con fiado con la huella de tu teléfono, sin firmar en pantalla ni escribir tu RUT.'
           : esTrab ? 'Confirma con la huella de tu teléfono las acciones que te piden tu clave (abrir y cerrar caja, y las demás que permita tu cuenta). Es solo tuya: no es la huella del administrador. La clave sigue funcionando igual.'
           : 'Confirma con la huella de tu teléfono las acciones que piden la clave del administrador: abrir y cerrar caja, modificar el inventario, asignar cupos, ver documentos emitidos y más. La clave sigue funcionando igual.') +
-        (huellaApp() ? ' En la app también te sirve para ingresar sin escribir tu clave (aparece junto a «Ingresar»).' : '') +
+        (huellaApp() ? ' Para entrar a la app con tu huella o tu PIN, ve a Configuración › Acceso app.' : '') +
         ' Es voluntario y puedes quitarla cuando quieras.</p></div>' +
         '<span class="estado-chip ' + (hs.length ? 'aldia' : 'neutro') + '">' + (hs.length ? 'Activa' : 'No activada') + '</span></div>' +
       (inv.length && !hs.length ? '<p class="hu-inv">📩 ' + esc(inv.join(", ")) + (inv.length === 1 ? ' te invitó' : ' te invitaron') + ' a activarla.</p>' : '') +
@@ -13452,19 +13452,17 @@
         // (04-dic-2026, pedido del dueño) Sin el «+N». Un cuadro con submenú lleva debajo una línea con la flecha al
         // centro; al tocarla sus submenús bajan en columna justo debajo del cuadro (no al lado) y la misma flecha los recoge.
         if (padre && !huerfano) return "";   // va dentro de su cuadro padre
-        var nSubs = 0, subs = tieneSub ? [].map.call(bl.querySelectorAll('li[data-padre="' + id + '"]'), function (sl) {
+        var subs = tieneSub ? [].map.call(bl.querySelectorAll('li[data-padre="' + id + '"]'), function (sl) {
           var sa = sl.querySelector("a[data-perfil]"); if (!sa) return "";
-          nSubs++;
-          return '<div class="bm-mf-fila bm-mf-sub' + (sa.classList.contains("menu-dev") ? ' bm-mf-dev' : '') + '">' + cuadro(sa, sa.getAttribute("data-perfil"), sa.querySelector("span").textContent) + '</div>';
+          return '<div class="bm-mf-fila bm-mf-sub' + (sa.classList.contains("menu-dev") ? ' bm-mf-dev' : '') + '" data-mf-hijo="' + esc(id) + '" hidden>' + cuadro(sa, sa.getAttribute("data-perfil"), sa.querySelector("span").textContent) + '</div>';
         }).join("") : "";
-        // (04-dic-2026, 2.ª ronda, pedido del dueño) La flecha va DENTRO del cuadro, abajo, en una franja delgada azul de
-        // marca. Con un solo submenú, este baja debajo del cuadro (vertical); con varios, se abren en una fila a lo ancho
-        // de la grilla (horizontal), justo bajo la fila del cuadro. Se abre uno a la vez: abrir otro recoge el anterior.
+        // (04-dic-2026, 2.ª ronda) La flecha va DENTRO del cuadro, abajo, en una franja delgada.
+        // (05-dic-2026, pedido del dueño) La franja va en gris casi blanco (ya no azul) y los submenús ya no bajan en una
+        // fila aparte: son cuadros más de la misma grilla, justo después de su cuadro padre, así que al abrirse ocupan los
+        // siguientes espacios disponibles a la derecha (y siguen en la fila de abajo si no caben). Se abre uno a la vez.
         var plegar = '<button type="button" class="bm-mf-plegar" data-mf-plegar="' + id + '" aria-expanded="false" aria-label="Mostrar el submenú de ' + esc(nombre) + '">' + icono("chevron") + '</button>';
-        var cajaSubs = '<div class="bm-mf-subs' + (nSubs > 1 ? ' bm-mf-subs-fila' : '') + '" data-mf-padre="' + esc(id) + '"><div>' + subs + '</div></div>';
         return '<div class="bm-mf-fila' + (subs ? ' bm-mf-con-sub' : '') + (a.classList.contains("menu-dev") ? ' bm-mf-dev' : '') + '">' +
-          (subs ? '<div class="bm-mf-caja">' + cuadro(a, id, nombre) + plegar + '</div>' + (nSubs === 1 ? cajaSubs : '') : cuadro(a, id, nombre)) + '</div>' +
-          (nSubs > 1 ? cajaSubs : '');
+          (subs ? '<div class="bm-mf-caja">' + cuadro(a, id, nombre) + plegar + '</div>' : cuadro(a, id, nombre)) + '</div>' + subs;
       }).join("");
       if (!filas) return "";
       return '<section class="bm-mf-grupo">' + (t && t !== "Inicio" && t !== "Principal" ? '<h3 class="bm-g">' + esc(t) + (pronto ? ' <span class="menu-dev-tag">Pronto</span>' : '') + '</h3>' : '') + '<div class="bm-mf-rej">' + filas + '</div></section>';
@@ -13482,7 +13480,7 @@
           b.setAttribute("aria-expanded", String(si));
           b.setAttribute("aria-label", (si ? "Ocultar" : "Mostrar") + b.getAttribute("aria-label").replace(/^\S+/, ""));
           var cs = b.closest(".bm-mf-con-sub"); if (cs) cs.classList.toggle("abierto", si);
-          var sb = m.el.querySelector('.bm-mf-subs[data-mf-padre="' + b.getAttribute("data-mf-plegar") + '"]'); if (sb) sb.classList.toggle("abierto", si);
+          m.el.querySelectorAll('[data-mf-hijo="' + b.getAttribute("data-mf-plegar") + '"]').forEach(function (h) { h.hidden = !si; });
         };
         // Uno a la vez: al abrir uno, los demás se recogen
         if (abrir) m.el.querySelectorAll('[data-mf-plegar][aria-expanded="true"]').forEach(function (o) { if (o !== pl) poner(o, false); });
@@ -13492,8 +13490,8 @@
       if (e.target.closest("a[data-perfil], [data-config-abrir]")) setTimeout(m.cerrar, 0);
     });
     // Si la sección abierta es de un submenú, ese submenú aparece desplegado (igual que en el menú)
-    var act = m.el.querySelector('.bm-mf-subs a[aria-current="page"]');
-    if (act) { var bp = m.el.querySelector('[data-mf-plegar="' + act.closest("[data-mf-padre]").getAttribute("data-mf-padre") + '"]'); if (bp) bp.click(); }
+    var act = m.el.querySelector('[data-mf-hijo] a[aria-current="page"]');
+    if (act) { var bp = m.el.querySelector('[data-mf-plegar="' + act.closest("[data-mf-hijo]").getAttribute("data-mf-hijo") + '"]'); if (bp) bp.click(); }
   }
   // ===================== Contenedores plegables en teléfono y tablet (29-nov-2026) =====================
   // El dueño: en la app no conviene ver todos los contenedores abiertos a la vez. Cuando una sección tiene varias
@@ -13822,13 +13820,12 @@
         (tieneHijos ? "<button type=\"button\" class=\"menu-plegar\" data-plegar=\"" + m.id + "\" aria-expanded=\"" + !plegado + "\" aria-label=\"" + (plegado ? "Mostrar" : "Ocultar") + " el submenú de " + m.t + "\" title=\"" + (plegado ? "Mostrar" : "Ocultar") + " submenú\">" + icono("chevron") + "</button>" : "") + "</li>";
     });
     menu.innerHTML = html + "</ul></div>" +
-      // Al final del menú: Configuración (se abre como ventana en el centro de la pantalla) y, debajo, «Ordenar menú»
+      // Al final del menú: Configuración (se abre como ventana en el centro de la pantalla).
+      // (05-dic-2026, pedido del dueño) Sin el botón «Ordenar menú» en ningún modo: era ruido visual. El orden que
+      // alguien ya guardó se respeta, y los grupos se pueden seguir moviendo manteniéndolos presionados.
       '<div class="menu-bloque menu-bloque-config"><ul class="menu-lista"><li><button type="button" class="menu-config" data-config-abrir="cuenta" title="Configuración">' +
         icono("config") + '<span>Configuración</span></button></li></ul></div>' +
-      (basico ? '<div class="menu-orden"><button type="button" data-modo-uso="completo" title="Vuelve al modo completo: todas las secciones en el menú">Modo básico · Ver todas las secciones</button></div>' : '') +
-      (rol === "negocio" && !basico ? '<div class="menu-orden">' + (menuOrdenando
-      ? '<button type="button" data-menu-orden="listo" class="menu-orden-listo">✓ Listo</button><button type="button" data-menu-orden="restablecer">Restablecer</button>'
-      : '<button type="button" data-menu-orden="editar" title="Cambiar el orden de los grupos del menú">⇅ Ordenar menú</button>') + '</div>' : '');
+      (basico ? '<div class="menu-orden"><button type="button" data-modo-uso="completo" title="Vuelve al modo completo: todas las secciones en el menú">Modo básico · Ver todas las secciones</button></div>' : '');
     marcarEnDesarrollo();
     medirBarra();
     try { pintarBarraMovil(sec.id); } catch (e) {}
@@ -17575,7 +17572,9 @@
   }
   function cerrarPn() { if (pnVelo) { pnVelo.remove(); pnVelo = null; } document.documentElement.classList.remove("con-pn"); }
 
-  // ===================== Recorrido guiado (se puede omitir y repetir desde «Opciones») =====================
+  // ===================== Recorrido guiado (se puede omitir) =====================
+  // (05-dic-2026, pedido del dueño) Solo aparece en la introducción al entrar por primera vez a la página o la app:
+  // ya no hay botón «Ver recorrido guiado» en el menú de la cuenta.
   // (30-nov-2026) Recorrido actualizado al menú de hoy (Ventas, Inventario, Clientes, Gestión, Cobranza) y con las
   // secciones que vienen pronto (Puntos y Red): se señalan con «Pronto», se explica qué traerán y no se pueden abrir.
   // Los pasos de un submenú plegado lo despliegan mientras se muestran y lo vuelven a plegar al seguir.
@@ -19637,19 +19636,7 @@
   window.addEventListener("hashchange", function () { if (/^#perfil/.test(location.hash)) { pintarAvatar(); } });
   window.addEventListener("storage", function (e) { if (!e.key || e.key === "credibarrio_bd") pintarAvatar(); });
 
-  // ---------- Extras (los enlaces del antiguo pie de página) ----------
-  var extrasBtn = document.getElementById("perfil-extras-btn"), extrasLista = document.getElementById("perfil-extras-lista");
-  var extrasHoja = null;   // en teléfono y tablet «Extras» se abre en la hoja de abajo (ver abrirEnHoja)
-  function abrirExtras(si) {
-    if (si && !extrasHoja) extrasHoja = abrirEnHoja(extrasLista, function () { extrasHoja = null; extrasBtn.setAttribute("aria-expanded", "false"); });
-    else if (!si && extrasHoja) extrasHoja();
-    extrasLista.hidden = !si; extrasBtn.setAttribute("aria-expanded", String(si));
-  }
-  extrasBtn.addEventListener("click", function (e) { e.stopPropagation(); abrirCuenta(false); abrirExtras(extrasLista.hidden); });
-  extrasLista.addEventListener("click", function (e) { if (e.target.closest("a")) abrirExtras(false); });
-  cuentaBtn.addEventListener("click", function () { abrirExtras(false); });
-  document.addEventListener("click", function (e) { if (!extrasLista.hidden && !e.target.closest("#perfil-extras, #perfil-extras-lista, .hoja-menu")) abrirExtras(false); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !extrasLista.hidden) { abrirExtras(false); extrasBtn.focus(); } });
+  // (05-dic-2026, pedido del dueño) Se quitó el menú «Extras» del encabezado: sus enlaces están al final del menú de la foto
 
   // =====================================================================================================
   // Ventana «Configuración»: en el centro de la pantalla sobre un fondo semitransparente.
@@ -19661,6 +19648,8 @@
     { id: "personalizacion", t: "Personalización", i: "pincel", d: "La apariencia del sitio, el color, el idioma, la zona horaria, las notificaciones y los sonidos." },
     // (12-nov-2026) lo que antes estaba en «Mi cuenta» y «Mi negocio» del menú lateral
     { id: "seguridad", t: "Seguridad", i: "candado", d: "Ajustes de seguridad: cambia tu clave de acceso y activa o quita la huella de este teléfono." },
+    // (05-dic-2026, pedido del dueño) Cómo se entra a la app (PIN o huella): solo aparece dentro de la app instalada
+    { id: "acceso-app", t: "Acceso app", i: "escudo", d: "Cómo entras a la app en este teléfono: con tu PIN de 6 números o con tu huella.", soloApp: true },
     { id: "negocios", t: "Mi negocio", i: "negocio", d: "Tus negocios y todos sus datos: legales, de contacto, redes sociales, moneda y unidades.", soloNegocio: true },
     { id: "horarios", t: "Horarios y mapa", i: "mapa", d: "El horario de atención de cada día y la ubicación de tu local, como la ven tus clientes.", soloNegocio: true },
     { id: "cuentas", t: "Cuentas", i: "turno", d: "Cuentas para tus empleados de cualquier área, con los permisos de lo que pueden ver, registrar y modificar.", soloNegocio: true },
@@ -19738,7 +19727,7 @@
   ICONOS.camara = '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>';
 
   function abrirConfig(sec) {
-    if (rol !== "negocio" && sec !== "cuenta" && sec !== "personalizacion" && sec !== "seguridad" && sec !== "datos" && sec !== "baja") sec = "cuenta";
+    if (rol !== "negocio" && sec !== "cuenta" && sec !== "personalizacion" && sec !== "seguridad" && sec !== "acceso-app" && sec !== "datos" && sec !== "baja") sec = "cuenta";
     salirDeEdicionCfg();
     if (trabajador()) sec = "trabajador";   // una cuenta de trabajador solo ve su propia cuenta
     cfg.sec = sec || "cuenta";
@@ -19785,7 +19774,7 @@
   function pintarConfig() {
     var trab = trabajador();
     var secs = trab ? [{ id: "trabajador", t: "Mi cuenta", i: "cuenta", d: "Tu cuenta de trabajador en " + NEGOCIO.nombre + ": tus datos, lo que tienes permitido hacer y tu clave." }]
-      : CFG_SECCIONES.filter(function (s) { return !s.soloNegocio || rol === "negocio"; }), s = secs.filter(function (x) { return x.id === cfg.sec; })[0] || secs[0];
+      : CFG_SECCIONES.filter(function (s) { return (!s.soloNegocio || rol === "negocio") && (!s.soloApp || !!huellaApp()); }), s = secs.filter(function (x) { return x.id === cfg.sec; })[0] || secs[0];
     cfg.sec = s.id;
     cfg.velo.querySelector(".cfg-nav").innerHTML = secs.map(function (x) { return '<button type="button" data-cfg-sec="' + x.id + '"' + (x.id === s.id ? ' aria-current="page"' : '') + '>' + icono(x.i) + '<span>' + x.t + '</span></button>'; }).join("");
     cfg.velo.querySelector("#cfg-sec-tit").textContent = s.t;
@@ -19795,7 +19784,7 @@
     // (01-dic-2026, punto 16) Mi negocio, Horarios y mapa, y Cuentas trabajan sobre UN negocio: arriba de las tres hojas va el
     // mismo contenedor para elegirlo (si hay más de uno). Todo lo que se haga en esas hojas es para el negocio elegido.
     var conSelector = (s.id === "negocios" || s.id === "horarios" || s.id === "cuentas") && negociosCfg().length > 1 && !cfg.creandoNeg;
-    cuerpo.innerHTML = (conSelector ? selectorNegocioCfg() : "") + (s.id === "trabajador" ? cfgTrabajador(trab) : s.id === "baja" ? cfgBaja() : s.id === "datos" ? cfgDatos() : s.id === "cuenta" ? cfgCuenta() : s.id === "personalizacion" ? cfgPersonalizacion() : s.id === "seguridad" ? cfgSeguridad() : s.id === "negocios" ? cfgNegocios() : s.id === "horarios" ? cfgHorarios() : s.id === "cuentas" ? cfgCuentas() : cfgSuscripcion());
+    cuerpo.innerHTML = (conSelector ? selectorNegocioCfg() : "") + (s.id === "trabajador" ? cfgTrabajador(trab) : s.id === "baja" ? cfgBaja() : s.id === "datos" ? cfgDatos() : s.id === "cuenta" ? cfgCuenta() : s.id === "personalizacion" ? cfgPersonalizacion() : s.id === "seguridad" ? cfgSeguridad() : s.id === "acceso-app" ? cfgAccesoApp() : s.id === "negocios" ? cfgNegocios() : s.id === "horarios" ? cfgHorarios() : s.id === "cuentas" ? cfgCuentas() : cfgSuscripcion());
     cuerpo.scrollTop = s.id === "seguridad" || s.id === "horarios" ? arriba : 0; cfg.pintada = s.id;
     if (s.id === "seguridad") iniciarSeguridad();
     if (s.id === "cuenta") mostrarPais();
@@ -19993,6 +19982,41 @@
     // hoja aparte, descargarlas y cerrar la de otro dispositivo.
     return '<div class="cfg-incrustado">' + seguridadHtml(c) + '</div>' + sesionesHtml(5);
   }
+  // (05-dic-2026, pedido del dueño) Configuración › Acceso app (solo en la app instalada): el PIN de 6 números y la huella
+  // con que se entra a la app en este teléfono. La pantalla de ingreso la dibuja js/saludo.js; el PIN vive en js/db.js.
+  function cfgAccesoApp() {
+    var DB = window.CREDI_DB;
+    if (!huellaApp() || !DB || !DB.tienePinApp) return '<div class="perfil-vacio">Esta sección solo está disponible en la app.</div>';
+    var pin = DB.tienePinApp(), hu = DB.huellaAppLista && DB.huellaAppLista(), lector = true;
+    try { lector = !huellaApp().disponible || !!huellaApp().disponible(); } catch (e) { lector = false; }
+    return '<div class="cfg-incrustado"><section class="db-card seg" aria-label="Acceso app"><p class="vt-msg ok" id="aa-ok" role="status" hidden></p>' +
+      '<div class="seg-bloque"><div class="hu-cab"><div><h3>PIN de la app</h3><p class="db-sub">Cada vez que abres la app con tu sesión abierta (o vuelves después de un rato) te pedimos tu PIN de 6 números. Vive solo en este teléfono.</p></div>' +
+        '<span class="estado-chip ' + (pin ? 'aldia">Creado' : 'neutro">Sin crear') + '</span></div>' +
+        '<p class="mdl-error" id="aa-err" role="alert"></p><div class="mdl-acc"><button type="button" class="rc-sec permitir" data-aa="pin">' + (pin ? 'Cambiar mi PIN' : 'Crear mi PIN') + '</button></div></div>' +
+      '<div class="seg-bloque"><div class="hu-cab"><div><h3>Entrar con mi huella</h3><p class="db-sub">' +
+        (hu ? 'Puedes entrar a la app tocando la tecla de huella en la pantalla del PIN. Tu huella nunca sale del teléfono. Para quitarla, ve a Seguridad.'
+          : lector ? 'Registra tu huella para entrar a la app con tu dedo, sin escribir el PIN. Tu huella nunca sale del teléfono y tu PIN sigue funcionando igual.'
+          : 'Este teléfono no tiene un lector de huella disponible (o no tiene una huella configurada en sus ajustes).') + '</p></div>' +
+        '<span class="estado-chip ' + (hu ? 'aldia">Activa' : 'neutro">No activada') + '</span></div>' +
+        (!hu && lector ? '<div class="mdl-acc"><button type="button" class="rc-btn permitir" data-aa="huella">Registrar mi huella</button></div>' : '') + '</div>' +
+      '</section></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-aa]"); if (!b) return;
+    var DB = window.CREDI_DB, err = document.getElementById("aa-err");
+    if (err) err.textContent = "";
+    if (b.getAttribute("data-aa") === "pin") {
+      if (DB.tienePinApp() && !confirm("¿Cambiar tu PIN? Se cierra esta ventana y te pediremos entrar de nuevo para crear el PIN nuevo.")) return;
+      DB.reiniciarPinApp(); cerrarConfig();
+      window.dispatchEvent(new Event("credi-app-vuelve"));   // js/saludo.js muestra la pantalla para crear el PIN
+      return;
+    }
+    b.disabled = true;
+    DB.activarHuellaApp().then(function () {
+      cargarSesion(); pintarConfig();
+      var ok = document.getElementById("aa-ok"); if (ok) { ok.textContent = "✓ Huella registrada: ya puedes entrar a la app con tu dedo."; ok.hidden = false; }
+    }, function (ex) { b.disabled = false; var er = document.getElementById("aa-err"); if (er) er.textContent = errorHuella(ex); });
+  });
   var EST_SES = { abierta: ["Abierta", "aldia"], cerrada: ["Cerrada", "neutro"], "cerrada-remota": ["Cerrada desde otro dispositivo", "vencido"] };
   function filaSesion(x) {
     var e = EST_SES[x.estado] || [x.estado, "neutro"];

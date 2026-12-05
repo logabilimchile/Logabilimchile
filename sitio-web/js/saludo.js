@@ -118,37 +118,22 @@ f.addEventListener("submit", function (e) {
       return;
     }
   }
-  // (04-dic-2026) Negocio (administrador o trabajador) y cliente: RUT + clave de 7 números. Si la cuenta tiene una clave
-  // antigua, se abre «Crea tu clave nueva» en el mismo formulario y el segundo envío la cambia y entra.
+  // (04-dic-2026) Negocio (administrador o trabajador) y cliente: RUT + clave de 7 números.
+  // (05-dic-2026) Se quitó «¿Tu clave antigua tiene letras?» y la renovación en el formulario: esas cuentas se eliminan.
   if ((f.id === "form-negocio" || f.id === "form-cliente") && window.CREDI_DB) {
     var esNeg = f.id === "form-negocio";
     var error = document.getElementById(esNeg ? "negocio-error" : "cliente-error");
     var boton = f.querySelector('button[type="submit"]');
-    var renovar = f.querySelector(".clave-renovar"), opc = null;
     error.textContent = "";
-    if (renovar && !renovar.hidden) {
-      var n1 = f.elements.clave_nueva.value, n2 = f.elements.clave_nueva2.value, mal = window.CREDI_DB.problemaClave(n1);
-      if (mal) { error.textContent = mal; f.elements.clave_nueva.focus(); return; }
-      if (n1 !== n2) { error.textContent = "Las claves nuevas no coinciden."; f.elements.clave_nueva2.focus(); return; }
-      if (n1 === f.elements.clave.value) { error.textContent = "La clave nueva debe ser distinta de la antigua."; return; }
-      opc = { claveNueva: n1 };
-    }
     boton.disabled = true;
     if (window.CREDI_DB.ponerMantener) window.CREDI_DB.ponerMantener(!!(f.elements.mantener && f.elements.mantener.checked));
-    window.CREDI_DB[esNeg ? "iniciarSesion" : "iniciarSesionCliente"](f.elements[esNeg ? "negocio_id" : "identificador"].value, f.elements.clave.value, opc)
+    window.CREDI_DB[esNeg ? "iniciarSesion" : "iniciarSesionCliente"](f.elements[esNeg ? "negocio_id" : "identificador"].value, f.elements.clave.value)
       .then(function () {
         f.reset();
-        if (renovar) { renovar.hidden = true; boton.textContent = boton.getAttribute("data-texto") || boton.textContent; }
         if (window.CREDI_IR) window.CREDI_IR("perfil-resumen");
       })
       .catch(function (err) {
         error.textContent = err.message;
-        if (err.codigo === "clave-antigua" && renovar) {
-          renovar.hidden = false;
-          if (!boton.getAttribute("data-texto")) boton.setAttribute("data-texto", boton.textContent);
-          boton.textContent = "Guardar clave nueva e ingresar";
-          f.elements.clave_nueva.focus();
-        }
       })
       .then(function () { boton.disabled = false; });
     return;
@@ -204,21 +189,6 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
     inp.setCustomValidity(inp.value.trim() === "" ? "Escribe tu RUT." : "");
   });
 });
-// Las claves nuevas solo aceptan números (máximo 7). «¿Tu clave antigua tiene letras?» abre el teclado completo en el
-// teléfono para escribir la clave de antes una última vez (luego se crea la de 7 números).
-document.querySelectorAll('.clave-renovar input').forEach(function (inp) {
-  inp.addEventListener("input", function () { var v = inp.value.replace(/\D/g, "").slice(0, 7); if (v !== inp.value) inp.value = v; });
-});
-document.querySelectorAll("[data-clave-letras]").forEach(function (a) {
-  a.addEventListener("click", function (e) {
-    e.preventDefault();
-    var c = a.closest("form").elements.clave;
-    c.setAttribute("inputmode", "text");
-    c.placeholder = "Escribe tu clave antigua";
-    c.focus();
-  });
-});
-
 // (auditoría 28-nov-2026) Se quitó el atajo del botón «Ingresar» (#in-ir-ingreso): ese botón ya no existe en la portada.
 // (02-dic-2026, punto 8) Ingreso con huella en la app y «mantener sesión» solo en el sitio web.
 // En la app la sesión queda abierta hasta «Cerrar sesión» y se protege con la huella al volver (más abajo), así que la

@@ -3892,7 +3892,8 @@ html body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__)
 /* Menú: grupos y filas */
 html body .perfil:not(.contraido) .perfil-lateral #perfil-menu:not(#_):not(#__) { order: 1 !important; flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; overflow-y: auto !important; padding: 6px 12px 10px !important; scrollbar-width: thin !important; }
 html body .perfil .perfil-lateral #perfil-menu .menu-bloque:not(#_):not(#__) { margin: 0 !important; padding: 4px 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
-html body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__) { margin-top: 6px !important; border-top: 1px solid rgba(var(--marca-rgb), .07) !important; }
+/* (05-dic-2026, pedido del dueño) Sin líneas entre categorías, como en el menú del teléfono: los grupos se separan solo por su título */
+html body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__) { margin-top: 6px !important; border-top: 0 !important; }
 html body .perfil .perfil-lateral #perfil-menu .menu-grupo-fila:not(#_):not(#__) { padding: 10px 12px 4px !important; }
 html body .perfil .perfil-lateral #perfil-menu .menu-grupo:not(#_):not(#__) { color: #7C85A3 !important; font-size: .75rem !important; font-weight: 600 !important; }
 html body .perfil .perfil-lateral #perfil-menu a:not(#_):not(#__) { min-height: 40px !important; gap: 12px !important; padding: 0 12px !important; border: 1px solid transparent !important; border-radius: 12px !important; background: transparent !important; color: #3A4056 !important; font-size: .875rem !important; font-weight: 500 !important; }
@@ -4052,10 +4053,9 @@ html body .rc-tour:not(#_) { z-index: 9500; }
 /* Menú: secciones en desarrollo (Puntos y Red) — se ven, pero aún no se pueden abrir */
 html body .perfil .perfil-lateral #perfil-menu a.menu-dev:not(#_):not(#__) { opacity: .45 !important; cursor: not-allowed !important; pointer-events: auto; }
 html body .perfil .perfil-lateral #perfil-menu a.menu-dev:hover:not(#_):not(#__) { background: transparent !important; }
-html body .perfil .perfil-lateral #perfil-menu .menu-dev-tag:not(#_) { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(217, 119, 6, .12); color: #B45309; font-size: .625rem; font-weight: 600; letter-spacing: 0; vertical-align: middle; }
-html body .perfil .perfil-lateral #perfil-menu .menu-dev-tag:not(#_)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: devPulso 1.6s ease-in-out infinite; }
-@keyframes devPulso { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { html body .perfil .perfil-lateral #perfil-menu .menu-dev-tag:not(#_)::before { animation: none; } }
+/* (05-dic-2026, pedido del dueño) «Pronto» solo como texto, sin fondo azul ni punto: «Red | Pronto» */
+html body .perfil .perfil-lateral #perfil-menu .menu-dev-tag:not(#_) { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 0; border-radius: 0; background: none; color: var(--marca); font-size: .625rem; font-weight: 600; letter-spacing: 0; vertical-align: middle; }
+html body .perfil .perfil-lateral #perfil-menu .menu-dev-tag:not(#_)::before { content: ""; width: 1px; height: 1em; border-radius: 0; background: currentColor; opacity: .45; animation: none; }
 
 /* =====================================================================================
    INDICADORES · lenguaje de terminal financiero (28-nov-2026)
@@ -4505,7 +4505,6 @@ html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="
 html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral #perfil-menu a[aria-current="page"]:not(#_):not(#__):not(#___)::before { content: "" !important; position: absolute !important; left: -12px !important; top: 9px !important; bottom: 9px !important; width: 3px !important; border-radius: 0 3px 3px 0 !important; background: var(--ds-marca) !important; }
 html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu a[aria-current="page"] svg:not(#_):not(#__):not(#___) { color: var(--ds-marca) !important; }
 html body .perfil .perfil-lateral #perfil-menu .menu-grupo:not(#_):not(#__):not(#___) { color: var(--rp-tenue) !important; font-size: .75rem !important; font-weight: 600 !important; letter-spacing: .02em !important; }
-html body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__):not(#___) { border-top-color: var(--rp-linea) !important; }
 html body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) { border-bottom-color: var(--rp-linea) !important; }
 html body .perfil:not(.contraido) .perfil-lateral .perfil-rol:not(#_):not(#__):not(#___) { border-top-color: var(--rp-linea) !important; }
 html body .perfil:not(.contraido) .perfil-lateral #perfil-nombre-btn:not(#_):not(#__):not(#___) { border-color: var(--rp-linea) !important; background: var(--rp-fondo) !important; box-shadow: none !important; }
@@ -4822,6 +4821,9 @@ html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista:not(#_):not(#__):no
 html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista :is(button, a):not(#_):not(#__) { min-height: 48px; padding: 10px 8px; font-size: .9375rem; }
 html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista svg:not(#_):not(#__) { width: 20px; height: 20px; }
 html body :is(.mdl, .hc-lado).hoja-menu #perfil-cuenta-lista .cuenta-quien:not(#_):not(#__) { padding: 0 8px 12px; }
+/* (05-dic-2026, pedido del dueño) Al final del menú de la foto van los accesos del antiguo menú «Extras», por grupos con
+   un título pequeño en gris, como los grupos del menú lateral */
+html body #perfil-cuenta-lista .cuenta-tit:not(#_):not(#__) { margin: 10px 8px 2px; color: var(--rp-tenue, #8A93AD); font-size: .75rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 /* Asistente IA: la conversación ocupa la hoja y el campo queda abajo */
 html body :is(.mdl, .hc-lado).hoja-menu #ia-panel:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: column; height: min(74vh, 620px) !important; }
 html body :is(.mdl, .hc-lado).hoja-menu #ia-panel[hidden]:not(#_):not(#__):not(#___), html body :is(.mdl, .hc-lado).hoja-menu .cuenta-lista[hidden]:not(#_):not(#__):not(#___) { display: none !important; }
@@ -5029,9 +5031,11 @@ html[data-credi-modo] body #perfil-contenido .hoy-principal .hoy-chip:not(#_):no
    stock, recepción, etiquetas, clientes y pedidos pickup. Lo arma js/perfil.js; aquí solo cómo se ve.
    ===================================================================================================== */
 /* 35. «Pronto» (antes «En desarrollo») fuera del menú lateral: hoja «Más» y recorrido guiado */
-html body .menu-dev-tag:not(#_) { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(217, 119, 6, .12);
-  color: #B45309; font-size: .625rem; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: middle; }
-html body .menu-dev-tag:not(#_)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+/* (05-dic-2026, pedido del dueño) Texto azul del sitio, sin fondo ni punto: solo «| Pronto» al lado del nombre */
+html body .menu-dev-tag:not(#_) { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; padding: 0; border-radius: 0; background: none;
+  color: var(--marca); font-size: .625rem; font-weight: 600; letter-spacing: 0; text-transform: none; vertical-align: middle; }
+html body .menu-dev-tag:not(#_)::before { content: ""; width: 1px; height: 1em; border-radius: 0; background: currentColor; opacity: .45; }
+html body .rc-tour-caja .rc-tour-pronto:not(#_)::before { display: none; }
 html body .rc-tour-caja .rc-tour-pronto:not(#_) { margin: 0 0 6px; }
 /* Hoja «Más» en cuadros (30-nov-2026, tarde): 3 por fila (2 si la pantalla es muy angosta). Arriba «Lo más usado»,
    con cuadros más grandes; abajo el resto por grupos, sin repetir. Un cuadro con submenú lleva «+N» y una flecha en
@@ -5055,38 +5059,25 @@ html body .mdl .bm-mf-a[aria-current="page"]:not(#_) { border-color: rgba(var(--
 html body .mdl .bm-mf-sub .bm-mf-a:not(#_) { min-height: 84px; border-style: dashed; background: #FAFBFD; }
 html body .mdl .bm-mf-sub .bm-mf-a > i:not(#_) { width: 34px; height: 34px; background: transparent; }
 html body .mdl .bm-mf-dev .bm-mf-a:not(#_) { opacity: .45; cursor: not-allowed; }
-/* (04-dic-2026, pedido del dueño) Sin el «+N». Un cuadro con submenú (bm-mf-con-sub) es una columna: el cuadro, sus
-   submenús plegados y abajo una línea con la flecha al centro. Al tocarla los submenús bajan uno debajo del otro (no
-   al lado) y la flecha gira hacia arriba para recogerlos. Los cuadros se alinean arriba para que abrir una columna no
-   estire a sus vecinos de la misma fila. */
-html body .mdl .bm-mf .bm-mf-rej:not(#_) { align-items: start; }
+/* (04-dic-2026, pedido del dueño) Sin el «+N». Los cuadros se alinean arriba para que abrir un submenú no estire a
+   sus vecinos de la misma fila.
+   (05-dic-2026, pedido del dueño) Los submenús son cuadros más de la grilla, puestos justo después de su cuadro padre
+   (js/perfil.js, data-mf-hijo): al abrirse ocupan los siguientes espacios disponibles a la derecha y, si no caben,
+   siguen en la fila de abajo. Aparecen con un leve crecimiento. La flecha va dentro del cuadro, abajo, en una franja
+   delgada en gris casi blanco (antes azul) con la flecha en gris. */
+html body .mdl .bm-mf .bm-mf-rej:not(#_) { align-items: stretch; }
 html body .mdl .bm-mf .bm-mf-fila > .bm-mf-a:not(#_) { min-height: 112px; }
-html body .mdl .bm-mf-con-sub:not(#_) { flex-direction: column; }
-html body .mdl .bm-mf-con-sub > .bm-mf-a:not(#_) { flex: none; }
-html body .mdl .bm-mf-subs:not(#_) { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1); }
-html body .mdl .bm-mf-subs > div:not(#_) { display: grid; gap: 8px; min-height: 0; overflow: hidden; }
-html body .mdl .bm-mf-con-sub.abierto .bm-mf-subs:not(#_) { grid-template-rows: 1fr; }
-html body .mdl .bm-mf-con-sub.abierto .bm-mf-subs > div:not(#_) { padding-top: 8px; }
-html body .mdl .bm-mf-subs .bm-mf-fila > .bm-mf-a:not(#_) { min-height: 92px; }
-html body .mdl .bm-mf-con-sub:not(.abierto) .bm-mf-subs:not(#_) { visibility: hidden; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), visibility 0s .26s; }
-/* (04-dic-2026, 2.ª ronda, pedido del dueño) La flecha va dentro del cuadro, abajo, en una franja delgada pintada del azul
-   del logo (bm-mf-caja envuelve el cuadro y la franja). Un solo submenú baja debajo del cuadro; con varios, se abren en
-   una fila a lo ancho de la grilla (bm-mf-subs-fila) justo bajo la fila del cuadro: «dense» hace que los cuadros
-   vecinos sigan en su fila. Se abre uno a la vez (js/perfil.js). Cerrada, la fila descuenta su separación (margen -8 px). */
-html body .mdl .bm-mf-caja:not(#_) { position: relative; display: flex; min-width: 0; }
-html body .mdl .bm-mf-caja > .bm-mf-a:not(#_):not(#__) { min-height: 112px; padding-bottom: 26px; }
-html body .mdl .bm-mf-plegar:not(#_) { position: absolute; left: 0; right: 0; bottom: 0; display: grid; place-items: center; height: 18px; margin: 0; padding: 0; border: 0;
-  border-radius: 0 0 16px 16px; background: var(--marca); color: #FFFFFF; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-html body .mdl .bm-mf-plegar:active:not(#_) { background: #1456BE; }
-html body .mdl .bm-mf-plegar svg:not(#_) { width: 13px; height: 13px; fill: none; stroke: #FFFFFF; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); transition: transform .2s ease; }
-html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(-90deg); }
-html body .mdl .bm-mf-rej:has(> .bm-mf-subs-fila):not(#_) { grid-auto-flow: row dense; }
-html body .mdl .bm-mf-subs-fila:not(#_) { grid-column: 1 / -1; margin-top: -8px; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), margin-top .26s cubic-bezier(.2, .8, .2, 1); }
-html body .mdl .bm-mf-subs-fila.abierto:not(#_) { grid-template-rows: 1fr; margin-top: 0; }
-html body .mdl .bm-mf-subs-fila:not(.abierto):not(#_) { visibility: hidden; transition: grid-template-rows .26s cubic-bezier(.2, .8, .2, 1), margin-top .26s cubic-bezier(.2, .8, .2, 1), visibility 0s .26s; }
-html body .mdl .bm-mf-subs-fila > div:not(#_):not(#__) { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 0; }
-@media (max-width: 339px) { html body .mdl .bm-mf-subs-fila > div:not(#_):not(#__) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (prefers-reduced-motion: reduce) { html body .mdl .bm-mf-subs:not(#_) { transition: none !important; } }
+html body .mdl .bm-mf-sub:not([hidden]):not(#_) { animation: bmMfSub .22s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes bmMfSub { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+html body .mdl .bm-mf-caja:not(#_) { position: relative; display: flex; flex: 1; min-width: 0; }
+html body .mdl .bm-mf-caja > .bm-mf-a:not(#_):not(#__) { min-height: 112px; padding-bottom: 26px; overflow: hidden; }
+html body .mdl .bm-mf-plegar:not(#_) { position: absolute; left: 1px; right: 1px; bottom: 1px; display: grid; place-items: center; height: 18px; margin: 0; padding: 0; border: 0;
+  border-radius: 0 0 15px 15px; background: #EEF0F4; color: #6B7487; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+html body .mdl .bm-mf-plegar:active:not(#_) { background: #E2E5EB; }
+html body .mdl .bm-mf-plegar svg:not(#_) { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transform: rotate(0deg); transition: transform .2s ease; }
+html body .mdl .bm-mf-plegar[aria-expanded="true"] svg:not(#_) { transform: rotate(180deg); }
+html body .mdl .bm-mf-con-sub:has([aria-expanded="true"]) .bm-mf-a:not(#_):not(#__) { border-color: #C9CEDA; }
+@media (prefers-reduced-motion: reduce) { html body .mdl .bm-mf-sub:not([hidden]):not(#_) { animation: none; } }
 /* (04-dic-2026, pedido del dueño) Desde el título hasta el final de «Lo más usado», el cielo estrellado del sitio
    (bm-mf-cielo, de borde a borde de la hoja); lo de abajo sigue en blanco y sus íconos van sin fondo. El título
    «Lo más usado» en plomo; sus cuadros son de vidrio sobre el cielo y cada ícono lleva un fondo como la publicidad
@@ -5141,15 +5132,13 @@ html[data-credi-modo="oscuro"] body .mdl .bm-mf-cielo:not(#_) { filter: invert(1
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub:not(#_):not(#__):not(#___) { margin-left: 22px !important; padding-left: 8px !important; border-left: 1px solid var(--rp-linea, #E6E8EF) !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub a:not(#_):not(#__):not(#___):not(#____) { min-height: 40px !important; font-size: .875rem !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu li.menu-sub a svg:not(#_):not(#__):not(#___):not(#____) { width: 28px !important; height: 28px !important; padding: 5px !important; background: transparent !important; }
-  /* (04-dic-2026, pedido del dueño) Arriba, toda la franja del logo va sobre el cielo estrellado del sitio, con el logo
-     y la flecha en blanco. Debajo, los accesos van sueltos sobre el fondo del menú: sin la tarjeta blanca de cada grupo
-     (línea, sombra y esquinas); los grupos se separan solo por su título. */
+  /* (04-dic-2026, pedido del dueño) Debajo del logo, los accesos van sueltos sobre el fondo del menú: sin la tarjeta
+     blanca de cada grupo (línea, sombra y esquinas); los grupos se separan solo por su título.
+     (05-dic-2026, pedido del dueño) Se quitó el cielo estrellado de la franja del logo: al pasar de la portada al menú
+     la imagen se cargaba con un tirón. La franja va en el mismo fondo del menú, con el logo en tinta y la flecha en gris. */
   html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) { height: 104px !important; border-bottom: 0 !important;
-    background: url("../img/fondo-estrellas.webp") center / cover no-repeat, #0A1A45 !important; background-color: #0A1A45 !important; }
-  html[data-credi-modo] body .perfil:not(.contraido) .perfil-lateral .perfil-logo-marca:not(#_):not(#__):not(#___):not(#____) { background: #FFFFFF !important; }
-  html[data-credi-modo] body .perfil .perfil-lateral .perfil-volver:not(#_):not(#__) { top: 0 !important; height: 104px !important; color: #FFFFFF !important; }
-  html[data-credi-modo] body .perfil .perfil-lateral .perfil-volver:focus-visible:not(#_):not(#__) { outline-color: rgba(255, 255, 255, .6) !important; }
-  html[data-credi-modo="oscuro"] body .perfil:not(.contraido) .perfil-lateral .perfil-marca:not(#_):not(#__):not(#___) { filter: invert(1) hue-rotate(180deg); }
+    background: transparent !important; }
+  html[data-credi-modo] body .perfil .perfil-lateral .perfil-volver:not(#_):not(#__) { top: 0 !important; height: 104px !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu:not(#_):not(#__):not(#___) { gap: 4px !important; padding: 10px 10px 12px !important; }
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-bloque:not(#_):not(#__):not(#___):not(#____),
   html[data-credi-modo] body .perfil .perfil-lateral #perfil-menu .menu-bloque + .menu-bloque:not(#_):not(#__):not(#___):not(#____) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
@@ -5568,35 +5557,18 @@ html body #perfil-contenido .perfil-tarjeta .kpi-anillo:not(#_):not(#__) { top: 
   html body .inicio.in-lamina-soltando:not(#_)::before, html body .inicio.in-lamina-soltando:not(#_)::after { animation: pie-velo .24s ease reverse forwards; }
 }
 
-/* 51. (30-nov-2026, pedido del dueño) Barra de abajo con hueco curvo: la barra blanca se hunde suavemente bajo el botón
-   de escanear, que queda flotando dentro del hueco sin borde blanco ni texto debajo (el nombre sigue para lectores de
-   pantalla). El blanco de la barra lo pinta ::before con una máscara de tres partes (lado izquierdo, curva central de
-   120 px y lado derecho), así el botón no se recorta. Dentro del ícono QR sube y baja una línea de luz, como la de los
-   lectores de código; se detiene al abrir el panel y si el teléfono pide menos movimiento. */
+/* 51. (05-dic-2026, pedido del dueño) Barra de abajo PAREJA: sin hueco curvo ni bola flotante. El QR es solo su ícono,
+   en el centro y en la misma línea que los demás, en azul para distinguirlo, y sin ningún movimiento (ni línea de luz,
+   ni giro a «✕» al abrir, ni achicarse al tocar). El nombre «Escanear» / «Mi tarjeta» sigue para lectores de pantalla. */
 @media (max-width: 839px) {
-  html[data-credi-modo] body .bm:not(#_):not(#__):not(#___):not(#____) { background: transparent !important; border-top: 0 !important; isolation: isolate;
-    filter: drop-shadow(0 -4px 12px rgba(17, 29, 46, .10)) drop-shadow(0 -1px 0 rgba(17, 29, 46, .09)); }
-  html[data-credi-modo="oscuro"] body .bm:not(#_):not(#__):not(#___):not(#____) { filter: none; }
-  html[data-credi-modo] body .bm:not(#_)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #FFFFFF; pointer-events: none;
-    --bm-curva: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='400'%3E%3Cpath d='M0 0H12C27 0 28 40 60 40S93 0 108 0H120V400H0Z'/%3E%3C/svg%3E");
-    -webkit-mask: linear-gradient(#000, #000) left top / calc(50% - 59px) 100% no-repeat, var(--bm-curva) center top / 120px 400px no-repeat, linear-gradient(#000, #000) right top / calc(50% - 59px) 100% no-repeat;
-            mask: linear-gradient(#000, #000) left top / calc(50% - 59px) 100% no-repeat, var(--bm-curva) center top / 120px 400px no-repeat, linear-gradient(#000, #000) right top / calc(50% - 59px) 100% no-repeat; }
-  /* El botón flota en el hueco: su centro queda a la altura del borde de la barra */
-  html[data-credi-modo] body .bm .bm-centro:not(#_):not(#__) { align-self: start; padding: 0; }
-  html[data-credi-modo] body .bm .bm-centro > span:not(#_):not(#__) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  html[data-credi-modo] body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____) { width: 56px; height: 56px; margin-top: -30px; border: 0 !important; overflow: hidden;
-    box-shadow: 0 8px 18px -6px rgba(var(--marca-rgb), .55), 0 2px 4px rgba(var(--marca-rgb), .18) !important; }
-  html[data-credi-modo] body .bm .bm-qr.abierto:not(#_):not(#__):not(#___):not(#____) { box-shadow: 0 0 0 6px rgba(var(--marca-rgb), .2), 0 8px 18px -6px rgba(var(--marca-rgb), .55) !important; }
-  /* Línea de luz del lector: barre el ícono de arriba abajo y deja una estela tenue */
-  html body .bm .bm-qr .bm-qr-ico:not(#_) { position: relative; }
-  html body .bm .bm-qr .bm-qr-ico:not(#_)::after { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 2px; margin: -1px 0 0 -16px; border-radius: 2px; pointer-events: none;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0), #FFFFFF 22%, #FFFFFF 78%, rgba(255, 255, 255, 0));
-    box-shadow: 0 0 6px 1px rgba(255, 255, 255, .85), 0 0 14px 3px rgba(160, 200, 255, .55); animation: bm-luz-qr 2.2s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
-  html body .bm .bm-qr.abierto .bm-qr-ico:not(#_)::after { animation-play-state: paused; }
-}
-@keyframes bm-luz-qr { from { transform: translateY(-13px); opacity: .55; } 12% { opacity: 1; } 88% { opacity: 1; } to { transform: translateY(13px); opacity: .55; } }
-@media (prefers-reduced-motion: reduce) {
-  html body .bm .bm-qr .bm-qr-ico:not(#_)::after { animation: none; opacity: .8; }
+  html body .bm .bm-centro:not(#_):not(#__) { align-self: stretch; display: flex; align-items: center; justify-content: center; padding: 0; }
+  html body .bm .bm-centro > span:not(#_):not(#__) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____):not(#_____) { width: 100%; height: 100%; min-height: 50px; margin: 0; padding: 0; border: 0 !important; border-radius: 12px;
+    background: none !important; background-image: none !important; box-shadow: none !important; color: var(--ds-marca, var(--marca)); overflow: visible; transform: none !important; transition: none !important; }
+  html body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____):not(#_____) > span { transition: none !important; transform: none !important; }
+  html body .bm .bm-qr:not(#_):not(#__):not(#___):not(#____):not(#_____) svg { width: 28px; height: 28px; stroke: currentColor; stroke-width: 1.8; }
+  html body .bm .bm-qr .bm-qr-x:not(#_):not(#__) { display: none; }
+  html body .bm .bm-qr.abierto .bm-qr-ico:not(#_):not(#__) { opacity: 1; }
 }
 
 /* 52. (30-nov-2026, pedido del dueño) Menú lateral en teléfono, tablet y app (≤839): ya no es un panel flotante sino

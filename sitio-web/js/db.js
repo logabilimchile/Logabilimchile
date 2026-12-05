@@ -5544,6 +5544,9 @@
     });
   }
   function olvidarPinApp() { try { localStorage.removeItem(CLAVE_PIN_APP); } catch (e) {} salirDelPerfil(); }
+  // (05-dic-2026, pedido del dueño) «Cambiar mi PIN» desde Configuración › Acceso app: borra el PIN de este teléfono sin
+  // cerrar la sesión y vuelve a pedir el ingreso (huella si la tiene) para crear uno nuevo en la pantalla de la app.
+  function reiniciarPinApp() { try { localStorage.removeItem(CLAVE_PIN_APP); sessionStorage.removeItem(CLAVE_SESION_VIVA); } catch (e) {} }
   // Para el saludo de la pantalla de ingreso: { nombre: "Francisco", negocio: "Almacén…" } (negocio vacío si es cuenta cliente)
   function datosIngresoApp() {
     var u = leerUltimoIngreso(); if (!u) return { nombre: "", negocio: "", tipo: "negocio" };
@@ -6470,7 +6473,7 @@
     huellasTrabajador: huellasTrabajador, registrarHuellaTrabajador: registrarHuellaTrabajador, quitarHuellaTrabajador: quitarHuellaTrabajador,
     pedirHuellaApp: pedirHuellaApp, verificarFirmaHuella: verificarFirmaHuella,
     huellaIngreso: huellaIngreso, iniciarSesionHuella: iniciarSesionHuella, appAlVolver: appAlVolver, appVerificada: appVerificada, appEnPausa: appEnPausa, appDeVuelta: appDeVuelta, desbloquearApp: desbloquearApp, activarHuellaApp: activarHuellaApp, noUsarHuellaApp: noUsarHuellaApp,
-    tienePinApp: tienePinApp, crearPinApp: crearPinApp, comprobarPinApp: comprobarPinApp, olvidarPinApp: olvidarPinApp, datosIngresoApp: datosIngresoApp, huellaAppLista: huellaAppLista, ofrecerHuellaApp: ofrecerHuellaApp,
+    tienePinApp: tienePinApp, crearPinApp: crearPinApp, comprobarPinApp: comprobarPinApp, olvidarPinApp: olvidarPinApp, reiniciarPinApp: reiniciarPinApp, datosIngresoApp: datosIngresoApp, huellaAppLista: huellaAppLista, ofrecerHuellaApp: ofrecerHuellaApp,
     guardarDireccionNegocio: guardarDireccionNegocio, ponerMantener: ponerMantener, preferenciaMantener: preferenciaMantener, salirDelPerfil: salirDelPerfil,
     registrarHuella: registrarHuella,
     quitarHuella: quitarHuella,
