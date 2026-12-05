@@ -1387,6 +1387,9 @@
     avisoN.textContent = n > 9 ? "9+" : String(n);
     document.getElementById("perfil-notif").classList.toggle("con-avisos", n > 0);
     document.getElementById("perfil-mas").classList.toggle("con-avisos", n > 0);
+    // (05-dic-2026) En teléfono, tablet y la app la campana vive en el menú de la foto: la fila lleva el número y la foto un punto
+    var cn = document.getElementById("cuenta-notif-n"); if (cn) { cn.hidden = !n; cn.textContent = avisoN.textContent; }
+    var cb = document.getElementById("perfil-cuenta-btn"); if (cb) cb.classList.toggle("con-avisos", n > 0);
     avisoN.setAttribute("aria-label", n + (n === 1 ? " notificación sin leer" : " notificaciones sin leer"));
   }
   // Suena la firma de Logabilim cuando llega un aviso sin leer que no estaba antes (no al entrar a la cuenta)
@@ -3132,7 +3135,7 @@
   // (30-nov-2026, 2.ª versión) En el computador estos menús ya no flotan: se abren en un PANEL ANCLADO A LA DERECHA de
   // la pantalla, como el menú lateral pero al otro lado (un poco más ancho), que empuja el contenido en vez de taparlo.
   // Arriba lleva pestañas para saltar entre Extras, Alicy y Mi cuenta sin cerrar, y una X. Un solo panel para los tres.
-  var LADO_PESTANAS = [["ia-panel", "Alicy", "#ia-btn"], ["perfil-cuenta-lista", "Mi cuenta", "#perfil-cuenta-btn"]];
+  var LADO_PESTANAS = [["perfil-extras-lista", "Extras", "#perfil-extras-btn"], ["ia-panel", "Alicy", "#ia-btn"], ["perfil-cuenta-lista", "Mi cuenta", "#perfil-cuenta-btn"]];
   var ladoActual = null;   // lo que está abierto en el panel derecho: { el, cerrar }
   function panelDerecho() {
     var p = document.getElementById("perfil-derecho");
@@ -17795,6 +17798,7 @@
   document.addEventListener("click", function (e) { if (!cuentaLista.hidden && !e.target.closest("#perfil-cuenta, .hoja-menu")) abrirCuenta(false); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !cuentaLista.hidden) { abrirCuenta(false); cuentaBtn.focus(); } });
 
+  cuentaLista.addEventListener("click", function (e) { if (e.target.closest("[data-quien-salir]")) { e.stopPropagation(); document.getElementById("perfil-salir").click(); } });
   document.getElementById("perfil-salir").addEventListener("click", function (e) {
     e.preventDefault();
     e.stopPropagation();
@@ -19631,12 +19635,26 @@
     caja.innerHTML = foto ? '<img src="' + esc(foto) + '" alt="">' : '<span class="perfil-avatar-ini">' + esc(iniciales(quien || "?")) + '</span>';
     var b = document.getElementById("perfil-cuenta-btn"); if (b) b.title = (quien ? quien + " · " : "") + "Cuenta, soporte, ayuda y configuración";
     var q = document.getElementById("perfil-cuenta-quien");
-    if (q) q.innerHTML = '<b>' + esc(quien || "Mi cuenta") + '</b><small>' + esc(neg ? (nombre + " · " + neg.id) : (c ? "ID " + c.id : "")) + '</small>';
+    if (q) q.innerHTML = '<b>' + esc(quien || "Mi cuenta") + '</b><small>' + esc(neg ? (nombre + " · " + neg.id) : (c ? "ID " + c.id : "")) + '</small>' +
+      // (05-dic-2026, pedido del dueño) Al lado del nombre, solo el ícono rojo de cerrar sesión (el botón del final se mantiene)
+      '<button type="button" class="cuenta-quien-salir" data-quien-salir title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg></button>';
   }
   window.addEventListener("hashchange", function () { if (/^#perfil/.test(location.hash)) { pintarAvatar(); } });
   window.addEventListener("storage", function (e) { if (!e.key || e.key === "credibarrio_bd") pintarAvatar(); });
 
-  // (05-dic-2026, pedido del dueño) Se quitó el menú «Extras» del encabezado: sus enlaces están al final del menú de la foto
+  // ---------- Extras (los enlaces del antiguo pie de página) ----------
+  var extrasBtn = document.getElementById("perfil-extras-btn"), extrasLista = document.getElementById("perfil-extras-lista");
+  var extrasHoja = null;   // en teléfono y tablet «Extras» se abre en la hoja de abajo (ver abrirEnHoja)
+  function abrirExtras(si) {
+    if (si && !extrasHoja) extrasHoja = abrirEnHoja(extrasLista, function () { extrasHoja = null; extrasBtn.setAttribute("aria-expanded", "false"); });
+    else if (!si && extrasHoja) extrasHoja();
+    extrasLista.hidden = !si; extrasBtn.setAttribute("aria-expanded", String(si));
+  }
+  extrasBtn.addEventListener("click", function (e) { e.stopPropagation(); abrirCuenta(false); abrirExtras(extrasLista.hidden); });
+  extrasLista.addEventListener("click", function (e) { if (e.target.closest("a")) abrirExtras(false); });
+  cuentaBtn.addEventListener("click", function () { abrirExtras(false); });
+  document.addEventListener("click", function (e) { if (!extrasLista.hidden && !e.target.closest("#perfil-extras, #perfil-extras-lista, .hoja-menu")) abrirExtras(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !extrasLista.hidden) { abrirExtras(false); extrasBtn.focus(); } });
 
   // =====================================================================================================
   // Ventana «Configuración»: en el centro de la pantalla sobre un fondo semitransparente.
