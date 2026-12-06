@@ -45,7 +45,7 @@ fetch.correos = [];
 const { publicKey, privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
 process.env.LLAVE_ADMIN_PUBLICA = publicKey.export({ type: "spki", format: "der" }).toString("base64");
 process.env.RECUPERAR_SECRETO = "secreto-de-prueba";
-Object.assign(process.env, { EMAILJS_PRIVATE: "x", EMAILJS_SERVICE: "x", EMAILJS_TEMPLATE: "x", EMAILJS_PUBLIC: "x", SITIO_URL: "https://credibarriochile.netlify.app" });
+Object.assign(process.env, { EMAILJS_PRIVATE: "x", EMAILJS_SERVICE: "x", EMAILJS_TEMPLATE: "x", EMAILJS_PUBLIC: "x", SITIO_URL: "https://logabilimchile.netlify.app" });
 const antigua = (clave) => { const sal = "s1"; return { sal, huella: crypto.createHash("sha256").update(sal + ":" + clave).digest("hex") }; };
 docs["negocios/1111111"] = { id: "1111111", nombre: "Almacén Uno", estado: "activo", clave: N0.nuevaClave("ClaveNegocio1"), dueno: { rut: "11.111.111-1", correo: "uno@ejemplo.cl" },
   cuentasEquipo: [{ id: "TR000001", estado: "activa", clave: N0.nuevaClave("ClaveCajero1") }] };
@@ -58,7 +58,7 @@ docs["equipo/M1"] = { nombre: "Asistente", correo: "asistente@credibarrio.cl", a
 const F = require("../sitio-web/netlify/functions/recuperar.js");
 let ip = 0;
 const llamar = async (cuerpo, origen) => {
-  const r = await F.handler({ httpMethod: "POST", headers: { origin: origen || "https://credibarriochile.netlify.app", "x-nf-client-connection-ip": "10.0.0." + (++ip % 250) }, body: JSON.stringify(cuerpo) });
+  const r = await F.handler({ httpMethod: "POST", headers: { origin: origen || "https://logabilimchile.netlify.app", "x-nf-client-connection-ip": "10.0.0." + (++ip % 250) }, body: JSON.stringify(cuerpo) });
   return { estado: r.statusCode, j: r.body ? JSON.parse(r.body) : null };
 };
 let ok = 0, mal = 0;
@@ -136,7 +136,7 @@ function revisar(nombre, cond, detalle) { if (cond) { ok++; console.log("  ✓ "
 
   console.log("\n5. Credencial de ingreso (sesion.js)");
   const S = require("../sitio-web/netlify/functions/sesion.js");
-  const ses = async (cuerpo) => { const x = await S.handler({ httpMethod: "POST", headers: { origin: "https://credibarriochile.netlify.app", "x-nf-client-connection-ip": "10.1.0." + (++ip % 250) }, body: JSON.stringify(cuerpo) }); return { estado: x.statusCode, j: JSON.parse(x.body) }; };
+  const ses = async (cuerpo) => { const x = await S.handler({ httpMethod: "POST", headers: { origin: "https://logabilimchile.netlify.app", "x-nf-client-connection-ip": "10.1.0." + (++ip % 250) }, body: JSON.stringify(cuerpo) }); return { estado: x.statusCode, j: JSON.parse(x.body) }; };
   const leerToken = (tk) => { const [c, p, f] = tk.split("."); return { ok: crypto.verify("sha256", Buffer.from(c + "." + p), cuentaPrueba.publicKey, Buffer.from(f, "base64url")), p: JSON.parse(Buffer.from(p, "base64url").toString()) }; };
   r = await ses({ tipo: "negocio", id: "1111111", clave: "mala" });
   revisar("clave equivocada: sin credencial", r.estado === 403 && !r.j.token, r);

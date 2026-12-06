@@ -13,9 +13,9 @@
 //
 // Variables de entorno (Netlify → Site configuration → Environment variables):
 //   FIREBASE_SERVICE_ACCOUNT  JSON de la cuenta de servicio (permite cerrar «recuperaciones» al navegador)
-//   FIREBASE_PROJECT_ID       credibarrio                     FIREBASE_API_KEY   la apiKey pública de js/db.js
+//   FIREBASE_PROJECT_ID       logabilim                       FIREBASE_API_KEY   la apiKey pública de js/db.js
 //   EMAILJS_SERVICE, EMAILJS_TEMPLATE, EMAILJS_PUBLIC, EMAILJS_PRIVATE   datos de EmailJS (la privada es secreta)
-//   SITIO_URL                 dirección pública del sitio, sin barra al final (ej. https://logabilim.netlify.app)
+//   SITIO_URL                 dirección pública del sitio, sin barra al final (ej. https://logabilimchile.netlify.app)
 //   RECUPERAR_SECRETO         (opcional) secreto para la huella de los códigos; si falta, se deriva de la cuenta de servicio
 const crypto = require("crypto");
 const N = require("../nube-servidor.js");

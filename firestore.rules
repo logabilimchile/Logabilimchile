@@ -16,7 +16,7 @@ rules_version = '2';
 //
 // ORDEN PARA ACTIVARLAS (si se pegan antes del paso 1, nadie podrá cambiar su clave ni sus datos de dueño):
 //   1. En Netlify, variable FIREBASE_SERVICE_ACCOUNT con el JSON de la cuenta de servicio y publicar el sitio.
-//   2. Comprobar que https://credibarriochile.netlify.app/.netlify/functions/sesion responde «"servicio":true».
+//   2. Comprobar que https://logabilimchile.netlify.app/.netlify/functions/sesion responde «"servicio":true».
 //   3. Copiar todo este archivo › Firebase › Firestore Database › pestaña «Reglas» › pegar › «Publicar».
 service cloud.firestore {
   match /databases/{database}/documents {

@@ -9,7 +9,7 @@
 const crypto = require("crypto");
 
 const env = (k, d) => process.env[k] || d || "";
-const PROYECTO = () => env("FIREBASE_PROJECT_ID", "credibarrio");
+const PROYECTO = () => env("FIREBASE_PROJECT_ID", "logabilim");
 const BASE = () => "https://firestore.googleapis.com/v1/projects/" + PROYECTO() + "/databases/(default)/documents";
 
 let cuenta = undefined, token = null;
@@ -134,7 +134,7 @@ function huellaCodigo(c) {
 // ---------- Orígenes permitidos y respuestas (casos 13 y 14) ----------
 // Sitio oficial, la app instalada (Capacitor sirve el sitio en https://localhost) y pruebas locales. Sin «Origin»
 // (llamada desde la misma página) se acepta.
-const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?logabilim\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?logabilimchile\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const origenDe = (event) => { const h = (event && event.headers) || {}; return String(h.origin || h.Origin || ""); };
 const origenPermitido = (event) => { const o = origenDe(event); return !o || ORIGENES.test(o); };
 function respuesta(statusCode, cuerpo, event) {

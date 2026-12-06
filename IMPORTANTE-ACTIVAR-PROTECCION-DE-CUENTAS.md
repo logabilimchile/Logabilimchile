@@ -41,7 +41,7 @@ con las mejoras de la auditoría (claves más seguras, página más liviana, let
    Se descarga un archivo JSON. **Es secreto: no compartirlo ni subirlo a ningún lado.**
 3. **Netlify** › Site configuration › Environment variables › crear **`FIREBASE_SERVICE_ACCOUNT`** con el contenido
    completo de ese archivo. Volver a publicar.
-4. **Comprobar** que `https://credibarriochile.netlify.app/.netlify/functions/sesion` muestre **`"servicio":true`**.
+4. **Comprobar** que `https://logabilimchile.netlify.app/.netlify/functions/sesion` muestre **`"servicio":true`**.
 5. **Recién entonces:** copiar todo `firestore.rules` › Firebase › Firestore Database › pestaña «Reglas» › «Publicar».
 6. La primera vez que cada persona abra el sitio, se le pedirá **volver a ingresar una sola vez** para recibir su
    credencial. Es normal.
