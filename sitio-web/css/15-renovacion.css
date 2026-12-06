@@ -3604,8 +3604,8 @@ html body .in-lamina-x:not(#_), html body .in-logo-form:not(#_), html body .pie-
   }
   /* Pie: pestaña chica fija abajo; los enlaces se abren en una hoja que sube desde abajo, igual que «Más funciones»
      de la app: velo detrás, agarradera, título, cuadros con ícono (3 por fila) y «Cerrar» (js/saludo.js) */
-  html body footer.pie.pie-inicio:not(#_):not(#__):not(#___):not(#____) { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; z-index: 5 !important;
-    padding: 4px 16px calc(10px + env(safe-area-inset-bottom, 0px)) !important; border-top: 0 !important; background: transparent !important; text-align: center !important; }
+  html body footer.pie.pie-inicio:not(#_):not(#__):not(#___):not(#____) { position: static !important; left: auto !important; right: auto !important; bottom: auto !important; z-index: auto !important; width: 100% !important;
+    margin: 8px 0 0 !important; padding: 4px 16px calc(10px + env(safe-area-inset-bottom, 0px)) !important; border-top: 0 !important; background: transparent !important; text-align: center !important; }
   html body .pie-pestana:not(#_):not(#__) { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: #66708C !important;
     font: inherit; font-family: var(--rp-fuente-app, inherit); font-size: .75rem; font-weight: 500; cursor: pointer; }
   html body .pie-pestana svg:not(#_) { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
