@@ -3,4 +3,4 @@ User-agent: *
 Disallow: /base-de-datos.html
 Disallow: /.netlify/
 
-Sitemap: https://credibarriochile.netlify.app/sitemap.xml
+Sitemap: https://logabilim.netlify.app/sitemap.xml

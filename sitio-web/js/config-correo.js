@@ -16,8 +16,8 @@ window.CREDI_CORREO = {
   // Créala en EmailJS con el HTML de plantillas-correo/bienvenida.html y pega aquí su «Template ID».
   // Pasos completos en CONFIGURAR-CORREO-BIENVENIDA.md. Mientras esté vacío, los registros funcionan igual, sin correo.
   templateBienvenida: "template_g4mja0z",
-  // Dirección pública del sitio publicado, sin barra al final (ej. "https://credibarriochile.netlify.app").
+  // Dirección pública del sitio publicado, sin barra al final (ej. "https://logabilim.netlify.app").
   // Los correos cargan el logo desde aquí (img/logo-correo.png): los programas de correo no muestran imágenes incrustadas.
   // Si queda vacía, se usa la dirección desde donde se abrió el sitio (sirve cuando ya está publicado).
-  sitioUrl: "https://credibarriochile.netlify.app"
+  sitioUrl: "https://logabilim.netlify.app"
 };

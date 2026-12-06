@@ -422,14 +422,65 @@
   var bases = typeof WeakMap === "function" ? new WeakMap() : null;
   var lecturas = typeof WeakMap === "function" && typeof Object.defineProperty === "function" ? new WeakMap() : null;
   function sinTocar(col, id) { var d = Object.getOwnPropertyDescriptor(col, id); return !!(d && d.get); }
+  // (06-dic-2026, rendimiento) Un negocio se lee CAMPO A CAMPO: cada campo (ventas, inventario, foto…) se copia solo
+  // cuando el código lo toca. Antes se copiaba el negocio entero (MB) en cada lectura y cada guardado.
+  var negVistas = typeof WeakMap === "function" && typeof Proxy === "function" ? new WeakMap() : null;   // vista -> estado
+  function negocioPerezoso(col, id) {
+    var st = { touched: {}, base: {}, target: {} };
+    function src() { return cache[col] && cache[col][id]; }
+    function tocar(k) {
+      if (st.touched[k]) return;
+      var d = src();
+      var v = d === undefined || d === null || !Object.prototype.hasOwnProperty.call(d, k) ? undefined : copia(d[k]);
+      st.base[k] = v === undefined ? undefined : copia(v);   // lo que había al leer (base de comparación)
+      st.target[k] = v;                                       // lo que ve el código
+      st.touched[k] = true;
+    }
+    var p = new Proxy(st.target, {
+      get: function (t, k) {
+        if (typeof k === "symbol" || k in Object.prototype) return Reflect.get(t, k);
+        var d = src();
+        if (!st.touched[k] && !(d && Object.prototype.hasOwnProperty.call(d, k))) return undefined;
+        tocar(k);
+        return st.target[k];
+      },
+      set: function (t, k, v) { tocar(k); st.target[k] = v; return true; },
+      deleteProperty: function (t, k) { tocar(k); delete st.target[k]; return true; },
+      defineProperty: function (t, k, desc) { tocar(k); return Reflect.defineProperty(st.target, k, desc); },
+      has: function (t, k) { var d = src(); return Reflect.has(st.target, k) || !!(d && Object.prototype.hasOwnProperty.call(d, k) && !st.touched[k]) || (!!st.touched[k] && k in st.target); },
+      ownKeys: function () {
+        var d = src(), set = {};
+        if (d) Object.keys(d).forEach(function (k) { if (!(st.touched[k] && !(k in st.target))) set[k] = 1; });
+        Reflect.ownKeys(st.target).forEach(function (k) { set[k] = 1; });
+        return Object.keys(set);
+      },
+      getOwnPropertyDescriptor: function (t, k) {
+        if (Object.prototype.hasOwnProperty.call(st.target, k)) return Reflect.getOwnPropertyDescriptor(st.target, k);
+        var d = src();
+        if (!st.touched[k] && d && Object.prototype.hasOwnProperty.call(d, k)) return { value: d[k], writable: true, enumerable: true, configurable: true };
+        return undefined;
+      }
+    });
+    if (negVistas) negVistas.set(p, st);
+    return p;
+  }
   function docPerezoso(vista, bcol, col, id) {
     function fijar(v) { Object.defineProperty(vista, id, { value: v, writable: true, enumerable: true, configurable: true }); }
     function fotoBase() { var d = cache[col] && cache[col][id]; bcol[id] = d === undefined ? undefined : copia(d); return d; }
     Object.defineProperty(vista, id, {
       enumerable: true, configurable: true,
-      get: function () { var d = fotoBase(), v = d === undefined ? undefined : copia(d); fijar(v); return v; },
+      get: function () {
+        if (col === "negocios" && negVistas) { var p = negocioPerezoso(col, id); bcol[id] = negVistas.get(p).base; fijar(p); return p; }
+        var d = fotoBase(), v = d === undefined ? undefined : copia(d); fijar(v); return v;
+      },
       set: function (v) { fotoBase(); fijar(v); }
     });
+  }
+  // Cambios de un negocio leído campo a campo: solo los campos tocados (el resto no pudo cambiar)
+  function camposTocados(st) {
+    var ahora = {}, antes = {};
+    Object.keys(st.touched).forEach(function (k) { antes[k] = st.base[k]; ahora[k] = st.target[k]; });
+    return camposCambiados(antes, ahora);
   }
   function leerBD() {
     if (!lecturas) { var bd0 = copia(cache); if (bases) bases.set(bd0, copia(cache)); return bd0; }
@@ -461,7 +512,8 @@
           envios.push({ col: col, id: id, completo: copia(ahora[id]) });
           return;
         }
-        var campos = camposCambiados(antes[id], ahora[id]);
+        var stVista = negVistas && negVistas.get(ahora[id]);
+        var campos = stVista ? camposTocados(stVista) : camposCambiados(antes[id], ahora[id]);
         if (!campos) return;
         // (28-nov-2026) Cómo estaba cada campo antes de este cambio: con eso la nube fusiona en vez de pisar (enviarConFusion).
         // Si a la memoria ya llegó algo de otro equipo desde que se leyó, también se fusiona aquí.
@@ -489,6 +541,8 @@
         vis.ids[col] = Object.keys(ahora);
         vis.ids[col].forEach(function (id) {
           if (sinTocar(ahora, id)) return;
+          var stNeg = negVistas && negVistas.get(ahora[id]);
+          if (stNeg) { stNeg.base = {}; stNeg.touched = {}; bcol[id] = stNeg.base; return; }
           var d = cache[col] && cache[col][id];
           bcol[id] = d === undefined ? undefined : copia(d);
         });
@@ -965,7 +1019,7 @@
   // La app instalada no tiene servidor propio (sirve el sitio en https://localhost): usa el del sitio publicado.
   function urlFuncion(nombre) {
     var base = "";
-    try { if (window.Capacitor || location.hostname === "localhost" && location.protocol === "https:") base = ((window.CREDI_CORREO && window.CREDI_CORREO.sitioUrl) || "https://credibarriochile.netlify.app").replace(/\/$/, ""); } catch (e) {}
+    try { if (window.Capacitor || location.hostname === "localhost" && location.protocol === "https:") base = ((window.CREDI_CORREO && window.CREDI_CORREO.sitioUrl) || "https://logabilim.netlify.app").replace(/\/$/, ""); } catch (e) {}
     return base + "/.netlify/functions/" + nombre;
   }
   function llamarRecuperar(cuerpo) {

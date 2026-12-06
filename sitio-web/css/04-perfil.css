@@ -466,22 +466,10 @@
 .neg-logo { background-size: cover; background-position: center; }
 /* ===== Soporte (header del perfil) ===== */
 .soporte-btn { position: relative; }
-.soporte-btn.con-avisos::after, .soporte-btn.emergencia::after {
+.soporte-btn.con-avisos::after {
   content: ""; position: absolute; top: 4px; left: 22px; width: 9px; height: 9px; background: var(--error); border: 2px solid var(--papel); border-radius: 50%;
 }
-.soporte-btn.emergencia { color: #fff; background: #DC2626; border-color: #DC2626; }
 .soporte-btn .perfil-aviso-n { margin-left: 4px; }
-.soporte-menu {
-  position: fixed; z-index: 120; width: min(260px, calc(100vw - 20px)); display: flex; flex-direction: column; gap: 2px; padding: 8px;
-  background: var(--papel); border: 1px solid var(--linea); border-radius: 14px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.35);
-}
-.soporte-menu[hidden] { display: none; }
-.soporte-tel { margin: 0 0 6px; padding: 8px 10px; font-size: .75rem; color: var(--tinta); background: var(--campo-fondo); border-radius: 10px; }
-.soporte-tel b { display: block; font-size: 1rem; letter-spacing: 0.04em; }
-.soporte-menu button { display: flex; align-items: center; justify-content: space-between; padding: 11px 10px; text-align: left; font: inherit; font-size: .8125rem;
-  color: var(--tinta); background: transparent; border: 0; border-radius: 8px; box-shadow: none; }
-.soporte-menu button:hover { filter: none; background: var(--campo-fondo); }
-.soporte-menu .soporte-emergencia { color: #DC2626; font-weight: 800; }
 .soporte-panel {
   position: fixed; right: 18px; bottom: 18px; z-index: 130; width: min(380px, calc(100vw - 24px)); height: min(540px, calc(100dvh - 90px));
   display: flex; flex-direction: column; background: var(--papel); color: var(--tinta);
@@ -513,22 +501,7 @@
 .sp-cerrada[hidden] { display: none; }
 .sp-sistema { align-self: center; margin: 4px 0; font-size: .6875rem; color: var(--suave); text-align: center; }
 .sp-aviso.emerg { border-color: #DC2626; }
-.sp-aviso.emerg b { color: #DC2626; }
-/* Emergencia: toda la interfaz en rojo */
-.soporte-panel.emergencia { border-color: #DC2626; background: #1F0606; color: #FCA5A5;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.45), 0 20px 48px rgba(0, 0, 0, 0.5); }
-.soporte-panel.emergencia .sp-cab { color: #fff; background: #B91C1C; border-color: #DC2626; }
-.soporte-panel.emergencia .sp-cab small { color: #FECACA; }
-.soporte-panel.emergencia .sp-cerrar, .soporte-panel.emergencia .sp-terminar { color: #fff; border-color: rgba(255, 255, 255, 0.6); }
-.soporte-panel.emergencia .sp-hilo { background: #2A0909; }
-.soporte-panel.emergencia .sp-msg { background: #3B0D0D; border-color: #DC2626; }
-.soporte-panel.emergencia .sp-msg p, .soporte-panel.emergencia .sp-msg header, .soporte-panel.emergencia .sp-msg b,
-.soporte-panel.emergencia .sp-vacio, .soporte-panel.emergencia .sp-sistema, .soporte-panel.emergencia .sp-cerrada { color: #F87171; }
-.soporte-panel.emergencia .sp-form, .soporte-panel.emergencia .sp-cerrada { border-color: #7F1D1D; }
-.soporte-panel.emergencia .sp-form textarea { color: #FCA5A5; background: #2A0909; border-color: #DC2626; }
-.soporte-panel.emergencia .sp-form textarea::placeholder { color: #F87171; opacity: 0.8; }
-.soporte-panel.emergencia .rc-btn { color: #fff; background: #DC2626; border-color: #DC2626; }
-.soporte-menu small { font-size: .6875rem; color: var(--suave); }@media (max-width: 560px) { .soporte-panel { right: 12px; left: 12px; width: auto; bottom: 12px; } }
+.sp-aviso.emerg b { color: #DC2626; }@media (max-width: 560px) { .soporte-panel { right: 12px; left: 12px; width: auto; bottom: 12px; } }
 /* Pantallas medianas: los accesos del header quedan solo con su ícono para que quepan Ajustes y Soporte */
 @media (min-width: 840px) and (max-width: 1280px) {
   .perfil-nav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -539,8 +512,7 @@
 .campo-bloqueado label span { font-size: .85em; }
 .mc-tabla .fila-bloqueada td { opacity: .75; cursor: not-allowed; }
 
-/* Soporte: estado de conexión, historial y motivos de emergencia */
-.sp-cab small { display: flex; align-items: center; gap: 6px; }
+/* Soporte: estado de conexión { display: flex; align-items: center; gap: 6px; }
 .sp-punto { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #9CA3AF; }
 .sp-punto.on { background: #22C55E; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25); }
 .sp-punto.espera { background: #F59E0B; animation: sp-latido 1.2s ease-in-out infinite; }
@@ -558,15 +530,10 @@
 .sp-nuevo-btn { align-self: stretch; margin-bottom: 4px; }
 .sp-motivo { padding: 12px; text-align: left; font: inherit; font-size: .8125rem; font-weight: 700; color: #FECACA; background: #3B0D0D; border: 1px solid #DC2626; border-radius: 12px; box-shadow: none; cursor: pointer; }
 .sp-motivo:hover { background: #7F1D1D; color: #fff; }
-.soporte-panel.emergencia .sp-aviso { background: #3B0D0D; border-color: #DC2626; }
-.soporte-panel.emergencia .sp-aviso b, .soporte-panel.emergencia .sp-aviso span { color: #FCA5A5; }
-.soporte-panel.emergencia .sp-alerta b { color: #fff; }
 /* Soporte: "escribiendo…" con puntos en movimiento */
 .sp-escribe { display: flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: .75rem; color: var(--suave); background: var(--fondo); }
 .sp-escribe[hidden] { display: none; }
 .sp-escribe b { color: var(--tinta); }
-.soporte-panel.emergencia .sp-escribe { color: #F87171; background: #2A0909; }
-.soporte-panel.emergencia .sp-escribe b { color: #FCA5A5; }
 .escribe-puntos { display: inline-flex; gap: 3px; }
 .escribe-puntos i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: escribe-salto 1.1s infinite ease-in-out; }
 .escribe-puntos i:nth-child(2) { animation-delay: .15s; }
@@ -584,7 +551,6 @@
 .sp-aviso[data-leer] { position: relative; cursor: pointer; padding-right: 86px; }
 .sp-aviso[data-leer]:hover { border-color: var(--acento); }
 .sp-ver { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); padding: 5px 9px; font: inherit; font-size: .6875rem; color: var(--tinta); background: var(--campo-fondo); border: 1px solid var(--linea); border-radius: 8px; box-shadow: none; cursor: pointer; }
-.soporte-panel.emergencia .sp-ver { color: #fff; background: #7F1D1D; border-color: #DC2626; }
 /* Interruptor de sonido: altavoz normal (activado) o tachado (silenciado) */
 .soporte-menu .soporte-sonido { justify-content: flex-start; gap: 10px; border-top: 1px solid var(--linea); border-radius: 0 0 8px 8px; margin-top: 4px; }
 .ico-altavoz { width: 20px; height: 20px; flex: none; }
@@ -599,4 +565,3 @@
 .sp-valorar textarea { font: inherit; font-size: .75rem; padding: 7px 9px; color: var(--tinta); background: var(--campo-fondo); border: 1px solid var(--linea); border-radius: 8px; resize: none; }
 .sp-val-ok { color: #F59E0B; font-size: 1rem; }
 .sp-val-ok span { color: color-mix(in srgb, var(--tinta) 20%, transparent); }
-.soporte-panel.emergencia .sp-valorar { border-color: #7F1D1D; }

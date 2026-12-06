@@ -22,7 +22,7 @@ const SERIES = {
 
 // (30-nov-2026, auditoría caso 13) Antes respondía «Access-Control-Allow-Origin: *» y cualquier sitio podía gastar la
 // cuota de la API del Banco Central. Ahora solo el sitio oficial, la app instalada (https://localhost) y las pruebas locales.
-const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?credibarriochile\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const ORIGENES = /^https:\/\/((deploy-preview-\d+--)?logabilim\.netlify\.app|localhost)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const origenDe = (event) => { const h = (event && event.headers) || {}; return String(h.origin || h.Origin || ""); };
 
 function respuesta(statusCode, cuerpo, origen) {

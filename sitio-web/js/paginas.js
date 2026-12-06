@@ -63,7 +63,7 @@
       ["Creo que alguien entró a mi cuenta", "Cambia tu clave y abre Soporte → Emergencias → «Cuenta hackeada o acceso no autorizado». El equipo lo atiende con prioridad."]
     ] },
     { cat: "Soporte, chat y notificaciones", ico: "💬", rol: "todos", items: [
-      ["¿Cómo hablo con una persona?", "Con sesión iniciada, botón «Soporte» del perfil → «Hablar con soporte». Verás «Conectando con soporte…» hasta que un ejecutivo tome tu chat. También puedes llamar al " + TELEFONO + "."],
+      ["¿Cómo hablo con una persona?", "Con sesión iniciada, botón «Soporte» del perfil → «Hablar con soporte». Verás «Conectando con soporte…» hasta que un ejecutivo tome tu chat."],
 
       ["¿Cómo funcionan las notificaciones?", "El número rojo indica avisos sin leer. Toca cada aviso para marcarlo como leído: el contador baja de a uno."],
       ["¿Puedo silenciar los sonidos?", "Sí: en el menú Soporte toca el altavoz. Tachado significa silenciado."]
@@ -1034,9 +1034,7 @@
       '<div class="cs-cab"><span class="cs-ico" aria-hidden="true">🎧</span><div><h2 id="cs-tit">Soporte Logabilim</h2><p class="mdl-p">Estamos para ayudarte. Elige cómo prefieres que te atendamos.</p></div><button type="button" class="cs-cerrar" data-cs-cerrar aria-label="Cerrar">✕</button></div>' +
       '<div class="cs-ops">' +
         op("💬", "Chatear con un ejecutivo", conSesion ? "Te responde una persona del equipo" : "Inicia sesión para chatear", 'data-cs="chat"') +
-        op("📞", "Llamar", TEL_SOPORTE, 'href="tel:' + TEL_SOPORTE + '"') +
         op("🟢", "WhatsApp", "Escríbenos por WhatsApp", 'href="https://wa.me/' + dig + '?text=' + encodeURIComponent("Hola, necesito ayuda con Logabilim.") + '" target="_blank" rel="noopener"') +
-        op("🚨", "Emergencia con mi cuenta", "Acceso no autorizado, cobros que no reconoces…", 'data-cs="emergencia"') +
         (est ? op("🗂️", "Mis chats", est.chats ? est.chats + (est.chats === 1 ? " conversación" : " conversaciones") + (est.activos ? " · " + est.activos + (est.activos === 1 ? " activa" : " activas") : "") : "Aún no tienes chats", 'data-cs="chats"') +
           op("🔔", "Notificaciones" + (nAv ? ' <em class="perfil-aviso-n">' + (nAv > 9 ? "9+" : nAv) + '</em>' : ""), nAv ? nAv + " sin leer" : "Estás al día", 'data-cs="avisos"') : "") +
       '</div>' + (est && S ? '<button type="button" class="cs-sonido" data-cs-sonido aria-pressed="' + !S.activo() + '">' + textoSonido(S.activo()) + '</button>' : '') +
@@ -1060,7 +1058,6 @@
       var b = e.target.closest("[data-cs]"); if (!b) return;
       var que = b.getAttribute("data-cs");
       if (!conSesion) {
-        if (que === "emergencia") { location.href = "tel:" + TEL_SOPORTE; return; }
         cerrar(); window.CREDI_IR("");
         setTimeout(function () { var acc = document.querySelector(".inicio .acceso"); if (acc) acc.scrollIntoView({ behavior: "smooth", block: "center" }); var c = document.getElementById("negocio-id"); if (c) c.focus({ preventScroll: true }); }, 350);
         return;

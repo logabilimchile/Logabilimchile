@@ -30,12 +30,16 @@ service cloud.firestore {
     function sinCambio(campo) { return request.resource.data.get(campo, null) == resource.data.get(campo, null); }
 
     // ---------- Negocios ----------
+    // Cerrado por defecto: cada cuenta cambia solo lo suyo. Excepciones explícitas abajo, marcadas con «EXCEPCIÓN».
     match /negocios/{nid} {
+      // Lectura abierta: la tienda pública y el catálogo viven en el mismo documento. Pendiente separar lo privado.
       allow read, create: if true;
       allow update: if esAdmin() || soporte('pn') || duenoDe(nid)
-        // un trabajador no toca la clave ni los datos del dueño (sí su propia clave dentro de cuentasEquipo)
+        // el trabajador: nunca la clave ni los datos del dueño
         || (miembroDe(nid) && sinCambio('clave') && sinCambio('dueno'))
-        // cualquiera (clientes que hacen pedidos, cajas sin sesión…) puede cambiar lo demás, nunca las credenciales
+        // EXCEPCIÓN (cliente): un cliente con sesión solo deja pedidos y avisos en el negocio, nada más
+        || (con() && dato('cliente', '') != '' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pedidos', 'avisos']))
+        // Sin sesión (tienda pública, cajas sin ingreso): nunca las credenciales ni los datos del dueño (pendiente FASE 2)
         || (sinCambio('clave') && sinCambio('dueno') && sinCambio('cuentasEquipo'));
       allow delete: if esAdmin() || soporte('pb') || duenoDe(nid);
     }
@@ -43,12 +47,19 @@ service cloud.firestore {
     // ---------- Clientes ----------
     match /clientes/{cid} {
       function negocioDelCliente() { return con() && dato('negocio', '') in resource.data.get('negocios', []); }
-      allow read, create: if true;
-      allow update: if esAdmin() || soporte('pc') || (con() && dato('cliente', '') == cid) || negocioDelCliente()
-        // activar una cuenta que aún no existe (registro del cliente)
-        || resource.data.get('cuenta', null) == null
-        // lo demás lo puede cambiar cualquiera, nunca la cuenta (clave) ni el correo de recuperación
-        || (sinCambio('cuenta') && sinCambio('correo'));
+      // Lectura: el propio cliente, sus negocios, Soporte, el administrador
+      // EXCEPCIÓN: una cuenta aún sin activar (registro, sin sesión) se puede leer para activarla
+      allow read: if esAdmin() || soporte('pc') || (con() && dato('cliente', '') == cid) || negocioDelCliente()
+        || resource.data.get('cuenta', null) == null;
+      // Crear: registro de cliente (sin sesión todavía)
+      allow create: if true;
+      allow update: if esAdmin() || soporte('pc') || (con() && dato('cliente', '') == cid)
+        // EXCEPCIÓN (negocio): su propio negocio puede corregir sus datos de contacto y su ficha, nunca la cuenta (clave)
+        || (negocioDelCliente() && sinCambio('cuenta'))
+        // Sin sesión (caja sin ingreso que anota una compra en la ficha): nunca la cuenta ni el correo (pendiente FASE 2)
+        || (sinCambio('cuenta') && sinCambio('correo'))
+        // EXCEPCIÓN (registro): activar una cuenta que aún no existe
+        || resource.data.get('cuenta', null) == null;
       allow delete: if esAdmin() || soporte('pb') || negocioDelCliente();
     }
 
@@ -64,10 +75,20 @@ service cloud.firestore {
     match /recuperaciones/{id} { allow read, write: if false; }
     match /correos/{id} { allow read, write: if false; }
 
+    // ---------- Solicitudes de suscripción (paginas.js: la tienda pública crea una al elegir plan) ----------
+    // Cualquiera puede CREAR una solicitud pendiente de pago con un plan válido; nadie más la lee ni la cambia,
+    // salvo el administrador y Soporte.
+    match /suscripciones/{sid} {
+      allow create: if request.resource.data.estado == 'pendiente-pago'
+                    && request.resource.data.plan in ['barrio', 'pro']
+                    && request.resource.data.precio in [5990, 9990];
+      allow read, update, delete: if esAdmin() || soporte('pn');
+    }
+
     // ---------- Resto de las colecciones del sitio: como antes ----------
     match /{col}/{id} {
       allow read, write: if col in ['negocios_partes', 'chats', 'bajas', 'ia', 'conversaciones', 'blog', 'ventas_activas',
-                                     'archivos', 'emitidos', 'verificaciones', 'firmas_ventas', 'suscripciones'];
+                                     'archivos', 'emitidos', 'verificaciones', 'firmas_ventas'];
     }
   }
 }

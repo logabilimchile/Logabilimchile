@@ -1,23 +1,12 @@
 // ===== Soporte (header del perfil) =====
-// Botón junto a Ajustes con: teléfono, Hablar con soporte, Chats, Notificaciones y Emergencias.
+// Botón junto a Ajustes con: Hablar con soporte, Chats y Notificaciones. (06-dic-2026) Se quitaron el teléfono y las emergencias.
 // Cada chat es una conversación (colección "conversaciones") que el equipo atiende en tiempo real desde
 // base-de-datos.html: los dos lados escriben a la vez y cada uno ve avisos de lo que no ha leído.
 //  · Hablar con soporte → abre el chat: "Conectando con soporte…" hasta que un ejecutivo lo toma
 //    ("Francisco tomó tu conversación" y punto de conectado). Si ya hay un chat activo, se abre ese.
 //  · Chats → historial de conversaciones (activas y cerradas); tocar una la abre.
 //  · Notificaciones → avisos: chat activo, chat recibido, tomado, mensajes nuevos, chat cerrado.
-//  · Emergencias → menú de motivos; al elegir uno se abre un chat prioritario, todo en rojo.
 (function () {
-  var TELEFONO = "+56989898989";
-  var MOTIVOS = [
-    "Suplantación de identidad",
-    "Cuenta hackeada o acceso no autorizado",
-    "No puedo ingresar a mi cuenta",
-    "Borré información por error",
-    "Ventas, pagos o movimientos que no reconozco",
-    "Cobro o deuda incorrecta",
-    "Otra emergencia con mi cuenta"
-  ];
   var cab = document.querySelector(".perfil-cab");
   if (!cab || !window.CREDI_DB) return;
   var DB = window.CREDI_DB;
@@ -29,7 +18,8 @@
     var d = new Date(iso);
     return d.toLocaleDateString("es-CL", { day: "numeric", month: "short" }) + ", " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
   }
-  var ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/><path d="M19 20c0 1.5-2 2-5 2"/></svg>';
+  // (06-dic-2026) Soporte se identifica con un asistente virtual: un robot de línea (cabeza, antena, ojos y boca)
+  var ICONO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"/><circle cx="12" cy="3" r="1"/><rect x="4.5" y="6" width="15" height="12" rx="4"/><path d="M2.5 11v3M21.5 11v3"/><path d="M9 11.2v1.6M15 11.2v1.6M9.5 15h5"/></svg>';
 
   // ---------- Botón ----------
   // (30-nov-2026) Todos los botones de Soporte del sitio abren el mismo centro de soporte que el header de las páginas
@@ -67,7 +57,7 @@
   document.body.appendChild(panel);
 
   var $ = function (id) { return document.getElementById(id); };
-  // Vistas del panel: "chat" (conv = id), "chats" (historial), "avisos" (notificaciones), "emergencia" (menú de motivos)
+  // Vistas del panel: "chat" (conv = id), "chats" (historial), "avisos" (notificaciones)
   var vista = "chat", conv = null;
 
   function cuenta() { return DB.cuentaSoporte(); }
@@ -83,17 +73,14 @@
     if (!c) return;
     var avisos = DB.avisosSoporte(c.id).filter(function (a) { return a.nuevo; }), n = avisos.length, convs = misConvs();
     // Suena cuando llega algo nuevo del equipo (no al cargar la página ni al cambiar de cuenta):
-    // sirena si viene de un chat de emergencia, gota si es del chat normal
     var claves = avisos.map(function (a) { return a.clave; });
     var llegan = cuentaOida === c.id ? avisos.filter(function (a) { return clavesAntes.indexOf(a.clave) < 0; }) : [];
     if (llegan.length && window.CREDI_SONIDO) {
-      // Sirena solo cuando un ejecutivo toma la emergencia; los mensajes de la conversación suenan como un chat normal
-      if (llegan.some(function (a) { return a.convTipo === "emergencia" && a.tipo === "tomado"; })) (window.CREDI_SONIDO.soporte || window.CREDI_SONIDO.emergencia)(); else window.CREDI_SONIDO.gota();
+      window.CREDI_SONIDO.gota();
     }
     cuentaOida = c.id; clavesAntes = claves;
     var bn = $("soporte-n"); bn.hidden = !n; bn.textContent = n > 9 ? "9+" : String(n);
     boton.classList.toggle("con-avisos", n > 0);
-    boton.classList.toggle("emergencia", convs.some(function (x) { return x.tipo === "emergencia" && x.estado === "activa"; }));
     var cb = $("perfil-cuenta-btn");   // el menú «Mi cuenta» también avisa que hay mensajes de Soporte
     if (cb) cb.classList.toggle("con-avisos", n > 0);
   }
@@ -112,7 +99,6 @@
   }
 
   function encabezado(titulo, sub, roja) {
-    panel.classList.toggle("emergencia", !!roja);
     $("sp-titulo").textContent = titulo;
     $("sp-sub").innerHTML = sub;
   }
@@ -129,9 +115,9 @@
       soloLista();
       var fijos = avisos.filter(function (a) { return a.tipo === "activo"; });
       hilo.innerHTML = fijos.map(function (a) {
-        return '<button type="button" class="sp-aviso fijo' + (a.convTipo === "emergencia" ? " emerg" : "") + '" data-conv="' + esc(a.conv) + '"><b>' + esc(a.texto) + '</b><span>Toca para continuar la conversación</span></button>';
+        return '<button type="button" class="sp-aviso fijo" data-conv="' + esc(a.conv) + '"><b>' + esc(a.texto) + '</b><span>Toca para continuar la conversación</span></button>';
       }).join("") + nuevos.map(function (a) {
-        return '<div class="sp-aviso nuevo' + (a.convTipo === "emergencia" ? " emerg" : "") + '" role="button" tabindex="0" data-leer="' + esc(a.clave) + '" data-leer-conv="' + esc(a.conv) + '">' +
+        return '<div class="sp-aviso nuevo" role="button" tabindex="0" data-leer="' + esc(a.clave) + '" data-leer-conv="' + esc(a.conv) + '">' +
           '<b>' + esc(a.texto) + '</b><span>' + hora(a.fecha) + ' · toca para marcar como leída</span>' +
           '<button type="button" class="sp-ver" data-conv="' + esc(a.conv) + '" data-clave="' + esc(a.clave) + '">Ver chat</button></div>';
       }).join("") + (nuevos.length ? "" : '<p class="sp-vacio">No tienes notificaciones nuevas.</p>');
@@ -143,8 +129,8 @@
       var convs = misConvs();
       hilo.innerHTML = '<button type="button" class="rc-btn sp-nuevo-btn" data-nuevo>+ Hablar con soporte</button>' + (convs.length ? convs.map(function (x) {
         var u = x.ultimo || {};
-        return '<button type="button" class="sp-aviso' + (x.pendienteUsuario ? " nuevo" : "") + (x.tipo === "emergencia" ? " emerg" : "") + '" data-conv="' + esc(x.id) + '">' +
-          '<b>' + (x.tipo === "emergencia" ? "Emergencia" + (x.motivo ? " · " + esc(x.motivo) : "") : "Chat de soporte") + ' · <span class="sp-estado ' + (x.estado === "activa" ? "act" : "") + '">' + (x.estado === "activa" ? "activo" : "cerrado") + '</span></b>' +
+        return '<button type="button" class="sp-aviso' + (x.pendienteUsuario ? " nuevo" : "") + '" data-conv="' + esc(x.id) + '">' +
+          '<b>Chat de soporte ·<span class="sp-estado ' + (x.estado === "activa" ? "act" : "") + '">' + (x.estado === "activa" ? "activo" : "cerrado") + '</span></b>' +
           '<span>' + hora(x.creadaEn || u.fecha) + (x.asignado ? " · " + esc(x.asignado) : (x.estado === "activa" ? " · esperando ejecutivo" : "")) + '</span>' +
           '<span>' + esc(u.texto || "Sin mensajes") + '</span></button>';
       }).join("") : '<p class="sp-vacio">Aún no tienes chats con soporte.</p>') +
@@ -158,24 +144,11 @@
       })();
       return;
     }
-    if (vista === "emergencia") {
-      var emerg = activaDe("emergencia"), otro = !emerg && activaDe();
-      encabezado("EMERGENCIAS", "Elige qué está pasando: el equipo recibe una alerta inmediata", true);
-      soloLista();
-      $("sp-alerta").hidden = false;
-      $("sp-alerta").innerHTML = 'Si es urgente, llama también al <b>' + TELEFONO + '</b>.';
-      hilo.innerHTML = (emerg ? '<button type="button" class="sp-aviso emerg fijo" data-conv="' + esc(emerg.id) + '"><b>Continuar mi emergencia activa' + (emerg.motivo ? " · " + esc(emerg.motivo) : "") + '</b><span>' + (emerg.asignado ? "Te atiende " + esc(emerg.asignado) : "Esperando a un ejecutivo") + '</span></button>' : '') +
-        (otro ? '<button type="button" class="sp-aviso fijo" data-conv="' + esc(otro.id) + '"><b>Tienes un chat de soporte abierto</b><span>Solo se puede tener un chat a la vez. Continúa ese chat o termínalo para abrir una emergencia.</span></button>' +
-          '<button type="button" class="sp-motivo" data-terminar-otro="' + esc(otro.id) + '">Terminar el chat abierto y abrir una emergencia</button>' : '') +
-        (emerg || otro ? '' : MOTIVOS.map(function (m) { return '<button type="button" class="sp-motivo" data-motivo="' + esc(m) + '">' + esc(m) + '</button>'; }).join(""));
-      return;
-    }
     // Vista de chat
     var meta = conv ? misConvs().filter(function (x) { return x.id === conv; })[0] : null;
-    var tipo = meta ? meta.tipo : "normal", activa = !!meta && meta.estado === "activa";
-    encabezado(tipo === "emergencia" ? "EMERGENCIA" : "Soporte Logabilim", estadoConexion(meta), tipo === "emergencia");
-    $("sp-alerta").hidden = !(tipo === "emergencia" && activa);
-    $("sp-alerta").innerHTML = (meta && meta.motivo ? '<b>' + esc(meta.motivo) + '</b> · ' : 'EMERGENCIA · ') + 'el equipo de soporte fue alertado y te responderá con prioridad. Si es urgente, llama al <b>' + TELEFONO + '</b>.';
+    var activa = !!meta && meta.estado === "activa";
+    encabezado("Soporte Logabilim", estadoConexion(meta));
+    $("sp-alerta").hidden = true;
     $("sp-terminar").hidden = !activa;
     $("sp-cerrada").hidden = activa;
     // Al terminar, el usuario valora la atención (se ve en el perfil del asistente en la base de datos)
@@ -229,6 +202,15 @@
     } else if (marcado) { marcado = 0; DB.marcarEscribiendo(conv, "usuario", "", false); }
   }
 
+  // (06-dic-2026) El panel de Soporte se abre en el menú derecho (computador) o como hoja desde abajo (app). Mientras está
+  // abierto en un lado, no se vuelve a mover; al cerrarlo vuelve a su lugar.
+  var cerrarDock = null;
+  function mostrar() {
+    panel.hidden = false;
+    if (!cerrarDock && window.CREDI_HOJA_LADO && document.querySelector(".perfil")) {
+      cerrarDock = window.CREDI_HOJA_LADO(panel, function () { cerrarDock = null; });
+    }
+  }
   function abrir(v, convId) {
     if (conv && conv !== convId) avisarEscribiendo(false);
     vista = v; conv = convId || null;
@@ -236,8 +218,8 @@
     // el panel se cuelga ahí para que se vea, y no quede abierto pero invisible.
     var pc = document.fullscreenElement;
     var lugar = pc && pc !== document.documentElement && pc !== document.body ? pc : document.body;
-    if (panel.parentNode !== lugar) lugar.appendChild(panel);
-    panel.hidden = false;
+    if (!cerrarDock && panel.parentNode !== lugar) lugar.appendChild(panel);
+    mostrar();
     pintarPanel();
     var hilo = $("sp-hilo");
     hilo.scrollTop = v === "chat" ? hilo.scrollHeight : 0;
@@ -253,8 +235,8 @@
   // Abrir el chat con una persona de Soporte
   window.CREDI_SOPORTE_ABRIR = hablar;
 
-  // Abre una vista del panel desde el centro de soporte: "nuevo" (hablar), "chats", "avisos" o "emergencia"
-  window.CREDI_SOPORTE_VER = function (v) { if (v === "nuevo" || v === "chat") hablar(); else abrir(v === "avisos" || v === "emergencia" ? v : "chats"); };
+  // Abre una vista del panel desde el centro de soporte: "nuevo" (hablar), "chats" o "avisos"
+  window.CREDI_SOPORTE_VER = function (v) { if (v === "nuevo" || v === "chat") hablar(); else abrir(v === "avisos" ? v : "chats"); };
   boton.addEventListener("click", function (e) {
     e.stopPropagation();
     if (window.CREDI_CENTRO_SOPORTE) window.CREDI_CENTRO_SOPORTE(); else hablar();
@@ -275,22 +257,12 @@
       return;
     }
     if (e.target.closest("[data-volver-chats]")) { pintarPanel(); return; }
-    var b = e.target.closest("[data-conv]"), n = e.target.closest("[data-nuevo]"), m = e.target.closest("[data-motivo]"), l = e.target.closest("[data-leer]"), to = e.target.closest("[data-terminar-otro]");
-    if (to) {
-      if (confirm("¿Terminar el chat abierto para poder abrir una emergencia?")) { DB.cerrarConversacion(to.getAttribute("data-terminar-otro"), (cuenta() || {}).nombre, "usuario"); pintarPanel(); }
-      return;
-    }
+    var b = e.target.closest("[data-conv]"), n = e.target.closest("[data-nuevo]"), l = e.target.closest("[data-leer]");
     // Notificación: se marca como leída (desaparece y el contador baja en uno); «Ver chat» además abre su chat
     if (b && b.getAttribute("data-clave")) DB.marcarAvisoSoporte(b.getAttribute("data-conv"), b.getAttribute("data-clave"));
     if (b) abrir("chat", b.getAttribute("data-conv"));
     else if (l) { DB.marcarAvisoSoporte(l.getAttribute("data-leer-conv"), l.getAttribute("data-leer")); pintarPanel(); pintarContador(); }
     else if (n) hablar();
-    else if (m) {
-      var c = cuenta(), motivo = m.getAttribute("data-motivo");
-      if (!confirm("¿Abrir una emergencia por «" + motivo + "»? El equipo recibirá una alerta inmediata.")) return;
-      abrir("chat", DB.abrirConversacion({ cuenta: c.id, tipo: "emergencia", de: "usuario", autor: c.titulo || c.nombre, motivo: motivo }));
-      if (window.CREDI_SONIDO) (window.CREDI_SONIDO.soporte || window.CREDI_SONIDO.emergencia)();
-    }
   });
 
   $("sp-hilo").addEventListener("keydown", function (e) {

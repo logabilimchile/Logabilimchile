@@ -1368,6 +1368,8 @@ html body .perfil-avatar[aria-expanded="true"]:not(#_) { box-shadow: 0 0 0 3px r
 html body .cuenta-lista .cuenta-quien:not(#_) { display: grid; gap: 1px; padding: 8px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(30, 48, 74, .08); }
 html body .cuenta-lista .cuenta-quien b:not(#_) { font-size: .875rem; color: #1E304A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html body .cuenta-lista .cuenta-quien small:not(#_) { font-size: .75rem; color: #66708C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (06-dic-2026) Tipo de cuenta bajo el nombre: Administrador o Cliente */
+html body .cuenta-lista .cuenta-quien em.cuenta-tipo:not(#_) { display: block; font-style: normal; font-size: .6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--marca, #1866E2); margin-top: 2px; }
 html body .cuenta-lista .cuenta-sep:not(#_) { display: block; height: 1px; margin: 4px 8px; background: rgba(30, 48, 74, .08); }
 
 /* Extras (cubo): mismo diseño que la ventana «Configuración» — cabecera con título, grupos y filas con ícono */
@@ -2166,6 +2168,16 @@ html.bm-fan-abierto body .bm:not(#_):not(#__):not(#___):not(#____) { z-index: 94
 .cs-op:hover, .cs-op:focus-visible { border-color: var(--marca); transform: translateY(-1px); outline: none; }
 .cs-op i { grid-area: i; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #FFFFFF; font-style: normal; font-size: 1.1875rem; box-shadow: 0 1px 2px rgba(30, 48, 74, .08); }
 .cs-op b { grid-area: b; font-size: .875rem; } .cs-op small { grid-area: s; font-size: .75rem; color: #66708C; }
+/* (06-dic-2026) Las opciones de Soporte se ven como el menú Extras: una lista de filas, sin tarjetas */
+html body .cs-ops:not(#_) { grid-template-columns: 1fr; gap: 2px; }
+html body .cs-op:not(#_) { border: 0; border-radius: 12px; background: transparent; padding: 10px 12px; }
+html body .cs-op:not(#_):hover, html body .cs-op:not(#_):focus-visible { background: rgba(var(--marca-rgb, 24, 102, 226), .07); transform: none; }
+html body .cs-op i:not(#_) { width: 34px; height: 34px; background: transparent; box-shadow: none; color: #5B6480; }
+/* (06-dic-2026) Soporte dentro del menú derecho (computador) o en una hoja desde abajo (app): ya no flota */
+html body .perfil-derecho .soporte-panel:not(#_), html body .bm-hoja .soporte-panel:not(#_), html body .mdl .soporte-panel:not(#_) {
+  position: static; right: auto; bottom: auto; left: auto; width: 100%; max-width: none; border: 0; border-radius: 0; box-shadow: none; }
+html body .perfil-derecho .soporte-panel:not(#_) { height: 100%; }
+html body .bm-hoja .soporte-panel:not(#_) { height: min(74dvh, 640px); }
 .cs-sub { margin: 18px 0 8px; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: #66708C; }
 .cs-temas { display: flex; flex-wrap: wrap; gap: 6px; }
 .cs-temas a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: rgba(var(--marca-rgb), .08); color: var(--marca-oscura); font-size: .8125rem; font-weight: 600; text-decoration: none; }
@@ -3971,27 +3983,6 @@ html body .in-izq ::selection, html body #vista-registro .reg-izq ::selection { 
   html[data-menu-lado="derecha"] body .perfil .perfil-lateral:not(#_):not(#__):not(#___) { margin-left: 0 !important; margin-right: 0 !important; }
 }
 
-/* =====================================================================================
-   FICHA DEL NEGOCIO EN EL RESUMEN · tres columnas (28-nov-2026)
-   Contacto · Ubicación · Horario de atención (día por día, con el día de hoy marcado). En el teléfono, una debajo de otra.
-   ===================================================================================== */
-html body .neg-ficha .neg-cols:not(#_) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: 0; margin-top: 14px; border-top: 1px solid rgba(var(--marca-rgb), .07); }
-html body .neg-ficha .neg-col:not(#_) { margin: 0; padding: 16px 20px 4px; min-width: 0; }
-html body .neg-ficha .neg-col + .neg-col:not(#_) { border-left: 1px solid rgba(var(--marca-rgb), .07); }
-html body .neg-ficha .neg-col:first-child:not(#_) { padding-left: 4px; }
-html body .neg-ficha .neg-col dt:not(#_), html body .neg-ficha .neg-col-t:not(#_) { display: block; margin: 0 0 4px; color: #7C85A3; font-size: .75rem; font-weight: 600; }
-html body .neg-ficha .neg-col dd:not(#_) { margin: 0 0 14px; color: #1E304A; font-size: .875rem; font-weight: 500; overflow-wrap: anywhere; }
-html body .neg-ficha .neg-horario:not(#_) { display: grid; gap: 2px; margin: 6px 0 12px; padding: 0; list-style: none; }
-html body .neg-ficha .neg-horario li:not(#_) { display: flex; justify-content: space-between; gap: 12px; padding: 5px 10px; border-radius: 8px; font-size: .8125rem; color: #3A4056; }
-html body .neg-ficha .neg-horario li b:not(#_) { font-weight: 600; font-variant-numeric: tabular-nums; color: #1E304A; }
-html body .neg-ficha .neg-horario li.hoy:not(#_) { background: rgba(var(--marca-rgb), .06); color: var(--marca); font-weight: 600; }
-html body .neg-ficha .neg-horario li.hoy b:not(#_) { color: var(--marca); }
-html body .neg-ficha .neg-sin-hora:not(#_) { margin: 4px 0 12px; font-size: .875rem; color: #5B6480; }
-@media (max-width: 760px) {
-  html body .neg-ficha .neg-cols:not(#_) { grid-template-columns: 1fr; }
-  html body .neg-ficha .neg-col:not(#_) { padding: 14px 4px 2px; }
-  html body .neg-ficha .neg-col + .neg-col:not(#_) { border-left: 0; border-top: 1px solid rgba(var(--marca-rgb), .07); }
-}
 
 /* =====================================================================================
    CONFIGURACIÓN › PERFIL · modo lectura y lista de roles (28-nov-2026)
@@ -5187,7 +5178,8 @@ html body .perfil-derecho:not(#_) { display: none; }
   html body .perfil > .perfil-derecho:not(#_):not(#__) { display: flex; flex-direction: column; flex: none; align-self: stretch; box-sizing: border-box;
     width: 0; max-height: 100vh; max-height: 100dvh; overflow: hidden; background: #FFFFFF; border-left: 1px solid transparent;
     transition: width .28s cubic-bezier(.2, .8, .2, 1), border-color .28s; }
-  html body .perfil > .perfil-derecho.abierto:not(#_):not(#__) { width: 380px; border-left-color: var(--rp-linea, #E6E8EF); }
+  /* (06-dic-2026) El panel derecho tiene el mismo ancho que el menú lateral izquierdo (272 px en su tamaño normal) */
+  html body .perfil > .perfil-derecho.abierto:not(#_):not(#__) { width: 272px; border-left-color: var(--rp-linea, #E6E8EF); }
   html[data-menu-lado="derecha"] body .perfil > .perfil-derecho:not(#_):not(#__) { border-left: 0; border-right: 1px solid transparent; }
   html[data-menu-lado="derecha"] body .perfil > .perfil-derecho.abierto:not(#_):not(#__) { border-right-color: var(--rp-linea, #E6E8EF); }
   /* (01-dic-2026, punto 21) Sin las pestañas Extras / Alicy / Mi cuenta (cada una se abre desde su botón del encabezado):
@@ -5195,7 +5187,7 @@ html body .perfil-derecho:not(#_) { display: none; }
   html body .perfil-derecho:not(#_):not(#__) { position: relative; }
   /* (05-dic-2026) z-index 90: Alicy (#ia-panel, z-index 80) tapaba casi toda la X y solo cerraba tocando su borde */
   html body .perfil-derecho .pd-cab:not(#_) { position: absolute; top: 12px; right: 12px; z-index: 90; display: flex; width: auto; height: auto; padding: 0; border: 0; background: transparent; }
-  html body .perfil-derecho .pd-cuerpo:not(#_) { flex: 1; min-height: 0; box-sizing: border-box; width: 379px; padding: 16px 20px 20px; overflow-y: auto; }
+  html body .perfil-derecho .pd-cuerpo:not(#_) { flex: 1; min-height: 0; box-sizing: border-box; width: 100%; padding: 16px 20px 20px; overflow-y: auto; }
   html body .perfil-derecho .pd-cuerpo > *:first-child:not(#_) { padding-right: 40px; }
   /* (05-dic-2026) El ícono rojo de cerrar sesión junto al nombre queda a la izquierda de la X del panel, sin chocar */
   html body .perfil-derecho #perfil-cuenta-lista:not(#_):not(#__):not(#___):not(#____) { padding-right: 0 !important; }
@@ -5854,3 +5846,30 @@ html[data-menu-lado="derecha"] body .perfil .perfil-lateral :is(#perfil-asa, #pe
 /* Resumen del cliente (06-dic-2026): saludo y tarjetas en un solo contenedor, sin el título «Resumen» */
 .cli-res { display: grid; gap: 14px; }
 .cli-res > .hoy-cli { margin: 0; }
+/* (06-dic-2026, pedido del dueño) Cabecera del resumen: saludo a la izquierda; a la derecha, la ficha del negocio más delgada,
+   con el nombre arriba y el estado («Cerrado ahora») con el horario debajo */
+html[data-credi-modo] body #perfil-contenido .hoy-encab:not(#_):not(#__):not(#___):not(#____) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .hoy-cab:not(#_):not(#__):not(#___) { flex: 1 1 260px; margin: 0 !important; }
+/* (06-dic-2026, pedido del dueño) Ficha del negocio: solo logo, nombre, horario de hoy con bola verde (abierto) o roja (cerrado)
+   y una flecha que despliega la lista para cambiar de negocio */
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-ficha:not(#_):not(#__):not(#___):not(#____):not(#_____) { flex: 0 1 340px; width: min(340px, 100%); margin: 0 !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-resumen:not(#_):not(#__):not(#___):not(#____) { display: flex !important; align-items: center; gap: 12px; padding: 10px 12px; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-resumen .neg-logo:not(#_):not(#__):not(#___) { width: 38px; height: 38px; min-width: 38px; border-radius: 10px; margin: 0; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-txt:not(#_):not(#__):not(#___) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-txt b:not(#_):not(#__):not(#___) { font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-hora:not(#_):not(#__):not(#___) { display: flex !important; align-items: center; gap: 7px; font-size: .75rem; color: #5B6480; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-punto:not(#_):not(#__):not(#___) { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-punto.abierto:not(#_):not(#__):not(#___) { background: #16A34A; box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-punto.cerrado:not(#_):not(#__):not(#___) { background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .16); }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-flecha:not(#_):not(#__):not(#___) { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid #E3E8F0; border-radius: 50%; background: #FFFFFF; color: #5B6480; cursor: pointer; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-flecha svg:not(#_):not(#__):not(#___) { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(90deg); transition: transform .2s ease; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-flecha[aria-expanded="true"] svg:not(#_):not(#__):not(#___) { transform: rotate(-90deg); }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-lista:not(#_):not(#__):not(#___) { display: grid; gap: 4px; padding: 6px 8px 10px; border-top: 1px solid #E3E8F0; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-lista[hidden]:not(#_):not(#__):not(#___) { display: none; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion:not(#_):not(#__):not(#___) { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion:hover:not(#_):not(#__):not(#___) { background: rgba(22, 80, 180, .06); }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion.actual:not(#_):not(#__):not(#___) { background: rgba(22, 80, 180, .08); }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion > span:not(#_):not(#__):not(#___) { display: grid; min-width: 0; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion b:not(#_):not(#__):not(#___) { font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion small:not(#_):not(#__):not(#___) { font-size: .75rem; color: #5B6480; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion.neg-admin:not(#_):not(#__):not(#___) { color: #1650B4; font-size: .8125rem; font-weight: 600; }

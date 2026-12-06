@@ -38,7 +38,7 @@
 
   var MENU = {
     negocio: [
-      { id: "resumen", t: "Resumen", i: "resumen", d: "Una mirada rápida al estado de tu negocio: lo que te deben, cuánto has vendido con pago diferido y qué clientes necesitan atención.",
+      { id: "resumen", t: "Dashboard", i: "resumen", d: "Una mirada rápida al estado de tu negocio: lo que te deben, cuánto has vendido con pago diferido y qué clientes necesitan atención.",
         tarjetas: [["Deuda por cobrar", "$0"], ["Clientes con deuda", "0"], ["Cupo otorgado", "$0"], ["Cobrado este mes", "$0"]] },
       { id: "clientes", t: "Clientes", i: "clientes", d: "Registra y consulta a los clientes de tu negocio, con su nivel de deuda y su cupo de compra.",
         vacio: "Aún no hay clientes registrados. Aquí aparecerá la lista de los clientes que registres." },
@@ -81,7 +81,7 @@
         vacio: "Aquí podrás actualizar tus datos y cambiar tu clave." }
     ],
     cliente: [
-      { id: "resumen", t: "Resumen", i: "resumen", d: "Tu situación de un vistazo: cuánto debes, en qué negocios y cuándo vence lo próximo.",
+      { id: "resumen", t: "Dashboard", i: "resumen", d: "Tu situación de un vistazo: cuánto debes, en qué negocios y cuándo vence lo próximo.",
         tarjetas: [["Deuda total", "$0"], ["Negocios vinculados", "0"], ["Próximo vencimiento", "—"], ["Cupo disponible", "$0"]] },
       { id: "puntos-cli", t: "Puntos Logabilim", i: "puntos", d: "Tus puntos por pagar bien, tu nivel de vecino, tus cupones y tu estado de cuenta. Se canjean en la vitrina de tu almacén." },
       { id: "vitrina-cli", t: "Vitrina de canjes", i: "vitrina", padre: "puntos-cli", d: "Los productos y descuentos que puedes canjear con tus puntos en tu almacén." },
@@ -2169,6 +2169,7 @@
   function usarNegocio(id) {
     if (!window.CREDI_DB.cambiarNegocio(id)) return;
     clientesDe = null; negocioVisto = id;
+    cargarSesion();   // la información de este negocio se carga de cero, como una ventana nueva
     window.CREDI_IR("perfil-resumen");
   }
   // Cualquier botón o enlace con data-abrir-cfg="hoja" abre esa hoja de Configuración
@@ -3193,6 +3194,9 @@
     ladoActual = { el: el, cerrar: cerrar };
     return cerrar;
   }
+  // (06-dic-2026) Lo usa Soporte (chat, Mis chats, Notificaciones): en la app es una hoja desde abajo y en el computador
+  // se abre en el menú derecho, igual que Extras, Alicy y Mi cuenta
+  window.CREDI_HOJA_LADO = function (el, alCerrar) { return abrirEnHoja(el, alCerrar); };
   function abrirEnHoja(el, alCerrar) {
     if (!hojaMovil()) return abrirAlLado(el, alCerrar);
     var casa = el.parentNode, sig = el.nextSibling;
@@ -5541,37 +5545,18 @@
         return '<a class="hoy-t" href="#perfil-' + t[3] + '" data-perfil="' + t[3] + '"><span>' + t[0] + '</span><b>' + t[1] + '</b><small>' + t[2] + '</small></a>';
       }).join("") + '</div>' + grafico7Dias() + '</div></section>';
   }
-  // Recuerda si la ficha del negocio quedó abierta o contraída
-  contenido.addEventListener("toggle", function (e) {
-    if (e.target.classList && e.target.classList.contains("neg-ficha")) { try { localStorage.setItem("credi_ficha_negocio", e.target.open ? "1" : "0"); } catch (er) {} }
-  }, true);
   function vistaResumenNegocio(sec) {
     try { sincronizarFinTablero(); } catch (e) { cargarTablero(); }   // suma los indicadores financieros al tablero
     // (28-nov-2026) Sin el contenedor del título: el saludo del día ya encabeza el resumen; el título queda para lectores de pantalla
     var h = '<h1 class="solo-lector">' + sec.t + '</h1>';
-    // Ficha del negocio al principio y plegable (contraída por defecto): a la vista logo, nombre, RUT y horario de hoy
-    var abierta = false;
-    try { abierta = localStorage.getItem("credi_ficha_negocio") === "1"; } catch (e) {}
-    var hs = NEGOCIO.horarios, diaHoy = new Date().getDay() || 7, hoyH = hs ? hs.filter(function (x) { return x.dia === diaHoy; })[0] : null, ab = abiertoAhora(hs);
-    var horarioHoy = hoyH ? (hoyH.cerrado ? "Hoy cerrado" : "Hoy " + hoyH.abre + " a " + hoyH.cierra + " h") : (NEGOCIO.horario || "Horario sin definir");
-    var ficha = '<details class="neg-ficha"' + (abierta ? " open" : "") + '><summary class="neg-resumen">' +
-        // (30-nov-2026, beta auditoría 55) Sin logo propio: las iniciales del negocio en vez del logo de Logabilim
+    // Ficha del negocio: logo, nombre, horario de hoy con su bola (verde abierto, roja cerrada) y una flecha para cambiar de negocio
+    var ficha = '<div class="neg-ficha"><div class="neg-resumen">' +
         (NEGOCIO.foto ? '<div class="neg-logo" role="img" aria-label="Logo del negocio" style="background-image:url(' + esc(NEGOCIO.foto) + ')"></div>'
           : '<div class="neg-logo neg-logo-ini" role="img" aria-label="Logo del negocio">' + esc(iniciales(NEGOCIO.nombre)) + '</div>') +
-        '<div class="neg-res-txt"><b>' + esc(NEGOCIO.nombre) + '</b><span>RUT ' + dato(NEGOCIO.rut) + ' · ID ' + dato(NEGOCIO.id) + '</span></div>' +
-        '<div class="neg-res-hora">' + (ab == null ? '' : '<span class="estado-chip ' + (ab ? "aldia" : "neutro") + '">' + (ab ? "Abierto ahora" : "Cerrado ahora") + '</span>') + '<small>' + esc(horarioHoy) + '</small></div>' +
-        '<span class="neg-res-btn" aria-hidden="true"><span class="ver-mas">Ver datos</span><span class="ver-menos">Ocultar</span>' + icono("chevron") + '</span></summary>' +
-      '<div class="neg-cab neg-mas">' +
-        '<div class="neg-etiquetas"><span class="neg-tag">' + dato(NEGOCIO.rubro) + '</span><span class="neg-tag">En Logabilim desde ' + dato(NEGOCIO.desde) + '</span>' +
-          '<a class="neg-tag" href="#" data-abrir-cfg="negocios">Editar en Configuración › Mi negocio →</a></div>' +
-        // (28-nov-2026) Datos en tres columnas: contacto, ubicación y, en la última, el horario de atención día por día
-        '<div class="neg-cols">' +
-          '<dl class="neg-col"><dt>Administrador</dt><dd>' + dato(NEGOCIO.admin) + '</dd><dt>Teléfono</dt><dd>' + dato(NEGOCIO.telefono) + '</dd><dt>Correo</dt><dd>' + dato(NEGOCIO.correo) + '</dd></dl>' +
-          '<dl class="neg-col"><dt>Dirección</dt><dd>' + dato(NEGOCIO.direccion) + '</dd><dt>Localidad</dt><dd>' + dato([NEGOCIO.comuna, NEGOCIO.region].filter(Boolean).join(", ")) + '</dd></dl>' +
-          '<div class="neg-col neg-col-hora"><span class="neg-col-t">Horario de atención</span>' + (hs ? '<ul class="neg-horario">' + hs.map(function (x) {
-            return '<li' + (x.dia === diaHoy ? ' class="hoy"' : '') + '><span>' + DIAS_LARGOS[x.dia] + '</span><b>' + (x.cerrado ? "Cerrado" : x.abre + " – " + x.cierra + (x.pausa && x.pausa.desde ? " (entretiempo " + x.pausa.desde + "–" + x.pausa.hasta + ")" : "")) + '</b></li>';
-          }).join("") + '</ul>' : '<p class="neg-sin-hora">' + dato(NEGOCIO.horario) + '</p>') + '</div>' +
-        '</div></div></details>';
+        '<div class="neg-res-txt"><b>' + esc(NEGOCIO.nombre) + '</b>' +
+          '<span class="neg-res-hora">' + (ab == null ? '' : '<i class="neg-punto ' + (ab ? "abierto" : "cerrado") + '" role="img" aria-label="' + (ab ? "Abierto ahora" : "Cerrado ahora") + '"></i>') + esc(horarioHoy) + '</span></div>' +
+        '<button type="button" class="neg-flecha" data-neg-flecha aria-expanded="false" aria-controls="neg-lista" aria-label="Cambiar de negocio">' + icono("chevron") + '</button>' +
+      '</div>' + listaNegociosHtml() + '</div>';
     // (14-nov-2026) Si el negocio aún no dice qué vende, se le pregunta aquí (el menú se adapta a su respuesta)
     // (28-nov-2026) Ya no: el tipo se elige al registrar el negocio y se cambia solo en Configuración › Mi negocio.
     // Mientras no lo haya elegido, el menú muestra todas las herramientas (productos y servicios).
@@ -5591,6 +5576,26 @@
     h += '<p class="perfil-nota">Toca una casilla para ver su detalle y descargarlo.</p>';
     return h;
   }
+
+  // Lista de la flecha de la ficha: los negocios del dueño; al elegir uno se entra a ese negocio como ventana nueva
+  function listaNegociosHtml() {
+    var lista = rol === "negocio" && window.CREDI_DB ? window.CREDI_DB.negociosDeSesion() : [];
+    return '<div class="neg-lista" id="neg-lista" hidden>' + lista.map(function (n) {
+      var actual = n.id === NEGOCIO.id;
+      return '<button type="button" class="neg-opcion' + (actual ? " actual" : "") + '" data-neg-usar="' + esc(n.id) + '"' + (actual ? ' aria-current="true"' : "") + '>' +
+        avatar(n.foto, n.nombre, "chico cuadrado") + '<span><b>' + esc(n.nombre) + '</b><small>' + esc(n.id) + (actual ? " · en uso" : "") + '</small></span></button>';
+    }).join("") + '<button type="button" class="neg-opcion neg-admin" data-abrir-cfg="negocios">Administrar mis negocios</button></div>';
+  }
+  document.addEventListener("click", function (e) {
+    var f = e.target.closest && e.target.closest("[data-neg-flecha]");
+    if (f) {
+      var l = document.getElementById("neg-lista");
+      if (l) { l.hidden = !l.hidden; f.setAttribute("aria-expanded", String(!l.hidden)); }
+      return;
+    }
+    var o = e.target.closest && e.target.closest("[data-neg-usar]");
+    if (o && rol === "negocio" && o.getAttribute("data-neg-usar") !== NEGOCIO.id) usarNegocio(o.getAttribute("data-neg-usar"));
+  });
 
   // ===================== Tablero en modo app (29-nov-2026) =====================
   // El dueño: en la app los indicadores no van como acordeón sino como las casillas de «Hoy» (título, cifra y bajada),
@@ -9368,6 +9373,15 @@
       if (selC.value !== String(cc.n) && [].some.call(selC.options, function (o) { return o.value === String(cc.n); })) {
         selC.value = String(cc.n); selC.dispatchEvent(new Event("change"));
         avisoVA((v.clienteNombre || "El cliente") + " eligió en su teléfono pagar el fiado en " + cc.n + (cc.n === 1 ? " cuota." : " cuotas.") + " La caja ya lo tiene así.");
+      }
+    }
+    // (07-dic-2026) El periodo que el cliente eligió en su teléfono llega a la caja (una sola vez por cambio, como las cuotas)
+    var selPc = document.getElementById("cx-periodo");
+    if (cc && cc.periodo && cc.fecha !== cx.vaPer && selPc) {
+      cx.vaPer = cc.fecha;
+      if (selPc.value !== cc.periodo && [].some.call(selPc.options, function (o) { return o.value === cc.periodo; })) {
+        selPc.value = cc.periodo; selPc.dispatchEvent(new Event("change"));
+        avisoVA((v.clienteNombre || "El cliente") + " eligió en su teléfono pagar cada " + String(cc.periodo).toLowerCase() + ". La caja ya lo tiene así.");
       }
     }
     var a = v.autorizacion;
@@ -13440,7 +13454,8 @@
       if (!it) {
         return rol === "negocio"
           ? '<div class="bm-centro"><button type="button" class="bm-qr" id="bm-qr" aria-haspopup="dialog" aria-expanded="false" aria-label="Escanear: elige qué escanear" title="Escanear (toca o mantén presionado)"><span class="bm-qr-ico">' + QR_BM + '</span><span class="bm-qr-x" aria-hidden="true">✕</span></button><span>Escanear</span></div>'
-          : '<div class="bm-centro"><a class="bm-qr" href="#perfil-tarjeta-cli" data-perfil="tarjeta-cli" aria-label="Mi tarjeta" title="Mi tarjeta"><span class="bm-qr-ico">' + QR_BM + '</span></a><span>Mi tarjeta</span></div>';
+          // (06-dic-2026) El cliente tiene el mismo botón central que el negocio: abre las formas de escanear del cliente
+          : '<div class="bm-centro"><button type="button" class="bm-qr" id="bm-qr" aria-haspopup="dialog" aria-expanded="false" aria-label="Escanear: elige qué escanear" title="Escanear (toca o mantén presionado)"><span class="bm-qr-ico">' + QR_BM + '</span><span class="bm-qr-x" aria-hidden="true">✕</span></button><span>Escanear</span></div>';
       }
       var m = MENU[rol].filter(function (x) { return x.id === it[0]; })[0];
       if (!m || !enMenu(it[0])) return '<span class="bm-it bm-vacio" aria-hidden="true"></span>';
@@ -13468,9 +13483,9 @@
     pedir();
   })();
   // ===================== Accesos directos (06-dic-2026, pedido del dueño) =====================
-  // En el teléfono y la tablet, «Más» abre 8 accesos directos: hasta 7 los elige cada cuenta (se guardan en este equipo)
-  // y el 8.º es siempre Configuración. Los 4 primeros van sobre el cielo estrellado y los 4 siguientes sin fondo.
-  var ACC_MAX = 7;
+  // En el teléfono y la tablet, «Más» abre hasta 12 accesos directos: hasta 11 los elige cada cuenta (se guardan en este equipo)
+  // y el 12.º es siempre Configuración. Los 8 primeros van sobre el cielo estrellado y los siguientes sin fondo.
+  var ACC_MAX = 11;
   var ACC_DEFECTO = { negocio: ["pendientes", "pedidos", "inventario", "recepcion", "reportes", "clientes", "agenda"], cliente: ["tienda-cli", "deuda", "puntos-cli"] };
   function accesosDisponibles() {
     var vistos = {};
@@ -13496,9 +13511,9 @@
       return '<div class="bm-mf-fila"><a class="bm-mf-a" href="' + x.a.getAttribute("href") + '" data-perfil="' + esc(x.id) + '"><i>' + x.a.querySelector("svg").outerHTML + '</i><span>' + esc(x.nombre) + '</span></a></div>';
     });
     celdas.push('<div class="bm-mf-fila"><button type="button" class="bm-mf-a" data-config-abrir="cuenta"><i>' + icono("config") + '</i><span>Configuración</span></button></div>');
-    var m = abrirModal('<div class="bm-mf-cielo"><div class="bm-asa" aria-hidden="true"></div><h2>Accesos directos</h2><div class="bm-mf-rej acc-4">' + celdas.slice(0, 4).join("") + '</div></div>' +
-      '<div class="bm-mf"><div class="bm-mf-rej acc-4">' + celdas.slice(4).join("") + '</div></div>' +
-      '<div class="mdl-acc"><button type="button" class="rc-sec" data-acc-editar>Editar accesos</button><button type="button" class="rc-sec" data-cerrar>Cerrar</button></div>', "bm-hoja");
+    var m = abrirModal('<div class="bm-mf-cielo"><div class="bm-asa" aria-hidden="true"></div><h2>Accesos directos</h2><div class="bm-mf-rej acc-4">' + celdas.slice(0, 8).join("") + '</div></div>' +
+      '<div class="bm-mf"><div class="bm-mf-rej acc-4">' + celdas.slice(8).join("") + '</div></div>' +
+      '<div class="mdl-acc"><button type="button" class="rc-sec" data-acc-editar>Editar accesos</button></div>', "bm-hoja");   // (06-dic-2026) Sin «Cerrar»: se cierra con gestos o con el teclado
     m.el.addEventListener("click", function (e) {
       if (e.target.closest("[data-acc-editar]")) { m.cerrar(); setTimeout(editarAccesos, 0); return; }
       if (e.target.closest("a[data-perfil], [data-config-abrir]")) setTimeout(m.cerrar, 0);
@@ -13509,7 +13524,7 @@
     var lista = accesosDisponibles().map(function (x) {
       return '<label class="acc-op"><input type="checkbox" value="' + esc(x.id) + '"' + (actuales.indexOf(x.id) >= 0 ? ' checked' : '') + '><span>' + esc(x.nombre) + '</span></label>';
     }).join("");
-    var m = abrirModal('<h2>Editar accesos directos</h2><p class="db-sub">Elige hasta ' + ACC_MAX + '. Configuración siempre queda como último acceso.</p><div class="acc-lista">' + lista + '</div><p class="mdl-error" role="alert"></p>' +
+    var m = abrirModal('<h2>Editar accesos directos</h2><p class="db-sub">Elige hasta ' + ACC_MAX + '. Configuración siempre queda como último acceso (12.º).</p><div class="acc-lista">' + lista + '</div><p class="mdl-error" role="alert"></p>' +
       '<div class="mdl-acc"><button type="button" class="rc-btn" data-acc-guardar>Guardar</button><button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>', "bm-hoja");
     m.el.addEventListener("click", function (e) {
       if (!e.target.closest("[data-acc-guardar]")) return;
@@ -13674,6 +13689,13 @@
   // (14-nov-2026) Accesos directos del lector: tocar el botón central (o mantenerlo presionado) abre un panel con las
   // formas de escanear. Manteniéndolo presionado se puede deslizar el dedo hasta una opción y soltar para elegirla.
   function bmAtajos() {
+    // (06-dic-2026) Cliente: comprar en autoservicio, ver precio, escanear el QR de la caja o mostrar su QR (tarjeta)
+    if (rol === "cliente") return [
+      ["auto", icono("compras"), "Compra en autoservicio", "Escanea tú los productos y pagas en caja"],
+      ["precio", icono("precios"), "Ver precio de producto", "Apunta al código de barra"],
+      ["cajaqr", icono("qr"), "Escanear QR de la caja", "Tu compra queda a tu nombre"],
+      ["mostrar", icono("tarjeta"), "Mostrar mi QR", "Tu tarjeta para la caja"]
+    ];
     // (14-nov-2026) Con los íconos de línea del sitio, no emojis dentro de un cuadro azul
     var CAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
     var TEC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M6 12.8h.01M9.5 12.8h.01M13 12.8h.01M16.5 12.8h.01M8 15.6h8"/></svg>';
@@ -13717,9 +13739,31 @@
       bmAlAparecer(campo, function (el) { el.value = cod; el.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
     }, op);
   }
+  // (06-dic-2026) Precio de un producto en los negocios vinculados del cliente (su catálogo público)
+  function precioEnMisNegocios(cod) {
+    var c = String(cod || "").trim().toUpperCase(), hallados = [];
+    (CLIENTE && CLIENTE.detalleNegocios || []).forEach(function (n) {
+      var t = window.CREDI_DB && window.CREDI_DB.tiendaPublica(n.id); if (!t) return;
+      (t.catalogo || []).forEach(function (p) {
+        if (String(p.barra || "").toUpperCase() === c || String(p.sku || "").toUpperCase() === c) hallados.push({ negocio: t.nombre, p: p });
+      });
+    });
+    var cuerpo = hallados.length ? hallados.map(function (h) {
+      return '<div class="cc-precio"><b>' + esc(h.p.nombre || h.p.sku) + '</b><span>' + esc(h.negocio) + '</span><strong>' + pesos(h.p.valor) + '</strong></div>';
+    }).join("") : '<p class="mdl-p">No encontramos ese producto en tus negocios vinculados.</p>';
+    abrirModal('<div class="bm-asa" aria-hidden="true"></div><h2>Precio del producto</h2>' + cuerpo + '<div class="mdl-acc"><button type="button" class="rc-btn" data-cerrar>Entendido</button></div>', "bm-hoja");
+  }
+  function usarAtajoCliente(id) {
+    if (id === "auto") { window.CREDI_IR("perfil-compras-cli"); return bmAlAparecer("cc-auto", function (el) { setTimeout(function () { el.click(); }, 150); }); }
+    if (id === "cajaqr") { window.CREDI_IR("perfil-compras-cli"); return bmAlAparecer("cc-escanear", function (el) { setTimeout(function () { el.click(); }, 150); }); }
+    if (id === "mostrar") return window.CREDI_IR("perfil-tarjeta-cli");
+    if (id === "precio") return escanearCodigo(function (cod) { precioEnMisNegocios(cod); },
+      { titulo: "Ver precio", texto: "Apunta la cámara al código de barra del producto.", ayuda: "Verás su precio en cada uno de tus negocios vinculados." });
+  }
   function usarAtajo(id) {
     cerrarAtajos();
     if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) {} }
+    if (rol === "cliente") return usarAtajoCliente(id);
     if (id === "cliente") return bmEscanear();
     if (id === "precio") return escanearCodigo(function (cod) { var bal = typeof leerEtiquetaBalanza === "function" ? leerEtiquetaBalanza(cod) : null; bmHojaProducto(bal ? bal.pr : buscarEnInventarioExacto(cod), cod); },
       { titulo: "Consultar precio", texto: "Apunta al código de barra del producto.", ayuda: "Verás su precio, su stock y podrás venderlo o modificarlo." });
@@ -14828,10 +14872,13 @@
       '<div class="mdl-acc"><button type="button" class="rc-sec" data-cerrar>Cancelar</button><button type="button" class="rc-btn" id="cc-seguir">Continuar a la firma</button></div>', "mdl-chica");
     // (auditoría 28-nov-2026) CUOTAS EN VIVO entre el teléfono y la caja: lo que el cliente elige aquí llega solo al selector
     // de cuotas de la caja, y si el cajero cambia las cuotas mientras este formulario está abierto, aquí se actualiza.
-    var selCuo = m.el.querySelector("#cc-cuotas"), ayudaCuo = m.el.querySelector(".campo-ayuda"), fpVisto = fp ? fp.fecha : "";
-    selCuo.addEventListener("change", function () {
-      try { window.CREDI_DB.actualizarVentaActiva(v.id, { cuotasCliente: { n: parseInt(selCuo.value, 10) || 1, fecha: new Date().toISOString() } }); } catch (e) {}
-    });
+    // (07-dic-2026) El periodo (semanal, quincenal, mensual) viaja junto con las cuotas: lo que elige aquí llega a la caja y viceversa
+    var selCuo = m.el.querySelector("#cc-cuotas"), selPer = m.el.querySelector("#cc-periodo"), ayudaCuo = m.el.querySelector(".campo-ayuda"), fpVisto = fp ? fp.fecha : "";
+    function enviarCuotasCli() {
+      try { window.CREDI_DB.actualizarVentaActiva(v.id, { cuotasCliente: { n: parseInt(selCuo.value, 10) || 1, periodo: (selPer && selPer.value) || PERIODO_BASE, fecha: new Date().toISOString() } }); } catch (e) {}
+    }
+    selCuo.addEventListener("change", enviarCuotasCli);
+    if (selPer) selPer.addEventListener("change", enviarCuotasCli);
     function cuotasDesdeCaja() {
       if (!selCuo.isConnected) { window.removeEventListener("storage", cuotasDesdeCaja); return; }
       var v2 = window.CREDI_DB.ventaActiva(v.id), f2 = v2 && v2.fiadoPropuesto;
@@ -14841,6 +14888,8 @@
         selCuo.value = String(f2.cuotas);
         if (ayudaCuo) ayudaCuo.textContent = "El cajero cambió el plazo a " + f2.cuotas + (f2.cuotas === 1 ? " cuota" : " cuotas") + ". Puedes cambiarlo si prefieres otro plazo.";
       }
+      // (07-dic-2026) El cajero cambió el periodo en la caja: el selector del teléfono se ajusta igual que las cuotas
+      if (selPer && f2.periodo && selPer.value !== f2.periodo && [].some.call(selPer.options, function (o) { return o.value === f2.periodo; })) selPer.value = f2.periodo;
     }
     window.addEventListener("storage", cuotasDesdeCaja);
     m.el.querySelector("#cc-seguir").addEventListener("click", function () {
@@ -16557,7 +16606,7 @@
       '<p>Solo identifica al titular: las compras con pago diferido se firman en pantalla o con huella.</p>' +
       '<p><b>¿La perdió?</b> Bloquéela en Logabilim › Mi tarjeta o avise a su negocio.</p></div>' +
       '<div><div class="tj-firma">Firma del titular</div><div class="tj-emisor" style="margin-top:2.4cqw">' + (d.emisor ? 'Emitida por<br><b>' + esc(d.emisor) + '</b>' + (d.emisorTel ? '<br>' + esc(d.emisorTel) : '') : 'Válida en tus negocios<br><b>Logabilim</b>') + '</div></div></div>' +
-      '<div class="tj-rev-pie"><span>Personal e intransferible</span><span>credibarriochile.netlify.app</span></div></div>';
+      '<div class="tj-rev-pie"><span>Personal e intransferible</span><span>logabilim.netlify.app</span></div></div>';
   }
   function datosTarjeta(clienteId, emisor) {
     var t = window.CREDI_DB.tarjetaDe(clienteId);
@@ -17840,8 +17889,7 @@
       if (window.CREDI_DB) { if (window.CREDI_DB.salirDelPerfil) window.CREDI_DB.salirDelPerfil(); else { window.CREDI_DB.cerrarSesion(); window.CREDI_DB.cerrarSesionCliente(); } }
       cargarSesion();
       abrirMenu(false);
-      cerrando = false;
-      if (window.CREDI_IR) window.CREDI_IR("");
+      cerrando = false;   // (06-dic-2026) Se queda en la página o la hoja donde estaba; no lleva al menú
     }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 1500);
   });
 
@@ -19663,7 +19711,9 @@
     caja.innerHTML = foto ? '<img src="' + esc(foto) + '" alt="">' : '<span class="perfil-avatar-ini">' + esc(iniciales(quien || "?")) + '</span>';
     var b = document.getElementById("perfil-cuenta-btn"); if (b) b.title = (quien ? quien + " · " : "") + "Cuenta, soporte, ayuda y configuración";
     var q = document.getElementById("perfil-cuenta-quien");
-    if (q) q.innerHTML = '<b>' + esc(quien || "Mi cuenta") + '</b><small>' + esc(neg ? (nombre + " · " + neg.id) : (c ? "ID " + c.id : "")) + '</small>' +
+    // (06-dic-2026) Debajo del nombre se indica el tipo de cuenta: administrador (negocio) o cliente
+    var tipoCuenta = rol === "cliente" ? "Cliente" : (trab ? "Trabajador" : "Administrador");
+    if (q) q.innerHTML = '<b>' + esc(quien || "Mi cuenta") + '</b><em class="cuenta-tipo">' + tipoCuenta + '</em><small>' + esc(neg ? (nombre + " · " + neg.id) : (c ? "ID " + c.id : "")) + '</small>' +
       // (05-dic-2026, pedido del dueño) Al lado del nombre, solo el ícono rojo de cerrar sesión (el botón del final se mantiene)
       '<button type="button" class="cuenta-quien-salir" data-quien-salir title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg></button>';
   }
