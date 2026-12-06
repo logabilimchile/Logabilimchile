@@ -17889,9 +17889,9 @@
     setTimeout(function () {
       // (03-dic-2026) Cerrar sesión desde el perfil también apaga el ingreso con huella hasta volver a entrar con la clave
       if (window.CREDI_DB) { if (window.CREDI_DB.salirDelPerfil) window.CREDI_DB.salirDelPerfil(); else { window.CREDI_DB.cerrarSesion(); window.CREDI_DB.cerrarSesionCliente(); } }
-      cargarSesion();
-      abrirMenu(false);
-      cerrando = false;   // (06-dic-2026) Se queda en la página o la hoja donde estaba; no lleva al menú
+      // (06-dic-2026) Como en cualquier web: al cerrar sesión se recarga la página para que no quede en memoria
+      // ningún dato de la cuenta que salió (clientes, avisos, caja...). Vuelve a la portada, sin sesión.
+      location.hash = ""; location.reload();
     }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 400 : 1500);
   });
 
