@@ -9,7 +9,7 @@
 //     app o tras un minuto sin uso; nunca con una venta en curso). Ver responsive.js.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquí.
 // - Al publicar, se cambia VERSION: es lo que le dice a la app que hay una versión nueva.
-var VERSION = "credibarrio-v150-2026-12-06";
+var VERSION = "logabilim-v151-2026-12-06";
 
 var ARCHIVOS = [
   "./", "index.html", "base-de-datos.html", "manifest.webmanifest", "favicon.png",
@@ -36,7 +36,7 @@ var EXTERNOS = [
 ];
 // Otras librerías y la letra del sitio: se guardan la primera vez que se usan (no son parte de la versión del sitio)
 var HOSTS_EXTERNOS = ["https://fonts.googleapis.com", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com", "https://unpkg.com", "https://cdn.jsdelivr.net"];
-var CACHE_EXTERNOS = "credibarrio-externos";
+var CACHE_EXTERNOS = "logabilim-externos";
 
 // Instalación: todos los archivos del sitio o ninguno. «addAll» falla entero si falta uno, y entonces esta versión no se
 // instala: la app sigue con la versión completa que ya tenía.
