@@ -394,7 +394,7 @@ window.DEMO = (async function () {
   var camilaId = clientesId[CUERPO_CLIENTA];
   if (!REPARAR) {
   try { DB.emitirTarjeta(camilaId, DUENO.nombre, "Emisión"); } catch (e) { R.avisos.push("Tarjeta: " + e.message); }
-  var cc = await DB.registrarCliente({ negocioId: negId, rut: RUT_CLIENTA, nombre: "Alicy Fuentes Araya", correo: "alicy.fuentes.araya@correo.cl", telefono: "+56 9 7841 2360", clave: CUERPO_CLIENTA });
+  var cc = await DB.registrarCliente({ negocioRut: RUT_NEGOCIO, rut: RUT_CLIENTA, nombre: "Alicy Fuentes Araya", correo: "alicy.fuentes.araya@correo.cl", telefono: "+56 9 7841 2360", clave: CUERPO_CLIENTA });
   DB.abrirSesionCliente((cc && cc.id) || camilaId);
   try { DB.cambiarFoto("cliente", retrato(["#E3EEFC", "#BFD5F5"], "#F0C7A6", "#7A4A2A", "#2F6FD6", true)); } catch (e) { R.avisos.push("Foto de Alicy: " + e.message); }
   DB.cerrarSesionCliente && DB.cerrarSesionCliente();
