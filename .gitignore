@@ -13,3 +13,6 @@ android-app/Logabilim.apk
 # sí se versiona. Se agregó con «git add -f» y desde ahí Git lo sigue aunque la carpeta esté ignorada.
 # android-app/android/app/src/main/java/cl/credibarrio/app/MainActivity.java
 # android-app/android/app/build.gradle (29-nov-2026: lleva la dependencia del lector de huella androidx.biometric)
+
+# Local Netlify folder
+.netlify

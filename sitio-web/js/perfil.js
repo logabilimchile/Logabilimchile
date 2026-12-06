@@ -20894,7 +20894,7 @@
     "🎂": '<path d="M4 20h16v-7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 15c2 1.5 4 1.5 5.3 0 1.4 1.5 4 1.5 5.4 0 1.3 1.5 3.3 1.5 5.3 0M12 11V8M12 5.5v.01"/>',
     "🏠": '<path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5M10 20v-5h4v5"/>', "🏪": ICONOS.negocio, "🏦": '<path d="M3 9l9-5 9 5M4 20h16M5 9v9M9.5 9v9M14.5 9v9M19 9v9"/>',
     "🧾": '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>', "📎": '<path d="M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17.5a2 2 0 0 1-3-3l7.5-7.5"/>',
-    "📄": ICONOS.documento, "📜": ICONOS.documento, "📝": ICONOS.editar, "✏": ICONOS.editar, "📒": ICONOS.libro,
+    "📄": ICONOS.documento, "📜": ICONOS.documento, "📝": ICONOS.editar, "✏": ICONOS.editar, "📒": ICONOS.libro, "📗": ICONOS.libro,
     "💛": ICONOS.corazon, "✅": '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.6"/>', "✔": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     "📷": '<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.6"/>',
     "🎉": '<path d="M4 20l5-13 8 8z"/><path d="M14 4v2M19 9h2M17.5 5.5l1.5-1.5M12 8.5l1-1"/>', "📍": '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
