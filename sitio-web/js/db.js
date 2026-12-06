@@ -61,7 +61,12 @@
     clearTimeout(localPendiente); localPendiente = null;
     try { localStorage.setItem(CLAVE_BD, JSON.stringify(sinCopiaCifrada(cache))); } catch (e) {}
   }
+  // (06-dic-2026, rendimiento) Versión de la memoria: sube con cada cambio. Otras pantallas la usan para no recalcular
+  // lo que no cambió (firmaDatos en perfil.js).
+  var versionBD = 0;
+  function version() { return versionBD; }
   function guardarLocal() {
+    versionBD++;
     if (!nube) return guardarLocalYa();
     if (!localPendiente) localPendiente = setTimeout(guardarLocalYa, 2000);
   }
@@ -79,6 +84,7 @@
   // se juntan en uno solo: cada aviso hace repintar una docena de partes de la pantalla.
   var avisoPendiente = null;
   function avisarCambios() {
+    versionBD++;
     if (avisoPendiente) return;
     avisoPendiente = setTimeout(function () {
       avisoPendiente = null;
@@ -6740,6 +6746,7 @@
     avisarCliente: avisarCliente,
     marcarConexion: marcarConexion,
     estable: estable,
+    version: version,
     estadoConexion: estadoConexion,
     avisosDeCliente: avisosDeCliente,
     marcarAvisosClienteLeidos: marcarAvisosClienteLeidos,

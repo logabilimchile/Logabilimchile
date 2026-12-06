@@ -1624,7 +1624,19 @@
   // Si otro computador cambió los clientes, ventas o inventario de este negocio (o los datos del
   // cliente con sesión), se recargan y se vuelve a dibujar la sección que no tiene formularios abiertos
   var firmaNube = "";
+  // (06-dic-2026, rendimiento) Cada evento «storage» pasaba por toda la base del negocio (copias de clientes, inventario
+  // y listas). Ahora se reutiliza la firma mientras la base no cambie y siga la misma pantalla/sesión.
+  var firmaMemo = null;
   function firmaDatos() {
+    var db = window.CREDI_DB;
+    if (!db) return "";
+    var clave = (db.version ? db.version() : -1) + "|" + rol + "|" + (NEGOCIO.id || "") + "|" + (CLIENTE && CLIENTE.id || "");
+    if (db.version && firmaMemo && firmaMemo.clave === clave) return firmaMemo.firma;
+    var firma = firmaDatosCalc();
+    if (db.version) firmaMemo = { clave: clave, firma: firma };
+    return firma;
+  }
+  function firmaDatosCalc() {
     if (!window.CREDI_DB) return "";
     var est = window.CREDI_DB.estable;
     // (auditoría, punto 9) El dueño se informa de todo lo que pasa en su negocio: ventas de mostrador, turnos y puestos,
