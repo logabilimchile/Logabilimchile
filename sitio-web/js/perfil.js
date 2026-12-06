@@ -17664,7 +17664,7 @@
   // Los pasos de un submenú plegado lo despliegan mientras se muestran y lo vuelven a plegar al seguir.
   var PASOS_RECORRIDO = {
     negocio: [
-      ["resumen", "Resumen", "Tu tablero: ventas del día, fiados, cupos y gráficos. Puedes personalizar qué indicadores ves y en qué orden."],
+      ["resumen", "Dashboard", "Tu tablero: ventas del día, fiados, cupos y gráficos. Puedes personalizar qué indicadores ves y en qué orden."],
       ["caja", "Caja", "Aquí vendes durante el turno: lector de código de barras, cupones, medios de pago, vuelto y cierre de caja. En «Arqueo de caja» queda cada cuadratura."],
       ["turno", "Turno y cajeros", "Abre el turno del cajero: mientras está abierto, las ventas y los abonos quedan a su nombre."],
       ["historial-neg", "Historial de ventas", "Todas tus ventas con filtros por periodo, cliente y medio de pago. Las ventas que no alcanzaste a registrar se agregan en «Registro de ventas pasadas»."],
@@ -17696,7 +17696,7 @@
       ["#ia-btn", "Alicy, tu asistente", "Pregúntale lo que necesites del sitio o de tus datos: cuánto vendiste, quién te debe, cómo hacer algo…"]
     ],
     cliente: [
-      ["resumen", "Resumen", "Tu situación de un vistazo: lo que debes, tu cupo disponible y tus negocios de confianza."],
+      ["resumen", "Dashboard", "Tu situación de un vistazo: lo que debes, tu cupo disponible y tus negocios de confianza."],
       ["tarjeta-cli", "Mi tarjeta", "Tu tarjeta con QR y código de barra: muéstrala en la caja, imprímela o bloquéala si la pierdes."],
       ["compras-cli", "Compras", "Escanea el QR de la caja para ver tu compra en vivo y autorizarla con fiado, o compra en autoservicio escaneando tú los productos."],
       ["tienda-cli", "Tienda", "La tienda de tu negocio: mira sus productos y arma tu pedido para retirar."],
