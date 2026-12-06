@@ -280,9 +280,7 @@
     background: #000 var(--logo-cuadrado) center / cover no-repeat;
     border-radius: 10px;
   }
-  .perfil.contraido .perfil-rol,
-  .perfil.contraido .perfil-nombre { display: none; }
-  /* (01-dic-2026, punto 19) Con el menú contraído, Configuración queda como ícono al final del menú */
+  /* Con el menú contraído, Configuración queda como ícono al final del menú */
   .perfil.contraido #perfil-menu { margin-top: 4px; }
   .perfil.contraido .perfil-lateral #perfil-menu a { justify-content: center; gap: 0; border-left: 0; }
   .perfil.contraido .perfil-lateral #perfil-menu a span { display: none; }
@@ -292,8 +290,6 @@
   /* El vidrio de la sección actual es el mismo del menú desplegado (04-perfil.css) */
   .perfil.contraido .perfil-lateral #perfil-menu a[aria-current="page"] { border-color: color-mix(in srgb, var(--tinta) 16%, transparent); }
   .perfil.contraido .perfil-lateral #perfil-menu a:hover { color: var(--tinta); background: color-mix(in srgb, var(--tinta) 5%, transparent); }
-  /* (03-dic-2026) Con el menú contraído, Configuración solo va al final del menú (ícono): se quita la de bajo el negocio */
-  .perfil.contraido .perfil-lateral .perfil-config-btn { display: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -301,8 +297,3 @@
 }
 
 
-/* (01-dic-2026, punto 19) Configuración va bajo el contenedor del negocio («.perfil-config-btn»); el botón del final del
-   menú solo se usa con el menú contraído (ícono) */
-.perfil:not(.contraido) .perfil-lateral .menu-bloque-config { display: none; }
-.perfil-config-btn .perfil-config-ico { display: inline-grid; place-items: center; width: 26px; height: 26px; flex: none; }
-.perfil-config-btn .perfil-config-ico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }

@@ -30,6 +30,7 @@
 <meta property="og:image:height" content="512">
 <meta name="twitter:card" content="summary">
 <script src="js/tema-inicial.js"></script>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js" defer></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
@@ -37,7 +38,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- (30-nov-2026, beta auditoría 61) Inter viaja aquí junto a Montserrat (antes @import dentro de 15-renovacion.css, que retrasaba el pintado) -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- (5-dic-2026, rendimiento) La hoja de letras ya no bloquea el primer pintado: se carga sin bloquear y se activa al llegar -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="css/01-base.css">
 <link rel="stylesheet" href="css/02-registro.css">
 <link rel="stylesheet" href="css/04-perfil.css">
@@ -52,12 +55,11 @@
   <link rel="stylesheet" href="css/15-renovacion.css">
 </head>
 <body>
-  <!-- (02-dic-2026) Pantalla inicial: fondo azul de marca con el logo y la versión. La enciende js/tema-inicial.js una vez
-       por visita (2 s cada escena en teléfono, tablet y app; 5 s en computador); estilos en la sección 63 de css/15-renovacion.css.
+  <!-- (06-dic-2026) Pantalla inicial única de 3 segundos: logo centrado, «Sistemas Empresariales» chiquito debajo y la versión
+       al final. La enciende js/tema-inicial.js una vez por visita; estilos en la sección 63 de css/15-renovacion.css.
        data-bajo-barras: en la app se dibuja también detrás de la franja del reloj y de la barra de gestos (js/responsive.js) -->
   <div class="arranque-marca" id="arranque-marca" aria-hidden="true" data-bajo-barras>
-    <div class="am-escena am-1"><span class="am-isotipo"></span><span class="am-logo"></span></div>
-    <div class="am-escena am-2"><span class="am-logo"></span><span class="am-lema">Sistemas Empresariales</span></div>
+    <div class="am-escena am-1"><span class="am-isotipo"></span><span class="am-logo"></span><span class="am-lema">Sistemas Empresariales</span></div>
     <p class="am-version">Versión 1.1</p>
   </div>
   <!-- (29-nov-2026) Esqueleto de carga: solo se ve mientras la app abre el perfil (solo teléfono y tablet; css/02-registro.css, «data-arranque») -->
@@ -114,14 +116,14 @@
 
       <div class="campo">
         <label for="negocio-id">RUT</label>
-        <input type="text" id="negocio-id" name="negocio_id" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" maxlength="12" autocomplete="username" required>
+        <input type="text" id="negocio-id" name="negocio_id" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" autocapitalize="characters" maxlength="12" autocomplete="username" required>
         <p class="campo-ayuda" id="negocio-id-ayuda">Ingresa con tu RUT y tu clave de 7 números. Si eres trabajador, usa tu propio RUT.</p>
       </div>
 
       <div class="campo">
         <label for="negocio-clave">Clave de acceso</label>
         <div class="campo-clave">
-          <input type="password" id="negocio-clave" name="clave" inputmode="numeric" placeholder="Clave numérica de 7 dígitos" autocomplete="current-password" required>
+          <input type="password" id="negocio-clave" name="clave" inputmode="numeric" placeholder="Clave numérica de 5 a 8 dígitos" autocomplete="current-password" required>
           <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
         </div>
         <a class="olvido" href="#olvido-clave" data-pagina="olvido-clave">¿Olvidaste tu clave?</a>
@@ -141,14 +143,14 @@
 
       <div class="campo">
         <label for="cliente-id">RUT</label>
-        <input type="text" id="cliente-id" name="identificador" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" maxlength="12" autocomplete="username" required>
+        <input type="text" id="cliente-id" name="identificador" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" autocapitalize="characters" maxlength="12" autocomplete="username" required>
         <p class="campo-ayuda">Ingresa con tu RUT y tu clave de 7 números.</p>
       </div>
 
       <div class="campo">
         <label for="cliente-clave">Clave de acceso</label>
         <div class="campo-clave">
-          <input type="password" id="cliente-clave" name="clave" inputmode="numeric" placeholder="Clave numérica de 7 dígitos" autocomplete="current-password" required>
+          <input type="password" id="cliente-clave" name="clave" inputmode="numeric" placeholder="Clave numérica de 5 a 8 dígitos" autocomplete="current-password" required>
           <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
         </div>
         <a class="olvido" href="#olvido-clave" data-pagina="olvido-clave">¿Olvidaste tu clave?</a>
@@ -299,7 +301,7 @@
               </div>
               <div class="campo">
                 <label for="rn-rut">RUT</label>
-                <input type="text" id="rn-rut" name="rut" class="campo-rut" placeholder="Ej: 12.345.678-5" maxlength="12" autocomplete="off" required>
+                <input type="text" id="rn-rut" name="rut" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" autocapitalize="characters" maxlength="12" autocomplete="off" required>
               </div>
               <div class="reg-acciones">
                 <button type="submit">Continuar</button>
@@ -331,7 +333,7 @@
               <div class="campo">
                 <label for="rn-clave">Clave de acceso</label>
                 <div class="campo-clave">
-                  <input type="password" id="rn-clave" name="clave" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
+                  <input type="password" id="rn-clave" name="clave" inputmode="numeric" maxlength="8" pattern="[0-9]{5,8}" placeholder="Clave numérica de 5 a 8 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
                 <span class="reg-ayuda">7 números. Sin el mismo número 3 veces seguidas (444) ni 3 en escalera (345 o 543).</span>
@@ -339,7 +341,7 @@
               <div class="campo">
                 <label for="rn-clave2">Repetir clave</label>
                 <div class="campo-clave">
-                  <input type="password" id="rn-clave2" name="clave2" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
+                  <input type="password" id="rn-clave2" name="clave2" inputmode="numeric" maxlength="8" pattern="[0-9]{5,8}" placeholder="Clave numérica de 5 a 8 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
               </div>
@@ -368,14 +370,14 @@
             <fieldset class="reg-grupo reg-paso-grupo">
               <legend>Tu negocio de confianza</legend>
               <div class="campo">
-                <label for="rcl-negocio">ID del negocio</label>
-                <input type="text" id="rcl-negocio" name="negocio_id" placeholder="Ej: 4827153" inputmode="numeric" maxlength="7" pattern="[1-9][0-9]{6}" autocomplete="off" required>
+                <label for="rcl-negocio">RUT del negocio</label>
+                <input type="text" id="rcl-negocio" name="negocio_rut" class="campo-rut" placeholder="Ej: 76.123.456-7" inputmode="text" autocapitalize="characters" maxlength="12" autocomplete="off" required>
               </div>
               <div class="campo">
                 <label for="rcl-negocio-nombre">Nombre del negocio</label>
-                <input type="text" id="rcl-negocio-nombre" readonly tabindex="-1" placeholder="Aparece al escribir el ID">
+                <input type="text" id="rcl-negocio-nombre" readonly tabindex="-1" placeholder="Aparece al escribir el RUT">
               </div>
-              <p class="reg-ayuda">Pídele el ID al negocio que te registró como cliente. Por seguridad, debes escribirlo tú. Más adelante podrás agregar otros negocios desde tu cuenta.</p>
+              <p class="reg-ayuda">Pídele el RUT del negocio al que vas a ingresar como cliente. Por seguridad, debes escribirlo tú. Más adelante podrás agregar otros negocios desde tu cuenta.</p>
               <div class="reg-acciones">
                 <button type="submit">Continuar</button>
               </div>
@@ -389,8 +391,8 @@
               <legend>Tus datos personales</legend>
               <div class="campo">
                 <label for="reg-cli-rut">RUT</label>
-                <input type="text" id="reg-cli-rut" name="rut" class="campo-rut" placeholder="Ej: 12.345.678-5" maxlength="12" autocomplete="off" required>
-                <span class="reg-ayuda" id="reg-cli-aviso" aria-live="polite">Escribe el ID de tu negocio y tu RUT. Si el negocio ya te registró, completamos tus datos; si no, escríbelos tú y quedas como su cliente.</span>
+                <input type="text" id="reg-cli-rut" name="rut" class="campo-rut" placeholder="Ej: 12.345.678-5" inputmode="text" autocapitalize="characters" maxlength="12" autocomplete="off" required>
+                <span class="reg-ayuda" id="reg-cli-aviso" aria-live="polite">Escribe el RUT de tu negocio y tu RUT. Si el negocio ya te registró, completamos tus datos; si no, escríbelos tú y quedas como su cliente.</span>
               </div>
               <div class="campo">
                 <label for="reg-cli-nombre">Nombre completo</label>
@@ -425,7 +427,7 @@
               <div class="campo">
                 <label for="rc-clave">Clave de acceso</label>
                 <div class="campo-clave">
-                  <input type="password" id="rc-clave" name="clave" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
+                  <input type="password" id="rc-clave" name="clave" inputmode="numeric" maxlength="8" pattern="[0-9]{5,8}" placeholder="Clave numérica de 5 a 8 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
                 <span class="reg-ayuda">7 números. Sin el mismo número 3 veces seguidas (444) ni 3 en escalera (345 o 543).</span>
@@ -433,7 +435,7 @@
               <div class="campo">
                 <label for="rc-clave2">Repetir clave</label>
                 <div class="campo-clave">
-                  <input type="password" id="rc-clave2" name="clave2" inputmode="numeric" maxlength="7" pattern="[0-9]{7}" placeholder="Clave numérica de 7 dígitos" autocomplete="new-password" required>
+                  <input type="password" id="rc-clave2" name="clave2" inputmode="numeric" maxlength="8" pattern="[0-9]{5,8}" placeholder="Clave numérica de 5 a 8 dígitos" autocomplete="new-password" required>
                   <button type="button" class="ver" aria-label="Mostrar clave" aria-pressed="false">Mostrar</button>
                 </div>
               </div>
@@ -482,22 +484,6 @@
           <!-- (04-dic-2026) data-bajo-barras: en la app, con el menú abierto, la franja del logo sigue detrás de la franja del reloj (05-dic-2026: sin cielo estrellado) -->
           <div class="perfil-marca" data-bajo-barras>
             <div class="perfil-logo-marca" role="img" aria-label="Logabilim"></div>
-          </div>
-          <p class="perfil-rol" id="perfil-rol-texto">Cuenta de negocio</p>
-          <div class="perfil-nombre-caja">
-            <button type="button" class="perfil-nombre" id="perfil-nombre-btn" aria-expanded="false" title="Cambiar de negocio">
-              <span class="perfil-estado verde" id="perfil-estado" role="img" aria-label="Activo" title="Activo"></span>
-              <span class="perfil-nombre-foto" id="perfil-nombre-foto" aria-hidden="true"></span>
-              <span id="perfil-nombre-texto">Mi negocio</span>
-              <svg class="perfil-nombre-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
-            <div class="perfil-negocios" id="perfil-negocios" role="menu" aria-label="Mis negocios" hidden></div>
-            <!-- (01-dic-2026, punto 19) Configuración va bajo el contenedor del tipo de cuenta y el negocio, con el mismo diseño
-                 que el botón del negocio (antes estaba al final del menú; con el menú contraído sigue allá, como ícono) -->
-            <button type="button" class="perfil-nombre perfil-config-btn" data-config-abrir="cuenta" title="Configuración" style="margin-top:8px">
-              <span class="perfil-config-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>
-              <span>Configuración</span>
-            </button>
           </div>
         </div>
         <nav aria-label="Funciones del perfil" id="perfil-menu"></nav>
@@ -591,6 +577,11 @@
               <button type="button" role="menuitem" data-instalar-app hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10.5 18.5h3"/></svg>Instalar app</button>
               <a href="#" role="menuitem" data-pagina="" id="perfil-salir" class="cuenta-salir"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg>Cerrar sesión</a>
             </div>
+          </div>
+          <!-- Cambiar de cuenta: a la derecha del botón de la cuenta; solo se muestra con más de dos negocios (js/perfil.js) -->
+          <div class="cambiar-cuenta" id="perfil-cambiar" hidden>
+            <button type="button" class="cuenta-btn solo-icono" id="perfil-cambiar-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="perfil-negocios" title="Cambiar de cuenta" aria-label="Cambiar de cuenta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg></button>
+            <div class="perfil-negocios" id="perfil-negocios" role="menu" aria-label="Mis cuentas" hidden></div>
           </div>
           <button type="button" class="perfil-mas" id="perfil-mas" aria-label="Más opciones" aria-expanded="false" title="Más opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
         </header>

@@ -55,7 +55,7 @@ async function credencial(p) {
       return { uid: "tr-" + id, claims: { negocio: nid, rol: "trabajador", trabajador: id } };
     }
     case "cliente": {
-      if (!/^C\d{6}$/.test(id)) throw MAL();
+      if (!/^[1-9]\d{6}$/.test(id)) throw MAL();   // ID del cliente: 7 números (06-dic-2026)
       const c = await N.leerDoc("clientes", id);
       if (!c || !c.cuenta || !c.cuenta.clave || c.cuenta.estado === "eliminada" || !N.claveCorrecta(p.clave, c.cuenta.clave)) throw MAL();
       return { uid: "cli-" + id, claims: { cliente: id } };

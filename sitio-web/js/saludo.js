@@ -247,7 +247,7 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
   // una pantalla tapa el perfil. Qué pedir lo decide js/db.js (appAlVolver); MainActivity.java avisa cuándo la app pasa
   // a segundo plano y vuelve.
   // (04-dic-2026, 2.ª ronda, pedido del dueño) Pantalla completa sobre el cielo estrellado, de arriba abajo: logo, «Hola,
-  // Francisco», el nombre del negocio (nada si es cuenta cliente), los 6 puntos del PIN, un teclado numérico con la tecla
+  // Francisco», el nombre del negocio (nada si es cuenta cliente), los 4 puntos del PIN, un teclado numérico con la tecla
   // de huella y, al final, «Cerrar sesión» y «Olvidé mi clave» lado a lado. El lector de huella ya NO se abre solo: sale
   // solo al tocar la tecla de huella. Si la cuenta aún no tiene PIN en este teléfono, primero lo crea (dos veces, para
   // confirmarlo) y después se le ofrece registrar la huella. Sin sesión abierta no sale: se ve el formulario de ingreso.
@@ -283,9 +283,9 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
     var d = DB.datosIngresoApp ? DB.datosIngresoApp() : { nombre: "", negocio: "" };
     var conHuella = modo === "desbloquear" && DB.huellaAppLista && DB.huellaAppLista();
     var conPin = DB.tienePinApp && DB.tienePinApp();
-    var texto = modo === "crear-pin" ? "Crea un PIN de 6 números para entrar a la app"
+    var texto = modo === "crear-pin" ? "Crea un PIN de 4 números para entrar a la app"
       : modo === "confirmar-pin" ? "Repite tu PIN para confirmarlo"
-      : conPin && conHuella ? "Ingresa tu PIN o usa tu huella" : conPin ? "Ingresa tu PIN de 6 números" : "Toca la huella para entrar";
+      : conPin && conHuella ? "Ingresa tu PIN o usa tu huella" : conPin ? "Ingresa tu PIN de 4 números" : "Toca la huella para entrar";
     var nums = "";
     for (var i = 1; i <= 9; i++) nums += tecla() + 'data-ah-num="' + i + '">' + i + '</button>';
     nums += conHuella ? tecla(" ah-tecla-huella") + 'data-ah="dedo" aria-label="Ingresar con mi huella">' + SVG_HUELLA + '</button>' : '<span class="ah-tecla-vacia" aria-hidden="true"></span>';
@@ -295,7 +295,7 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
       '<div class="ah-arriba"><span class="ah-logo" aria-hidden="true"></span>' +
         '<h2 class="ah-hola"></h2>' + (d.negocio ? '<p class="ah-negocio"></p>' : '') + '</div>' +
       '<div class="ah-medio"><p class="ah-texto">' + texto + '</p>' +
-        '<div class="ah-puntos" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
+        '<div class="ah-puntos" aria-hidden="true"><i></i><i></i><i></i><i></i></div>' +
         '<p class="ah-error" role="alert"></p></div>' +
       '<div class="ah-teclado" role="group" aria-label="Teclado del PIN">' + nums + '</div>' +
       '<div class="ah-pie"><button type="button" class="ah-pie-btn" data-ah="salir">Cerrar sesión</button>' +
@@ -333,6 +333,11 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
     p.classList.remove("ah-mal"); void p.offsetWidth; p.classList.add("ah-mal");
     try { if (navigator.vibrate) navigator.vibrate(120); } catch (e) {}
   }
+  // (06-dic-2026) Al crear el PIN de la configuración inicial, se pide la huella para entrar; al terminar se cierra la pantalla
+  function terminarConfig() {
+    var fin = function () { DB.terminarConfigApp(); quitarCapa(); };
+    DB.activarHuellaApp().then(fin, fin);
+  }
   function pinCompleto() {
     var modo = modoActual, intento = pin;
     if (modo === "crear-pin") { primerPin = intento; dibujar("confirmar-pin"); return; }
@@ -340,7 +345,7 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
       if (intento !== primerPin) { primerPin = ""; dibujar("crear-pin", "Los PIN no coinciden. Créalo de nuevo."); return; }
       ocupado = true;
       // (05-dic-2026, pedido del dueño) Ya no se ofrece registrar la huella aquí: solo se activa en Configuración › Acceso app
-      DB.crearPinApp(intento).then(function () { quitarCapa(); },
+      DB.crearPinApp(intento).then(function () { terminarConfig(); },
         function (ex) { primerPin = ""; dibujar("crear-pin", ex.message); });
       return;
     }
@@ -353,11 +358,11 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
     }, function (ex) { ocupado = false; fallo(ex.message); });
   }
   function numero(n) {
-    if (!capa || ocupado || pin.length >= 6 || !/pin|desbloquear/.test(modoActual || "")) return;
+    if (!capa || ocupado || pin.length >= 4 || !/pin|desbloquear/.test(modoActual || "")) return;
     if (modoActual === "desbloquear" && !(DB.tienePinApp && DB.tienePinApp())) { fallo("Aún no creas tu PIN: entra con tu huella y luego lo creas."); return; }
     if (pin.length === 0) capa.querySelector(".ah-error").textContent = "";
     pin += n; puntos();
-    if (pin.length === 6) setTimeout(pinCompleto, 120);   // se alcanza a ver el sexto punto
+    if (pin.length === 4) setTimeout(pinCompleto, 120);   // se alcanza a ver el sexto punto
   }
   function borrar() { if (!capa || ocupado || !pin) return; pin = pin.slice(0, -1); puntos(); }
   function pedirDedo() {
@@ -401,5 +406,6 @@ document.querySelectorAll("#negocio-id, #cliente-id").forEach(function (inp) {
   function vuelve() { DB.appDeVuelta(); revisar(); }
   window.addEventListener("credi-app-pausa", pausa);
   window.addEventListener("credi-app-vuelve", vuelve);
+  window.addEventListener("credi-app-configurar", revisar);   // al ingresar por primera vez en la app
   document.addEventListener("visibilitychange", function () { if (document.hidden) pausa(); else vuelve(); });
 })();

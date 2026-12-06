@@ -698,7 +698,7 @@
   // (04-dic-2026) Segunda limpieza: los negocios pasaron de «RNEG» + 6 números a un ID de 7 números (se renombraron en la
   // nube). Cada equipo descarta su copia con los ID antiguos para no volver a subirlos, y cierra una sesión que apunte a un
   // ID antiguo (se vuelve a entrar con RUT y clave).
-  var LIMPIEZA = "2026-12-04";
+  var LIMPIEZA = "2026-12-05";
   function limpiezaUnica() {
     var hecha = true;
     try { hecha = localStorage.getItem("credi_limpieza") === LIMPIEZA; } catch (e) {}
@@ -901,11 +901,11 @@
     return derivarClave(clave, sal, PBKDF2_VUELTAS).then(function (h) { return { sal: sal, huella: h, alg: "pbkdf2", it: PBKDF2_VUELTAS }; });
   }
   function claveAntigua(k) { return !!k && k.alg !== "pbkdf2"; }
-  // (04-dic-2026) Regla de las claves de acceso (negocios, trabajadores y clientes): exactamente 7 números, sin el mismo
-  // número 3 veces seguidas (444) ni 3 números en escalera (345 o 543). Devuelve el problema en palabras, o "" si sirve.
+  // (06-dic-2026) Regla de las claves de acceso (web y app; negocios, trabajadores y clientes): de 5 a 8 números, sin el
+  // mismo número 3 veces seguidas (444) ni 3 números en escalera (345 o 543). Devuelve el problema en palabras, o "" si sirve.
   function problemaClave(c) {
     c = String(c == null ? "" : c);
-    if (!/^\d{7}$/.test(c)) return "La clave debe tener exactamente 7 números (sin letras ni espacios).";
+    if (!/^\d{5,8}$/.test(c)) return "La clave debe tener entre 5 y 8 números (sin letras ni espacios).";
     for (var i = 2; i < 7; i++) {
       var a = +c[i - 2], b = +c[i - 1], d = +c[i], t = c.slice(i - 2, i + 1);
       if (a === b && b === d) return "La clave no puede repetir el mismo número 3 veces seguidas (" + t + ").";
@@ -1998,7 +1998,7 @@
       if (nueva) { sessionStorage.setItem(CLAVE_SESION_VIVA, "1"); sessionStorage.removeItem(CLAVE_MANTENER); }
     } catch (e) {}
     try { anotarSesionEquipo(antes, tipo, id); } catch (e) {}
-    if (nueva) { try { anotarIngreso(tipo, id); } catch (e) {} }
+    if (nueva) { try { anotarIngreso(tipo, id); } catch (e) {} if (window.Capacitor) pedirConfigApp(); }
   }
   // ===================== Sesiones por dispositivo (01-dic-2026, punto 14) =====================
   // Cada cuenta guarda sus sesiones: en qué dispositivo, cuándo empezó, la última actividad y su estado. Desde Seguridad se
@@ -2118,15 +2118,15 @@
     return id ? bd.clientes[id] : null;
   }
 
-  // ID único del cliente: C + 6 números
+  // ID único del cliente: 7 números (06-dic-2026; antes «C» + 6 números)
   function nuevoIdCliente() {
     var bd = leerBD(), id, n = 0;
     do {
       var a = new Uint32Array(1);
       crypto.getRandomValues(a);
-      id = "C" + ("000000" + (a[0] % 1000000)).slice(-6);
+      id = String(1000000 + (a[0] % 9000000));
       if (++n > 5000) throw new Error("No quedan IDs de cliente disponibles.");
-    } while (bd.clientes[id]);
+    } while (bd.clientes[id] || bd.negocios[id]);   // el ID de cliente no se repite con el de ningún negocio
     return id;
   }
   function clientePorRut(rut) { return publicoCliente(buscarPorRut(leerBD(), rut)); }
@@ -2140,7 +2140,7 @@
     if (c && c.fichas[negocioId]) throw new Error("Este cliente ya está registrado en tu negocio.");
     if (!c) { var malRut = problemaRut(d.rut, "persona"); if (malRut) throw new Error(malRut); }
     if (!c) {
-      var id = /^C\d{6}$/.test(d.id || "") && !bd.clientes[d.id] ? d.id : nuevoIdCliente();
+      var id = /^[1-9]\d{6}$/.test(d.id || "") && !bd.clientes[d.id] && !bd.negocios[d.id] ? d.id : nuevoIdCliente();
       c = { id: id, creadoEn: new Date().toISOString(), negocios: [], fichas: {}, cuenta: null };
     }
     // (auditoría, punto 42) Cada persona es dueña de sus datos: un cliente existe una sola vez (por su RUT) y un segundo
@@ -2200,7 +2200,7 @@
       tipo: "cliente-agregado", clienteId: c.id,
       texto: "Registraste a " + c.nombre + " " + c.apellido + " (" + c.id + ") como cliente" +
         (c.fichas[negocioId].monto ? ", con un cupo de " + cupo : ", sin cupo inicial") +
-        (c.cuenta ? ". Ya tiene cuenta en Logabilim y verá tu negocio en su perfil." : ". Para crear su cuenta debe usar el ID de tu negocio " + negocioId + ".")
+        (c.cuenta ? ". Ya tiene cuenta en Logabilim y verá tu negocio en su perfil." : ". Para crear su cuenta debe usar el RUT de tu negocio " + (bd.negocios[negocioId].rutNegocio || "") + ".")
     });
     guardarBD(bd);
     return publicoCliente(c);
@@ -2387,24 +2387,34 @@
     return n ? n.nombre : "";
   }
 
-  // Datos para autocompletar el registro del cliente. Solo responde si el RUT es cliente de ESE negocio
-  // (el ID del negocio funciona como llave: sin él no se revela ningún dato).
-  function datosParaRegistro(negocioId, rut) {
-    var bd = leerBD(), id = String(negocioId || "").trim();
-    if (!esIdNegocio(id) || !bd.negocios[id] || !rutValido(rut)) return null;
+  // (06-dic-2026) Los negocios se relacionan con sus clientes por el RUT del negocio (ya no por un ID). Devuelve la clave
+  // interna del negocio (no se muestra a nadie) o "" si no hay un negocio vigente con ese RUT.
+  function negocioPorRut(bd, rutNegocio) {
+    if (!rutValido(rutNegocio)) return "";
+    var r = limpiarRut(rutNegocio);
+    return Object.keys(bd.negocios).filter(function (k) { var n = bd.negocios[k]; return n.estado !== "eliminado" && limpiarRut(n.rutNegocio) === r; })[0] || "";
+  }
+  function nombreNegocioPorRut(rutNegocio) {
+    var bd = leerBD(), k = negocioPorRut(bd, rutNegocio);
+    return k ? bd.negocios[k].nombre : "";
+  }
+  // Datos para autocompletar el registro del cliente. Solo responde si el RUT es cliente de ESE negocio.
+  function datosParaRegistro(rutNegocio, rut) {
+    var bd = leerBD(), id = negocioPorRut(bd, rutNegocio);
+    if (!id || !rutValido(rut)) return null;
     var c = buscarPorRut(bd, rut);
     if (!c || !c.fichas[id] || c.fichas[id].eliminadoEn) return null;
-    if (c.cuenta) return { yaTieneCuenta: true };   // sin el ID de cliente, por seguridad
+    if (c.cuenta) return { yaTieneCuenta: true };
     return { nombre: c.nombre + " " + c.apellido, correo: c.correo, telefono: c.telefono };
   }
 
   // Registro del cliente en el sitio: sus datos deben coincidir con los que registró el negocio
   function registrarCliente(d) {
     var bd = leerBD();
-    var negocioId = String(d.negocioId || "").trim().toUpperCase();
-    var NO = new Error("Tus datos no coinciden con los que registró el negocio " + negocioId +
-      ". Revisa tu nombre, RUT, correo y teléfono, o pídele al negocio que los confirme.");
-    if (!bd.negocios[negocioId]) return Promise.reject(new Error("No existe un negocio con el ID " + negocioId + ". Pídele el ID a tu negocio."));
+    var negocioId = negocioPorRut(bd, d.negocioRut);
+    var NO = new Error("Tus datos no coinciden con los que registró ese negocio. " +
+      "Revisa tu nombre, RUT, correo y teléfono, o pídele al negocio que los confirme.");
+    if (!negocioId) return Promise.reject(new Error("No existe un negocio con el RUT " + String(d.negocioRut || "") + ". Pídele su RUT a tu negocio."));
     if (!rutValido(d.rut)) return Promise.reject(new Error("Tu RUT no es válido. Revisa el dígito verificador."));
     var yaCuenta = cuentaDeRut(d.rut, bd, "cliente");
     if (yaCuenta) return Promise.reject(errorCuentaExiste(yaCuenta));
@@ -2412,7 +2422,7 @@
     if (problemaClave(d.clave)) return Promise.reject(new Error(problemaClave(d.clave)));
     // (30-nov-2026) Dos caminos que terminan en lo mismo:
     //  · El negocio ya lo registró: sus datos deben coincidir con los que anotó el negocio (como siempre).
-    //  · AUTORREGISTRO: el cliente se registra solo, con el ID del negocio (requisito). Queda como cliente de ese negocio,
+    //  · AUTORREGISTRO: el cliente se registra solo, con el RUT del negocio (requisito). Queda como cliente de ese negocio,
     //    sin cupo ni contrato (fiado solo si el negocio se lo asigna después) y el negocio lo ve en su lista de Clientes.
     var autoRegistro = !c || !c.fichas[negocioId] || c.fichas[negocioId].eliminadoEn;
     if (!autoRegistro) {
@@ -2443,8 +2453,8 @@
       agregarAviso(bd.negocios[negocioId], {
         tipo: "cliente-registrado", clienteId: c.id,
         texto: autoRegistro
-          ? c.nombre + " " + c.apellido + " (" + c.id + ") se registró como cliente de tu negocio con tu ID. Ya aparece en Clientes, sin cupo: asígnale uno si quieres venderle con pago diferido."
-          : c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en Logabilim con el ID de tu negocio."
+          ? c.nombre + " " + c.apellido + " (" + c.id + ") se registró como cliente de tu negocio con el RUT de tu negocio. Ya aparece en Clientes, sin cupo: asígnale uno si quieres venderle con pago diferido."
+          : c.nombre + " " + c.apellido + " (" + c.id + ") creó su cuenta en Logabilim con el RUT de tu negocio."
       });
       guardarBD(bd);
       pedirCredencial({ tipo: "cliente", id: c.id, clave: d.clave }, 3);
@@ -2452,7 +2462,7 @@
     });
   }
 
-  // Ingreso del cliente (04-dic-2026): su RUT y su clave de 7 números.
+  // Ingreso del cliente (04-dic-2026; 06-dic-2026: clave de 5 a 8 números): su RUT y su clave.
   // opc.claveNueva: ver renovarClaveAlEntrar.
   function iniciarSesionCliente(usuario, clave, opc) {
     var MAL = new Error("El RUT o la clave no coinciden con ninguna cuenta de cliente.");
@@ -5696,11 +5706,25 @@
   // de ingreso se activa solo en Configuración › Acceso app). La pantalla la dibuja js/saludo.js; MainActivity.java avisa cuándo la app pasa a segundo plano y vuelve.
   var CLAVE_APP_PAUSA = "credi_app_pausa", APP_MINUTOS_BLOQUEO = 2, baseCargada = false;
   listo.then(function () { baseCargada = true; });
+  // (06-dic-2026, pedido del dueño) Configuración de la app: solo al ingresar con RUT y clave por primera vez en la app
+  // (después de instalarla), se pide crear el PIN de 4 números y registrar la huella. Queda pendiente hasta terminar.
+  var CLAVE_CONFIG_APP = "credi_config_app";
+  function configAppPendiente() { try { return localStorage.getItem(CLAVE_CONFIG_APP) === "1"; } catch (e) { return false; } }
+  function pedirConfigApp() {
+    try { localStorage.setItem(CLAVE_CONFIG_APP, "1"); } catch (e) {}
+    window.dispatchEvent(new Event("credi-app-configurar"));
+  }
+  function terminarConfigApp() { try { localStorage.removeItem(CLAVE_CONFIG_APP); } catch (e) {} }
   // null (nada que pedir) | "desbloquear" (tiene huella aquí) | "crear-pin" (aún no tiene PIN en este teléfono) |
   // "esperar" (hay que comprobar, pero los datos de la cuenta aún no llegan: se tapa el perfil mientras tanto)
   function appAlVolver() {
     if (!window.CrediHuella || typeof window.CrediHuella.firmar !== "function") return null;
     var s = leerSesion();
+    if (configAppPendiente()) {
+      if (!s) { terminarConfigApp(); return null; }
+      if (!tienePinApp()) return "crear-pin";
+      terminarConfigApp();   // ya tiene PIN: la configuración quedó hecha
+    }
     if (!s || sesionViva()) return null;
     if (!baseCargada) return "esperar";
     var u = leerUltimoIngreso();
@@ -5711,8 +5735,8 @@
     if (tienePinApp() || huellasDelUltimo(u).length) return "desbloquear";
     return "crear-pin";
   }
-  // ===================== PIN de 6 números de la app (04-dic-2026, 2.ª ronda, pedido del dueño) =====================
-  // Como en las apps de los bancos: además de la huella, la app se abre con un PIN de 6 números. Vive SOLO en este
+  // ===================== PIN de 4 números de la app (06-dic-2026, pedido del dueño: 4 números, sin más reglas) =====================
+  // Como en las apps de los bancos: además de la huella, la app se abre con un PIN de 4 números. Vive SOLO en este
   // teléfono (localStorage «credi_pin_app»), atado a la cuenta del último ingreso, y se guarda como huella criptográfica
   // (PBKDF2-SHA256 con sal propia), nunca el número. Tras 5 intentos fallidos se cierra la sesión y hay que entrar con
   // la clave de la cuenta. «Olvidé mi clave» en esa pantalla borra el PIN y lleva al ingreso con clave.
@@ -5729,8 +5753,7 @@
       .then(hB64u);
   }
   function crearPinApp(pin) {
-    if (!/^\d{6}$/.test(String(pin))) return Promise.reject(new Error("El PIN debe tener 6 números."));
-    if (/^(\d)\1{5}$/.test(pin) || "0123456789".indexOf(pin) >= 0 || "9876543210".indexOf(pin) >= 0) return Promise.reject(new Error("Ese PIN es muy fácil de adivinar. Elige otros 6 números."));
+    if (!/^\d{4}$/.test(String(pin))) return Promise.reject(new Error("El PIN debe tener 4 números."));
     var cta = cuentaPin(); if (!cta) return Promise.reject(new Error("Inicia sesión para crear tu PIN."));
     var sal = hB64u(crypto.getRandomValues(new Uint8Array(16)));
     return hashPin(pin, sal).then(function (h) {
@@ -6731,7 +6754,7 @@
     pedirHuellaApp: pedirHuellaApp, verificarFirmaHuella: verificarFirmaHuella,
     huellaIngreso: huellaIngreso, iniciarSesionHuella: iniciarSesionHuella, appAlVolver: appAlVolver, appVerificada: appVerificada, appEnPausa: appEnPausa, appDeVuelta: appDeVuelta, desbloquearApp: desbloquearApp, activarHuellaApp: activarHuellaApp, cambiarHuellaApp: cambiarHuellaApp, quitarHuellaApp: quitarHuellaApp,
     autorizarConHuellaApp: autorizarConHuellaApp, huellaDeEsteEquipo: huellaDeEsteEquipo, huellaPara: huellaPara, usoDeHuella: usoDeHuella,
-    tienePinApp: tienePinApp, crearPinApp: crearPinApp, comprobarPinApp: comprobarPinApp, olvidarPinApp: olvidarPinApp, reiniciarPinApp: reiniciarPinApp, datosIngresoApp: datosIngresoApp, huellaAppLista: huellaAppLista,
+    terminarConfigApp: terminarConfigApp, tienePinApp: tienePinApp, crearPinApp: crearPinApp, comprobarPinApp: comprobarPinApp, olvidarPinApp: olvidarPinApp, reiniciarPinApp: reiniciarPinApp, datosIngresoApp: datosIngresoApp, huellaAppLista: huellaAppLista,
     guardarDireccionNegocio: guardarDireccionNegocio, ponerMantener: ponerMantener, preferenciaMantener: preferenciaMantener, salirDelPerfil: salirDelPerfil,
     registrarHuella: registrarHuella,
     quitarHuella: quitarHuella,

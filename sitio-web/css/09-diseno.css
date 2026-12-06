@@ -597,14 +597,6 @@ body.ver-perfil > .cx-envoltura.completa { display: flex !important; }
 .menu-plegar[aria-expanded="false"] svg { transform: rotate(0deg); }
 
 
-/* --- Encabezado del menú lateral más armónico: nombre del negocio en una tarjeta compacta --- */
-.perfil-rol { margin-top: -4px; font-size: .625rem; letter-spacing: .1em; }
-button.perfil-nombre { margin: 2px 0 0; padding: 7px 10px; gap: 8px; border: 1px solid var(--linea); border-radius: 12px;
-  font-size: .75rem; font-weight: 700; line-height: 1.3; background: color-mix(in srgb, var(--tinta) 3%, transparent); }
-#perfil-nombre-texto { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: normal; }
-.perfil-nombre .perfil-estado { width: 8px; height: 8px; }
-.perfil-nombre .avatar.chico { width: 24px; height: 24px; font-size: .625rem; }
-.perfil-nombre-flecha { width: 14px; height: 14px; opacity: .7; }
 
 /* --- Resumen: ficha del negocio arriba y plegable --- */
 .neg-ficha { margin-bottom: 14px; border: 1px solid var(--linea); border-radius: 16px; background: var(--papel, transparent); overflow: hidden; }
@@ -624,7 +616,6 @@ button.perfil-nombre { margin: 2px 0 0; padding: 7px 10px; gap: 8px; border: 1px
 .neg-ficha .neg-mas { margin: 0; padding: 4px 14px 14px; border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; display: flex; flex-direction: column; gap: 10px; }
 .neg-ficha .neg-mas .neg-etiquetas { margin-top: 10px; }
 @media (max-width: 640px) { .neg-resumen { grid-template-columns: auto minmax(0, 1fr) auto; } .neg-res-hora { display: none; } .neg-res-btn .ver-mas, .neg-res-btn .ver-menos { display: none; } }
-#perfil-nombre-texto { overflow-wrap: anywhere; }
 
 /* --- Páginas de información (Ayuda, Cursos, Nosotros, Blog…): título compacto y menos margen arriba --- */
 .pg-titulo-caja { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: clamp(8px, 1.4vh, 14px);

@@ -33,7 +33,7 @@
     { cat: "Primeros pasos", ico: "🚀", rol: "todos", items: [
       ["¿Qué es Logabilim?", "Una plataforma para que los negocios de barrio lleven el registro de sus clientes, ventas, inventario y fiado (Crédito F), y para que cada cliente vea en su perfil cuánto debe, su cupo y sus pagos."],
       ["¿Cómo registro mi negocio?", "En el inicio toca «Registrar», completa los datos del negocio y del administrador del negocio, y crea tu clave. Al terminar recibirás tu ID de negocio (7 números, de uso interno), que es el que usan tus clientes para vincularse."],
-      ["¿Cómo me registro como cliente?", "Pídele a tu negocio su ID (es obligatorio). En «Registrar» → Cliente escribe ese ID y tu RUT. Si el negocio ya te había registrado, tus datos se completan solos; si no, los escribes tú y quedas como su cliente."],
+      ["¿Cómo me registro como cliente?", "Pídele a tu negocio su RUT (es obligatorio). En «Registrar» → Cliente escribe ese RUT y tu RUT. Si el negocio ya te había registrado, tus datos se completan solos; si no, los escribes tú y quedas como su cliente."],
       ["¿Con qué ingreso?", "Negocio: tu RUT (el del administrador o, si eres trabajador, el tuyo) y tu clave de 7 números. Cliente: tu RUT y tu clave de 7 números. El ID del negocio es interno y no sirve para ingresar. La sesión dura hasta que la cierres o pasen 3 días sin entrar."]
     ] },
     { cat: "Clientes y fiado", ico: "👥", rol: "negocio", items: [
@@ -150,8 +150,8 @@
         '<li><b>Para subir un cupo</b>, solicita un aumento y fírmalo en Autorizaciones.</li>' +
         '<li><b>Mira el Resumen y los Reportes</b> para decidir con datos.</li></ol></section>' +
       '<section class="pg-card pg-panel"><header class="pg-card-cab"><span class="pg-ico">' + ico("persona") + '</span><h2>Si eres cliente</h2><span class="pg-cuenta">6 pasos</span></header><ol class="pg-pasos">' +
-        '<li>Pide al negocio <b>su ID</b> (no hace falta que te registre antes).</li>' +
-        '<li>En «Registrar» → Cliente escribe <b>el ID del negocio y tu RUT</b>, y crea tu clave.</li>' +
+        '<li>Pide al negocio <b>su RUT</b> (no hace falta que te registre antes).</li>' +
+        '<li>En «Registrar» → Cliente escribe <b>el RUT del negocio y tu RUT</b>, y crea tu clave.</li>' +
         '<li>En tu perfil revisa <b>Resumen, Mi estado de deuda, Mi cupo y Mis pagos</b>.</li>' +
         '<li>Si te ofrecen un aumento, <b>fírmalo en Autorizaciones</b>.</li>' +
         '<li>Activa las <b>notificaciones</b> para enterarte de compras, pagos y vencimientos.</li>' +
@@ -606,9 +606,9 @@
     function pantallaClave(codigo, v) {
       paso(3); codigoOk = codigo;
       panel.innerHTML = '<p class="rec-cuenta">Verificado: ' + (v.tipo === "negocio" ? "Negocio" : "Cliente") + ' <b>' + escR(v.nombre) + '</b> · ' + escR(v.cuentaId) + '</p>' +
-        '<form id="rec-f3" novalidate><label for="rec-c1">Clave nueva</label><div class="rec-fila"><input id="rec-c1" type="password" autocomplete="new-password" inputmode="numeric" maxlength="7" placeholder="Clave numérica de 7 dígitos">' +
+        '<form id="rec-f3" novalidate><label for="rec-c1">Clave nueva</label><div class="rec-fila"><input id="rec-c1" type="password" autocomplete="new-password" inputmode="numeric" maxlength="8" placeholder="Clave numérica de 5 a 8 dígitos">' +
         '<button type="button" class="rec-link" id="rec-ver">Mostrar</button></div><div class="rec-fuerza"><i id="rec-barra"></i></div><small class="rec-fuerza-t" id="rec-fuerza-t"></small>' +
-        '<label for="rec-c2">Repite la clave nueva</label><input id="rec-c2" type="password" autocomplete="new-password" inputmode="numeric" maxlength="7">' +
+        '<label for="rec-c2">Repite la clave nueva</label><input id="rec-c2" type="password" autocomplete="new-password" inputmode="numeric" maxlength="8">' +
         '<p class="rec-msg" role="status"></p><button type="submit" class="rec-btn ancho">Guardar clave nueva</button></form>';
       var c1 = panel.querySelector("#rec-c1"), c2 = panel.querySelector("#rec-c2");
       panel.querySelector("#rec-ver").addEventListener("click", function () { var t = c1.type === "password" ? "text" : "password"; c1.type = c2.type = t; this.textContent = t === "text" ? "Ocultar" : "Mostrar"; });
@@ -698,7 +698,7 @@
       "Todo lo del Plan Barrio", "Hasta 3 negocios en una misma cuenta", "Clientes con fiado sin límite", "Cajeros y turnos sin límite",
       "Asistente IA que conoce tus ventas y clientes", "Tablero e indicadores avanzados", "Contratos y firmas digitales", "Correos automáticos a tus clientes", "Soporte prioritario"] }
   ];
-  function pesosP(n) { return "$" + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function pesosP(n) { return "$" + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function paginaPrecios() {
     return '<div class="pg-intro"><p>Dos planes mensuales en pesos chilenos. Elige el que se ajusta al tamaño de tu negocio.</p></div>' +
       '<div class="pr-planes">' + PLANES.map(function (p) {

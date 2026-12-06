@@ -144,18 +144,18 @@
     inp.addEventListener("input", function () { rutEnVivo(inp); });
   });
 
-  // Registro de cliente: con el ID del negocio + el RUT se completan los datos que registró el negocio
+  // Registro de cliente: con el RUT del negocio + el RUT propio se completan los datos que registró el negocio
   var avisoCliente = document.getElementById("reg-cli-aviso");
   var AVISO_INICIAL = avisoCliente.textContent;
   var autoCampos = ["nombre", "correo", "telefono"].map(function (n) { return formCliente.elements[n]; });
   var autocompletado = false;
   var nombreNegocioCli = document.getElementById("rcl-negocio-nombre");
   function autocompletar() {
-    var idNeg = formCliente.elements.negocio_id.value;
-    nombreNegocioCli.value = window.CREDI_DB.esIdNegocio(idNeg.trim())
-      ? (window.CREDI_DB.nombreNegocio(idNeg) || "No existe un negocio con ese ID")
+    var rutNeg = formCliente.elements.negocio_rut.value;
+    nombreNegocioCli.value = window.CREDI_DB.rutValido(rutNeg)
+      ? (window.CREDI_DB.nombreNegocioPorRut(rutNeg) || "No existe un negocio con ese RUT")
       : "";
-    var d = window.CREDI_DB.datosParaRegistro(idNeg, formCliente.elements.rut.value);
+    var d = window.CREDI_DB.datosParaRegistro(rutNeg, formCliente.elements.rut.value);
     if (d && !d.yaTieneCuenta) {
       autoCampos[0].value = d.nombre; autoCampos[1].value = d.correo; autoCampos[2].value = d.telefono;
       autoCampos.forEach(function (c) { c.readOnly = true; c.setCustomValidity(""); });
@@ -167,18 +167,18 @@
       autoCampos.forEach(function (c) { c.value = ""; c.readOnly = false; });
       autocompletado = false;
     }
-    // (30-nov-2026) Ya no hace falta que el negocio te registre antes: con su ID (obligatorio) te registras tú y quedas
+    // (30-nov-2026) Ya no hace falta que el negocio te registre antes: con su RUT (obligatorio) te registras tú y quedas
     // como su cliente. Si el negocio ya te había registrado, tus datos se completan solos (arriba).
     var rut = formCliente.elements.rut.value, rutOk = window.CREDI_DB.rutValido(rut);
-    var idOk = window.CREDI_DB.esIdNegocio(idNeg.trim()) &&!!window.CREDI_DB.nombreNegocio(idNeg);
-    var mal = "", nuevo = rutOk && idOk && !d ? "Te registrarás como cliente nuevo de " + window.CREDI_DB.nombreNegocio(idNeg) + ". Completa tus datos: el negocio te verá en su lista de clientes." : "";
+    var negOk = window.CREDI_DB.rutValido(rutNeg) && !!window.CREDI_DB.nombreNegocioPorRut(rutNeg);
+    var mal = "", nuevo = rutOk && negOk && !d ? "Te registrarás como cliente nuevo de " + window.CREDI_DB.nombreNegocioPorRut(rutNeg) + ". Completa tus datos: el negocio te verá en su lista de clientes." : "";
     avisoCliente.classList.toggle("reg-aviso-mal", !!mal || !!(d && d.yaTieneCuenta));
     avisoCliente.textContent = mal || nuevo || (d && d.yaTieneCuenta
       ? "Ya tienes una cuenta. Ingresa con tu RUT y tu clave."
       : AVISO_INICIAL);
   }
   formCliente.elements.rut.addEventListener("input", autocompletar);
-  formCliente.elements.negocio_id.addEventListener("input", autocompletar);
+  formCliente.elements.negocio_rut.addEventListener("input", autocompletar);
   formCliente.addEventListener("reset", function () {
     autoCampos.forEach(function (c) { c.readOnly = false; });
     autocompletado = false;
@@ -289,7 +289,7 @@
     boton.disabled = true;
     errorCliente.textContent = "";
     window.CREDI_DB.registrarCliente({
-      negocioId: v("negocio_id"), nombre: v("nombre"), rut: v("rut"), correo: v("correo"), telefono: v("telefono"), clave: v("clave"),
+      negocioRut: v("negocio_rut"), nombre: v("nombre"), rut: v("rut"), correo: v("correo"), telefono: v("telefono"), clave: v("clave"),
       region: v("region"), comuna: v("comuna")
     }).then(function (cliente) {
       window.CREDI_DB.abrirSesionCliente(cliente.id);

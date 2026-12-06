@@ -12,18 +12,15 @@
   // (01-dic-2026) Color de la interfaz elegido en Personalización (azul, rosado, amarillo, verde o morado)
   try { var ac = localStorage.getItem("credi_acento"); if (/^(rosado|amarillo|verde|morado)$/.test(ac || "")) document.documentElement.setAttribute("data-credi-acento", ac); } catch (e) {}
   try { if (localStorage.getItem("credi_notif_modo") === "basico") document.documentElement.classList.add("notif-basico"); } catch (e) {}
-  // (02-dic-2026, pedido del dueño) Pantalla inicial azul con el logo y «Versión 1.1» (#arranque-marca en index.html,
-  // sección 63 de css/15-renovacion.css). Sale una vez por visita (al abrir la app o el sitio), en todos los modos:
-  //   · teléfono, tablet y app (≤839 px): primero solo el isotipo y después el logo completo, 2 s cada uno más 0,8 s de
-  //     cambio fluido entre los dos (04-dic-2026). En la app el isotipo es el mismo de la pantalla del sistema Android, así
-  //     que se ven como una sola pantalla (antes había una del medio con el isotipo más grande);
-  //   · computador (≥840 px): primero el logo y después el logo con «Sistemas Empresariales», 2,5 + 2,5 = 5 segundos.
+  // (06-dic-2026, pedido del dueño) Pantalla inicial única de 3 segundos (#arranque-marca en index.html, sección 63 de
+  // css/15-renovacion.css): logo centrado (isotipo en teléfono, tablet y app; logo completo en computador), «Sistemas
+  // Empresariales» chiquito debajo y «Versión 1.1» al final. Sale una vez por visita (al abrir la app o el sitio).
   try {
     if (document.getElementById && !sessionStorage.getItem("credi_presentacion") && !/[?&]sin-presentacion\b/.test(location.search)) {
       sessionStorage.setItem("credi_presentacion", "1");
       var raiz = document.documentElement;
       var movil = !!window.Capacitor || (window.matchMedia && window.matchMedia("(max-width: 839px)").matches);
-      var total = movil ? 4800 : 5000;
+      var total = 3000;
       raiz.setAttribute("data-presentacion", movil ? "movil" : "pc");
       if (window.Capacitor) raiz.setAttribute("data-presentacion-app", "");
       var tc = document.querySelector('meta[name="theme-color"]'), tcAntes = tc ? tc.getAttribute("content") : "";

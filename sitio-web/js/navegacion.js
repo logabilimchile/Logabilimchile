@@ -18,6 +18,9 @@
   }
   window.CREDI_CARGAR_PERFIL = cargarPerfil;
   window.addEventListener("load", function () {
+    // (5-dic-2026, rendimiento) Con ahorro de datos o señal lenta no se adelanta el perfil (2 MB) en la portada
+    var red = navigator.connection || {};
+    if (red.saveData || /(^|-)2g$|3g$/.test(red.effectiveType || "")) return;
     setTimeout(function () {
       if (window.CREDI_PERFIL_IR || document.querySelector('link[href="js/perfil.js"]')) return;
       var l = document.createElement("link"); l.rel = "prefetch"; l.as = "script"; l.href = "js/perfil.js"; document.head.appendChild(l);

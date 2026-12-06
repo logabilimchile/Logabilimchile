@@ -378,6 +378,12 @@ em, cite, .in-titulo em { font-style: normal !important; }
 .cx-info-datos { display: flex; gap: 8px; }
 .cx-info-datos span { display: flex; flex-direction: column; align-items: flex-end; padding: 6px 10px; border-radius: 12px; background: #fff; }
 .cx-info-datos b { font-size: 1rem; }
+/* En celulares angostos los datos (precio y stock) bajan a su propia fila: el nombre del producto ya no queda apretado */
+@media (max-width: 760px) {
+  .cx-info { grid-template-columns: auto minmax(0, 1fr); }
+  .cx-info-datos { grid-column: 1 / -1; }
+  .cx-info-datos span { flex: 1 1 0; min-width: 0; }
+}
 .cx-rapidos-cab { display: flex; justify-content: space-between; align-items: baseline; flex: none; }
 .cx-rapidos-cab b { font-size: .8125rem; } .cx-rapidos-cab small { font-size: .6875rem; color: var(--suave); }
 .cx-izq .cx-frec.cx-rapidos { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: visible; flex: none; padding: 0; }
@@ -565,8 +571,6 @@ em, cite, .in-titulo em { font-style: normal !important; }
 .perfil-lateral .perfil-cuenta,
 .perfil-lateral .menu-bloque { background: #FFFFFF; border: 1px solid rgba(11, 42, 60, .06); }
 .perfil-lateral .perfil-cuenta { gap: 10px !important; }
-.perfil-lateral .perfil-rol { margin: 0 !important; padding: 0 !important; font-size: .625rem; font-weight: 700; letter-spacing: .12em; color: #8A9BA8; }
-.perfil-lateral button.perfil-nombre { width: 100%; margin: 0; padding: 9px 10px; border-radius: 14px; background: #F4F8FA; border-color: transparent; font-weight: 600; }
 
 
 .perfil-lateral .menu-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
@@ -588,7 +592,6 @@ button[type="submit"], .rc-btn, .rc-sec, .reg-primario, .reg-secundario, .reg-bo
 .pg-hbtn, .in-ingresar, .cuenta-btn, .mdl-acc button, .pk-acc button, .pk-pe-acc .rc-sec,
 .pestanas button, .pg-tabs button, .vt-chips button, .cx-paga .cx-billetes button,
 .ia-btn, .ia-links button, .ia-sugerencias button, .inicio .selector label, .campo button,
-.perfil-lateral button.perfil-nombre { border-radius: var(--radio-control) !important; }
 .pestanas, .pg-tabs, .inicio .selector { border-radius: calc(var(--radio-control) + 4px) !important; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea,
 .campo input, .campo select, .campo textarea, .campo-clave input, .pg-header-centro input { border-radius: var(--radio-control) !important; }

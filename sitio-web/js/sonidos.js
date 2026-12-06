@@ -169,10 +169,11 @@
   // «credi_tono_alertas» para los avisos y «credi_tono_mensajes» para el chat. Valores: vidrio, gota, caja, silencio.
   var TONOS = { vidrio: aviso, gota: gota_, caja: caja, emergencia: emergencia, silencio: function () {} };
   function tonoDe(clave, base) { var v = ""; try { v = localStorage.getItem(clave) || ""; } catch (e) {} return TONOS[v] || base; }
-  function avisoElegido() { return tonoDe("credi_tono_alertas", aviso)(); }
+  // (06-dic-2026, pedido del dueño) Predeterminado de notificaciones y de emergencia: gota
+  function avisoElegido() { return tonoDe("credi_tono_alertas", gota_)(); }
   function mensajeElegido() { return tonoDe("credi_tono_mensajes", gota_)(); }
   // (01-dic-2026, punto 6) Un tono para cada tipo: alertas de Soporte, compras con retiro y venta generada
-  function soporteElegido() { return tonoDe("credi_tono_soporte", emergencia)(); }
+  function soporteElegido() { return tonoDe("credi_tono_soporte", gota_)(); }
   function pedidoElegido() { return tonoDe("credi_tono_pedidos", aviso)(); }
   function ventaElegida() { return tonoDe("credi_tono_venta", caja)(); }
   // Probar un tono desde la configuración (suena aunque se haya tocado otro hace poco)

@@ -89,15 +89,23 @@ td, th, dd, dt, label, button, .tb-num, .tb-col .et, .gm-et, .gm-sub { word-brea
 
 /* ---------- CAJA: tabla de monedas y billetes en celular (antes se volvía tarjetas apretadas) ---------- */
 @media (max-width: 760px) {
-  .den-tabla { display: table; width: 100%; table-layout: auto; }
+  /* Ancho fijo por columna: la tabla cabe dentro del cuadro en cualquier celular (antes se salía por la derecha) */
+  .den-tabla { display: table; width: 100%; table-layout: fixed; }
   .den-tabla thead { display: table-header-group; }
   .den-tabla tbody { display: table-row-group; }
   .den-tabla tr { display: table-row; }
-  .den-tabla th, .den-tabla td { display: table-cell !important; padding: 6px 6px !important; vertical-align: middle; white-space: nowrap; }
+  .den-tabla th, .den-tabla td { display: table-cell !important; padding: 6px 4px !important; vertical-align: middle; white-space: nowrap; overflow: hidden; }
+  .den-tabla th:first-child, .den-tabla td:first-child { width: 48%; }
+  .den-tabla th:nth-child(2), .den-tabla td:nth-child(2) { width: 30%; }
+  .den-tabla th:nth-child(3), .den-tabla td:nth-child(3) { width: 22%; text-align: right; }
   .den-tabla td::before { content: none !important; display: none !important; }
-  .den-tabla td:first-child { white-space: nowrap; font-size: .875rem; }
-  .den-tabla td:first-child small { display: block; font-size: .6875rem; color: #6E7785; margin-left: 22px; margin-top: -2px; }
-  .den-tabla .cmp-num input { width: 64px; min-width: 0; }
+  .den-tabla td:first-child { white-space: normal; font-size: .8125rem; }
+  .den-tabla .den-fila { gap: 6px; max-width: 100%; }
+  .den-tabla .den-ico.moneda { width: 22px; height: 22px; margin: 0 2px; }
+  .den-tabla .den-ico.billete { width: 34px; height: 19px; }
+  .den-tabla td:first-child small { display: block; font-size: .6875rem; color: #6E7785; margin-left: 0; margin-top: -2px; }
+  .den-tabla .cmp-num { max-width: 100%; }
+  .den-tabla .cmp-num input { width: 100%; max-width: 64px; min-width: 0; padding-left: 4px; padding-right: 4px; }
   .den-tabla .den-tot { font-size: .8125rem; }
   .mdl.mdl-apertura, .mdl-apertura { padding: 18px 14px !important; }
 }
@@ -221,6 +229,10 @@ body, body.ver-pagina, body.ver-perfil, body.ver-registro { padding-bottom: 0 !i
   .rc-tabla:not(.den-tabla) td > * { grid-column: 2; max-width: 100%; min-width: 0; }
   .rc-tabla:not(.den-tabla) td .db-cuotas { margin-top: 2px; }
   .rc-tabla:not(.den-tabla) td[data-et=""] { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  /* Celdas sin etiqueta (p. ej. tarjetas de recepciones, vencimientos o caja): no dejan vacía la columna de la izquierda */
+  .rc-tabla:not(.den-tabla) td:not([data-et])::before { display: none; }
+  .rc-tabla:not(.den-tabla) td:not([data-et]) { grid-template-columns: minmax(0, 1fr); justify-items: start; text-align: left; }
+  .rc-tabla:not(.den-tabla) td:not([data-et]) > * { grid-column: 1; }
   .rc-tabla:not(.den-tabla) td[data-et=""] > * { grid-column: 1; }
   /* Celdas con botones (Acciones): la etiqueta arriba y los botones debajo, que bajan de línea si no caben */
   .rc-tabla:not(.den-tabla) td:has(> button, > a.rc-sec, > a.rc-btn, > .rc-btn, > .rc-sec) {
@@ -749,7 +761,6 @@ html body .cx-cli-campo .esc-tarjeta:not(#_) svg { flex: none; }
   background: #FFFFFF !important; border: 1px solid rgba(31, 38, 51, .07) !important;
   box-shadow: 0 1px 2px rgba(31, 38, 51, .04), 0 10px 24px -20px rgba(31, 38, 51, .4) !important;
 }
-:root[data-credi-modo] .perfil-lateral button.perfil-nombre { background: #FFFFFF !important; border-color: rgba(31, 38, 51, .07) !important; }
 
 /* Pedidos pickup: recolectar con código de barra */
 .pk-scan { display: flex; gap: 8px; margin: 10px 0 6px; }
