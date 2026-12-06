@@ -5848,23 +5848,28 @@ html[data-menu-lado="derecha"] body .perfil .perfil-lateral :is(#perfil-asa, #pe
 .cli-res > .hoy-cli { margin: 0; }
 /* (06-dic-2026, pedido del dueño) Cabecera del resumen: saludo a la izquierda; a la derecha, la ficha del negocio más delgada,
    con el nombre arriba y el estado («Cerrado ahora») con el horario debajo */
-html[data-credi-modo] body #perfil-contenido .hoy-encab:not(#_):not(#__):not(#___):not(#____) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
-html[data-credi-modo] body #perfil-contenido .hoy-encab .hoy-cab:not(#_):not(#__):not(#___) { flex: 1 1 260px; margin: 0 !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab:not(#_):not(#__):not(#___):not(#____) { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 16px 24px; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .hoy-cab:not(#_):not(#__):not(#___) { flex: 1 1 0; min-width: 0; margin: 0 !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .hoy-cab > div:not(#_):not(#__):not(#___) { display: block !important; }
 /* (06-dic-2026, pedido del dueño) Ficha del negocio: solo logo, nombre, horario de hoy con bola verde (abierto) o roja (cerrado)
    y una flecha que despliega la lista para cambiar de negocio */
-html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-ficha:not(#_):not(#__):not(#___):not(#____):not(#_____) { flex: 0 1 340px; width: min(340px, 100%); margin: 0 !important; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-ficha:not(#_):not(#__):not(#___):not(#____):not(#_____) { flex: 0 0 300px; width: 300px; max-width: 46%; margin: 0 !important; position: relative !important; overflow: visible !important; z-index: 20 !important; }
+@media (max-width: 640px) {
+  html[data-credi-modo] body #perfil-contenido .hoy-encab:not(#_):not(#__):not(#___):not(#____) { flex-wrap: wrap; }
+  html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-ficha:not(#_):not(#__):not(#___):not(#____):not(#_____) { flex: 1 1 100%; width: 100%; max-width: none; }
+}
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-resumen:not(#_):not(#__):not(#___):not(#____) { display: flex !important; align-items: center; gap: 12px; padding: 10px 12px; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-resumen .neg-logo:not(#_):not(#__):not(#___) { width: 38px; height: 38px; min-width: 38px; border-radius: 10px; margin: 0; }
-html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-txt:not(#_):not(#__):not(#___) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-txt:not(#_):not(#__):not(#___) { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-txt b:not(#_):not(#__):not(#___) { font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-hora:not(#_):not(#__):not(#___) { display: flex !important; align-items: center; gap: 7px; font-size: .75rem; color: #5B6480; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-res-hora:not(#_):not(#__):not(#___) { display: flex !important; flex-direction: row; align-items: center; justify-content: flex-start; gap: 7px; font-size: .75rem; color: #5B6480; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-punto:not(#_):not(#__):not(#___) { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-punto.abierto:not(#_):not(#__):not(#___) { background: #16A34A; box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-punto.cerrado:not(#_):not(#__):not(#___) { background: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .16); }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-flecha:not(#_):not(#__):not(#___) { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid #E3E8F0; border-radius: 50%; background: #FFFFFF; color: #5B6480; cursor: pointer; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-flecha svg:not(#_):not(#__):not(#___) { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(90deg); transition: transform .2s ease; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-flecha[aria-expanded="true"] svg:not(#_):not(#__):not(#___) { transform: rotate(-90deg); }
-html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-lista:not(#_):not(#__):not(#___) { display: grid; gap: 4px; padding: 6px 8px 10px; border-top: 1px solid #E3E8F0; }
+html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-lista:not(#_):not(#__):not(#___) { position: absolute; top: calc(100% + 8px); right: 0; z-index: 60; width: min(300px, 88vw); display: grid; gap: 4px; padding: 8px; background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 16px; box-shadow: 0 18px 40px -20px rgba(15, 23, 42, .35); }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-lista[hidden]:not(#_):not(#__):not(#___) { display: none; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion:not(#_):not(#__):not(#___) { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 12px; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion:hover:not(#_):not(#__):not(#___) { background: rgba(22, 80, 180, .06); }
@@ -5873,3 +5878,7 @@ html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion > span:not(#
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion b:not(#_):not(#__):not(#___) { font-size: .875rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion small:not(#_):not(#__):not(#___) { font-size: .75rem; color: #5B6480; }
 html[data-credi-modo] body #perfil-contenido .hoy-encab .neg-opcion.neg-admin:not(#_):not(#__):not(#___) { color: #1650B4; font-size: .8125rem; font-weight: 600; }
+
+/* (06-dic-2026, pedido del dueño) Alicy: la burbuja usa todo el ancho del panel, para que el texto no quede en columna angosta */
+html body .ia-panel .ia-msg:not(#_):not(#__) { max-width: 100%; }
+html body .ia-panel .ia-msg.bot .ia-burbuja:not(#_):not(#__) { padding: 12px 14px; line-height: 1.45; }
