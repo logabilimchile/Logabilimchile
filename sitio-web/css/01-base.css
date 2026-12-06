@@ -359,7 +359,7 @@ form h2 {
   .campo input:hover {
     transform: translateY(-3px);
     border-color: var(--acento);
-    box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--acento) 55%, transparent);
+
   }
 }
 
@@ -467,7 +467,7 @@ button[type="submit"],
 button[type="submit"] {
   color: var(--boton-texto);
   background: var(--boton-fondo);
-  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--boton-fondo) 60%, transparent);
+
 }
 
 button[type="submit"]:active { transform: translateY(1px); }
@@ -597,7 +597,7 @@ button[type="submit"]:active { transform: translateY(1px); }
   .campo input:focus-visible {
     outline: 0;
     border-color: var(--acento);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 18%, transparent);
+
   }
 }
 
@@ -656,7 +656,7 @@ button[type="submit"]:active { transform: translateY(1px); }
   .campo textarea:hover {
     transform: translateY(-3px);
     border-color: var(--acento);
-    box-shadow: 0 10px 22px -12px color-mix(in srgb, var(--acento) 55%, transparent);
+
   }
 }
 

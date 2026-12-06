@@ -45,7 +45,7 @@ html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
 .bv-v2 { inset: -35%; animation-duration: 1.45s; animation-delay: .08s; transform: rotate(120deg) scaleX(-1); }
 @keyframes bv-vortice { 0% { opacity: 0; transform: rotate(0) scale(1.15); } 20% { opacity: 1; } 80% { opacity: .9; } 100% { opacity: 0; transform: rotate(-900deg) scale(.12); } }
 .bv-particulas { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.bv-part { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #E0F2FE; box-shadow: 0 0 10px 2px rgba(125, 211, 252, .8); opacity: 0;
+.bv-part { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #E0F2FE; opacity: 0;
   animation: bv-part 1.4s cubic-bezier(.6, 0, .3, 1) var(--t) both; will-change: transform, opacity; }
 @keyframes bv-part { 0% { opacity: 0; transform: rotate(var(--a)) translateX(var(--r)) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(calc(var(--a) + 420deg)) translateX(0) scale(1.4); } }
 /* Destello: de la luz nace el ojo */
@@ -172,8 +172,8 @@ html.con-bienvenida, html.con-bienvenida body { overflow: hidden !important; }
   background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
 .pub-acc { display: grid; justify-items: center; gap: 10px; }
 .pub-btn { min-height: 48px; padding: 0 30px; border: 0; border-radius: 999px; background: #FFFFFF; color: var(--marca);
-  font: inherit; font-size: .9375rem; font-weight: 800; cursor: pointer; box-shadow: 0 16px 34px -16px rgba(0, 0, 0, .95); transition: transform .15s, box-shadow .15s; }
-.pub-btn:hover { transform: translateY(-2px); box-shadow: 0 22px 40px -16px rgba(0, 0, 0, .95); }
+  font: inherit; font-size: .9375rem; font-weight: 800; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.pub-btn:hover { transform: translateY(-2px); }
 .pub-no { padding: 4px 8px; border: 0; background: transparent; color: rgba(255, 255, 255, .66); font: inherit; font-size: .8125rem; cursor: pointer; text-decoration: underline; }
 .pub-no:hover { color: #FFFFFF; }
 .pub-pie { margin: 18px 0 0; font-size: .75rem; color: rgba(255, 255, 255, .55); }

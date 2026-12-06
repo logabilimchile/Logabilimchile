@@ -11,7 +11,7 @@
 /* Tienda online: los tres modos (abierta, automática, cerrada) alineados con el resto del formulario */
 .pg-chips.tn-modos { justify-content: flex-start; margin: 6px 0 4px; }
 .tn-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; }
-.pg-chips button, .pg-tabs button { padding: 8px 14px; font: inherit; font-size: .75rem; color: var(--tinta); background: transparent; border: 1px solid var(--linea); border-radius: 999px; cursor: pointer; box-shadow: none; }
+.pg-chips button, .pg-tabs button { padding: 8px 14px; font: inherit; font-size: .75rem; color: var(--tinta); background: transparent; border: 1px solid var(--linea); border-radius: 999px; cursor: pointer; }
 .pg-chips button[aria-pressed="true"], .pg-tabs button[aria-selected="true"] { color: var(--boton-texto, #fff); background: var(--boton-fondo, var(--tinta)); border-color: transparent; }
 .pg-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .pg-tabs button { padding: 11px 18px; font-size: .875rem; font-weight: 700; }
@@ -91,7 +91,7 @@
 .rd-mini small { position: absolute; right: 8px; bottom: 6px; padding: 1px 6px; font-size: .625rem; background: rgba(0,0,0,.75); border-radius: 4px; }
 .rd-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: min(760px, 100%); margin: 0 auto; }
 .rd-cuadro { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; font: inherit; color: #fff; text-align: center; cursor: pointer;
-  border: 0; border-radius: 10px; background: linear-gradient(135deg, var(--red), color-mix(in srgb, var(--red) 40%, var(--marca))); box-shadow: none; }
+  border: 0; border-radius: 10px; background: linear-gradient(135deg, var(--red), color-mix(in srgb, var(--red) 40%, var(--marca))); }
 .rd-cuadro span { font-size: 2rem; }
 .rd-cuadro b { font-size: .6875rem; line-height: 1.3; }
 #rd-detalle { width: min(760px, 100%); margin: 0 auto; }

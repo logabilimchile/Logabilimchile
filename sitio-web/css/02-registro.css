@@ -81,7 +81,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 
 .reg-eleccion:has(.reg-boton[aria-pressed="true"]) {
   border-color: var(--boton-fondo);
-  box-shadow: 0 0 0 1px var(--boton-fondo);
+
 }
 
 .reg-boton {
@@ -107,7 +107,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
   color: var(--boton-texto);
   background: var(--boton-fondo);
   border-color: transparent;
-  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--boton-fondo) 60%, transparent);
+
 }
 
 .reg-mensaje {
@@ -162,7 +162,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 .reg-primario {
   color: var(--boton-texto);
   background: var(--boton-fondo);
-  box-shadow: 0 8px 22px -10px color-mix(in srgb, var(--boton-fondo) 60%, transparent);
+
 }
 
 .reg-secundario {
@@ -416,7 +416,7 @@ body.ver-perfil > #vista-perfil { display: block; width: 100%; min-height: 100dv
 .o-sep { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: #66708C; font-size: .8125rem; }
 .o-sep::before, .o-sep::after { content: ""; flex: 1; height: 1px; background: rgba(30, 48, 74, .12); }
 html body .btn-google:not(#_) { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 46px; margin: 0 0 12px; padding: 10px 16px;
-  border-radius: 14px; border: 1px solid rgba(30, 48, 74, .16) !important; background: #FFFFFF !important; color: #1E304A; box-shadow: 0 1px 2px rgba(30, 48, 74, .06);
+  border-radius: 14px; border: 1px solid rgba(30, 48, 74, .16) !important; background: #FFFFFF !important; color: #1E304A;
   font: 600 .92rem/1 Montserrat, system-ui, sans-serif; cursor: pointer; }
 html body .btn-google:not(#_):hover { border-color: #4285F4 !important; background: #F8FBFF !important; }
 html body .btn-google:not(#_):disabled { opacity: .6; cursor: wait; }

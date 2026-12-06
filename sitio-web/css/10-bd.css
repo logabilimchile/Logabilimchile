@@ -195,7 +195,7 @@
   margin-left: 4px; padding: 8px 10px;
   font-size: .875rem; font-weight: 500;
   color: var(--suave); background: transparent;
-  border: 1px solid var(--linea); border-radius: 10px; box-shadow: none;
+  border: 1px solid var(--linea); border-radius: 10px;
 }
 .ajustes-btn:hover { filter: none; color: var(--tinta); border-color: var(--suave); }
 .ajustes-btn[aria-expanded="true"] { color: var(--tinta); border-color: var(--tinta); }
@@ -216,7 +216,7 @@
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   backdrop-filter: blur(18px) saturate(1.2);
   border: 1px solid var(--linea); border-radius: 18px;
-  box-shadow: 0 26px 60px -20px rgba(0, 0, 0, 0.45);
+
   animation: aparece 0.25s ease both;
 }
 .aj-caja {
@@ -232,7 +232,7 @@
 #ajustes-pop[hidden] { display: none !important; }
 .aj-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .aj-cab h2 { font-size: .875rem; font-weight: 800; }
-.aj-cerrar { padding: 4px 8px; font-size: .875rem; color: var(--suave); background: transparent; border-radius: 8px; box-shadow: none; }
+.aj-cerrar { padding: 4px 8px; font-size: .875rem; color: var(--suave); background: transparent; border-radius: 8px; }
 .aj-cerrar:hover { filter: none; color: var(--tinta); }
 .aj-t { margin-top: 16px; font-size: .6875rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--suave); }
 .aj-colores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
@@ -241,10 +241,10 @@
   display: flex; align-items: center; gap: 9px;
   padding: 10px; font-size: .75rem; font-weight: 500; text-align: left;
   color: var(--tinta); background: transparent;
-  border: 1px solid var(--campo-borde); border-radius: 12px; box-shadow: none;
+  border: 1px solid var(--campo-borde); border-radius: 12px;
 }
 .aj-color:hover { filter: none; border-color: var(--tinta); }
-.aj-color[aria-pressed="true"] { border-color: var(--acento); box-shadow: 0 0 0 1px var(--acento); }
+.aj-color[aria-pressed="true"] { border-color: var(--acento); }
 .aj-pt { flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--campo-borde); background: linear-gradient(135deg, var(--c1) 0 50%, var(--c2) 50% 100%); }
 .aj-nota { margin-top: 14px; font-size: .6875rem; line-height: 1.55; color: var(--suave); }
 @media (prefers-reduced-motion: reduce) { #ajustes-pop { animation: none; } }
