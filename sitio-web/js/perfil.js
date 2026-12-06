@@ -19648,7 +19648,7 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", oscuro ? "#14172B"
       : (window.innerWidth > 839 ? "#EEF1F6"
-        : document.body.classList.contains("ver-perfil") ? "#F4F5F8"
+        : document.body.classList.contains("ver-perfil") ? "#FFFFFF"
         : /(^| )ver-(pagina|registro)( |$)/.test(document.body.className) ? "#EEF1F6" : "#1866E2"));   // portada: el azul del panel
   }
   if (mqOscuro && mqOscuro.addEventListener) mqOscuro.addEventListener("change", function () { aplicarApariencia(); });

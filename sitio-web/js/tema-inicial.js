@@ -60,7 +60,7 @@
       var pre = document.createElement("link"); pre.rel = "preload"; pre.as = "script"; pre.href = "js/perfil.js"; document.head.appendChild(pre);
       // (29-nov-2026) La franja del reloj va del gris del esqueleto de carga desde el primer instante (no azul)
       var mt = document.querySelector('meta[name="theme-color"]');
-      if (mt && !oscuro) mt.setAttribute("content", "#F4F5F8");
+      if (mt && !oscuro) mt.setAttribute("content", "#FFFFFF");
     }
   } catch (e) {}
 })();

@@ -56,7 +56,7 @@
     // la batería va del mismo color exacto, para que se vea como una sola superficie.
     if (document.body && document.body.classList.contains("ver-perfil") &&
         window.innerWidth <= 839 && document.documentElement.getAttribute("data-credi-modo") !== "oscuro") {
-      meta.setAttribute("content", "#F4F5F8");
+      meta.setAttribute("content", "#FFFFFF");
       return;
     }
     // (29-nov-2026) En la portada (teléfono y tablet) arriba se ve el panel azul: la franja del reloj va en ese azul
