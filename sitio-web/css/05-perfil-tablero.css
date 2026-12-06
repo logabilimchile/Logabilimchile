@@ -100,6 +100,9 @@
 .gm-tabs button:hover { filter: none; color: var(--tinta); }
 .gm-tabs button[aria-pressed="true"] { color: var(--activo-texto); background: var(--activo-fondo); }
 .gm-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+/* El título ocupa el espacio disponible y las acciones (Asiento manual, Filtro, Descargar) quedan a la derecha, en la misma línea */
+.gm-cab > div:first-child { flex: 1 1 360px; min-width: 0; }
+.gm-cab > .rc-btn, .gm-cab > .rc-sec { flex: 0 0 auto; }
 .gm-card[data-vista="torta"] .gm-v-barras { display: none; }
 .gm-card[data-vista="barras"] .gm-v-torta { display: none; }
 .gm-torta-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin-top: 12px; }

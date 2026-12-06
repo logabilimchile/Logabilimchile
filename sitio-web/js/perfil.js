@@ -13051,7 +13051,10 @@
       b.setAttribute("aria-expanded", String(!panel.hidden));
       if (!panel.hidden) { var f = panel.querySelector("input, select, button"); if (f) f.focus({ preventScroll: true }); }
     });
-    panel.parentNode.insertBefore(b, panel);
+    // Si la sección tiene encabezado con acciones (Descargar, Asiento manual), el «Filtro» va ahí, en la misma línea,
+    // en vez de quedar solo en una fila vacía encima de la tabla
+    var accion = panel.parentNode.querySelector(":scope > .gm-cab > .vt-desc"), cab = accion || panel.parentNode.querySelector(":scope > .gm-cab");
+    if (accion) accion.insertBefore(b, accion.firstChild); else if (cab) cab.appendChild(b); else panel.parentNode.insertBefore(b, panel);
     return b;
   }
   function mejorarListas(secId) {
