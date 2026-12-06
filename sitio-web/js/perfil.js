@@ -5549,6 +5549,8 @@
     try { sincronizarFinTablero(); } catch (e) { cargarTablero(); }   // suma los indicadores financieros al tablero
     // (28-nov-2026) Sin el contenedor del título: el saludo del día ya encabeza el resumen; el título queda para lectores de pantalla
     var h = '<h1 class="solo-lector">' + sec.t + '</h1>';
+    var hs = NEGOCIO.horarios, diaHoy = new Date().getDay() || 7, hoyH = hs ? hs.filter(function (x) { return x.dia === diaHoy; })[0] : null, ab = abiertoAhora(hs);
+    var horarioHoy = hoyH ? (hoyH.cerrado ? "Hoy cerrado" : "Hoy " + hoyH.abre + " a " + hoyH.cierra + " h") : (NEGOCIO.horario || "Horario sin definir");
     // Ficha del negocio: logo, nombre, horario de hoy con su bola (verde abierto, roja cerrada) y una flecha para cambiar de negocio
     var ficha = '<div class="neg-ficha"><div class="neg-resumen">' +
         (NEGOCIO.foto ? '<div class="neg-logo" role="img" aria-label="Logo del negocio" style="background-image:url(' + esc(NEGOCIO.foto) + ')"></div>'
