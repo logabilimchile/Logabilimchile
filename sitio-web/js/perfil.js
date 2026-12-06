@@ -9667,7 +9667,8 @@
     if (!variosCajeros()) { alert("No hay cajeros en sesión de caja."); return; }
     var multi = variosCajeros(), cj = (op.puesto && cajerosDelTurno().filter(function (c) { return c.n === op.puesto; })[0]) || cajeroActivo();
     var ini = new Date(multi ? cj.desde : t.inicio), nomC = multi ? cj.nombre : t.cajero, rutC = multi ? cj.rut : t.rut;
-    var suyo = function (q) { return !multi || esDeCajero(cj, q); };
+    var duenosC = multi ? duenosDelTurno() : null;   // (06-dic-2026, rendimiento) una vez, no por cada venta
+    var suyo = function (q) { return !multi || esDeCajero(cj, q, duenosC); };
     var m = abrirModal('<div class="fl-cab"><div><h2>' + (multi ? 'Arqueo de caja de ' + esc(nomC) : 'Cierre de caja') + '</h2><p class="mdl-p">' + (multi ? 'Puesto ' + numPuesto(cj.n) + ' · ' : 'Turno de ') + '<b>' + esc(nomC) + '</b> desde el ' + fechaCorta(ini) + ', ' + horaDe(ini) + ' h' +
       (multi ? '. Solo sus ventas, sus abonos y su fondo; los demás cajeros siguen vendiendo.' : '') + '</p></div><button type="button" class="rc-sec" data-cerrar>Cancelar</button></div>' +
       '<form class="mdl-form cc-paso1" id="cc-p1" novalidate><h3 class="cj-sub">1 · Autorización del administrador</h3>' +
@@ -21582,21 +21583,25 @@
     if (!l.length) return null;
     return (p && l.filter(function (c) { return c.n === p.n; })[0]) || l[0];
   }
-  function esDeCajero(cj, quien) {
+  // (06-dic-2026, rendimiento) Lo de los cajeros que están (o que ya cerraron su arqueo en este turno) es de ellos.
+  // Se calcula una vez por cálculo (antes se rehacía por cada venta: 13,9 s de CPU en un cierre real).
+  function duenosDelTurno() {
+    var t = NEGOCIO.turno, ini = t ? new Date(t.inicio) : new Date(0);
+    return cajerosDelTurno().map(function (c) { return c.nombre; })
+      .concat((NEGOCIO.cierres || []).filter(function (c) { return c.puesto != null && new Date(c.fecha) >= ini; }).map(function (c) { return c.cajero; }));
+  }
+  function esDeCajero(cj, quien, duenos) {
     if (quien === cj.nombre) return true;
     if (!cj.apertura) return false;
-    // Lo de los cajeros que están (o que ya cerraron su arqueo en este turno) es de ellos; el resto, de quien abrió la caja
-    var t = NEGOCIO.turno, ini = t ? new Date(t.inicio) : new Date(0);
-    var conDueno = cajerosDelTurno().map(function (c) { return c.nombre; })
-      .concat((NEGOCIO.cierres || []).filter(function (c) { return c.puesto != null && new Date(c.fecha) >= ini; }).map(function (c) { return c.cajero; }));
-    return conDueno.indexOf(quien) < 0;
+    return (duenos || duenosDelTurno()).indexOf(quien) < 0;
   }
   // Los movimientos de un cajero, tal como los recibe el núcleo de cálculos
   // Cada movimiento de dinero es de quien lo hace: la venta, del cajero que la vendió; la devolución o la anulación (y el
   // efectivo que se devolvió), del cajero que la hizo. Así cada caja cuadra con su efectivo real y la suma de todos los
   // cajeros es el total del turno. (Lo hecho por otro va con fecha 0: no suma como venta, solo como su devolución o anulación.)
   function movimientosCajero(cj) {
-    var m = movimientosNegocio(), suyo = function (q) { return esDeCajero(cj, q); }, ventas = [], anuladas = [];
+    var m = movimientosNegocio(), duenos = cj.apertura ? duenosDelTurno() : null;
+    var suyo = function (q) { return esDeCajero(cj, q, duenos); }, ventas = [], anuladas = [];
     // Una venta es del cajero por su ID cuando ambos lo tienen; si no (ventas antiguas), por su nombre
     var suyaV = function (v) { return v.asistenteId && cj.trabajadorId ? v.asistenteId === cj.trabajadorId : suyo(v.asistente); };
     m.ventas.forEach(function (v) {
@@ -21643,7 +21648,13 @@
     if (!mio) return;
     var r = {};
     (items || []).forEach(function (z) { r[z.sku] = redCant((r[z.sku] || 0) + z.cantidad); });
-    var l = puestos().map(function (p) { return p.n === mio.n ? Object.assign({}, p, { reservas: r, visto: new Date().toISOString() }) : p; });
+    // (06-dic-2026, rendimiento) Solo se escribe si cambió lo reservado o si pasó un minuto desde el último aviso.
+    // Antes se escribía en la nube en cada repintado de la caja (con la hora nueva): decenas de guardados por minuto
+    // que la nube rechazaba y reintentaba.
+    var igual = window.CREDI_DB.estable(mio.reservas || {}) === window.CREDI_DB.estable(r);
+    if (igual && mio.visto && Date.now() - Date.parse(mio.visto) < 60000) return;
+    var ahoraIso = new Date().toISOString();
+    var l = puestos().map(function (p) { return p.n === mio.n ? Object.assign({}, p, { reservas: r, visto: ahoraIso }) : p; });
     try { window.CREDI_DB.guardarDatoNegocio(NEGOCIO.id, "puestos", l); NEGOCIO.puestos = l; } catch (e) {}
   }
   function liberarPuesto() { reservarEnPuesto([]); }
