@@ -38,6 +38,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- (30-nov-2026, beta auditoría 61) Inter viaja aquí junto a Montserrat (antes @import dentro de 15-renovacion.css, que retrasaba el pintado) -->
+<!-- (06-dic-2026, rendimiento) El fondo de estrellas (378 KB → 131 KB) se pide desde el inicio, junto con el CSS -->
+<link rel="preload" as="image" href="img/fondo-estrellas.webp" type="image/webp" fetchpriority="high">
 <!-- (5-dic-2026, rendimiento) La hoja de letras ya no bloquea el primer pintado: se carga sin bloquear y se activa al llegar -->
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>

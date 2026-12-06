@@ -1117,7 +1117,8 @@
     if (luz) { e.stopPropagation(); luz.parentNode.classList.toggle("ver"); }
   });
   // (05-dic-2026, rendimiento) Con la pestaña oculta no se repinta nada: al volver se pone al día (visibilitychange, más abajo)
-  setInterval(function () { if (!document.hidden) pintarConexiones(); }, 15000);
+  // (06-dic-2026, rendimiento) Solo mientras el perfil está abierto: fuera de él no hay nada que repintar
+  setInterval(function () { if (!document.hidden && document.body.classList.contains("ver-perfil")) pintarConexiones(); }, 15000);
 
   // Clientes del negocio con la sesión abierta, leídos desde la base de datos
   var clientesDe = null;

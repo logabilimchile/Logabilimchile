@@ -9,7 +9,7 @@
 //     app o tras un minuto sin uso; nunca con una venta en curso). Ver responsive.js.
 // - No guarda datos personales: la base de datos (Firebase), los correos y las funciones de Netlify nunca pasan por aquí.
 // - Al publicar, se cambia VERSION: es lo que le dice a la app que hay una versión nueva.
-var VERSION = "credibarrio-v138-2026-12-06";
+var VERSION = "credibarrio-v139-2026-12-06";
 
 var ARCHIVOS = [
   "./", "index.html", "base-de-datos.html", "manifest.webmanifest", "favicon.png",

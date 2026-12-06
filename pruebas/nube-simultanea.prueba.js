@@ -215,14 +215,14 @@ async function listos(eqs) { await Promise.all(eqs.map(function (e) { return e.D
   var rutC = rut(17482915);
   await DB.guardarClienteDeNegocio(nid, { rut: rutC, nombre: "Carla", apellido: "Cliente", correo: "carla@prueba.test", telefono: "961234567", monto: 150000, sinContrato: true });
   await esp(LATENCIA * 10);
-  var cli = APP.DB.registrarCliente({ negocioId: nid, rut: rutC, nombre: "Carla Cliente", correo: "carla@prueba.test", telefono: "961234567", clave: "5938264" });
+  var cli = APP.DB.registrarCliente({ negocioRut: rut(76318927), rut: rutC, nombre: "Carla Cliente", correo: "carla@prueba.test", telefono: "961234567", clave: "5938264" });
   cli = cli && cli.then ? await cli : cli;
   // (30-nov-2026) Un cliente solo tiene un pedido abierto por negocio: para las pruebas de pedidos simultáneos se suman tres
   // clientes más, que se registran SOLOS con el ID del negocio (autorregistro, sin que el negocio los agregue antes)
   var otros = [cli.id];
   for (var k = 1; k <= 3; k++) {
     var rk = rut(17482915 + k * 101);
-    var ck = APP.DB.registrarCliente({ negocioId: nid, rut: rk, nombre: "Vecino Prueba" + k, correo: "vecino" + k + "@prueba.test", telefono: "96123450" + k, clave: "5938264" });
+    var ck = APP.DB.registrarCliente({ negocioRut: rut(76318927), rut: rk, nombre: "Vecino Prueba" + k, correo: "vecino" + k + "@prueba.test", telefono: "96123450" + k, clave: "5938264" });
     ck = ck && ck.then ? await ck : ck;
     otros.push(ck.id);
   }

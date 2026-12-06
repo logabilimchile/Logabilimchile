@@ -4490,6 +4490,16 @@
   function vencerPedidosAtrasados() {
     if (Date.now() - ultimaRevisionRetiros < 30000) return 0;
     ultimaRevisionRetiros = Date.now();
+    // (06-dic-2026, rendimiento) Primero se mira la base sin copiarla: casi siempre no hay pedidos vencidos, y así
+    // no se recorre ni se copia toda la base cada 30 segundos.
+    var ahoraChk = Date.now();
+    var hayVencidos = Object.keys(cache.negocios || {}).some(function (k) {
+      var n = cache.negocios[k];
+      return !!n && (n.pedidos || []).some(function (p) {
+        return p && p.retiroHasta && p.estado !== "retirado" && p.estado !== "cancelado" && new Date(p.retiroHasta).getTime() <= ahoraChk;
+      });
+    });
+    if (!hayVencidos) return 0;
     var bd = leerBD(), ahora = new Date(), n0 = 0;
     Object.keys(bd.negocios || {}).forEach(function (k) {
       var n = bd.negocios[k];
