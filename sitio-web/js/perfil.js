@@ -16608,7 +16608,7 @@
       '<p>Solo identifica al titular: las compras con pago diferido se firman en pantalla o con huella.</p>' +
       '<p><b>¿La perdió?</b> Bloquéela en Logabilim › Mi tarjeta o avise a su negocio.</p></div>' +
       '<div><div class="tj-firma">Firma del titular</div><div class="tj-emisor" style="margin-top:2.4cqw">' + (d.emisor ? 'Emitida por<br><b>' + esc(d.emisor) + '</b>' + (d.emisorTel ? '<br>' + esc(d.emisorTel) : '') : 'Válida en tus negocios<br><b>Logabilim</b>') + '</div></div></div>' +
-      '<div class="tj-rev-pie"><span>Personal e intransferible</span><span>logabilim.netlify.app</span></div></div>';
+      '<div class="tj-rev-pie"><span>Personal e intransferible</span><span>logabilimchile.netlify.app</span></div></div>';
   }
   function datosTarjeta(clienteId, emisor) {
     var t = window.CREDI_DB.tarjetaDe(clienteId);

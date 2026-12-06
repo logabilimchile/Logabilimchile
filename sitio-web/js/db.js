@@ -18,12 +18,12 @@
   if (typeof location !== "undefined" && location.pathname && !/base-de-datos\.html$/.test(location.pathname)) COLECCIONES = COLECCIONES.filter(function (c) { return c !== "equipo"; });
 
   var FIREBASE_CONFIG = {
-    apiKey: "AIzaSyDkJgcfYqTHxHaPhbXWJxDdHNMoGVfP68M",
-    authDomain: "credibarrio.firebaseapp.com",
-    projectId: "credibarrio",
-    storageBucket: "credibarrio.firebasestorage.app",
-    messagingSenderId: "704166425815",
-    appId: "1:704166425815:web:0daa9fcd65c6fd890b6c92"
+    apiKey: "AIzaSyB6i7shnSZ0WY-ZzevwRsWyqMCdCWjSFKI",
+    authDomain: "logabilim.firebaseapp.com",
+    projectId: "logabilim",
+    storageBucket: "logabilim.firebasestorage.app",
+    messagingSenderId: "6501187747",
+    appId: "1:6501187747:web:59cad2843bb508fb687f16"
   };
 
   function vacia() { return { version: VERSION, negocios: {}, clientes: {}, chats: {}, bajas: {}, ia: {}, conversaciones: {}, blog: {}, equipo: {}, ventas_activas: {} }; }
@@ -1019,7 +1019,7 @@
   // La app instalada no tiene servidor propio (sirve el sitio en https://localhost): usa el del sitio publicado.
   function urlFuncion(nombre) {
     var base = "";
-    try { if (window.Capacitor || location.hostname === "localhost" && location.protocol === "https:") base = ((window.CREDI_CORREO && window.CREDI_CORREO.sitioUrl) || "https://logabilim.netlify.app").replace(/\/$/, ""); } catch (e) {}
+    try { if (window.Capacitor || location.hostname === "localhost" && location.protocol === "https:") base = ((window.CREDI_CORREO && window.CREDI_CORREO.sitioUrl) || "https://logabilimchile.netlify.app").replace(/\/$/, ""); } catch (e) {}
     return base + "/.netlify/functions/" + nombre;
   }
   function llamarRecuperar(cuerpo) {
