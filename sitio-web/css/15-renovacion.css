@@ -5905,3 +5905,14 @@ html body :is(h1, h2):not(#_) { letter-spacing: -0.03em; }
   html body .pie-pestana:not(#_):not(#__) { width: 58px !important; height: 58px !important; min-height: 58px !important; margin: -22px 0 8px !important; padding: 0 !important; justify-content: center !important; border: 4px solid #FFFFFF !important; border-radius: 50% !important; background: linear-gradient(135deg, var(--marca, #1866E2), #4D8BF0) !important; color: #FFFFFF !important; font-size: 0 !important; box-shadow: none !important; }
   html body .pie-pestana svg:not(#_) { width: 24px !important; height: 24px !important; color: #FFFFFF; }
 }
+
+/* ===== DISEÑO MÁS RECTO, FONDO BLANCO Y SIN SOMBRAS EN TODO EL SITIO (06-dic-2026, pedido del dueño) =====
+   - Bordes menos redondos: tarjetas 12 px, botones y campos 8 px (antes 20 px y 10 px).
+   - Fondo del sitio blanco; el menú lateral de la app va en gris muy claro para separarlo del contenido.
+   - Ningún contenedor tiene sombra, en día, noche ni en el sitio público. Se conserva el anillo de foco del teclado. */
+:root { --ds-radio-tarjeta: 12px; --ds-radio-control: 8px; --fondo: #FFFFFF; --papel: #FFFFFF; --rp-fondo: #FFFFFF; --rp-sombra: none; }
+html body, html body.ver-perfil, html body.ver-pagina, html body.inicio { background-color: #FFFFFF; }
+html body *:not(#_):not(:focus-visible) { box-shadow: none !important; }
+html body :is(button, input, select, textarea, .campo input, .campo select, .campo textarea):not(#_):not(.solo-icono):not(.ic-boton) { border-radius: 8px !important; }
+html body :is(.db-card, .cont-caja, .pk-card, .inf-card, .perfil-tarjeta, .mdl, .rc-tabla, .rc-tabla-caja, .pg-tarjeta, .tarjeta):not(#_) { border-radius: 12px !important; }
+html body.ver-perfil .perfil-lateral, html[data-credi-modo] body.ver-perfil .perfil-lateral, html body.ver-perfil .perfil-lateral #perfil-menu { background: #F7F8FA !important; }
